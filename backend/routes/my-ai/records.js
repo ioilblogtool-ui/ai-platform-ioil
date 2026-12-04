@@ -1,10 +1,8 @@
 const express = require('express');
-const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
 
 const router = express.Router();
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 const VALID_MODULES = ['portfolio', 'health', 'career', 'learning'];
 

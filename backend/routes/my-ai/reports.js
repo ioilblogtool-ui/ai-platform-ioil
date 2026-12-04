@@ -94,7 +94,6 @@ router.post('/generate', requireAuth, aiRateLimit, async (req, res) => {
 
       const annualGoal    = goals?.find(g => g.goal_type === 'annual'   && g.target_year === yyyy) ?? null;
       const longtermGoals = goals?.filter(g => g.goal_type === 'longterm') ?? [];
-      const longtermGoal  = longtermGoals.find(g => !g.is_achieved) ?? null;
 
       // 개별 자산 항목
       const { data: userAssets } = await supabase
@@ -105,9 +104,6 @@ router.post('/generate', requireAuth, aiRateLimit, async (req, res) => {
 
       const annualPct = annualGoal && latest
         ? ((Number(latest.net_worth) / Number(annualGoal.target_amount)) * 100).toFixed(1)
-        : null;
-      const longtermPct = longtermGoal && latest
-        ? ((Number(latest.net_worth) / Number(longtermGoal.target_amount)) * 100).toFixed(1)
         : null;
 
       // 남은 개월 수 (연간 목표)
