@@ -143,6 +143,7 @@ jobs:
             frontend/playwright-report/
             frontend/test-results/
           retention-days: 7
+          if-no-files-found: ignore   # E2E 전에 실패하면 보고서가 없다
       - name: Stop local Supabase
         if: always()
         run: npx -y supabase@3.5.0 stop --no-backup
