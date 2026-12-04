@@ -4,7 +4,7 @@ const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
-// doc_templates.content_type CHECK 제약과 같은 값 (supabase/schema_content_ops.sql)
+// doc_templates.content_type CHECK 제약과 같은 값 (supabase/migrations/ baseline)
 const VALID_CONTENT_TYPES = ['calculator', 'report'];
 
 // GET /api/templates?doc_type=&content_type=

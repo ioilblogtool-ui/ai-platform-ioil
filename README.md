@@ -78,23 +78,21 @@ ai-platform-ioil/
 │       └── templates.js           # 문서 템플릿 CRUD
 │
 └── supabase/
-    ├── schema.sql                 # 초기 스키마 (users, projects, conversations, tasks)
-    ├── schema_content_ops.sql     # Content Ops 스키마
-    ├── schema_my_ai*.sql          # 개인 대시보드 기본·추가 스키마
-    └── schema_budget_v2.sql       # 가계부 확장
+    ├── config.jsonc               # Supabase CLI 설정 (로컬 스택)
+    ├── migrations/                # DB 스키마 원본 (마이그레이션)
+    └── legacy/                    # 예전 SQL Editor용 파일 (참고용)
 ```
 
 ## 빠른 시작
 
 ### 1. Node.js와 Supabase 준비
 
-로컬에서도 Node.js 24 LTS를 사용한다. 빈 Supabase 프로젝트를 만들었다면 SQL Editor에서 다음 순서로 실행한다.
+로컬에서도 Node.js 24 LTS를 사용한다. DB 스키마는 `supabase/migrations/`에 있다 ([CLAUDE.md의 DB 스키마와 마이그레이션](CLAUDE.md#db-스키마와-마이그레이션)).
 
-1. `schema.sql` → `schema_content_ops.sql`
-2. `schema_my_ai.sql` → `schema_my_ai_v2.sql` → `schema_my_ai_v3.sql` → `schema_my_ai_v4.sql` → `schema_my_ai_v5.sql`
-3. `schema_budget_v2.sql`
+- 로컬 DB(Docker 필요): `npx supabase@3.5.0 start` 후 `npx supabase@3.5.0 db reset`
+- 빈 Supabase 프로젝트: `npx supabase@3.5.0 link --project-ref <ref>` 후 `npx supabase@3.5.0 db push`
 
-기본 SQL을 적용한 DB에서 Jobs 건너뛰기를 쓰려면 [작업 상태 제약 변경](CLAUDE.md#generation_jobs-status)을 추가 적용한다. 기존 프로젝트를 재개할 때는 기존 테이블과 데이터를 먼저 확인한다.
+예전처럼 SQL Editor에서 파일을 하나씩 실행하지 않는다 (`supabase/legacy/`는 기록용).
 
 ### 2. 백엔드 실행
 ```bash

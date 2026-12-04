@@ -90,8 +90,7 @@ cron.schedule('0 15 * * *', async () => {
 
 ### Supabase
 - PostgreSQL DB + Auth + Row Level Security
-- SQL Editor: 마이그레이션 수동 실행
-- `generation_jobs` status 제약 수동 추가 필요 (`CLAUDE.md` 참조)
+- 스키마는 `supabase/migrations/` (Supabase CLI). SQL Editor로 운영을 직접 바꾸지 않는다
 
 ---
 

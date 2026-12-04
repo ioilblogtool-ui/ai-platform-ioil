@@ -67,8 +67,9 @@ ai-platform-ioil/
 │       ├── prompts.js          # 프롬프트 라이브러리 CRUD
 │       └── templates.js        # 문서 템플릿 CRUD
 └── supabase/
-    ├── schema.sql              # 초기 스키마
-    └── schema_content_ops.sql  # Content Ops DB 스키마
+    ├── config.jsonc            # Supabase CLI 설정 (로컬 스택)
+    ├── migrations/             # DB 스키마의 원본 (baseline부터 순서대로)
+    └── legacy/                 # 예전 SQL Editor용 파일 (참고용, 적용하지 않음)
 ```
 
 ---
@@ -100,7 +101,7 @@ idea → planned → designed → ready_dev → in_dev → deployed → archived
 
 ### generation_jobs status
 `queued / running / done / failed / skipped`  
-※ DB CHECK 제약 수동 추가 필요:
+※ baseline 마이그레이션에 포함되어 있다 (예전에 운영에 수동으로 적용한 SQL):
 ```sql
 ALTER TABLE generation_jobs DROP CONSTRAINT generation_jobs_status_check;
 ALTER TABLE generation_jobs ADD CONSTRAINT generation_jobs_status_check
@@ -113,7 +114,7 @@ ALTER TABLE generation_jobs ADD CONSTRAINT generation_jobs_status_check
 
 | Phase | 화면 | 경로 | 상태 |
 |---|---|---|---|
-| Phase 1 | DB Schema | `supabase/schema_content_ops.sql` | ✅ |
+| Phase 1 | DB Schema | `supabase/legacy/schema_content_ops.sql` (현재는 `supabase/migrations/`) | ✅ |
 | Phase 2 | 백엔드 API 전체 | `backend/routes/*.js` | ✅ |
 | Phase 3 | 레이아웃 + 공통 컴포넌트 | `components/`, `(ops)/layout.tsx` | ✅ |
 | Phase 4 P0 | Dashboard | `/dashboard` | ✅ |
@@ -199,7 +200,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 모델 변경은 `lib/aa/model-ops.ts` 순수 함수로만 한다. 삭제는 store의 `requestDelete` 한 곳. 좌표는 `parentId`가 있으면 부모 그룹 기준 상대 좌표
 - API `backend/routes/aa/`. `/api/aa/projects/:projectId/*`는 `loadProject`가 소유권을 확인한다(없거나 남의 것 → 404). 하위 라우터는 `projects.js` 안에 붙인다
 - 검증·정규화·해시·Diff·내보내기는 `backend/lib/aa/`. 컴포넌트 타입 정의는 `type-registry.json` 한 곳 (`/api/aa/meta/types`가 같은 객체를 `no-cache`로 내보냄)
-- DB `supabase/schema_aa_workbench.sql`. `aa_*` 테이블은 API 전용(anon·authenticated 권한 없음). Draft 저장은 `aa_save_draft` RPC (revision 다르면 409)
+- DB는 `supabase/migrations/` (원래 블록별 정의는 `supabase/legacy/schema_aa_workbench.sql`). `aa_*` 테이블은 API 전용(anon·authenticated 권한 없음). Draft 저장은 `aa_save_draft` RPC (revision 다르면 409)
 - 오류 응답은 `lib/aa/errors.js`의 `sendError()` (`{ error, code, details }`)
 - 배포 플래그: `NEXT_PUBLIC_AA_OPS_STRATEGY=false`면 운영 설계 팔레트·구조화 전략 폼을 숨긴다
 
@@ -247,13 +248,14 @@ cd frontend && npm run dev  # port 3000
 - `frontend/.env.local`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `backend/.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ANTHROPIC_API_KEY`, `SCHEDULER_USER_ID`
 
-### DB 초기화
-Supabase SQL Editor에서 순서대로 실행:
-1. `supabase/schema.sql`
-2. `supabase/schema_content_ops.sql`
-
-나만의 AI와 가계부까지 초기화하려면 [README의 SQL 적용 순서](README.md#1-nodejs와-supabase-준비)를 따른다.
-AA Workbench는 `supabase/schema_aa_workbench.sql`을 블록 순서(P1 → P2a → P2b → P2c)대로 적용한다. 되돌릴 때는 블록별 `schema_aa_workbench_rollback_*.sql`을 역순으로 쓴다. 운영 Supabase에는 P2c까지 적용되어 있다.
+### DB 스키마와 마이그레이션
+- DB 스키마의 원본은 `supabase/migrations/`다 (Supabase CLI, 버전은 `npx supabase@3.5.0`으로 고정). 첫 파일 `*_baseline.sql`은 2026-12-04 운영 스키마 덤프다
+- 스키마를 바꿀 때는 `npx supabase@3.5.0 migration new <이름>`으로 파일을 만들어 적는다. **Supabase SQL Editor에서 운영을 직접 바꾸지 않는다** (파일과 운영이 어긋난다)
+- 로컬 DB(Docker): `npx supabase@3.5.0 start` → `npx supabase@3.5.0 db reset`(마이그레이션 전체 적용). 끄기는 `stop`
+- 운영 반영은 아직 수동: `npx supabase@3.5.0 db push --dry-run`으로 확인 후 `db push` (자동 반영은 계획 중)
+- 앱과 DB는 따로 배포되므로 마이그레이션은 이전 코드와도 동작하게 짠다 (컬럼 추가 먼저, 삭제는 다음 변경에서)
+- `supabase/legacy/`의 SQL 파일은 예전 SQL Editor 적용 기록이다. 새 DB에 적용하지 않는다 (baseline에 모두 들어 있음). AA 블록별 되돌리기 SQL도 여기 있다
+- 덤프는 회수한 권한(REVOKE)을 기록하지 않으므로, `aa_*`처럼 anon/authenticated 권한을 막는 객체는 마이그레이션에 REVOKE를 직접 적는다
 
 ---
 

@@ -47,8 +47,8 @@ YYYY-MM-DD_{기능명}-exec-plan.md
 ## 구현 단계
 
 ### Step 1: DB 스키마 (있는 경우)
-- [ ] supabase/schema_content_ops.sql 에 마이그레이션 추가
-- [ ] Supabase SQL Editor에서 실행
+- [ ] `npx supabase@3.5.0 migration new <이름>`으로 마이그레이션 추가
+- [ ] 로컬 `db reset`으로 확인 후 운영 반영 (`db push --dry-run` → `db push`)
 
 ### Step 2: 백엔드 API
 - [ ] backend/routes/{파일명}.js 생성
