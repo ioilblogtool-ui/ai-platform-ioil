@@ -2,6 +2,7 @@ const express = require('express');
 const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
+const { aiRateLimit } = require('../../middleware/aiRateLimit');
 
 const router = express.Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -32,7 +33,7 @@ router.get('/:id', requireAuth, async (req, res) => {
     .select('*')
     .eq('id', req.params.id)
     .eq('user_id', req.user.id)
-    .single();
+    .maybeSingle();
 
   if (error) return res.status(500).json({ error: error.message });
   if (!data) return res.status(404).json({ error: '리포트를 찾을 수 없습니다.' });
@@ -40,7 +41,7 @@ router.get('/:id', requireAuth, async (req, res) => {
 });
 
 // POST /api/my-ai/reports/generate
-router.post('/generate', requireAuth, async (req, res) => {
+router.post('/generate', requireAuth, aiRateLimit, async (req, res) => {
   const { module_key } = req.body;
   if (!module_key) return res.status(400).json({ error: 'module_key는 필수입니다.' });
 
@@ -146,7 +147,7 @@ router.post('/generate', requireAuth, async (req, res) => {
 
       contextData = { snapshots: snapshots?.slice(0, 6), goals, userAssets };
 
-      const systemPrompt = `당신은 15년 경력의 대한민국 자산관리 전문가(PB, Private Banker)입니다.
+      systemPrompt = `당신은 15년 경력의 대한민국 자산관리 전문가(PB, Private Banker)입니다.
 고액 자산가 대상 포트폴리오 분석 및 재무 컨설팅 경험을 보유하고 있습니다.
 
 [작성 원칙]

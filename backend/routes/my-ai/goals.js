@@ -74,7 +74,7 @@ router.put('/:id', requireAuth, async (req, res) => {
     .eq('id', req.params.id)
     .eq('user_id', req.user.id)
     .select()
-    .single();
+    .maybeSingle();
 
   if (error) return res.status(500).json({ error: error.message });
   if (!data)  return res.status(404).json({ error: '목표를 찾을 수 없습니다.' });

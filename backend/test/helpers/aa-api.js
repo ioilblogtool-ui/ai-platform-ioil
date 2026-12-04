@@ -1,7 +1,7 @@
 // Supertest 래퍼 + 테스트용 모델 빌더
 const env = require('./aa-env');   // 반드시 app보다 먼저
 const request = require('supertest');
-const app = require('../../app');
+const app = require('../../app').createApp();
 
 function api(token) {
   const withAuth = (req) => (token ? req.set('Authorization', `Bearer ${token}`) : req);

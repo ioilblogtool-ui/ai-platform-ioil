@@ -2,6 +2,8 @@ const cron = require('node-cron');
 const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('./supabase');
 const { logActivity } = require('./activity');
+const { pickIdeaFields } = require('./ideaFields');
+const { parseJsonSafe } = require('./parseJsonSafe');
 const {
   buildAutoIdeaContext,
   buildNoveltyInstructions,
@@ -9,16 +11,6 @@ const {
 } = require('./contentIdeaPolicy');
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-
-function parseJsonSafe(text) {
-  const stripped = text
-    .replace(/^```json?\s*/im, '')
-    .replace(/```\s*$/im, '')
-    .trim();
-  const match = stripped.match(/\{[\s\S]*\}/);
-  if (!match) return null;
-  try { return JSON.parse(match[0]); } catch { return null; }
-}
 
 const PRIORITY_CATEGORIES = [
   '투자/연금/노후', '출산/임신', '주식/코인', '여행/항공/숙박비', 'AI/생산성/자동화',
@@ -192,7 +184,7 @@ ${noveltyInstructions}
       const ideasParsed = parseJsonSafe(ideasRes.content[0].text) || {};
       await supabase
         .from('content_ideas')
-        .insert({ content_item_id: item.id, model: 'claude', ...ideasParsed });
+        .insert({ ...pickIdeaFields(ideasParsed), content_item_id: item.id, model: 'claude' });
     } catch (err) {
       console.error('[Scheduler] ideas 생성 실패:', err.message);
     }

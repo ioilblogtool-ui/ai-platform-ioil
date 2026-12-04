@@ -2,7 +2,11 @@ const express = require('express');
 const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('../lib/supabase');
 const { requireAuth } = require('../middleware/auth');
+const { aiRateLimit } = require('../middleware/aiRateLimit');
 const { logActivity } = require('../lib/activity');
+const { pickIdeaFields } = require('../lib/ideaFields');
+const { parseJsonSafe } = require('../lib/parseJsonSafe');
+const { canTransition, allowedTransitions } = require('../lib/contentStatus');
 const {
   buildAutoIdeaContext,
   buildNoveltyInstructions,
@@ -11,26 +15,6 @@ const {
 
 const router = express.Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-
-function parseJsonSafe(text) {
-  const stripped = text
-    .replace(/^```json?\s*/im, '')
-    .replace(/```\s*$/im, '')
-    .trim();
-  const match = stripped.match(/\{[\s\S]*\}/);
-  if (!match) return null;
-  try { return JSON.parse(match[0]); } catch { return null; }
-}
-
-const VALID_TRANSITIONS = {
-  idea:      ['planned', 'archived'],
-  planned:   ['designed', 'idea', 'archived'],
-  designed:  ['ready_dev', 'planned', 'archived'],
-  ready_dev: ['in_dev', 'designed', 'archived'],
-  in_dev:    ['deployed', 'ready_dev', 'archived'],
-  deployed:  ['archived'],
-  archived:  ['idea'],
-};
 
 // GET /api/contents
 router.get('/', requireAuth, async (req, res) => {
@@ -74,7 +58,7 @@ router.get('/stats', requireAuth, async (req, res) => {
 
 // POST /api/contents/check-similarity
 // 새 콘텐츠 등록 전 기존 콘텐츠와 유사도 검사
-router.post('/check-similarity', requireAuth, async (req, res) => {
+router.post('/check-similarity', requireAuth, aiRateLimit, async (req, res) => {
   const { title, seo_keyword, content_type } = req.body;
   if (!title) return res.status(400).json({ error: 'title이 필요합니다.' });
 
@@ -247,8 +231,8 @@ router.post('/:id/transition', requireAuth, async (req, res) => {
 
   if (!item) return res.status(404).json({ error: '콘텐츠를 찾을 수 없습니다.' });
 
-  const allowed = VALID_TRANSITIONS[item.status] || [];
-  if (!allowed.includes(nextStatus)) {
+  if (!canTransition(item.status, nextStatus)) {
+    const allowed = allowedTransitions(item.status);
     return res.status(400).json({
       error: `${item.status} → ${nextStatus} 전이는 허용되지 않습니다.`,
       allowed,
@@ -300,7 +284,7 @@ const PRIORITY_CATEGORIES = [
   '보험', '금융/대출', '생활비절약', '교육비',
 ];
 
-router.post('/auto-generate', requireAuth, async (req, res) => {
+router.post('/auto-generate', requireAuth, aiRateLimit, async (req, res) => {
   const userId = req.user.id;
 
   // 1. 기존 콘텐츠 전체 조회
@@ -472,7 +456,7 @@ ${noveltyInstructions}
 
       const { data: ideaRow } = await supabase
         .from('content_ideas')
-        .insert({ content_item_id: item.id, model: 'claude', ...ideasParsed })
+        .insert({ ...pickIdeaFields(ideasParsed), content_item_id: item.id, model: 'claude' })
         .select().single();
       generatedIdea = ideaRow;
     } catch {}
