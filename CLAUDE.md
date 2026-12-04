@@ -249,6 +249,7 @@ cd frontend && npm run dev  # port 3000
   - backend: 전체 `node --check`, `npm run lint`(ESLint, 경고도 실패), `npm test`, `npm audit --audit-level=high`
   - frontend: `npm test`, `npm run lint -- --quiet`(ESLint 오류만 실패, 기존 경고는 로컬 `npm run lint`), `tsc --noEmit`, `next build` (공개 환경변수는 CI용 가짜 값)
   - db(`DB (migrations, AA DB tests, E2E)`): 러너 안에 로컬 Supabase를 띄워 마이그레이션 전체·시드 적용 → `node scripts/db-local-env.js` → 백엔드 `npm test`(AA DB 테스트 포함) → Playwright E2E. 운영 Supabase·비밀값을 쓰지 않는다. 실패하면 Playwright 보고서를 artifact로 올린다. 아직 Ruleset 필수 체크는 아니다
+  - Migration notice(PR만): `supabase/migrations`에 새 파일이 있으면 PR에 "운영 DB 반영 필요" 댓글을 하나 달고(이후 푸시 때 같은 댓글을 고침, 마이그레이션이 빠지면 ✅로 바꿈), 이미 main에 있는 마이그레이션을 고치거나 지우면 실패한다. `GITHUB_TOKEN`만 쓴다 (포크·Dependabot PR은 댓글 없이 검사만)
 
 ### 환경변수
 - `frontend/.env.local`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -264,7 +265,7 @@ cd frontend && npm run dev  # port 3000
 - 이미 main에 들어간(= 운영에 반영된) 마이그레이션 파일은 고치거나 지우지 않는다. 고칠 내용은 새 파일로 만든다 (CI DB job이 실패시킴)
 
 #### 운영 반영 절차 (수동)
-운영 DB는 CI가 자동으로 바꾸지 않는다 (운영 DB 쓰기 권한을 GitHub에 두지 않기 위해, 2026-12-04 결정). 마이그레이션이 든 PR은 CI가 "운영 DB 반영 필요" 알림을 띄운다. 처음 한 번 `npx supabase@3.5.0 login` → `npx supabase@3.5.0 link --project-ref <ref>`.
+운영 DB는 CI가 자동으로 바꾸지 않는다 (운영 DB 쓰기 권한을 GitHub에 두지 않기 위해, 2026-12-04 결정). 마이그레이션이 든 PR은 CI(Migration notice)가 "운영 DB 반영 필요" PR 댓글을 단다. 처음 한 번 `npx supabase@3.5.0 login` → `npx supabase@3.5.0 link --project-ref <ref>`.
 1. 마이그레이션 PR을 올리고 CI DB job(로컬 Supabase에 전체 적용·테스트)이 통과하는지 확인
 2. 백업 (`supabase/backups/`는 Git 제외, 데이터 덤프에는 개인 데이터가 있으니 밖으로 옮기지 않는다)
    - `npx supabase@3.5.0 db dump --remote -f supabase/backups/<YYYYMMDD>_schema.sql`
