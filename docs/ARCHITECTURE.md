@@ -116,9 +116,9 @@ ai-platform-ioil/
 │       └── aa/                      ← /api/aa/projects (+ 하위: requirements·notes·reviews·export·architecture/versions·compare), /api/aa/meta
 │
 └── supabase/
-    ├── schema.sql                   ← 기존 채팅 스키마
-    ├── schema_content_ops.sql       ← Content Ops 스키마 (9개 테이블)
-    └── schema_aa_workbench.sql      ← AA Workbench 스키마 (P1·P2a·P2b·P2c 블록) + 블록별 rollback 파일
+    ├── config.jsonc                 ← Supabase CLI 설정 (로컬 스택)
+    ├── migrations/                  ← DB 스키마 원본 (baseline = 2026-12-04 운영 덤프, 이후 변경은 새 파일)
+    └── legacy/                      ← 예전 SQL Editor용 파일: 채팅·Content Ops·나만의 AI·AA(P1~P2c 블록, rollback) — 기록용
 ```
 
 ---

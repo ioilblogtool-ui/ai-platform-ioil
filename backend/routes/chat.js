@@ -45,7 +45,7 @@ router.post('/', requireAuth, aiRateLimit, async (req, res) => {
 
   const messageError = validateMessage(message);
   if (messageError) return res.status(400).json({ error: messageError });
-  // conversations.project_id는 NOT NULL이다 (supabase/schema.sql). 새 대화는 프로젝트가 있어야 만들 수 있다
+  // conversations.project_id는 NOT NULL이다 (supabase/migrations/ baseline). 새 대화는 프로젝트가 있어야 만들 수 있다
   if (!conversation_id && !project_id) {
     return res.status(400).json({ error: '프로젝트를 선택한 뒤 대화를 시작해주세요.', code: 'PROJECT_REQUIRED' });
   }

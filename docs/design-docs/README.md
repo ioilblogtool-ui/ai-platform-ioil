@@ -64,7 +64,7 @@ YYYY-MM-DD_{기능명}-design.md
 - 모든 라우트에 `requireAuth` 미들웨어
 
 ### DB
-- 새 테이블: `supabase/schema_content_ops.sql` 에 마이그레이션 추가
+- 새 테이블: `supabase/migrations/`에 새 마이그레이션 추가 (`npx supabase@3.5.0 migration new <이름>`, SQL Editor에서 직접 바꾸지 않는다)
 - `user_id` 컬럼 필수 (RLS 정책 기반)
 - `created_at`, `updated_at` 타임스탬프 표준 포함
 

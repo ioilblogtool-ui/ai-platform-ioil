@@ -101,7 +101,7 @@ function ContentsInner() {
               <div style={{ color: '#f8717180', fontSize: 11, marginTop: 2, fontFamily: 'monospace' }}>{error}</div>
               {error.includes('relation') && (
                 <div style={{ color: '#fbbf24', fontSize: 11, marginTop: 6 }}>
-                  → Supabase에 Phase 1 SQL 스키마가 적용되지 않았을 수 있습니다. <code>supabase/schema_content_ops.sql</code>을 SQL Editor에서 실행해주세요.
+                  → DB 스키마가 적용되지 않았을 수 있습니다. <code>supabase/migrations/</code>를 적용해주세요 (<code>supabase db push</code>).
                 </div>
               )}
             </div>

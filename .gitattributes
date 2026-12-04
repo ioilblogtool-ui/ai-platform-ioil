@@ -1,0 +1,2 @@
+# 마이그레이션은 LF로 고정 (운영 덤프와 비교할 때 줄바꿈 차이가 생기지 않게)
+supabase/migrations/*.sql text eol=lf
