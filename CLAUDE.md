@@ -50,7 +50,8 @@ ai-platform-ioil/
 │       ├── api.ts              # 모든 API 호출 함수 (buildQuery 헬퍼 포함)
 │       └── supabase.ts         # Supabase 클라이언트
 ├── backend/
-│   ├── index.js                # Express 앱 + 라우트 등록 + 스케줄러 시작
+│   ├── app.js                  # Express 앱 구성 + ROUTES 목록 (테스트가 불러옴)
+│   ├── index.js                # 서버 실행 + 스케줄러 시작
 │   ├── lib/
 │   │   ├── activity.js         # logActivity() 헬퍼
 │   │   └── scheduler.js        # 선택적 자동 아이디어 생성 (매일 자정 KST)
@@ -217,8 +218,13 @@ cd frontend && npm run dev  # port 3000
 ```
 
 ### 테스트와 CI
-- 백엔드 단위 테스트: `cd backend && npm test` (Node 내장 `node:test`, 파일은 `backend/test/*.test.js`)
-- 테스트할 순수 로직은 Supabase/Claude 클라이언트를 불러오지 않는 `backend/lib/` 모듈로 분리한다 (라우트 파일은 불러오는 순간 Supabase 클라이언트를 만든다)
+- 백엔드 테스트: `cd backend && npm test` (Node 내장 `node:test`, `backend/test/**/*.test.js`)
+  - 단위 테스트 `backend/test/*.test.js`: 테스트할 순수 로직은 Supabase/Claude 클라이언트를 불러오지 않는 `backend/lib/` 모듈로 분리한다
+  - API 테스트 `backend/test/api/*.test.js`: `supertest`로 `app.js`에 요청. Supabase는 메모리 가짜(`test/helpers/fakeSupabase.js`), Claude SDK는 호출 시 실패하는 가짜로 바꾼다 (`test/helpers/testApp.js`)
+  - `auth.test.js`는 `app.js`의 `ROUTES`를 순회해 모든 엔드포인트가 토큰 없이 401인지 검사한다. 새 라우트 파일은 `ROUTES`에 추가해야 앱과 검사 양쪽에 들어간다
+  - `ownership.test.js`는 사용자 A가 B의 데이터를 조회·수정·삭제할 수 없는지 검사한다. 새 리소스 라우트를 만들면 여기 케이스와 `test/helpers/fixtures.js` 시드를 추가한다
+  - 가짜 Supabase는 실제 RLS·SQL을 흉내 내지 않는다. DB 제약이나 RLS 정책은 이 테스트로 검증되지 않는다
+- `backend/app.js`가 Express 앱 구성(미들웨어·라우트), `backend/index.js`가 서버 실행과 스케줄러 시작을 맡는다
 - GitHub Actions(`.github/workflows/ci.yml`)가 PR과 main push마다 실행:
   - backend: 전체 `node --check`, `npm test`, `npm audit --audit-level=high`
   - frontend: `tsc --noEmit`, `next build` (공개 환경변수는 CI용 가짜 값)
