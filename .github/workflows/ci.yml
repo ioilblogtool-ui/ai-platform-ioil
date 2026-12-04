@@ -67,6 +67,79 @@ jobs:
       - name: Build
         run: npm run build
 
+  # 운영 DB는 자동으로 바꾸지 않는다 (CLAUDE.md "운영 반영 절차"). 마이그레이션이 바뀐 PR에 댓글로 알린다.
+  # 이미 main에 있는(= 운영에 반영된) 마이그레이션을 고치거나 지우면 실패시킨다 — 새 파일로 고쳐야 한다.
+  # 비밀값은 쓰지 않는다 (GITHUB_TOKEN으로 PR 댓글만 쓴다).
+  migration-notice:
+    name: Migration notice
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2   # PR 병합 커밋의 첫 부모(= base)와 비교하려고
+      - name: Check migrations and comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          # 포크·Dependabot PR은 토큰이 읽기 전용이라 댓글을 못 쓴다 (마이그레이션 검사는 그대로 한다)
+          CAN_COMMENT: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
+        run: |
+          marker='<!-- migration-notice -->'
+          added=$(git diff --name-only --diff-filter=A HEAD^1 HEAD -- supabase/migrations)
+          touched=$(git diff --name-only --diff-filter=MDR HEAD^1 HEAD -- supabase/migrations)
+          body=$(mktemp)
+
+          if [ -n "$touched" ]; then
+            {
+              echo "$marker"
+              echo "### ❌ 이미 반영된 마이그레이션을 고치거나 지웠습니다"
+              echo "운영에는 다시 적용되지 않습니다. 이 변경은 되돌리고, 고칠 내용은 **새 마이그레이션 파일**로 만드세요."
+              echo '```'; echo "$touched"; echo '```'
+            } > "$body"
+          elif [ -n "$added" ]; then
+            {
+              echo "$marker"
+              echo "### ⚠️ 이 PR은 운영 DB 반영이 필요합니다"
+              echo "CI(로컬 DB)가 통과하면, **머지 전에** 운영에 적용하세요 (CLAUDE.md \"운영 반영 절차\")."
+              echo '```'
+              echo "npx supabase@3.5.0 db dump --remote -f supabase/backups/<YYYYMMDD>_schema.sql"
+              echo "npx supabase@3.5.0 db dump --remote --data-only -f supabase/backups/<YYYYMMDD>_data.sql"
+              echo "npx supabase@3.5.0 db push --remote --dry-run"
+              echo "npx supabase@3.5.0 db push --remote"
+              echo "npx supabase@3.5.0 migration list --remote"
+              echo '```'
+              echo "새 마이그레이션:"
+              echo '```'; echo "$added"; echo '```'
+            } > "$body"
+          fi
+
+          [ -s "$body" ] && cat "$body" >> "$GITHUB_STEP_SUMMARY"
+          [ -n "$added" ] && echo "::warning title=운영 DB 반영 필요::머지 전에 npx supabase@3.5.0 db push --remote — $(echo $added)"
+
+          if [ "$CAN_COMMENT" = "true" ]; then
+            existing=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+              -q ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -1)
+            if [ -s "$body" ]; then
+              if [ -n "$existing" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F "body=@$body" > /dev/null
+              else gh api "repos/$REPO/issues/$PR/comments" -F "body=@$body" > /dev/null; fi
+            elif [ -n "$existing" ]; then
+              # 예전에 알림을 남겼는데 지금은 마이그레이션 변경이 없으면 댓글을 고쳐 둔다
+              printf '%s\n%s\n' "$marker" "✅ 이 PR에는 이제 새 마이그레이션이 없습니다. 운영 DB 반영은 필요 없습니다." > "$body"
+              gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F "body=@$body" > /dev/null
+            fi
+          fi
+
+          if [ -n "$touched" ]; then
+            echo "::error title=이미 반영된 마이그레이션 수정::$(echo $touched)"
+            exit 1
+          fi
+
   db:
     name: DB (migrations, AA DB tests, E2E)
     runs-on: ubuntu-latest
@@ -76,37 +149,6 @@ jobs:
       NEXT_TELEMETRY_DISABLED: 1
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2   # PR 병합 커밋의 첫 부모(= base)와 비교하려고
-      # 운영 DB는 자동으로 바꾸지 않는다 (CLAUDE.md "운영 반영 절차"). 마이그레이션이 바뀐 PR에 알림만 띄운다.
-      # 이미 main에 있는(= 운영에 반영된) 마이그레이션을 고치거나 지우면 실패시킨다 — 새 파일로 고쳐야 한다.
-      - name: Migration notice
-        if: github.event_name == 'pull_request'
-        run: |
-          added=$(git diff --name-only --diff-filter=A HEAD^1 HEAD -- supabase/migrations)
-          touched=$(git diff --name-only --diff-filter=MDR HEAD^1 HEAD -- supabase/migrations)
-          if [ -n "$touched" ]; then
-            {
-              echo "### ❌ 이미 반영된 마이그레이션을 고치거나 지웠습니다"
-              echo "운영에는 다시 적용되지 않으므로, 고칠 내용은 새 마이그레이션 파일로 만드세요."
-              echo '```'; echo "$touched"; echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-            echo "::error title=이미 반영된 마이그레이션 수정::$(echo $touched)"
-            exit 1
-          fi
-          if [ -n "$added" ]; then
-            {
-              echo "### ⚠️ 이 PR은 운영 DB 반영이 필요합니다"
-              echo "머지 **전에** 로컬에서 운영에 적용하세요 (CLAUDE.md \"운영 반영 절차\"):"
-              echo '```'
-              echo "npx supabase@3.5.0 db push --remote --dry-run"
-              echo "npx supabase@3.5.0 db push --remote"
-              echo '```'
-              echo "새 마이그레이션:"
-              echo '```'; echo "$added"; echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-            echo "::warning title=운영 DB 반영 필요::머지 전에 npx supabase@3.5.0 db push --remote — $(echo $added)"
-          fi
       - uses: actions/setup-node@v7
         with:
           node-version: 24
