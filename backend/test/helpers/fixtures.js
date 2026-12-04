@@ -13,6 +13,7 @@ function idsFor(prefix) {
     asset: make(30), goal: make(31), realestate: make(32), snapshot: make(33),
     keyword: make(34), parenting: make(35), record: make(36), budget: make(37),
     budgetFixed: make(38), report: make(39), module: make(40),
+    aaProject: make(50),
   };
 }
 
@@ -58,6 +59,9 @@ function seedUser(key) {
   supabase.seed('budget_fixed_items', [{ id: id.budgetFixed, user_id: uid, category: '통신', amount: 1, is_active: true }]);
   supabase.seed('ai_reports', [{ id: id.report, user_id: uid, module_key: 'assets', report_type: 'monthly', title: tag, content: tag }]);
   supabase.seed('user_modules', [{ id: id.module, user_id: uid, module_key: 'assets', is_active: true }]);
+
+  // AA Workbench: 하위 경로는 모두 router.param(loadProject)의 소유권 확인을 거친다
+  supabase.seed('aa_projects', [{ id: id.aaProject, user_id: uid, name: `${tag} AA 프로젝트` }]);
 }
 
 /** 사용자 B의 데이터 ID 전체 (응답에 섞여 나오면 안 되는 값) */

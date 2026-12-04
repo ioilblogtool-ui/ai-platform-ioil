@@ -37,6 +37,10 @@ const ROUTES = [
   ['/api/my-ai/records',    require('./routes/my-ai/records')],
   ['/api/my-ai/snapshots',  require('./routes/my-ai/snapshots')],
   ['/api/my-ai/goals',      require('./routes/my-ai/goals')],
+
+  // AA Workbench (버전·리뷰·내보내기 등은 projects 라우터 안에 중첩)
+  ['/api/aa/projects', require('./routes/aa/projects')],
+  ['/api/aa/meta',     require('./routes/aa/meta')],
 ];
 
 function createApp() {
@@ -51,7 +55,12 @@ function createApp() {
     ].filter(Boolean),
     credentials: true
   }));
-  app.use(express.json());
+  // AA Workbench 설계 저장 경로만 본문 2MB (모델 한도 1MB는 validator가 별도로 검사).
+  // 전역 파서보다 먼저 등록해야 한다 — body-parser는 이미 파싱된 요청을 건너뛴다.
+  app.use('/api/aa/projects/:projectId/architecture', express.json({ limit: '2mb' }));
+  // 외부 AI 수동 리뷰 저장: 답변 256KiB + 번들 원문 512KiB가 들어오므로 1MB (Sprint 5 Q7). 값별 한도는 라우트가 검사한다
+  app.use('/api/aa/projects/:projectId/reviews', express.json({ limit: '1mb' }));
+  app.use(express.json());   // 그 외 경로는 기본 100KB
   app.use(hideServerErrors);
 
   // 헬스체크
@@ -61,8 +70,14 @@ function createApp() {
 
   for (const [path, router] of ROUTES) app.use(path, router);
 
-  // 에러 핸들러
+  // 에러 핸들러 — 본문 파서 오류는 500으로 덮지 않고 413/400으로 돌려준다.
   app.use((err, req, res, next) => {
+    if (err.type === 'entity.too.large') {
+      return res.status(413).json({ error: '요청 본문이 너무 큽니다.', code: 'PAYLOAD_TOO_LARGE', details: { limit: err.limit } });
+    }
+    if (err.type === 'entity.parse.failed') {
+      return res.status(400).json({ error: '잘못된 JSON 형식입니다.', code: 'VALIDATION_FAILED' });
+    }
     console.error(err.stack);
     res.status(500).json({ error: '서버 오류가 발생했습니다.' });
   });

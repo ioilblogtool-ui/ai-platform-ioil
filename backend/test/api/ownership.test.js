@@ -2,7 +2,8 @@
 // 모든 요청 뒤에 DB 전체가 그대로인지도 확인한다 (응답 코드가 맞아도 몰래 바뀌면 실패).
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { supabase, USERS, resetDb, auth, http, claudeCalls } = require('../helpers/testApp');
+const { ROUTES, supabase, USERS, resetDb, auth, http, claudeCalls } = require('../helpers/testApp');
+const { listEndpoints } = require('../helpers/endpoints');
 const { IDS, seedUser, B_ID_SET } = require('../helpers/fixtures');
 
 const B = IDS.B;
@@ -126,6 +127,37 @@ for (const [method, path, body] of NOT_FOUND_CASES) {
     assert.equal(claudeCalls.length, 0, 'Claude가 호출됨');
   });
 }
+
+// ── AA Workbench: B의 프로젝트 아래 모든 경로는 404 (router.param의 loadProject가 먼저 막는다) ──
+// 하위 라우터까지 자동으로 모으므로 새 AA 엔드포인트도 검사에 들어간다. 첫 매개변수 = 프로젝트 ID, 나머지는 임의 ID
+const OTHER_ID = '44444444-4444-4444-8444-444444444444';
+const AA_PROJECT_CASES = listEndpoints(ROUTES)
+  .filter(([, path]) => path.startsWith('/api/aa/projects/:'))
+  .map(([method, path]) => {
+    let first = true;
+    return [method, path.replace(/:\w+/g, () => (first ? ((first = false), B.aaProject) : OTHER_ID))];
+  });
+
+test('AA: B 프로젝트 하위 경로를 충분히 찾았다', () => {
+  assert.ok(AA_PROJECT_CASES.length >= 25, `${AA_PROJECT_CASES.length}개만 찾음`);
+});
+
+test('AA: A → B 프로젝트의 모든 하위 경로는 404 NOT_FOUND, DB 변화 없음', async () => {
+  const failures = [];
+  for (const [method, path] of AA_PROJECT_CASES) {
+    const before = supabase.snapshot();
+    const res = await send(method, path, {});
+    if (res.status !== 404 || res.body.code !== 'NOT_FOUND') failures.push(`${method.toUpperCase()} ${path} → ${res.status} ${res.body.code}`);
+    else if (findBValues(res.body).length) failures.push(`${method.toUpperCase()} ${path} → 응답에 B 값`);
+    else if (JSON.stringify(supabase.snapshot()) !== JSON.stringify(before)) failures.push(`${method.toUpperCase()} ${path} → DB 변경`);
+  }
+  assert.deepEqual(failures, []);
+});
+
+test('AA 대조군: A는 자기 프로젝트를 조회할 수 있다', async () => {
+  const res = await send('get', `/api/aa/projects/${IDS.A.aaProject}`);
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+});
 
 // ── 삭제는 200을 돌려주지만 B의 데이터는 지워지지 않아야 한다 (user_id 조건으로 0행 삭제) ──
 const DELETE_NOOP_CASES = [

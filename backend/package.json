@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node --env-file-if-exists=.env.test.local --test --test-concurrency=1 \"test/**/*.test.js\"",
+    "test:aa:cleanup": "node --env-file=.env.test.local test/aa/cleanup.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.24.0",

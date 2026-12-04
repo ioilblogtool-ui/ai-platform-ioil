@@ -26,7 +26,9 @@
 | 스타일링 | 100% inline CSS | Tailwind 클래스 사용 |
 | 디자인 토큰 | `#080809`, `#c8a96e`, `rgba(255,255,255,0.03~0.05)` 사용 | 임의 색상 하드코딩 |
 | 컴포넌트 재사용 | `Button`, `Card`, `PageHeader`, `StatusBadge` 사용 | 중복 버튼·카드 직접 구현 |
-| 새 페이지 | `app/(ops)/` 하위, `'use client'` 선언 | 루트 app/ 직접 생성 |
+| 새 페이지 | 해당 라우트 그룹 하위 (`(ops)`·`(my-ai)`·`(aa)`), `'use client'` 선언 | 루트 app/ 직접 생성 |
+| AA 화면 (예외) | `(aa)`는 독립 레이아웃(아이콘 레일, Studio 전체 화면)과 `components/aa/` 전용 컴포넌트를 쓴다. 디자인 토큰·inline CSS 규칙은 같다 | Content Ops Sidebar·탭 구조를 AA에 섞음 |
+| AA 모델 변경 | `lib/aa/model-ops.ts` 순수 함수로만 변경, 삭제는 store의 `requestDelete` 한 곳 | 컴포넌트에서 모델 객체 직접 수정 |
 | 탭 추가 | `[id]/layout.tsx` TABS 배열 업데이트 | 탭 추가 후 layout 미수정 |
 | 빈 상태 | `EmptyState` 컴포넌트 사용 | 빈 화면에 아무것도 없음 |
 
@@ -40,6 +42,8 @@
 | 활동 로그 | 상태 변경·생성 후 `logActivity()` 호출 | 이벤트 누락 |
 | 오류 처리 | 적절한 HTTP 상태 코드 반환 (400/401/404/500) | 모든 오류를 200으로 반환 |
 | 응답 구조 | 목록: `{ data: [...], total: N }` | 배열 직접 반환 |
+| AA 오류 응답 | `lib/aa/errors.js`의 `sendError(res, status, code, message, details)` | 코드 없는 `{ error }`만 반환 |
+| 새 라우트 | `app.js`의 `ROUTES`에 추가, 소유권 케이스를 `ownership.test.js`에 추가 | `app.use`로 따로 붙여 인증 검사에서 빠짐 |
 
 ---
 
@@ -48,6 +52,7 @@
 | 항목 | Pass 기준 | Fail 기준 |
 |---|---|---|
 | 타입 오류 | `tsc --noEmit` 통과 | 타입 오류 있음 |
+| 테스트 | 백엔드 `npm test`, 프론트 `npm test` 통과 (CI와 같음) | 실패 또는 미실행 |
 | `unknown` 타입 | 명시적 타입 가드 또는 캐스팅 | `as any` 남용 |
 | API 응답 타입 | 인터페이스 정의 후 사용 | `any` 타입으로 받음 |
 
@@ -98,6 +103,6 @@
 ## 품질 체크
 - [ ] buildQuery() 헬퍼 사용 확인
 - [ ] inline CSS only 확인
-- [ ] requireAuth 미들웨어 적용 확인
+- [ ] requireAuth 미들웨어 적용 확인 (새 라우트는 ROUTES에 추가)
 - [ ] TypeScript 오류 없음 확인
 ```

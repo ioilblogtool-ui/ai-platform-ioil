@@ -1,0 +1,577 @@
+{
+  "version": 5,
+  "categories": [
+    { "key": "application", "label": "Application" },
+    { "key": "data", "label": "Data" },
+    { "key": "general", "label": "General" },
+    { "key": "deployment", "label": "Deployment" },
+    { "key": "aws", "label": "AWS" },
+    { "key": "kubernetes", "label": "Kubernetes" },
+    { "key": "operations", "label": "Operations" }
+  ],
+  "propertyTypes": ["string", "text", "number", "boolean", "enum", "list"],
+  "types": {
+    "client": {
+      "label": "Client", "category": "application", "layer": "logical", "icon": "▭", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["web", "mobile", "browser", "frontend"],
+      "properties": [
+        { "key": "channel", "label": "채널", "type": "enum", "options": ["web", "mobile", "desktop", "cli"] }
+      ]
+    },
+    "gateway": {
+      "label": "Gateway", "category": "application", "layer": "logical", "icon": "⇲", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["api gateway", "ingress", "proxy", "nginx"],
+      "properties": [
+        { "key": "product", "label": "제품", "type": "string", "placeholder": "Spring Cloud Gateway" },
+        { "key": "rateLimit", "label": "요청 제한", "type": "string", "placeholder": "100 req/s" }
+      ]
+    },
+    "service": {
+      "label": "Service", "category": "application", "layer": "logical", "icon": "⬢", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["api", "backend", "server", "microservice"],
+      "properties": [
+        { "key": "runtime", "label": "Runtime", "type": "string", "placeholder": "Java 21" },
+        { "key": "port", "label": "Port", "type": "number", "min": 1, "max": 65535, "integer": true },
+        { "key": "stateless", "label": "Stateless", "type": "boolean", "default": true },
+        { "key": "replicas", "label": "Replicas", "type": "number", "min": 0, "max": 1000, "integer": true }
+      ]
+    },
+    "worker": {
+      "label": "Worker", "category": "application", "layer": "logical", "icon": "⚙", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["batch", "job", "cron", "consumer"],
+      "properties": [
+        { "key": "runtime", "label": "Runtime", "type": "string" },
+        { "key": "trigger", "label": "실행 방식", "type": "enum", "options": ["schedule", "queue", "event"] },
+        { "key": "schedule", "label": "스케줄", "type": "string", "placeholder": "0 3 * * *" }
+      ]
+    },
+    "external": {
+      "label": "External", "category": "application", "layer": "logical", "icon": "◌", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["3rd party", "saas", "partner"],
+      "properties": [
+        { "key": "owner", "label": "담당", "type": "string" },
+        { "key": "contractRef", "label": "계약 참조", "type": "string", "placeholder": "OpenAPI URL 또는 문서 이름" }
+      ]
+    },
+    "database": {
+      "label": "Database", "category": "data", "layer": "logical", "icon": "◫", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["db", "postgres", "postgresql", "mysql", "mongodb", "rdbms"],
+      "properties": [
+        { "key": "engine", "label": "엔진", "type": "enum", "options": ["postgres", "mysql", "mongodb", "other"] },
+        { "key": "version", "label": "버전", "type": "string" },
+        { "key": "ha", "label": "고가용성", "type": "enum", "options": ["none", "replica", "multi-az"] }
+      ]
+    },
+    "cache": {
+      "label": "Cache", "category": "data", "layer": "logical", "icon": "⚡", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["redis", "memcached"],
+      "properties": [
+        { "key": "engine", "label": "엔진", "type": "enum", "options": ["redis", "memcached", "other"] },
+        { "key": "purpose", "label": "용도", "type": "enum", "options": ["cache", "session", "rate-limit", "lock"] },
+        { "key": "ttl", "label": "TTL", "type": "string", "placeholder": "10m" }
+      ]
+    },
+    "queue": {
+      "label": "Queue", "category": "data", "layer": "logical", "icon": "☰", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["kafka", "rabbitmq", "sqs", "mq", "topic"],
+      "properties": [
+        { "key": "engine", "label": "엔진", "type": "enum", "options": ["kafka", "rabbitmq", "sqs", "other"] },
+        { "key": "topic", "label": "토픽·큐 이름", "type": "string" }
+      ]
+    },
+    "storage": {
+      "label": "Storage", "category": "data", "layer": "logical", "icon": "▥", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["s3", "blob", "bucket", "file"],
+      "properties": [
+        { "key": "kind", "label": "종류", "type": "enum", "options": ["object", "block", "file"] },
+        { "key": "bucket", "label": "버킷·경로", "type": "string" }
+      ]
+    },
+    "group": {
+      "label": "Boundary", "category": "general", "layer": "general", "icon": "⬚", "nodeKind": "group", "views": ["logical", "deployment"],
+      "aliases": ["group", "boundary", "zone"],
+      "properties": []
+    },
+    "note": {
+      "label": "Note", "category": "general", "layer": "general", "icon": "✎", "nodeKind": "note", "views": ["logical", "deployment"],
+      "aliases": ["memo", "comment"],
+      "properties": []
+    },
+    "dep.environment": {
+      "label": "Environment", "category": "deployment", "layer": "deployment", "icon": "▣", "nodeKind": "component", "views": ["deployment"],
+      "container": true, "aliases": ["environment", "env"],
+      "properties": [
+        { "key": "stage", "label": "단계", "type": "enum", "options": ["local", "dev", "staging", "prod"] }
+      ]
+    },
+    "dep.zone": {
+      "label": "Network Zone", "category": "deployment", "layer": "deployment", "icon": "▦", "nodeKind": "component", "views": ["deployment"],
+      "container": true, "aliases": ["zone", "subnet", "network"],
+      "properties": [
+        { "key": "trust", "label": "신뢰 구역", "type": "enum", "options": ["external", "dmz", "internal", "data"], "default": "internal" }
+      ]
+    },
+    "dep.platform": {
+      "label": "Platform (PaaS)", "category": "deployment", "layer": "deployment", "icon": "☁", "nodeKind": "component", "views": ["deployment"],
+      "container": true, "aliases": ["paas", "vercel", "railway", "render", "heroku"],
+      "properties": [
+        { "key": "provider", "label": "제공자", "type": "string", "placeholder": "Railway" },
+        { "key": "region", "label": "리전", "type": "string", "placeholder": "ap-northeast-1" }
+      ]
+    },
+    "dep.vm": {
+      "label": "VM / Host", "category": "deployment", "layer": "deployment", "icon": "▭", "nodeKind": "component", "views": ["deployment"],
+      "container": true, "aliases": ["vm", "host", "server", "ec2"],
+      "properties": [
+        { "key": "os", "label": "OS", "type": "string", "placeholder": "Ubuntu 24.04" },
+        { "key": "cpu", "label": "vCPU", "type": "number", "min": 0 },
+        { "key": "memoryGb", "label": "메모리(GB)", "type": "number", "min": 0 },
+        { "key": "count", "label": "대수", "type": "number", "integer": true, "min": 1, "default": 1 }
+      ]
+    },
+    "dep.lb": {
+      "label": "Load Balancer", "category": "deployment", "layer": "deployment", "icon": "⇋", "nodeKind": "component", "views": ["deployment"],
+      "aliases": ["lb", "load balancer", "nginx", "haproxy", "alb"],
+      "properties": [
+        { "key": "layer", "label": "계층", "type": "enum", "options": ["L4", "L7"] },
+        { "key": "provider", "label": "제공자", "type": "string" }
+      ]
+    },
+    "dep.managed_db": {
+      "label": "Managed DB", "category": "deployment", "layer": "deployment", "icon": "⛁", "nodeKind": "component", "views": ["deployment"],
+      "realizes": true, "aliases": ["dbaas", "supabase", "rds", "managed db"],
+      "properties": [
+        { "key": "provider", "label": "제공자", "type": "string", "placeholder": "Supabase" },
+        { "key": "engine", "label": "엔진", "type": "string", "placeholder": "PostgreSQL" },
+        { "key": "plan", "label": "플랜", "type": "string" }
+      ]
+    },
+    "dep.managed_auth": {
+      "label": "Managed Auth", "category": "deployment", "layer": "deployment", "icon": "⚿", "nodeKind": "component", "views": ["deployment"],
+      "realizes": true, "aliases": ["auth service", "idp", "supabase auth", "auth0", "cognito"],
+      "properties": [
+        { "key": "provider", "label": "제공자", "type": "string", "placeholder": "Supabase Auth" }
+      ]
+    },
+    "dep.process": {
+      "label": "Process", "category": "deployment", "layer": "deployment", "icon": "⚙", "nodeKind": "component", "views": ["deployment"],
+      "realizes": true, "aliases": ["process", "app", "container", "service instance"],
+      "properties": [
+        { "key": "runtime", "label": "런타임", "type": "string", "placeholder": "Node.js 24" },
+        { "key": "startCommand", "label": "시작 명령", "type": "string", "placeholder": "npm start" },
+        { "key": "port", "label": "포트", "type": "number", "integer": true, "min": 1, "max": 65535 },
+        { "key": "instances", "label": "인스턴스 수", "type": "number", "integer": true, "min": 1, "default": 1 }
+      ]
+    },
+    "k8s.namespace": {
+      "label": "Namespace",
+      "category": "kubernetes",
+      "layer": "kubernetes",
+      "icon": "⬡",
+      "nodeKind": "component",
+      "views": [
+        "kubernetes"
+      ],
+      "container": true,
+      "properties": []
+    },
+    "k8s.deployment": {
+      "label": "Deployment",
+      "category": "kubernetes",
+      "layer": "kubernetes",
+      "icon": "⬡",
+      "nodeKind": "component",
+      "views": [
+        "kubernetes"
+      ],
+      "realizes": true,
+      "properties": [
+        {
+          "key": "replicas",
+          "label": "replicas",
+          "type": "number",
+          "integer": true,
+          "min": 0
+        },
+        {
+          "key": "image",
+          "label": "image",
+          "type": "string"
+        },
+        {
+          "key": "cpuRequest",
+          "label": "cpuRequest",
+          "type": "string"
+        },
+        {
+          "key": "memoryRequest",
+          "label": "memoryRequest",
+          "type": "string"
+        },
+        {
+          "key": "cpuLimit",
+          "label": "cpuLimit",
+          "type": "string"
+        },
+        {
+          "key": "memoryLimit",
+          "label": "memoryLimit",
+          "type": "string"
+        },
+        {
+          "key": "readinessPath",
+          "label": "readinessPath",
+          "type": "string"
+        },
+        {
+          "key": "livenessPath",
+          "label": "livenessPath",
+          "type": "string"
+        },
+        {
+          "key": "containerPort",
+          "label": "containerPort",
+          "type": "number",
+          "integer": true,
+          "min": 1,
+          "max": 65535
+        }
+      ]
+    },
+    "k8s.service": {
+      "label": "Service",
+      "category": "kubernetes",
+      "layer": "kubernetes",
+      "icon": "⬡",
+      "nodeKind": "component",
+      "views": [
+        "kubernetes"
+      ],
+      "properties": [
+        {
+          "key": "type",
+          "label": "type",
+          "type": "enum",
+          "options": [
+            "ClusterIP",
+            "NodePort",
+            "LoadBalancer"
+          ]
+        },
+        {
+          "key": "port",
+          "label": "port",
+          "type": "number",
+          "integer": true,
+          "min": 1,
+          "max": 65535
+        },
+        {
+          "key": "targetPort",
+          "label": "targetPort",
+          "type": "number",
+          "integer": true,
+          "min": 1,
+          "max": 65535
+        }
+      ]
+    },
+    "k8s.ingress": {
+      "label": "Ingress",
+      "category": "kubernetes",
+      "layer": "kubernetes",
+      "icon": "⬡",
+      "nodeKind": "component",
+      "views": [
+        "kubernetes"
+      ],
+      "properties": [
+        {
+          "key": "host",
+          "label": "host",
+          "type": "string"
+        },
+        {
+          "key": "path",
+          "label": "path",
+          "type": "string"
+        },
+        {
+          "key": "className",
+          "label": "className",
+          "type": "string"
+        }
+      ]
+    },
+    "k8s.hpa": {
+      "label": "HPA",
+      "category": "kubernetes",
+      "layer": "kubernetes",
+      "icon": "⬡",
+      "nodeKind": "component",
+      "views": [
+        "kubernetes"
+      ],
+      "properties": [
+        {
+          "key": "min",
+          "label": "min",
+          "type": "number",
+          "integer": true,
+          "min": 1
+        },
+        {
+          "key": "max",
+          "label": "max",
+          "type": "number",
+          "integer": true,
+          "min": 1
+        },
+        {
+          "key": "targetCPU",
+          "label": "targetCPU",
+          "type": "number",
+          "integer": true,
+          "min": 1,
+          "max": 100
+        }
+      ]
+    },
+    "aws.region": {
+      "label": "Region",
+      "category": "aws",
+      "layer": "aws",
+      "icon": "◇",
+      "nodeKind": "component",
+      "views": [
+        "aws"
+      ],
+      "container": true,
+      "properties": [
+        {
+          "key": "region",
+          "label": "region",
+          "type": "string"
+        }
+      ]
+    },
+    "aws.vpc": {
+      "label": "VPC",
+      "category": "aws",
+      "layer": "aws",
+      "icon": "◇",
+      "nodeKind": "component",
+      "views": [
+        "aws"
+      ],
+      "container": true,
+      "properties": [
+        {
+          "key": "cidr",
+          "label": "cidr",
+          "type": "string"
+        }
+      ]
+    },
+    "aws.az": {
+      "label": "Availability Zone",
+      "category": "aws",
+      "layer": "aws",
+      "icon": "◇",
+      "nodeKind": "component",
+      "views": [
+        "aws"
+      ],
+      "container": true,
+      "properties": [
+        {
+          "key": "zone",
+          "label": "zone",
+          "type": "string"
+        }
+      ]
+    },
+    "aws.subnet": {
+      "label": "Subnet",
+      "category": "aws",
+      "layer": "aws",
+      "icon": "◇",
+      "nodeKind": "component",
+      "views": [
+        "aws"
+      ],
+      "container": true,
+      "properties": [
+        {
+          "key": "tier",
+          "label": "Subnet tier",
+          "type": "enum",
+          "default": "private-app",
+          "options": [
+            "public",
+            "private-app",
+            "private-data"
+          ]
+        },
+        {
+          "key": "cidr",
+          "label": "cidr",
+          "type": "string"
+        }
+      ]
+    },
+    "aws.alb": {
+      "label": "ALB",
+      "category": "aws",
+      "layer": "aws",
+      "icon": "◇",
+      "nodeKind": "component",
+      "views": [
+        "aws"
+      ],
+      "properties": [
+        {
+          "key": "scheme",
+          "label": "scheme",
+          "type": "enum",
+          "options": [
+            "internet-facing",
+            "internal"
+          ]
+        }
+      ]
+    },
+    "aws.eks": {
+      "label": "EKS",
+      "category": "aws",
+      "layer": "aws",
+      "icon": "◇",
+      "nodeKind": "component",
+      "views": [
+        "aws"
+      ],
+      "properties": [
+        {
+          "key": "version",
+          "label": "version",
+          "type": "string"
+        },
+        {
+          "key": "nodeGroups",
+          "label": "nodeGroups",
+          "type": "number",
+          "integer": true,
+          "min": 0
+        },
+        {
+          "key": "instanceType",
+          "label": "instanceType",
+          "type": "string"
+        }
+      ]
+    },
+    "aws.rds": {
+      "label": "RDS",
+      "category": "aws",
+      "layer": "aws",
+      "icon": "◇",
+      "nodeKind": "component",
+      "views": [
+        "aws"
+      ],
+      "realizes": true,
+      "properties": [
+        {
+          "key": "engine",
+          "label": "engine",
+          "type": "string"
+        },
+        {
+          "key": "instanceClass",
+          "label": "instanceClass",
+          "type": "string"
+        },
+        {
+          "key": "multiAz",
+          "label": "Multi-AZ",
+          "type": "boolean"
+        }
+      ]
+    },
+    "ops.metrics": {
+      "label": "Prometheus (메트릭)", "category": "operations", "layer": "ops", "icon": "📈", "nodeKind": "component", "views": ["deployment"],
+      "aliases": ["prometheus", "metrics", "메트릭"],
+      "properties": [
+        { "key": "scrapeInterval", "label": "수집 주기", "type": "string", "pattern": "^[1-9][0-9]*(s|m|h)$", "placeholder": "30s" },
+        { "key": "target", "label": "수집 대상", "type": "string", "placeholder": "/metrics" },
+        { "key": "metrics", "label": "지표", "type": "list" },
+        { "key": "dashboardNote", "label": "대시보드 메모", "type": "text" }
+      ]
+    },
+    "ops.alerting": {
+      "label": "알림 규칙", "category": "operations", "layer": "ops", "icon": "🔔", "nodeKind": "component", "views": ["deployment"],
+      "aliases": ["alertmanager", "alert", "알림"],
+      "properties": [
+        { "key": "expr", "label": "판단 식", "type": "string", "placeholder": "histogram_quantile(0.95, …) > 0.3" },
+        { "key": "threshold", "label": "임계값", "type": "string", "placeholder": "300ms" },
+        { "key": "for", "label": "지속 시간", "type": "string", "pattern": "^[1-9][0-9]*(s|m|h)$", "placeholder": "5m" },
+        { "key": "channel", "label": "채널 유형", "type": "enum", "options": ["slack", "email", "pagerduty", "webhook", "other"] },
+        { "key": "receiverRole", "label": "수신 역할", "type": "string", "placeholder": "on-call" }
+      ]
+    },
+    "ops.collector": {
+      "label": "Collector / Agent", "category": "operations", "layer": "ops", "icon": "⇲", "nodeKind": "component", "views": ["deployment"],
+      "aliases": ["otel", "collector", "agent", "fluent"],
+      "properties": [
+        { "key": "maskingAt", "label": "마스킹 위치", "type": "enum", "options": ["app", "agent", "collector"] },
+        { "key": "maskFields", "label": "마스킹 필드", "type": "list" },
+        { "key": "retentionDays", "label": "보존 기간(일)", "type": "number", "integer": true, "min": 1, "max": 3650 },
+        { "key": "sampleRate", "label": "트레이스 샘플링 비율", "type": "number", "min": 0, "max": 1 }
+      ]
+    },
+    "ops.telemetry": {
+      "label": "로그·트레이스 백엔드", "category": "operations", "layer": "ops", "icon": "🐾", "nodeKind": "component", "views": ["deployment"],
+      "aliases": ["datadog", "loki", "tempo", "jaeger", "elastic"],
+      "properties": [
+        { "key": "provider", "label": "제공자", "type": "string", "placeholder": "Datadog" },
+        { "key": "retentionDays", "label": "보존 기간(일)", "type": "number", "integer": true, "min": 1, "max": 3650 }
+      ]
+    },
+    "ops.ci": {
+      "label": "CI", "category": "operations", "layer": "ops", "icon": "⚙", "nodeKind": "component", "views": ["deployment"],
+      "aliases": ["github actions", "jenkins", "gitlab ci", "ci"],
+      "properties": [
+        { "key": "provider", "label": "제공자", "type": "string", "placeholder": "GitHub Actions" },
+        { "key": "stages", "label": "단계", "type": "list" }
+      ]
+    },
+    "ops.registry": {
+      "label": "이미지 Registry", "category": "operations", "layer": "ops", "icon": "▤", "nodeKind": "component", "views": ["deployment"],
+      "aliases": ["ecr", "ghcr", "registry", "harbor"],
+      "properties": [
+        { "key": "provider", "label": "제공자", "type": "string", "placeholder": "ECR" },
+        { "key": "tagRule", "label": "이미지 태그 규칙", "type": "string", "placeholder": "git sha, digest 고정" }
+      ]
+    },
+    "ops.config_repo": {
+      "label": "배포 설정 Git", "category": "operations", "layer": "ops", "icon": "⎇", "nodeKind": "component", "views": ["deployment"],
+      "aliases": ["gitops repo", "deploy config", "manifests"],
+      "properties": [
+        { "key": "repo", "label": "저장소", "type": "string", "placeholder": "deploy-config" },
+        { "key": "path", "label": "경로", "type": "string", "placeholder": "apps/query-api" }
+      ]
+    },
+    "ops.gitops": {
+      "label": "GitOps (Argo CD)", "category": "operations", "layer": "ops", "icon": "⟳", "nodeKind": "component", "views": ["deployment"],
+      "aliases": ["argo cd", "argocd", "flux", "gitops"],
+      "properties": [
+        { "key": "provider", "label": "제공자", "type": "string", "placeholder": "Argo CD" },
+        { "key": "stagingSync", "label": "staging 동기화", "type": "enum", "options": ["auto", "manual"] },
+        { "key": "prodSync", "label": "prod 동기화", "type": "enum", "options": ["auto", "manual"] },
+        { "key": "approvalRole", "label": "승인 역할", "type": "string", "placeholder": "owner" },
+        { "key": "healthCheck", "label": "상태 확인", "type": "string", "placeholder": "/healthz, Rollout Healthy" },
+        { "key": "rollbackRule", "label": "롤백 기준", "type": "string", "placeholder": "배포 후 10분 오류율 > 2%" }
+      ]
+    }
+  }
+}

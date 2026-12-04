@@ -31,8 +31,10 @@ ai-platform-ioil/
 │   ├── app/
 │   │   ├── layout.tsx               ← 루트 레이아웃 (폰트·전역 CSS)
 │   │   ├── page.tsx                 ← / 루트 (→ /portal 리디렉트)
-│   │   ├── portal/                  ← Content Ops와 나만의 AI 선택
+│   │   ├── portal/                  ← Content Ops·나만의 AI·AA Workbench 선택
 │   │   ├── (my-ai)/                 ← 개인 대시보드
+│   │   ├── (aa)/                    ← AA Workbench (독립 레이아웃: 인증 체크 + 아이콘 레일)
+│   │   │   └── aa/projects/         ← /aa/projects (목록), [id]/ 개요·architecture(Studio)·requirements·reviews·versions·compare
 │   │   ├── auth/                    ← /auth (로그인·회원가입)
 │   │   ├── chat/                    ← /chat (기존 채팅 UI — Content Ops와 독립)
 │   │   └── (ops)/                   ← Content Ops 라우트 그룹
@@ -68,21 +70,33 @@ ai-platform-ioil/
 │   │   ├── MarkdownPreview.tsx      ← marked 기반 마크다운 렌더링
 │   │   └── Skeleton.tsx             ← 로딩 스켈레톤
 │   │
+│   │   └── aa/                      ← AA 모달(Publish·AskAi·README 등), studio/ (React Flow 캔버스·노드·Inspector·팔레트)
+│   │
 │   ├── lib/
 │   │   ├── api.ts                   ← 모든 API 호출 함수 + buildQuery() 헬퍼
-│   │   └── supabase.ts              ← Supabase 클라이언트 (인증용)
+│   │   ├── supabase.ts              ← Supabase 클라이언트 (인증용)
+│   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수) 등
+│   │
+│   ├── test/aa/                     ← AA 프론트 단위 테스트 (node:test, *.test.mjs)
 │   │
 │   └── hooks/
 │       └── useJobPoller.ts          ← 생성 작업 4초 폴링
 │
 ├── backend/                         ← Express.js (port 4000)
-│   ├── index.js                     ← 앱 초기화, 라우트 마운트, 스케줄러 시작
+│   ├── app.js                       ← createApp(): 미들웨어·본문 한도·에러 처리 + ROUTES 목록 (테스트가 불러옴)
+│   ├── index.js                     ← 서버 실행(listen) + 스케줄러 시작
 │   ├── middleware/
-│   │   └── auth.js                  ← requireAuth (JWT 검증 → req.user)
+│   │   ├── auth.js                  ← requireAuth (JWT 검증 → req.user)
+│   │   ├── aa-project.js            ← loadProject: AA 프로젝트 소유권 확인 (없거나 남의 것 → 404)
+│   │   ├── aiRateLimit.js           ← Claude 호출 라우트의 사용자별 요청 한도
+│   │   ├── hideServerErrors.js      ← 5xx 응답의 내부 오류 문구 숨김
+│   │   └── requestLog.js            ← 요청 로그 (경로 패턴·상태·시간만)
 │   ├── lib/
 │   │   ├── supabase.js              ← Supabase 서비스 롤 클라이언트
 │   │   ├── activity.js              ← logActivity(supabase, userId, ...) 헬퍼
-│   │   └── scheduler.js             ← 활성화 시 매일 자정 KST에 아이디어 생성
+│   │   ├── parseJsonSafe.js, ideaFields.js, contentStatus.js ← 순수 로직 (단위 테스트 대상)
+│   │   ├── scheduler.js             ← 활성화 시 매일 자정 KST에 아이디어 생성
+│   │   └── aa/                      ← AA 검증(V1~V19)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json
 │   └── routes/
 │       ├── auth.js                  ← POST /api/auth/*
 │       ├── chat.js                  ← POST /api/chat
@@ -93,15 +107,18 @@ ai-platform-ioil/
 │       ├── generate.js              ← /api/generate (ideas/plan/design/dev-request)
 │       ├── jobs.js                  ← /api/jobs (조회 + retry + skip)
 │       ├── ideas.js                 ← /api/ideas
-│       ├── git.js                   ← /api/git-changes
+│       ├── git.js                   ← /api/git
 │       ├── deployments.js           ← /api/deployments (CRUD + mark-success)
 │       ├── activity.js              ← /api/activity
 │       ├── prompts.js               ← /api/prompts (프롬프트 라이브러리 CRUD)
-│       └── templates.js             ← /api/templates (문서 템플릿 CRUD)
+│       ├── templates.js             ← /api/templates (문서 템플릿 CRUD)
+│       ├── my-ai/                   ← /api/my-ai/* (자산·가계부·목표·리포트 등)
+│       └── aa/                      ← /api/aa/projects (+ 하위: requirements·notes·reviews·export·architecture/versions·compare), /api/aa/meta
 │
 └── supabase/
     ├── schema.sql                   ← 기존 채팅 스키마
-    └── schema_content_ops.sql       ← Content Ops 스키마 (9개 테이블)
+    ├── schema_content_ops.sql       ← Content Ops 스키마 (9개 테이블)
+    └── schema_aa_workbench.sql      ← AA Workbench 스키마 (P1·P2a·P2b·P2c 블록) + 블록별 rollback 파일
 ```
 
 ---
@@ -135,6 +152,19 @@ PipelineStepperFull (클릭)
   → 프론트 상태 갱신
 ```
 
+### AA Studio 저장·발행
+
+```
+Studio (studio-store, Zustand)
+  → 모든 모델 변경은 lib/aa/model-ops.ts 순수 함수로
+  → autosave: PUT /api/aa/projects/{id}/architecture/draft  { baseRevision, model }   (본문 한도 2MB, 모델 1MB)
+      ├── loadProject: 소유권 확인 (router.param)
+      ├── architecture-validator: 크기 초과 413, 오류 400 VALIDATION_FAILED, 경고는 응답 warnings에 포함
+      └── RPC aa_save_draft: revision 비교 후 저장 (다르면 409 REVISION_CONFLICT)
+  → 발행: POST .../architecture/versions → RPC aa_publish_version (잠금·번호 할당·스냅샷 한 트랜잭션)
+      버전 행은 aa_versions_immutable 트리거로 수정 불가
+```
+
 ---
 
 ## 데이터베이스 테이블 관계
@@ -150,6 +180,13 @@ content_items (1)
 
 prompt_library              독립 테이블 (재사용 프롬프트)
 doc_templates               독립 테이블 (문서 생성 템플릿)
+
+aa_projects (1)                         AA Workbench (API 전용 — 아래 SECURITY.md 참고)
+  ├──1 aa_architecture_drafts           현재 Draft (revision으로 낙관적 잠금)
+  ├──< aa_architecture_versions         발행된 버전 (불변)
+  ├──< aa_requirements                  요구사항
+  ├──< aa_reviews ──< aa_review_answers 외부 AI 수동 리뷰
+  └──< aa_notes                         메모·질문·결정
 ```
 
 ---
@@ -197,8 +234,8 @@ fetch(`/api/contents?${qs}`)
 
 작업을 등록한 뒤 서버 프로세스에서 Claude 호출, 결과 저장, 상태 갱신을 처리한다.
 
-### `parseJsonSafe(text)` — `backend/routes/generate.js`, `contents.js`
-Claude 응답의 ```json 마크다운 블록 제거 후 JSON 파싱.
+### `parseJsonSafe(text)` — `backend/lib/parseJsonSafe.js`
+Claude 응답의 ```json 마크다운 블록 제거 후 JSON 파싱. `generate.js`, `contents.js`, `scheduler.js`가 불러 쓴다.
 
 ### `logActivity(supabase, userId, contentItemId, eventType, meta)` — `backend/lib/activity.js`
 모든 상태 변경·생성 이벤트 기록. 백엔드 라우트에서 직접 호출.
@@ -223,4 +260,8 @@ Claude 응답의 ```json 마크다운 블록 제거 후 JSON 파싱.
 | react | 19.3.1 | UI |
 | @supabase/ssr | 0.12.7 | Supabase 브라우저 클라이언트 구성 |
 | marked | 18.2.1 | 마크다운 파싱 |
-| dompurify | 3.4.18 | 미리보기 HTML 정화 |
+| dompurify | 3.5.0 | 미리보기 HTML 정화 |
+| @xyflow/react | 12.12.1 | AA Studio 캔버스 (React Flow) |
+| @dagrejs/dagre | ^1.1.8 | AA Mermaid 가져오기 자동 배치 |
+| mermaid | 11.17.2 | AA Mermaid 미리보기 (securityLevel strict) |
+| zustand | 5.1.0 | AA Studio 상태 저장소 |

@@ -17,7 +17,7 @@
 | AI | Anthropic Claude API (`claude-sonnet-4-6`) |
 | Deploy | Railway Railpack (backend) / Vercel (frontend) |
 
-`/`는 `/portal`로 이동한다. 포털에서 Content Ops와 나만의 AI를 선택한다. 개인 대시보드 라우트는 `frontend/app/(my-ai)/`, API는 `backend/routes/my-ai/`에 있다. 설치 순서는 [README](README.md)를 참조한다.
+`/`는 `/portal`로 이동한다. 포털에서 Content Ops, 나만의 AI, AA Workbench를 선택한다. 개인 대시보드 라우트는 `frontend/app/(my-ai)/`, API는 `backend/routes/my-ai/`에 있다. AA Workbench(아키텍처 설계 도구)는 아래 "AA Workbench" 절을 본다. 설치 순서는 [README](README.md)를 참조한다.
 
 ---
 
@@ -193,6 +193,16 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - notes 필드: `제휴 힌트: {hint}\n확장 시리즈: {expansion}` 형식으로 저장
 - activity_logs metadata: `{ scores, auto_generated: true }`
 
+### AA Workbench (`/aa`)
+아키텍처를 그리고 검증·버전 관리·외부 AI 리뷰까지 하는 도구. 구조는 `docs/ARCHITECTURE.md`, 접근 경계는 `docs/SECURITY.md`를 본다.
+- 화면 `frontend/app/(aa)/aa/`, 컴포넌트 `frontend/components/aa/`, 로직 `frontend/lib/aa/`. Studio 상태는 Zustand(`studio-store.ts`), 캔버스는 `@xyflow/react`
+- 모델 변경은 `lib/aa/model-ops.ts` 순수 함수로만 한다. 삭제는 store의 `requestDelete` 한 곳. 좌표는 `parentId`가 있으면 부모 그룹 기준 상대 좌표
+- API `backend/routes/aa/`. `/api/aa/projects/:projectId/*`는 `loadProject`가 소유권을 확인한다(없거나 남의 것 → 404). 하위 라우터는 `projects.js` 안에 붙인다
+- 검증·정규화·해시·Diff·내보내기는 `backend/lib/aa/`. 컴포넌트 타입 정의는 `type-registry.json` 한 곳 (`/api/aa/meta/types`가 같은 객체를 `no-cache`로 내보냄)
+- DB `supabase/schema_aa_workbench.sql`. `aa_*` 테이블은 API 전용(anon·authenticated 권한 없음). Draft 저장은 `aa_save_draft` RPC (revision 다르면 409)
+- 오류 응답은 `lib/aa/errors.js`의 `sendError()` (`{ error, code, details }`)
+- 배포 플래그: `NEXT_PUBLIC_AA_OPS_STRATEGY=false`면 운영 설계 팔레트·구조화 전략 폼을 숨긴다
+
 ### 콘텐츠 유사도 체크 (POST /api/contents/check-similarity)
 - 새 콘텐츠 등록 전 자동 실행
 - score 0~50: ok (통과), 51~75: warn (경고 배너, "그래도 계속" 가능), 76+: block (제목 수정 필요)
@@ -221,13 +231,17 @@ cd frontend && npm run dev  # port 3000
 - 백엔드 테스트: `cd backend && npm test` (Node 내장 `node:test`, `backend/test/**/*.test.js`)
   - 단위 테스트 `backend/test/*.test.js`: 테스트할 순수 로직은 Supabase/Claude 클라이언트를 불러오지 않는 `backend/lib/` 모듈로 분리한다
   - API 테스트 `backend/test/api/*.test.js`: `supertest`로 `app.js`에 요청. Supabase는 메모리 가짜(`test/helpers/fakeSupabase.js`), Claude SDK는 호출 시 실패하는 가짜로 바꾼다 (`test/helpers/testApp.js`)
-  - `auth.test.js`는 `app.js`의 `ROUTES`를 순회해 모든 엔드포인트가 토큰 없이 401인지 검사한다. 새 라우트 파일은 `ROUTES`에 추가해야 앱과 검사 양쪽에 들어간다
+  - `auth.test.js`는 `app.js`의 `ROUTES`를 하위 라우터까지 순회해(`test/helpers/endpoints.js`) 모든 엔드포인트가 토큰 없이 401인지 검사한다. 새 라우트 파일은 `ROUTES`에 추가해야 앱과 검사 양쪽에 들어간다
   - `ownership.test.js`는 사용자 A가 B의 데이터를 조회·수정·삭제할 수 없는지 검사한다. 새 리소스 라우트를 만들면 여기 케이스와 `test/helpers/fixtures.js` 시드를 추가한다
+  - `ownership.test.js`는 AA 프로젝트 하위 경로 전체도 자동으로 모아 다른 사용자의 프로젝트에 404인지 검사한다
+  - `http.test.js`는 본문 크기 한도(기본 100KB, AA 예외)·잘못된 JSON·AA 레지스트리 캐시를 검사한다
   - 가짜 Supabase는 실제 RLS·SQL을 흉내 내지 않는다. DB 제약이나 RLS 정책은 이 테스트로 검증되지 않는다
+  - AA DB 테스트 `backend/test/aa/`는 실제 Supabase와 테스트 사용자 A·B로 돌린다. `backend/.env.test.local`(`AA_TEST_*`)이 없으면 스스로 건너뛴다 — CI에서는 건너뛴다. 운영과 같은 Supabase를 쓰므로 `[aa-test]` 접두사 데이터만 만들고, 끝나면 `npm run test:aa:cleanup`
+- 프론트 단위 테스트: `cd frontend && npm test` (`frontend/test/**/*.test.mjs`, AA 로직)
 - `backend/app.js`가 Express 앱 구성(미들웨어·라우트), `backend/index.js`가 서버 실행과 스케줄러 시작을 맡는다
 - GitHub Actions(`.github/workflows/ci.yml`)가 PR과 main push마다 실행:
   - backend: 전체 `node --check`, `npm test`, `npm audit --audit-level=high`
-  - frontend: `tsc --noEmit`, `next build` (공개 환경변수는 CI용 가짜 값)
+  - frontend: `npm test`, `tsc --noEmit`, `next build` (공개 환경변수는 CI용 가짜 값)
 
 ### 환경변수
 - `frontend/.env.local`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
@@ -239,6 +253,7 @@ Supabase SQL Editor에서 순서대로 실행:
 2. `supabase/schema_content_ops.sql`
 
 나만의 AI와 가계부까지 초기화하려면 [README의 SQL 적용 순서](README.md#1-nodejs와-supabase-준비)를 따른다.
+AA Workbench는 `supabase/schema_aa_workbench.sql`을 블록 순서(P1 → P2a → P2b → P2c)대로 적용한다. 되돌릴 때는 블록별 `schema_aa_workbench_rollback_*.sql`을 역순으로 쓴다. 운영 Supabase에는 P2c까지 적용되어 있다.
 
 ---
 

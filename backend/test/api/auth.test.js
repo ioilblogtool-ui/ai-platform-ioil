@@ -3,23 +3,12 @@
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { ROUTES, supabase, resetDb, http, claudeCalls } = require('../helpers/testApp');
+const { listEndpoints } = require('../helpers/endpoints');
 
 const SAMPLE_ID = '33333333-3333-4333-8333-333333333333';
 
-// 라우터에 등록된 [메서드, 전체 경로] 목록
-function listEndpoints() {
-  const endpoints = [];
-  for (const [mount, router] of ROUTES) {
-    for (const layer of router.stack) {
-      if (!layer.route) continue;
-      const path = mount + layer.route.path.replace(/:\w+/g, SAMPLE_ID);
-      for (const method of Object.keys(layer.route.methods)) endpoints.push([method, path]);
-    }
-  }
-  return endpoints;
-}
-
-const ENDPOINTS = listEndpoints();
+// 라우터에 등록된 [메서드, 전체 경로] 목록 (하위 라우터까지). 매개변수는 SAMPLE_ID로 채운다
+const ENDPOINTS = listEndpoints(ROUTES).map(([method, path]) => [method, path.replace(/:\w+/g, SAMPLE_ID)]);
 
 beforeEach(resetDb);
 

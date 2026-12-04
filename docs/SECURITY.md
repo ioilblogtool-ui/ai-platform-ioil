@@ -23,6 +23,13 @@ SUPABASE_URL=
 SUPABASE_SERVICE_KEY=       ← service role key (절대 공개 금지)
 ANTHROPIC_API_KEY=
 PORT=4000
+FRONTEND_URL=               ← CORS 허용 오리진 (Vercel 도메인)
+```
+
+**AA DB 테스트 (`backend/.env.test.local`, git 제외)** — 없으면 AA DB 테스트는 건너뛴다. CI에는 넣지 않는다.
+```
+AA_TEST_SUPABASE_URL= AA_TEST_SUPABASE_SERVICE_KEY= AA_TEST_SUPABASE_ANON_KEY=
+AA_TEST_USER_A_ID= AA_TEST_USER_B_ID= AA_TEST_USER_A_EMAIL= AA_TEST_USER_A_PASSWORD= …
 ```
 
 **Frontend (`frontend/.env.local`)**
@@ -52,14 +59,23 @@ router.get('/items', requireAuth, async (req, res) => {
 
 ### 프론트엔드
 ```typescript
-// (ops)/layout.tsx 에서 인증 체크 — 이미 구현됨
+// (ops)/layout.tsx, (my-ai), (aa)/layout.tsx 에서 인증 체크 — 이미 구현됨
 // 새 라우트 그룹 추가 시 반드시 auth check 포함
 ```
+
+### AA Workbench 접근 경계
+- AA 테이블(`aa_*`)과 RPC는 **API 전용**이다. `anon`·`authenticated` 권한을 회수하고 RLS를 켜되 정책을 두지 않아, 브라우저의 Supabase 클라이언트로는 읽거나 쓸 수 없다. `service_role`(백엔드)만 접근한다.
+- `/api/aa/projects/:projectId/*`는 모두 `router.param('projectId', loadProject)`를 거친다. 프로젝트가 없거나 다른 사용자의 것이면 **404 `NOT_FOUND`** (존재 여부를 드러내지 않도록 403이 아님). 하위 라우터를 새로 붙일 때도 `projects.js` 안에 붙여 이 확인을 거치게 한다.
+- 설계 모델에 키·토큰·PEM으로 보이는 값이 있으면 저장을 거부한다(V12, `lib/aa/sensitive-scan.js`).
+- 외부 AI로 보내는 내보내기(README·Ask AI 번들)도 같은 검사를 거친다. 확실한 비밀값은 차단하고, 의심 항목은 사용자가 확인해야 내보낸다.
+- Mermaid 미리보기는 `securityLevel: 'strict'`, `htmlLabels: false`로 렌더링하고 SVG를 `<img>` data URL로 표시한다 (SVG 안의 스크립트·링크 실행 불가).
 
 ### 체크리스트
 - [ ] 신규 라우트에 `requireAuth` 적용
 - [ ] `req.user.id`로 요청 대상과 관련 리소스의 소유권 확인
 - [ ] 다른 사용자의 데이터 접근 차단 확인
+- [ ] 새 라우트 파일은 `backend/app.js`의 `ROUTES`에 추가 (`auth.test.js`가 하위 라우터까지 순회해 401을 검사)
+- [ ] 새 리소스는 `ownership.test.js`에 다른 사용자 접근 케이스 추가
 
 ---
 
@@ -122,14 +138,19 @@ import MarkdownPreview from '@/components/MarkdownPreview';
 ## 5. CORS & 네트워크
 
 ```javascript
-// backend/index.js — CORS는 허용된 오리진만
+// backend/app.js — CORS는 허용된 오리진만
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin: ['http://localhost:3000', process.env.FRONTEND_URL].filter(Boolean),
   credentials: true,
 }));
 ```
 
 프로덕션 배포 시 `FRONTEND_URL`을 실제 Vercel 도메인으로 설정.
+
+### 본문 크기 한도 (`backend/app.js`)
+- 기본 100KB. AA 설계 저장(`/api/aa/projects/:id/architecture`) 2MB, AA 수동 리뷰(`.../reviews`) 1MB만 예외. 예외 파서는 전역 파서보다 먼저 등록해야 한다.
+- 초과는 413 `PAYLOAD_TOO_LARGE`, 잘못된 JSON은 400 `VALIDATION_FAILED` (500으로 덮지 않음). `test/api/http.test.js`가 검사한다.
+- 5xx 응답의 `error` 문구는 `hideServerErrors`가 일반 문구로 바꾸고 원문은 서버 로그에만 남긴다.
 
 ---
 
@@ -176,4 +197,5 @@ console.log('[scheduler] 아이디어 생성 완료:', contentId);
 ## 9. 남아 있는 보완 항목
 
 - 문서와 연결된 콘텐츠의 소유자가 동일하도록 DB 정책이나 제약을 보강한다.
-- AI 호출에 사용자별 요청 한도와 동시 실행 제한을 둔다.
+- AI 호출의 동시 실행 제한 (사용자별 요청 한도는 `aiRateLimit`으로 적용됨).
+- 프론트 `mermaid`의 low 등급 `npm audit` 2건 (AA 백로그).
