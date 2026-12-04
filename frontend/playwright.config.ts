@@ -1,4 +1,4 @@
-// Playwright E2E — 로컬 전용 (CI에서는 돌리지 않는다). 실행: npm run test:e2e
+// Playwright E2E. 실행: npm run test:e2e (로컬), CI는 .github/workflows/ci.yml의 DB job
 // 로컬 Supabase(Docker)를 쓰는 E2E 전용 백엔드(4100)·프론트(3100)를 따로 띄운다 (e2e/env.ts).
 import { defineConfig, devices } from '@playwright/test';
 import { AUTH_FILE, BACKEND_PORT, BASE_URL, backendEnv, frontendEnv, FRONTEND_PORT, skipReason } from './e2e/env';
@@ -8,9 +8,10 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
+  forbidOnly: !!process.env.CI,
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: BASE_URL,
     trace: 'retain-on-failure',

@@ -41,6 +41,7 @@ export const backendEnv: Record<string, string> = {
   PORT: String(BACKEND_PORT),
   FRONTEND_URL: BASE_URL,
   SCHEDULER_USER_ID: '',
+  ANTHROPIC_API_KEY: 'e2e-placeholder-no-claude',   // E2E는 Claude를 부르지 않는다 — 실수로 불러도 실제 호출·비용이 생기지 않게
 };
 export const frontendEnv: Record<string, string> = {
   NEXT_PUBLIC_SUPABASE_URL: supabaseConfig.url,
