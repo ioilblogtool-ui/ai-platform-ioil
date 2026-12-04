@@ -145,4 +145,5 @@ module.exports = {
   buildAutoIdeaContext,
   buildNoveltyInstructions,
   findConflictingGeneratedIdeas,
+  pickTodayCategory,
 };

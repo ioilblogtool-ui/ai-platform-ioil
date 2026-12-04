@@ -278,12 +278,6 @@ router.delete('/:id', requireAuth, async (req, res) => {
 // ─── POST /api/contents/auto-generate ─────────────────────────────────────────
 // 계산기 1개 + 리포트 1개 자동 아이디어 생성 및 등록
 
-const PRIORITY_CATEGORIES = [
-  '투자/연금/노후', '출산/임신', '주식/코인', '여행/항공/숙박비', 'AI/생산성/자동화',
-  '부동산', '육아', '직업/연봉', '세금/절세' , '결혼/웨딩', '복지/지원금',
-  '보험', '금융/대출', '생활비절약', '교육비',
-];
-
 router.post('/auto-generate', requireAuth, aiRateLimit, async (req, res) => {
   const userId = req.user.id;
 
@@ -300,14 +294,7 @@ router.post('/auto-generate', requireAuth, aiRateLimit, async (req, res) => {
     .map((c, i) => `${i + 1}. [${c.content_type}] ${c.title} (${c.category})`)
     .join('\n') || '(없음)';
 
-  // 2. 카테고리 로테이션 — 최근 5개에 없는 카테고리 우선
-  const recentCategories = (existing || []).slice(0, 10).map(c => c.category);
-  // TODO: 계산만 하고 프롬프트에 넣지 않는다 — 카테고리 로테이션이 실제로는 적용되지 않음
-  // eslint-disable-next-line no-unused-vars
-  const todayCategory =
-    PRIORITY_CATEGORIES.find(c => !recentCategories.includes(c)) ||
-    PRIORITY_CATEGORIES[0];
-
+  // 2. 카테고리 로테이션(오늘 우선 카테고리)은 buildAutoIdeaContext()가 정한다
   let ideaContext;
   try {
     ideaContext = await buildAutoIdeaContext(supabase, userId);
