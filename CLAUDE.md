@@ -240,8 +240,8 @@ cd frontend && npm run dev  # port 3000
 - 프론트 단위 테스트: `cd frontend && npm test` (`frontend/test/**/*.test.mjs`, AA 로직)
 - `backend/app.js`가 Express 앱 구성(미들웨어·라우트), `backend/index.js`가 서버 실행과 스케줄러 시작을 맡는다
 - GitHub Actions(`.github/workflows/ci.yml`)가 PR과 main push마다 실행:
-  - backend: 전체 `node --check`, `npm test`, `npm audit --audit-level=high`
-  - frontend: `npm test`, `tsc --noEmit`, `next build` (공개 환경변수는 CI용 가짜 값)
+  - backend: 전체 `node --check`, `npm run lint`(ESLint, 경고도 실패), `npm test`, `npm audit --audit-level=high`
+  - frontend: `npm test`, `npm run lint -- --quiet`(ESLint 오류만 실패, 기존 경고는 로컬 `npm run lint`), `tsc --noEmit`, `next build` (공개 환경변수는 CI용 가짜 값)
 
 ### 환경변수
 - `frontend/.env.local`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
