@@ -189,7 +189,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 활성화 시 매일 UTC 15:00 (KST 00:00) 실행
 - Railway 운영에서는 `SCHEDULER_USER_ID`를 제거해 비활성화했다. 유효한 Supabase 사용자 UUID를 설정하면 서버 기동 시 등록된다.
 - 계산기 1개 + 리포트 1개 생성 (Claude 1 call → 2 content_items → 2 ideas)
-- 카테고리 로테이션: 최근 10개에 없는 PRIORITY_CATEGORIES 우선 선택
+- 카테고리 로테이션: 최근 25개 콘텐츠에 없는 `PRIORITY_CATEGORIES` 우선 선택 (`lib/contentIdeaPolicy.js`의 `pickTodayCategory()`, 수동 `/api/contents/auto-generate`도 같은 함수)
 - notes 필드: `제휴 힌트: {hint}\n확장 시리즈: {expansion}` 형식으로 저장
 - activity_logs metadata: `{ scores, auto_generated: true }`
 
