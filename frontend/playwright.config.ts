@@ -1,18 +1,18 @@
 // Playwright E2E — 로컬 전용 (CI에서는 돌리지 않는다). 실행: npm run test:e2e
-// 백엔드(4000)·프론트(3000)가 떠 있으면 그대로 쓰고, 없으면 여기서 띄운다.
+// 로컬 Supabase(Docker)를 쓰는 E2E 전용 백엔드(4100)·프론트(3100)를 따로 띄운다 (e2e/env.ts).
 import { defineConfig, devices } from '@playwright/test';
-import { AUTH_FILE } from './e2e/env';
+import { AUTH_FILE, BACKEND_PORT, BASE_URL, backendEnv, frontendEnv, FRONTEND_PORT, skipReason } from './e2e/env';
 
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
-  workers: 1,                    // 같은 테스트 계정·운영 Supabase를 쓰므로 순서대로
+  workers: 1,
   retries: 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: BASE_URL,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     viewport: { width: 1440, height: 900 },   // 데스크톱 전용 UI
@@ -25,8 +25,21 @@ export default defineConfig({
       dependencies: ['setup'],
     },
   ],
-  webServer: [
-    { command: 'npm --prefix ../backend start', url: 'http://localhost:4000/health', reuseExistingServer: true, timeout: 60_000 },
-    { command: 'npm run dev', url: 'http://localhost:3000', reuseExistingServer: true, timeout: 120_000 },
+  // 설정이 없거나 로컬이 아니면 서버를 띄우지 않고 테스트가 건너뛴다
+  webServer: skipReason ? undefined : [
+    {
+      command: 'npm --prefix ../backend start',
+      url: `http://localhost:${BACKEND_PORT}/health`,
+      env: backendEnv,
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      command: `npm run dev -- --port ${FRONTEND_PORT}`,
+      url: BASE_URL,
+      env: frontendEnv,
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
   ],
 });
