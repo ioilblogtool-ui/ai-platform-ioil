@@ -238,6 +238,9 @@ cd frontend && npm run dev  # port 3000
   - 가짜 Supabase는 실제 RLS·SQL을 흉내 내지 않는다. DB 제약이나 RLS 정책은 이 테스트로 검증되지 않는다
   - AA DB 테스트 `backend/test/aa/`는 실제 Supabase와 테스트 사용자 A·B로 돌린다. `backend/.env.test.local`(`AA_TEST_*`)이 없으면 스스로 건너뛴다 — CI에서는 건너뛴다. 운영과 같은 Supabase를 쓰므로 `[aa-test]` 접두사 데이터만 만들고, 끝나면 `npm run test:aa:cleanup`
 - 프론트 단위 테스트: `cd frontend && npm test` (`frontend/test/**/*.test.mjs`, AA 로직)
+- E2E(로컬 전용, CI 제외): `cd frontend && npm run test:e2e` (Playwright, `frontend/e2e/`). 처음 한 번 `npx playwright install chromium`
+  - 백엔드 4000·프론트 3000이 떠 있으면 그대로 쓰고, 없으면 직접 띄운다. 실제 Supabase에 테스트 사용자 A로 로그인한다(`backend/.env.test.local`의 `AA_TEST_*`, 없으면 건너뜀)
+  - 만드는 데이터는 `[aa-test]` 이름으로 만들고 테스트가 끝나면 API로 지운다. 실패 기록은 `frontend/test-results/`, 보고서는 `npx playwright show-report`
 - `backend/app.js`가 Express 앱 구성(미들웨어·라우트), `backend/index.js`가 서버 실행과 스케줄러 시작을 맡는다
 - GitHub Actions(`.github/workflows/ci.yml`)가 PR과 main push마다 실행:
   - backend: 전체 `node --check`, `npm run lint`(ESLint, 경고도 실패), `npm test`, `npm audit --audit-level=high`
