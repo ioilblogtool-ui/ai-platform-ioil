@@ -1,0 +1,35 @@
+// 포털 → 각 영역 진입 (읽기만 함, 데이터를 만들지 않는다)
+import { test, expect } from '@playwright/test';
+import { skipReason } from './env';
+
+test.skip(!!skipReason, skipReason || '');
+
+test('포털에서 세 영역을 고를 수 있다', async ({ page }) => {
+  await page.goto('/portal');
+  for (const name of ['Content Ops', '나만의 AI', 'AA Workbench']) {
+    await expect(page.getByText(name, { exact: true })).toBeVisible();
+  }
+});
+
+test('포털 → Content Ops 대시보드', async ({ page }) => {
+  await page.goto('/portal');
+  await page.getByText('Content Ops', { exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page.getByText('Dashboard', { exact: true }).first()).toBeVisible();
+});
+
+test('포털 → AA Workbench 프로젝트 목록', async ({ page }) => {
+  await page.goto('/portal');
+  await page.getByText('AA Workbench', { exact: true }).click();
+  await expect(page).toHaveURL(/\/aa/);
+  await page.goto('/aa/projects');
+  await expect(page.getByText('Architecture Projects')).toBeVisible();
+});
+
+test('로그인하지 않으면 /auth로 보낸다', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  await page.goto('/aa/projects');
+  await expect(page).toHaveURL(/\/auth/);
+  await context.close();
+});

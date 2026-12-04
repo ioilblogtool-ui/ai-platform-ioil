@@ -61,3 +61,8 @@ aidlc/.aidlc-readonly-latch
 aidlc/
 .aidlc/
 aidlc.settings*.json
+
+# Playwright E2E (로컬 전용)
+frontend/e2e/.auth/
+frontend/test-results/
+frontend/playwright-report/
