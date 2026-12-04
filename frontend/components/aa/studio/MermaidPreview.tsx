@@ -1,6 +1,7 @@
 'use client';
 
-// Mermaid 미리보기 (Sprint 8 · Q5 · U4). mermaid는 이 컴포넌트에서만 동적 로드한다(고정 버전 11.17.2).
+// Mermaid 미리보기 (Sprint 8 · Q5 · U4). mermaid는 이 컴포넌트에서만 동적 로드한다(고정 버전 12.4.1).
+// v12부터 기본 레이아웃이 ELK라 flowchart 배치가 달라진다 → layout 'dagre'로 v11과 같은 배치를 유지한다.
 // securityLevel 'strict' + htmlLabels 끔, 결과 SVG는 <img> data URL로 표시 → SVG 안의 스크립트·링크가 실행될 수 없다.
 // 렌더 실패는 원문과 함께 보여준다(구조화 정보 패널은 부모가 따로 보여준다).
 import { useEffect, useId, useState } from 'react';
@@ -9,7 +10,7 @@ let loader: Promise<typeof import('mermaid').default> | null = null;
 function loadMermaid() {
   loader ??= import('mermaid').then((m) => {
     m.default.initialize({
-      startOnLoad: false, securityLevel: 'strict', theme: 'dark', htmlLabels: false,
+      startOnLoad: false, securityLevel: 'strict', theme: 'dark', htmlLabels: false, layout: 'dagre',
       flowchart: { htmlLabels: false }, sequence: { useMaxWidth: true, mirrorActors: false },
       fontFamily: 'Pretendard, system-ui, sans-serif',
     });
