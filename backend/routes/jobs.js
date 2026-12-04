@@ -1,6 +1,7 @@
 const express = require('express');
 const supabase = require('../lib/supabase');
 const { requireAuth } = require('../middleware/auth');
+const { aiRateLimit } = require('../middleware/aiRateLimit');
 const { logActivity } = require('../lib/activity');
 const { retryGenerationJob } = require('./generate');
 
@@ -61,7 +62,7 @@ router.post('/:id/skip', requireAuth, async (req, res) => {
 });
 
 // POST /api/jobs/:id/retry — 실패한 job 재시도
-router.post('/:id/retry', requireAuth, async (req, res) => {
+router.post('/:id/retry', requireAuth, aiRateLimit, async (req, res) => {
   const { data: job } = await supabase
     .from('generation_jobs')
     .select('*')

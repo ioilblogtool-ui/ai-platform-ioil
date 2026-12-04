@@ -2,6 +2,7 @@ const cron = require('node-cron');
 const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('./supabase');
 const { logActivity } = require('./activity');
+const { pickIdeaFields } = require('./ideaFields');
 const {
   buildAutoIdeaContext,
   buildNoveltyInstructions,
@@ -192,7 +193,7 @@ ${noveltyInstructions}
       const ideasParsed = parseJsonSafe(ideasRes.content[0].text) || {};
       await supabase
         .from('content_ideas')
-        .insert({ content_item_id: item.id, model: 'claude', ...ideasParsed });
+        .insert({ ...pickIdeaFields(ideasParsed), content_item_id: item.id, model: 'claude' });
     } catch (err) {
       console.error('[Scheduler] ideas 생성 실패:', err.message);
     }

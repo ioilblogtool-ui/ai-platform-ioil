@@ -4,9 +4,17 @@ const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
+// doc_templates.content_type CHECK 제약과 같은 값 (supabase/schema_content_ops.sql)
+const VALID_CONTENT_TYPES = ['calculator', 'report'];
+
 // GET /api/templates?doc_type=&content_type=
 router.get('/', requireAuth, async (req, res) => {
   const { doc_type, content_type } = req.query;
+
+  // content_type은 PostgREST .or() 필터 문자열에 들어가므로 허용 값만 받는다
+  if (content_type && !VALID_CONTENT_TYPES.includes(content_type)) {
+    return res.status(400).json({ error: `content_type은 ${VALID_CONTENT_TYPES.join('|')} 중 하나입니다.` });
+  }
 
   let query = supabase
     .from('doc_templates')
