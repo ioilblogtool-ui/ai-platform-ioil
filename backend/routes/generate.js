@@ -5,6 +5,7 @@ const { requireAuth } = require('../middleware/auth');
 const { aiRateLimit } = require('../middleware/aiRateLimit');
 const { logActivity } = require('../lib/activity');
 const { pickIdeaFields } = require('../lib/ideaFields');
+const { parseJsonSafe } = require('../lib/parseJsonSafe');
 
 const router = express.Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -96,16 +97,6 @@ N. 관련 링크 그리드 (6개) + SeoContent 컴포넌트
 - main 브랜치 머지 → Cloudflare Pages 자동 배포
 `.trim();
 
-// ─── JSON 파싱 헬퍼 (마크다운 코드블록 자동 제거) ────────────────────────────────
-function parseJsonSafe(text) {
-  const stripped = text
-    .replace(/^```json?\s*/im, '')
-    .replace(/```\s*$/im, '')
-    .trim();
-  const match = stripped.match(/\{[\s\S]*\}/);
-  if (!match) return null;
-  try { return JSON.parse(match[0]); } catch { return null; }
-}
 
 // ─── slug/prefix 유틸 ──────────────────────────────────────────────────────────
 /** target_path에서 slug 추출: /reports/teacher-salary-2026/ → teacher-salary-2026 */
