@@ -2,11 +2,20 @@ const express = require('express');
 const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('../lib/supabase');
 const { requireAuth } = require('../middleware/auth');
+const { aiRateLimit } = require('../middleware/aiRateLimit');
 
 const router = express.Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 const HISTORY_LIMIT = 20;
+const MAX_MESSAGE_LENGTH = 8000;
+
+// 메시지 검증: 문자열이 아니거나 비었거나 너무 길면 오류 문구, 통과하면 null
+function validateMessage(message) {
+  if (typeof message !== 'string' || !message.trim()) return '메시지를 입력해주세요.';
+  if (message.length > MAX_MESSAGE_LENGTH) return `메시지는 ${MAX_MESSAGE_LENGTH}자 이하로 입력해주세요.`;
+  return null;
+}
 
 // 최신순으로 가져온 히스토리를 시간순으로 돌리고, Claude 요청이 user 메시지로 시작하도록 앞쪽 assistant 메시지를 버린다
 function toChronologicalHistory(history) {
@@ -30,13 +39,12 @@ async function findOwnedConversation(conversationId, userId) {
 
 // POST /api/chat
 // 메시지 전송 + Claude 응답 + DB 저장
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, aiRateLimit, async (req, res) => {
   const { conversation_id, message, project_id } = req.body;
   const userId = req.user.id;
 
-  if (!message || !message.trim()) {
-    return res.status(400).json({ error: '메시지를 입력해주세요.' });
-  }
+  const messageError = validateMessage(message);
+  if (messageError) return res.status(400).json({ error: messageError });
   // conversations.project_id는 NOT NULL이다 (supabase/schema.sql). 새 대화는 프로젝트가 있어야 만들 수 있다
   if (!conversation_id && !project_id) {
     return res.status(400).json({ error: '프로젝트를 선택한 뒤 대화를 시작해주세요.', code: 'PROJECT_REQUIRED' });
@@ -131,16 +139,15 @@ router.post('/', requireAuth, async (req, res) => {
 });
 
 // POST /api/chat/stream — 스트리밍 응답
-router.post('/stream', requireAuth, async (req, res) => {
+router.post('/stream', requireAuth, aiRateLimit, async (req, res) => {
   const { conversation_id, message } = req.body;
   const userId = req.user.id;
 
   if (!conversation_id) {
     return res.status(400).json({ error: 'conversation_id가 필요합니다.' });
   }
-  if (!message || !message.trim()) {
-    return res.status(400).json({ error: '메시지를 입력해주세요.' });
-  }
+  const messageError = validateMessage(message);
+  if (messageError) return res.status(400).json({ error: messageError });
 
   // 스트림을 열기 전에 대화 소유권 확인
   try {
@@ -194,7 +201,9 @@ router.post('/stream', requireAuth, async (req, res) => {
     res.end();
 
   } catch (err) {
-    res.write(`data: ${JSON.stringify({ error: err.message })}\n\n`);
+    // 내부 오류 문구(DB/Claude API)는 서버 로그에만 남기고 클라이언트에는 일반 문구만 보낸다
+    console.error('Chat stream error:', err);
+    res.write(`data: ${JSON.stringify({ error: '응답 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' })}\n\n`);
     res.end();
   }
 });

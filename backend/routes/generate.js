@@ -2,7 +2,9 @@ const express = require('express');
 const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('../lib/supabase');
 const { requireAuth } = require('../middleware/auth');
+const { aiRateLimit } = require('../middleware/aiRateLimit');
 const { logActivity } = require('../lib/activity');
+const { pickIdeaFields } = require('../lib/ideaFields');
 
 const router = express.Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -205,7 +207,7 @@ function runInBackground(job, systemPrompt, userPrompt, onDone) {
  * 같은 prepare 함수를 Jobs 재시도(retryGenerationJob)에서도 재사용한다.
  */
 function registerGenerateRoute(path, prepare) {
-  router.post(path, requireAuth, async (req, res) => {
+  router.post(path, requireAuth, aiRateLimit, async (req, res) => {
     const { content_item_id } = req.body;
     if (!content_item_id) return res.status(400).json({ error: 'content_item_id가 필요합니다.' });
 
@@ -265,7 +267,7 @@ ${item.raw_idea || item.title}`;
 
       const { data: idea } = await supabase
         .from('content_ideas')
-        .insert({ content_item_id, model: 'claude', generation_job_id: job.id, ...parsed })
+        .insert({ ...pickIdeaFields(parsed), content_item_id, model: 'claude', generation_job_id: job.id })
         .select()
         .single();
 
@@ -281,7 +283,7 @@ ${item.raw_idea || item.title}`;
 }
 
 // 아이디어 확장 — 빠른 편이라 동기 유지
-router.post('/ideas', requireAuth, async (req, res) => {
+router.post('/ideas', requireAuth, aiRateLimit, async (req, res) => {
   const { content_item_id } = req.body;
   if (!content_item_id) return res.status(400).json({ error: 'content_item_id가 필요합니다.' });
 

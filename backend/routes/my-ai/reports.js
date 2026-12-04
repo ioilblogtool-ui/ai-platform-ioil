@@ -2,6 +2,7 @@ const express = require('express');
 const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
+const { aiRateLimit } = require('../../middleware/aiRateLimit');
 
 const router = express.Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
@@ -40,7 +41,7 @@ router.get('/:id', requireAuth, async (req, res) => {
 });
 
 // POST /api/my-ai/reports/generate
-router.post('/generate', requireAuth, async (req, res) => {
+router.post('/generate', requireAuth, aiRateLimit, async (req, res) => {
   const { module_key } = req.body;
   if (!module_key) return res.status(400).json({ error: 'module_key는 필수입니다.' });
 

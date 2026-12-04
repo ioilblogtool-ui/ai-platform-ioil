@@ -2,7 +2,9 @@ const express = require('express');
 const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('../lib/supabase');
 const { requireAuth } = require('../middleware/auth');
+const { aiRateLimit } = require('../middleware/aiRateLimit');
 const { logActivity } = require('../lib/activity');
+const { pickIdeaFields } = require('../lib/ideaFields');
 const {
   buildAutoIdeaContext,
   buildNoveltyInstructions,
@@ -74,7 +76,7 @@ router.get('/stats', requireAuth, async (req, res) => {
 
 // POST /api/contents/check-similarity
 // 새 콘텐츠 등록 전 기존 콘텐츠와 유사도 검사
-router.post('/check-similarity', requireAuth, async (req, res) => {
+router.post('/check-similarity', requireAuth, aiRateLimit, async (req, res) => {
   const { title, seo_keyword, content_type } = req.body;
   if (!title) return res.status(400).json({ error: 'title이 필요합니다.' });
 
@@ -300,7 +302,7 @@ const PRIORITY_CATEGORIES = [
   '보험', '금융/대출', '생활비절약', '교육비',
 ];
 
-router.post('/auto-generate', requireAuth, async (req, res) => {
+router.post('/auto-generate', requireAuth, aiRateLimit, async (req, res) => {
   const userId = req.user.id;
 
   // 1. 기존 콘텐츠 전체 조회
@@ -472,7 +474,7 @@ ${noveltyInstructions}
 
       const { data: ideaRow } = await supabase
         .from('content_ideas')
-        .insert({ content_item_id: item.id, model: 'claude', ...ideasParsed })
+        .insert({ ...pickIdeaFields(ideasParsed), content_item_id: item.id, model: 'claude' })
         .select().single();
       generatedIdea = ideaRow;
     } catch {}
