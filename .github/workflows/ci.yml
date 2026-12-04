@@ -30,6 +30,8 @@ jobs:
       - run: npm ci
       - name: Syntax check
         run: find . -name '*.js' -not -path './node_modules/*' -print0 | xargs -0 -n1 node --check
+      - name: Lint
+        run: npm run lint
       # AA DB 테스트는 AA_TEST_* 설정이 없으면 스스로 건너뛴다 (test/helpers/aa-env.js). 비밀값을 넣지 않는다.
       - name: Unit tests
         run: npm test
@@ -58,6 +60,8 @@ jobs:
       - run: npm ci
       - name: Unit tests
         run: npm test
+      - name: Lint (오류만 실패, 기존 경고는 로컬 npm run lint로 확인)
+        run: npm run lint -- --quiet
       - name: Type check
         run: npx tsc --noEmit
       - name: Build

@@ -34,6 +34,8 @@ async function runAutoGenerate(userId) {
     .join('\n') || '(없음)';
 
   const recentCategories = (existing || []).slice(0, 10).map(c => c.category);
+  // TODO: 계산만 하고 프롬프트에 넣지 않는다 — 카테고리 로테이션이 실제로는 적용되지 않음
+  // eslint-disable-next-line no-unused-vars
   const todayCategory =
     PRIORITY_CATEGORIES.find(c => !recentCategories.includes(c)) ||
     PRIORITY_CATEGORIES[0];

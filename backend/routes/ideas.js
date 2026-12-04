@@ -23,6 +23,7 @@ router.get('/', requireAuth, async (req, res) => {
   const { data, error } = await query;
   if (error) return res.status(500).json({ error: error.message });
 
+  // eslint-disable-next-line no-unused-vars -- content_items(조인 필터용)는 응답에서 뺀다
   res.json((data || []).map(({ content_items, ...idea }) => idea));
 });
 

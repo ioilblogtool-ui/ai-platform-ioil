@@ -111,7 +111,7 @@ ${listText}
     try {
       const text = response.content[0].text;
       parsed = parseJsonSafe(text) || parsed;
-    } catch {}
+    } catch { /* JSON 파싱 실패 → 기본값 유지 */ }
 
     const score = Math.min(100, Math.max(0, Number(parsed.score) || 0));
     const level = score >= 76 ? 'block' : score >= 51 ? 'warn' : 'ok';
@@ -135,7 +135,7 @@ ${listText}
       } : null,
     });
 
-  } catch (err) {
+  } catch {
     // Claude 실패해도 등록은 막지 않음
     res.json({ score: 0, level: 'ok', reason: '유사도 검사 실패 (통과)', similar_item: null });
   }
@@ -302,6 +302,8 @@ router.post('/auto-generate', requireAuth, aiRateLimit, async (req, res) => {
 
   // 2. 카테고리 로테이션 — 최근 5개에 없는 카테고리 우선
   const recentCategories = (existing || []).slice(0, 10).map(c => c.category);
+  // TODO: 계산만 하고 프롬프트에 넣지 않는다 — 카테고리 로테이션이 실제로는 적용되지 않음
+  // eslint-disable-next-line no-unused-vars
   const todayCategory =
     PRIORITY_CATEGORIES.find(c => !recentCategories.includes(c)) ||
     PRIORITY_CATEGORIES[0];
@@ -459,7 +461,7 @@ ${noveltyInstructions}
         .insert({ ...pickIdeaFields(ideasParsed), content_item_id: item.id, model: 'claude' })
         .select().single();
       generatedIdea = ideaRow;
-    } catch {}
+    } catch { /* 아이디어 생성 실패는 등록을 막지 않는다 */ }
 
     results.push({ item, idea: generatedIdea, scores: idea.scores, affiliate_hint: idea.affiliate_hint, series_expansion: idea.series_expansion });
   }

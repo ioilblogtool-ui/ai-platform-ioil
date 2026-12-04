@@ -71,7 +71,7 @@ function createApp() {
   for (const [path, router] of ROUTES) app.use(path, router);
 
   // 에러 핸들러 — 본문 파서 오류는 500으로 덮지 않고 413/400으로 돌려준다.
-  app.use((err, req, res, next) => {
+  app.use((err, req, res, _next) => { // Express는 인자가 4개인 함수만 에러 핸들러로 본다
     if (err.type === 'entity.too.large') {
       return res.status(413).json({ error: '요청 본문이 너무 큽니다.', code: 'PAYLOAD_TOO_LARGE', details: { limit: err.limit } });
     }
