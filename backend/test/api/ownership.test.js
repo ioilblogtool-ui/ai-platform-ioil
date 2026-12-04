@@ -44,6 +44,23 @@ test('대조군: A는 자기 데이터를 조회할 수 있다', async () => {
   }
 });
 
+test('대조군: A는 자기 나만의 AI 데이터를 수정할 수 있다', async () => {
+  const A = IDS.A;
+  const checks = [
+    [`/api/my-ai/assets/${A.asset}`, { amount: 999 }, 'user_assets', 'amount', 999],
+    [`/api/my-ai/goals/${A.goal}`, { name: '수정' }, 'user_asset_goals', 'name', '수정'],
+    [`/api/my-ai/realestate/${A.realestate}`, { name: '수정' }, 'realestate_watchlist', 'name', '수정'],
+    [`/api/my-ai/snapshots/${A.snapshot}`, { cash: 999 }, 'user_asset_snapshots', 'cash', 999],
+    [`/api/my-ai/budget/fixed/${A.budgetFixed}`, { amount: 999 }, 'budget_fixed_items', 'amount', 999],
+  ];
+  for (const [path, body, table, column, expected] of checks) {
+    const res = await send('put', path, body);
+    assert.equal(res.status, 200, `PUT ${path} → ${res.status}: ${JSON.stringify(res.body)}`);
+    const id = path.split('/').pop();
+    assert.equal(supabase.rows(table).find(r => r.id === id)[column], expected, `${table}.${column} 미반영`);
+  }
+});
+
 // ── B의 리소스에 대한 요청: 404 ──
 const NOT_FOUND_CASES = [
   // 콘텐츠
@@ -90,6 +107,13 @@ const NOT_FOUND_CASES = [
   ['post',   '/api/generate/plan', { content_item_id: B.item }],
   ['post',   '/api/generate/design', { content_item_id: B.item }],
   ['post',   '/api/generate/dev-request', { content_item_id: B.item }],
+  // 나만의 AI: 수정·단건 조회 (.maybeSingle()로 0행 → 404)
+  ['put',    `/api/my-ai/assets/${B.asset}`, { amount: 999 }],
+  ['put',    `/api/my-ai/goals/${B.goal}`, { name: '탈취' }],
+  ['put',    `/api/my-ai/realestate/${B.realestate}`, { name: '탈취' }],
+  ['put',    `/api/my-ai/snapshots/${B.snapshot}`, { cash: 999 }],
+  ['put',    `/api/my-ai/budget/fixed/${B.budgetFixed}`, { amount: 999 }],
+  ['get',    `/api/my-ai/reports/${B.report}`],
 ];
 
 for (const [method, path, body] of NOT_FOUND_CASES) {
@@ -100,28 +124,6 @@ for (const [method, path, body] of NOT_FOUND_CASES) {
     assert.deepEqual(findBValues(res.body), []);
     assert.deepEqual(supabase.snapshot(), before);
     assert.equal(claudeCalls.length, 0, 'Claude가 호출됨');
-  });
-}
-
-// ── 나만의 AI: 수정·단건 조회는 성공하면 안 된다 ──
-// 이 라우트들은 .single() 결과 0행을 오류로 받아 404 대신 500(가려진 메시지)을 돌려준다.
-// 데이터가 새지 않는 것이 핵심이므로 2xx가 아니고 DB가 그대로인지만 확인한다.
-const NO_ACCESS_CASES = [
-  ['put', `/api/my-ai/assets/${B.asset}`, { amount: 999 }],
-  ['put', `/api/my-ai/goals/${B.goal}`, { name: '탈취' }],
-  ['put', `/api/my-ai/realestate/${B.realestate}`, { name: '탈취' }],
-  ['put', `/api/my-ai/snapshots/${B.snapshot}`, { cash: 999 }],
-  ['put', `/api/my-ai/budget/fixed/${B.budgetFixed}`, { amount: 999 }],
-  ['get', `/api/my-ai/reports/${B.report}`],
-];
-
-for (const [method, path, body] of NO_ACCESS_CASES) {
-  test(`A → B 리소스 ${method.toUpperCase()} ${path} 는 실패, DB 변화 없음`, async () => {
-    const before = supabase.snapshot();
-    const res = await send(method, path, body);
-    assert.ok(res.status >= 400, `응답 ${res.status}: ${JSON.stringify(res.body)}`);
-    assert.deepEqual(findBValues(res.body), []);
-    assert.deepEqual(supabase.snapshot(), before);
   });
 }
 
