@@ -237,10 +237,12 @@ cd frontend && npm run dev  # port 3000
   - `ownership.test.js`는 AA 프로젝트 하위 경로 전체도 자동으로 모아 다른 사용자의 프로젝트에 404인지 검사한다
   - `http.test.js`는 본문 크기 한도(기본 100KB, AA 예외)·잘못된 JSON·AA 레지스트리 캐시를 검사한다
   - 가짜 Supabase는 실제 RLS·SQL을 흉내 내지 않는다. DB 제약이나 RLS 정책은 이 테스트로 검증되지 않는다
-  - AA DB 테스트 `backend/test/aa/`는 실제 Supabase와 테스트 사용자 A·B로 돌린다. `backend/.env.test.local`(`AA_TEST_*`)이 없으면 스스로 건너뛴다 — CI에서는 건너뛴다. 운영과 같은 Supabase를 쓰므로 `[aa-test]` 접두사 데이터만 만들고, 끝나면 `npm run test:aa:cleanup`
+  - AA DB 테스트 `backend/test/aa/`는 **로컬 Supabase(Docker)**와 시드의 테스트 사용자 A·B로 돌린다. 준비: `npx supabase@3.5.0 start` → `npx supabase@3.5.0 db reset` → `node scripts/db-local-env.js`(`backend/.env.test.local` 생성). 이 파일이 없으면 스스로 건너뛴다 — CI에서는 건너뛴다
+  - `scripts/db-local-env.js`는 기존 `.env.test.local`이 운영 등 원격을 가리키면 `backend/.env.test.remote.local`로 옮겨 둔다. 원격에서 돌릴 때는 `[aa-test]` 접두사 데이터만 만들고 끝나면 `npm run test:aa:cleanup`
 - 프론트 단위 테스트: `cd frontend && npm test` (`frontend/test/**/*.test.mjs`, AA 로직)
 - E2E(로컬 전용, CI 제외): `cd frontend && npm run test:e2e` (Playwright, `frontend/e2e/`). 처음 한 번 `npx playwright install chromium`
-  - 백엔드 4000·프론트 3000이 떠 있으면 그대로 쓰고, 없으면 직접 띄운다. 실제 Supabase에 테스트 사용자 A로 로그인한다(`backend/.env.test.local`의 `AA_TEST_*`, 없으면 건너뜀)
+  - AA DB 테스트와 같은 `backend/.env.test.local`(로컬 Supabase)을 쓴다. E2E 전용 백엔드 4100·프론트 3100을 로컬 DB 설정으로 따로 띄운다(평소 개발 서버 4000·3000과 별개)
+  - 설정이 로컬 Supabase가 아니면 모두 건너뛴다. 원격을 일부러 쓰려면 `E2E_ALLOW_REMOTE=1`
   - 만드는 데이터는 `[aa-test]` 이름으로 만들고 테스트가 끝나면 API로 지운다. 실패 기록은 `frontend/test-results/`, 보고서는 `npx playwright show-report`
 - `backend/app.js`가 Express 앱 구성(미들웨어·라우트), `backend/index.js`가 서버 실행과 스케줄러 시작을 맡는다
 - GitHub Actions(`.github/workflows/ci.yml`)가 PR과 main push마다 실행:
@@ -254,7 +256,7 @@ cd frontend && npm run dev  # port 3000
 ### DB 스키마와 마이그레이션
 - DB 스키마의 원본은 `supabase/migrations/`다 (Supabase CLI, 버전은 `npx supabase@3.5.0`으로 고정). 첫 파일 `*_baseline.sql`은 2026-12-04 운영 스키마 덤프다
 - 스키마를 바꿀 때는 `npx supabase@3.5.0 migration new <이름>`으로 파일을 만들어 적는다. **Supabase SQL Editor에서 운영을 직접 바꾸지 않는다** (파일과 운영이 어긋난다)
-- 로컬 DB(Docker): `npx supabase@3.5.0 start` → `npx supabase@3.5.0 db reset`(마이그레이션 전체 적용). 끄기는 `stop`
+- 로컬 DB(Docker): `npx supabase@3.5.0 start` → `npx supabase@3.5.0 db reset`(마이그레이션 전체 + `supabase/seed.sql`의 테스트 사용자 A·B). 끄기는 `stop`. Studio는 http://127.0.0.1:54323
 - 운영 반영은 아직 수동: `npx supabase@3.5.0 db push --dry-run`으로 확인 후 `db push` (자동 반영은 계획 중)
 - 앱과 DB는 따로 배포되므로 마이그레이션은 이전 코드와도 동작하게 짠다 (컬럼 추가 먼저, 삭제는 다음 변경에서)
 - `supabase/legacy/`의 SQL 파일은 예전 SQL Editor 적용 기록이다. 새 DB에 적용하지 않는다 (baseline에 모두 들어 있음). AA 블록별 되돌리기 SQL도 여기 있다
