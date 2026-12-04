@@ -5,6 +5,8 @@ const { requireAuth } = require('../middleware/auth');
 const { aiRateLimit } = require('../middleware/aiRateLimit');
 const { logActivity } = require('../lib/activity');
 const { pickIdeaFields } = require('../lib/ideaFields');
+const { parseJsonSafe } = require('../lib/parseJsonSafe');
+const { canTransition, allowedTransitions } = require('../lib/contentStatus');
 const {
   buildAutoIdeaContext,
   buildNoveltyInstructions,
@@ -13,26 +15,6 @@ const {
 
 const router = express.Router();
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-
-function parseJsonSafe(text) {
-  const stripped = text
-    .replace(/^```json?\s*/im, '')
-    .replace(/```\s*$/im, '')
-    .trim();
-  const match = stripped.match(/\{[\s\S]*\}/);
-  if (!match) return null;
-  try { return JSON.parse(match[0]); } catch { return null; }
-}
-
-const VALID_TRANSITIONS = {
-  idea:      ['planned', 'archived'],
-  planned:   ['designed', 'idea', 'archived'],
-  designed:  ['ready_dev', 'planned', 'archived'],
-  ready_dev: ['in_dev', 'designed', 'archived'],
-  in_dev:    ['deployed', 'ready_dev', 'archived'],
-  deployed:  ['archived'],
-  archived:  ['idea'],
-};
 
 // GET /api/contents
 router.get('/', requireAuth, async (req, res) => {
@@ -249,8 +231,8 @@ router.post('/:id/transition', requireAuth, async (req, res) => {
 
   if (!item) return res.status(404).json({ error: '콘텐츠를 찾을 수 없습니다.' });
 
-  const allowed = VALID_TRANSITIONS[item.status] || [];
-  if (!allowed.includes(nextStatus)) {
+  if (!canTransition(item.status, nextStatus)) {
+    const allowed = allowedTransitions(item.status);
     return res.status(400).json({
       error: `${item.status} → ${nextStatus} 전이는 허용되지 않습니다.`,
       allowed,

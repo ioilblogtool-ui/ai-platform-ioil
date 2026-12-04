@@ -164,16 +164,19 @@ ALTER TABLE generation_jobs ADD CONSTRAINT generation_jobs_status_check
 - 현재 스텝 제외 모두 클릭 가능, archived는 스텝에 없고 헤더 버튼으로 처리
 
 ### JSON 파싱 (parseJsonSafe)
-Claude API 응답이 ```json 마크다운 블록으로 감싸지는 경우 대비:
-```javascript
-function parseJsonSafe(text) {
-  const stripped = text.replace(/^```json?\s*/im, '').replace(/```\s*$/im, '').trim();
-  const match = stripped.match(/\{[\s\S]*\}/);
-  if (!match) return null;
-  try { return JSON.parse(match[0]); } catch { return null; }
-}
-```
-`generate.js`와 `contents.js` 양쪽에 동일하게 적용.
+Claude API 응답이 ```json 마크다운 블록으로 감싸지는 경우 대비한 헬퍼는 `backend/lib/parseJsonSafe.js` 한 곳에 있다.
+`generate.js`, `contents.js`, `scheduler.js`는 이 모듈을 `require`해서 쓴다. 파일마다 복사해 넣지 않는다.
+
+### AI 응답 저장 (pickIdeaFields)
+Claude가 만든 아이디어 JSON은 `backend/lib/ideaFields.js`의 `pickIdeaFields()`로 허용 필드만 골라 저장한다.
+AI 응답을 insert에 그대로 펼쳐 넣지 않는다 (`content_item_id` 등이 프롬프트 인젝션으로 덮어써질 수 있음).
+
+### 콘텐츠 상태 전이 규칙
+허용 전이 표(`VALID_TRANSITIONS`)는 `backend/lib/contentStatus.js`에 있다 (`canTransition()`, `allowedTransitions()`).
+
+### AI 호출 제한 (aiRateLimit)
+Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들웨어를 붙인다.
+기본 10분당 30회, `AI_RATE_LIMIT_WINDOW_MS` / `AI_RATE_LIMIT_MAX`로 조정.
 
 ### AI 생성 패턴 (backend/routes/generate.js)
 - 문서 생성은 `createJob()`으로 작업을 등록하고 `runInBackground()`로 같은 서버 프로세스에서 실행
@@ -212,6 +215,13 @@ cd backend && npm run dev  # port 4000
 # 프론트엔드
 cd frontend && npm run dev  # port 3000
 ```
+
+### 테스트와 CI
+- 백엔드 단위 테스트: `cd backend && npm test` (Node 내장 `node:test`, 파일은 `backend/test/*.test.js`)
+- 테스트할 순수 로직은 Supabase/Claude 클라이언트를 불러오지 않는 `backend/lib/` 모듈로 분리한다 (라우트 파일은 불러오는 순간 Supabase 클라이언트를 만든다)
+- GitHub Actions(`.github/workflows/ci.yml`)가 PR과 main push마다 실행:
+  - backend: 전체 `node --check`, `npm test`, `npm audit --audit-level=high`
+  - frontend: `tsc --noEmit`, `next build` (공개 환경변수는 CI용 가짜 값)
 
 ### 환경변수
 - `frontend/.env.local`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
