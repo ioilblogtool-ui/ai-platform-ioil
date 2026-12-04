@@ -228,7 +228,16 @@ cd backend && npm run dev  # port 4000
 cd frontend && npm run dev  # port 3000
 ```
 
+평소 개발 서버는 `backend/.env`·`frontend/.env.local`의 Supabase(운영)를 쓴다. 운영 데이터를 건드리지 않고 개발하려면 로컬 Supabase(Docker)로 따로 띄운다:
+```bash
+npx supabase@3.5.0 start && npx supabase@3.5.0 db reset && node scripts/db-local-env.js   # 처음 한 번
+node scripts/dev-local.js   # 백엔드 4200 · 프론트 3200, 로그인 e2e-a@local.test / local-test-password-a
+```
+- Supabase 접속값만 로컬로 덮고 나머지(`ANTHROPIC_API_KEY` 등)는 `backend/.env`를 그대로 쓴다. AI 생성은 실제 Claude를 부른다. 스케줄러는 끈다
+- `backend/.env.test.local`이 로컬이 아니면 띄우지 않는다. 포트는 `DEV_LOCAL_BACKEND_PORT`·`DEV_LOCAL_FRONTEND_PORT`
+
 ### 테스트와 CI
+- main Ruleset 필수 체크: Backend, Frontend, DB, Migration notice 네 job 모두 (job 이름을 바꾸면 Ruleset도 같이 고쳐야 한다)
 - 백엔드 테스트: `cd backend && npm test` (Node 내장 `node:test`, `backend/test/**/*.test.js`)
   - 단위 테스트 `backend/test/*.test.js`: 테스트할 순수 로직은 Supabase/Claude 클라이언트를 불러오지 않는 `backend/lib/` 모듈로 분리한다
   - API 테스트 `backend/test/api/*.test.js`: `supertest`로 `app.js`에 요청. Supabase는 메모리 가짜(`test/helpers/fakeSupabase.js`), Claude SDK는 호출 시 실패하는 가짜로 바꾼다 (`test/helpers/testApp.js`)
@@ -248,7 +257,7 @@ cd frontend && npm run dev  # port 3000
 - GitHub Actions(`.github/workflows/ci.yml`)가 PR과 main push마다 실행:
   - backend: 전체 `node --check`, `npm run lint`(ESLint, 경고도 실패), `npm test`, `npm audit --audit-level=high`
   - frontend: `npm test`, `npm run lint -- --quiet`(ESLint 오류만 실패, 기존 경고는 로컬 `npm run lint`), `tsc --noEmit`, `next build` (공개 환경변수는 CI용 가짜 값)
-  - db(`DB (migrations, AA DB tests, E2E)`): 러너 안에 로컬 Supabase를 띄워 마이그레이션 전체·시드 적용 → `node scripts/db-local-env.js` → 백엔드 `npm test`(AA DB 테스트 포함) → Playwright E2E. 운영 Supabase·비밀값을 쓰지 않는다. 실패하면 Playwright 보고서를 artifact로 올린다. 아직 Ruleset 필수 체크는 아니다
+  - db(`DB (migrations, AA DB tests, E2E)`): 러너 안에 로컬 Supabase를 띄워 마이그레이션 전체·시드 적용 → `node scripts/db-local-env.js` → 백엔드 `npm test`(AA DB 테스트 포함) → Playwright E2E. 운영 Supabase·비밀값을 쓰지 않는다. 실패하면 Playwright 보고서를 artifact로 올린다
   - Migration notice(PR만): `supabase/migrations`에 새 파일이 있으면 PR에 "운영 DB 반영 필요" 댓글을 하나 달고(이후 푸시 때 같은 댓글을 고침, 마이그레이션이 빠지면 ✅로 바꿈), 이미 main에 있는 마이그레이션을 고치거나 지우면 실패한다. `GITHUB_TOKEN`만 쓴다 (포크·Dependabot PR은 댓글 없이 검사만)
 
 ### 환경변수

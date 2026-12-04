@@ -110,6 +110,12 @@ npm ci
 npm run dev                   # http://localhost:3000
 ```
 
+운영 DB 대신 로컬 Supabase로 개발하려면 (Docker 필요, 저장소 루트에서):
+```bash
+npx supabase@3.5.0 start && npx supabase@3.5.0 db reset && node scripts/db-local-env.js
+node scripts/dev-local.js     # 백엔드 4200 · 프론트 3200
+```
+
 ## 환경변수
 
 ### backend/.env
