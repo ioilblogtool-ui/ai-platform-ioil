@@ -258,10 +258,21 @@ cd frontend && npm run dev  # port 3000
 - DB 스키마의 원본은 `supabase/migrations/`다 (Supabase CLI, 버전은 `npx supabase@3.5.0`으로 고정). 첫 파일 `*_baseline.sql`은 2026-12-04 운영 스키마 덤프다
 - 스키마를 바꿀 때는 `npx supabase@3.5.0 migration new <이름>`으로 파일을 만들어 적는다. **Supabase SQL Editor에서 운영을 직접 바꾸지 않는다** (파일과 운영이 어긋난다)
 - 로컬 DB(Docker): `npx supabase@3.5.0 start` → `npx supabase@3.5.0 db reset`(마이그레이션 전체 + `supabase/seed.sql`의 테스트 사용자 A·B). 끄기는 `stop`. Studio는 http://127.0.0.1:54323
-- 운영 반영은 아직 수동: `npx supabase@3.5.0 db push --dry-run`으로 확인 후 `db push` (자동 반영은 계획 중)
 - 앱과 DB는 따로 배포되므로 마이그레이션은 이전 코드와도 동작하게 짠다 (컬럼 추가 먼저, 삭제는 다음 변경에서)
 - `supabase/legacy/`의 SQL 파일은 예전 SQL Editor 적용 기록이다. 새 DB에 적용하지 않는다 (baseline에 모두 들어 있음). AA 블록별 되돌리기 SQL도 여기 있다
 - 덤프는 회수한 권한(REVOKE)을 기록하지 않으므로, `aa_*`처럼 anon/authenticated 권한을 막는 객체는 마이그레이션에 REVOKE를 직접 적는다
+- 이미 main에 들어간(= 운영에 반영된) 마이그레이션 파일은 고치거나 지우지 않는다. 고칠 내용은 새 파일로 만든다 (CI DB job이 실패시킴)
+
+#### 운영 반영 절차 (수동)
+운영 DB는 CI가 자동으로 바꾸지 않는다 (운영 DB 쓰기 권한을 GitHub에 두지 않기 위해, 2026-12-04 결정). 마이그레이션이 든 PR은 CI가 "운영 DB 반영 필요" 알림을 띄운다. 처음 한 번 `npx supabase@3.5.0 login` → `npx supabase@3.5.0 link --project-ref <ref>`.
+1. 마이그레이션 PR을 올리고 CI DB job(로컬 Supabase에 전체 적용·테스트)이 통과하는지 확인
+2. 백업 (`supabase/backups/`는 Git 제외, 데이터 덤프에는 개인 데이터가 있으니 밖으로 옮기지 않는다)
+   - `npx supabase@3.5.0 db dump --remote -f supabase/backups/<YYYYMMDD>_schema.sql`
+   - `npx supabase@3.5.0 db dump --remote --data-only -f supabase/backups/<YYYYMMDD>_data.sql`
+3. 미리보기: `npx supabase@3.5.0 db push --remote --dry-run` — 적용될 파일이 이 PR의 새 마이그레이션뿐인지 확인
+4. 반영: `npx supabase@3.5.0 db push --remote` → `npx supabase@3.5.0 migration list --remote`로 local·remote 일치 확인
+5. PR 머지 (앱 배포). DB를 먼저 바꾸므로 마이그레이션은 이전 코드와도 동작해야 한다
+- 되돌리기는 자동이 아니다. 문제가 생기면 고치는 마이그레이션을 새로 만들어 같은 절차로 반영한다
 
 ---
 

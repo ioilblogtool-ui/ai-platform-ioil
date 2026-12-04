@@ -90,7 +90,7 @@ ai-platform-ioil/
 로컬에서도 Node.js 24 LTS를 사용한다. DB 스키마는 `supabase/migrations/`에 있다 ([CLAUDE.md의 DB 스키마와 마이그레이션](CLAUDE.md#db-스키마와-마이그레이션)).
 
 - 로컬 DB(Docker 필요): `npx supabase@3.5.0 start` 후 `npx supabase@3.5.0 db reset`
-- 빈 Supabase 프로젝트: `npx supabase@3.5.0 link --project-ref <ref>` 후 `npx supabase@3.5.0 db push`
+- 빈 Supabase 프로젝트: `npx supabase@3.5.0 link --project-ref <ref>` 후 `npx supabase@3.5.0 db push --remote`
 
 예전처럼 SQL Editor에서 파일을 하나씩 실행하지 않는다 (`supabase/legacy/`는 기록용).
 

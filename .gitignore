@@ -66,3 +66,6 @@ aidlc.settings*.json
 frontend/e2e/.auth/
 frontend/test-results/
 frontend/playwright-report/
+
+# 운영 DB 백업 덤프 (개인 데이터 포함 가능, 로컬 전용)
+supabase/backups/
