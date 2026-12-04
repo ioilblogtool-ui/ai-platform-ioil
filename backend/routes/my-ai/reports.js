@@ -33,7 +33,7 @@ router.get('/:id', requireAuth, async (req, res) => {
     .select('*')
     .eq('id', req.params.id)
     .eq('user_id', req.user.id)
-    .single();
+    .maybeSingle();
 
   if (error) return res.status(500).json({ error: error.message });
   if (!data) return res.status(404).json({ error: '리포트를 찾을 수 없습니다.' });
