@@ -388,7 +388,7 @@ Plan/Design/Dev Request 결과가 마음에 들지 않을 때:
 ### Q. 대시보드가 비어있다 (카드가 전부 0이다)
 
 **원인 1**: Supabase에 `schema_content_ops.sql`이 적용되지 않음  
-→ `supabase/migrations/`가 적용됐는지 확인 (`npx supabase@3.5.0 migration list`)
+→ `supabase/migrations/`가 적용됐는지 확인 (`npx supabase@3.5.0 migration list --remote`)
 
 **원인 2**: 백엔드 서버가 실행 중이지 않음  
 → `cd backend && npm run dev` 실행 확인
