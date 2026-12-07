@@ -3,11 +3,14 @@
 // 목록·상세는 원래 기준(target)과 지금 기준(current)을 나눠 주고, 낡은 기준이면 staleBasis (REV-M6, Q13).
 // Workbench는 AI API를 호출하지 않는다. 사용자가 외부 AI에서 받은 답변을 기준(번들 또는 현재 Draft)과 함께 저장한다.
 // 저장되는 값은 외부로 나가지 않으므로 차단 규칙(V12, 키·토큰·PEM)만 적용한다. 걸리면 400, 아무것도 저장하지 않는다.
+// Sprint 12: 답변 문단에서 Finding 만들기(POST /:reviewId/findings, REV-M4·D-46), 목록·상세에 Finding 개수·목록.
 const express = require('express');
 const supabase = require('../../lib/supabase');
 const { sendError, wrap, UUID_RE } = require('../../lib/aa/errors');
 const { scanForSecrets } = require('../../lib/aa/sensitive-scan');
 const { TEMPLATES } = require('../../lib/aa/export-builder');
+const { LIMITS: FINDING_LIMITS, checkFindingInput, excerptInAnswer, countOpenBySeverity } = require('../../lib/aa/finding-rules');
+const { findingContext, serializeAll: serializeFindings } = require('./findings');
 
 const router = express.Router({ mergeParams: true });
 
@@ -226,6 +229,94 @@ router.post('/:reviewId/answers', wrap(async (req, res) => {
   res.status(201).json({ data: { id: data.id, existing: false } });
 }));
 
+// ── 답변 문단에서 Finding 만들기 (REV-M4, D-46) ───────────────────
+// 기준: 버전 리뷰는 그 버전 스냅샷, Draft 리뷰는 revision이 지금과 같을 때만 컴포넌트를 연결한다(아니면 409 STALE_BASIS).
+// 여러 건은 RPC 한 번 — 하나라도 틀리면 하나도 저장하지 않는다.
+const RPC_ERRORS = {
+  ANSWER_NOT_IN_REVIEW: [400, '이 리뷰의 답변이 아닙니다.'],
+  EXCERPT_REQUIRES_ANSWER: [400, '발췌가 있으면 answerId가 필요합니다.'],
+  PROJECT_NOT_FOUND: [404, '프로젝트를 찾을 수 없습니다.'],
+  REVIEW_NOT_FOUND: [404, '리뷰를 찾을 수 없습니다.'],
+};
+
+router.post('/:reviewId/findings', wrap(async (req, res) => {
+  const review = await findReview(req, req.params.reviewId);
+  if (!review) return notFound(res);
+  if (review.mode !== 'manual') return sendError(res, 409, 'NOT_MANUAL_REVIEW', '외부 AI 수동 리뷰에서만 Finding을 만들 수 있습니다.');
+  const list = req.body?.findings;
+  if (!Array.isArray(list) || list.length === 0 || list.length > FINDING_LIMITS.findings) {
+    return invalid(res, 'findings', `Finding은 1~${FINDING_LIMITS.findings}개를 보냅니다.`);
+  }
+  const items = [];
+  for (const [i, raw] of list.entries()) {
+    const { value, error } = checkFindingInput(raw, i);
+    if (error) return invalid(res, error.field, error.message);
+    items.push(value);
+  }
+
+  // 기준 모델
+  const linksComponents = items.some((it) => it.componentIds.length > 0);
+  let components = null;
+  if (linksComponents) {
+    if (review.version_id) {
+      const { data, error } = await supabase.from('aa_architecture_versions').select('model')
+        .eq('id', review.version_id).eq('project_id', req.project.id).eq('user_id', req.user.id).maybeSingle();
+      if (error) throw error;
+      components = data?.model?.components ?? {};
+    } else {
+      const { data, error } = await supabase.from('aa_architecture_drafts').select('model, revision')
+        .eq('project_id', req.project.id).eq('user_id', req.user.id).maybeSingle();
+      if (error) throw error;
+      if (!data || data.revision !== review.draft_revision) {
+        return sendError(res, 409, 'STALE_BASIS', '리뷰 이후 Draft가 바뀌어 컴포넌트를 연결할 수 없습니다. 프로젝트 전체 Finding으로 만들거나, 발행 버전 기준으로 다시 검토하세요.',
+          { reviewRevision: review.draft_revision, currentRevision: data?.revision ?? null });
+      }
+      components = data.model?.components ?? {};
+    }
+    for (const [i, it] of items.entries()) {
+      const missing = it.componentIds.filter((id) => !Object.hasOwn(components, id));
+      if (missing.length) {
+        return sendError(res, 400, 'UNKNOWN_COMPONENT', '리뷰 기준 모델에 없는 컴포넌트입니다.', missing.map((componentId) => ({ field: `findings[${i}].componentIds`, componentId })));
+      }
+    }
+  }
+
+  // 답변·발췌: 같은 리뷰의 답변이고, 발췌가 원문에 그대로 있어야 한다
+  const answerIds = [...new Set(items.map((it) => it.answerId).filter(Boolean))];
+  if (answerIds.length) {
+    if (answerIds.some((id) => !UUID_RE.test(id))) {
+      const i = items.findIndex((it) => it.answerId && !UUID_RE.test(it.answerId));
+      return sendError(res, 400, 'ANSWER_NOT_IN_REVIEW', '이 리뷰의 답변이 아닙니다.', [{ field: `findings[${i}].answerId` }]);
+    }
+    const { data, error } = await supabase.from('aa_review_answers').select('id, answer_md')
+      .eq('project_id', req.project.id).eq('review_id', review.id).in('id', answerIds);
+    if (error) throw error;
+    const byId = new Map(data.map((a) => [a.id, a.answer_md]));
+    for (const [i, it] of items.entries()) {
+      if (!it.answerId) continue;
+      if (!byId.has(it.answerId)) return sendError(res, 400, 'ANSWER_NOT_IN_REVIEW', '이 리뷰의 답변이 아닙니다.', [{ field: `findings[${i}].answerId` }]);
+      if (it.excerpt !== null && !excerptInAnswer(it.excerpt, byId.get(it.answerId))) {
+        return sendError(res, 400, 'EXCERPT_NOT_IN_ANSWER', '발췌가 답변 원문과 다릅니다. 답변에서 문단을 다시 고르세요.', [{ field: `findings[${i}].excerpt` }]);
+      }
+    }
+  }
+
+  if (blocked(res, items.map(({ title, rationale, recommendation, excerpt }) => ({ title, rationale, recommendation, excerpt })))) return;
+
+  const { data, error } = await supabase.rpc('aa_create_findings', {
+    p_project: req.project.id, p_user: req.user.id, p_review: review.id, p_findings: items,
+  });
+  if (error) {
+    const known = Object.keys(RPC_ERRORS).find((k) => String(error.message).includes(k));
+    if (known) {
+      const [status, message] = RPC_ERRORS[known];
+      return sendError(res, status, status === 404 ? 'NOT_FOUND' : known, message);
+    }
+    throw error;
+  }
+  res.status(201).json({ data });
+}));
+
 // ── 목록 (수동·자동 한 목록, REV-13) ───────────────────────────
 router.get('/', wrap(async (req, res) => {
   const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 100);
@@ -243,8 +334,21 @@ router.get('/', wrap(async (req, res) => {
     if (r.error) throw r.error;
     answers = r.data;
   }
+  let findings = [];
+  if (ids.length) {
+    const r = await supabase.from('aa_review_findings').select('review_id, status, severity')
+      .eq('project_id', req.project.id).eq('user_id', req.user.id).in('review_id', ids);
+    if (r.error) throw r.error;
+    findings = r.data;
+  }
   const ctx = await basisContext(req);
-  res.json({ data: reviews.map((rv) => serializeReview(rv, answers.filter((a) => a.review_id === rv.id), ctx)), total: count ?? reviews.length });
+  res.json({
+    data: reviews.map((rv) => ({
+      ...serializeReview(rv, answers.filter((a) => a.review_id === rv.id), ctx),
+      findingCounts: countOpenBySeverity(findings.filter((f) => f.review_id === rv.id)),   // 열린 것(open·accepted)만
+    })),
+    total: count ?? reviews.length,
+  });
 }));
 
 // ── 상세 (번들 원문·답변 포함) ─────────────────────────────────
@@ -255,6 +359,10 @@ router.get('/:reviewId', wrap(async (req, res) => {
     .select('id, tool, answer_md, follow_up_of, follow_up_question, created_at')
     .eq('project_id', req.project.id).eq('review_id', review.id).order('created_at').order('id');
   if (error) throw error;
+  const found = await supabase.from('aa_review_findings').select('*')
+    .eq('project_id', req.project.id).eq('user_id', req.user.id).eq('review_id', review.id).order('created_at').order('code');
+  if (found.error) throw found.error;
+  const fctx = await findingContext(req, [review.id]);
   res.json({
     data: {
       ...serializeReview(review, answers, await basisContext(req)),
@@ -262,7 +370,7 @@ router.get('/:reviewId', wrap(async (req, res) => {
       scope: review.bundle_scope?.scope ?? null,
       summary: review.summary,
       answers: answers.map(serializeAnswer),
-      findings: [],                 // Phase 3 (REV-M4)
+      findings: serializeFindings(found.data, fctx),
     },
   });
 }));
