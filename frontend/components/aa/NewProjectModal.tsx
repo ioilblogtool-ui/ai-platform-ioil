@@ -4,11 +4,19 @@
 import { useState } from 'react';
 import Button from '@/components/Button';
 import { createAaProject, AaApiError } from '@/lib/aa/architecture-api';
+import type { AaTemplateKey } from '@/lib/aa/aa-client';
+
+// 템플릿을 고를 때 채우는 기본 이름 (사용자가 직접 쓴 이름은 덮지 않는다)
+const DEFAULT_NAMES: Partial<Record<AaTemplateKey, string>> = {
+  'web-api': '주문 API (Web/API)',
+  'sample-reports': 'AI Platform Reports (샘플)',
+  'sample-migration': 'TIDAMUNGU 조회 API (사례·합성)',
+};
 
 export default function NewProjectModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [template, setTemplate] = useState<'empty' | 'sample-reports' | 'sample-migration'>('empty');
+  const [template, setTemplate] = useState<AaTemplateKey>('empty');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,6 +50,7 @@ export default function NewProjectModal({ onClose, onCreated }: { onClose: () =>
         <div style={{ padding: '16px 20px' }}>
           <div role="radiogroup" aria-label="시작 방식" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
             {([
+              ['web-api', 'Web/API 기본 구성', 'Spring Boot · Redis · PostgreSQL 5개'],
               ['empty', '빈 프로젝트', '직접 그리거나 Mermaid로 가져오기'],
               ['sample-reports', '샘플: AI Platform Reports', '웹 앱 · API · DB · 인증 4개 컴포넌트'],
               ['sample-migration', '샘플: TIDAMUNGU 조회 API', 'VM → AWS EKS 병행 전환 · 합성 데이터'],
@@ -49,8 +58,8 @@ export default function NewProjectModal({ onClose, onCreated }: { onClose: () =>
               <button key={key} type="button" role="radio" aria-checked={template === key} data-testid={`aa-template-${key}`}
                 onClick={() => {
                   setTemplate(key);
-                  if (key === 'sample-reports' && !name.trim()) setName('AI Platform Reports (샘플)');
-                  if (key === 'sample-migration' && (!name.trim() || name === 'AI Platform Reports (샘플)')) setName('TIDAMUNGU 조회 API (사례·합성)');
+                  const untouched = !name.trim() || Object.values(DEFAULT_NAMES).includes(name);
+                  if (untouched) setName(DEFAULT_NAMES[key] ?? '');
                 }}
                 style={{
                   textAlign: 'left', padding: '10px 12px', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit',

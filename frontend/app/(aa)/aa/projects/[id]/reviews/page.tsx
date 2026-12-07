@@ -1,21 +1,25 @@
 'use client';
 
 // SCR-09 Reviews (Sprint 5 Step 4 · P2-10). 외부 AI 수동 리뷰 목록 + 선택한 리뷰의 답변·검토 자료.
-// 지적사항(Findings) 추출은 Sprint 6 이후 — 여기서는 답변을 그대로 보여준다.
-import { use, useCallback, useEffect, useState, type CSSProperties } from 'react';
+// Sprint 12 (Q2·Q3): 답변을 빈 줄 기준 블록으로 나눠, 블록 하나를 골라 Finding을 만든다. 플래그 NEXT_PUBLIC_AA_FINDINGS=false면 숨김.
+import { use, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/Button';
 import Card, { EmptyState } from '@/components/Card';
 import MarkdownPreview from '@/components/MarkdownPreview';
 import PageHeader from '@/components/PageHeader';
 import AskAiModal from '@/components/aa/AskAiModal';
+import FindingModal from '@/components/aa/FindingModal';
 import PasteAnswerModal from '@/components/aa/PasteAnswerModal';
 import { AaApiError, getAaProject, getReview, listReviews } from '@/lib/aa/architecture-api';
-import type { ReviewDetail, ReviewListItem } from '@/lib/aa/architecture-types';
+import type { Finding, ReviewAnswer, ReviewDetail, ReviewListItem } from '@/lib/aa/architecture-types';
+import { splitAnswerBlocks } from '@/lib/aa/answer-blocks';
+import { SEVERITY_COLOR, SEVERITY_LABEL, findingsEnabled } from '@/lib/aa/finding-format';
 import { TEMPLATE_LABEL } from '@/lib/aa/bundle-store';
 import { requirementsRecordNote, staleNote, targetLabel } from '@/lib/aa/review-basis';
 
 const PAGE = 50;
+const FINDINGS = findingsEnabled();
 const muted: CSSProperties = { color: 'rgba(255,255,255,0.45)', fontSize: 12.5 };
 const fmt = (iso: string) => new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -40,6 +44,7 @@ function Reviews({ id }: { id: string }) {
   const [detail, setDetail] = useState<ReviewDetail | null>(null);
   const [detailError, setDetailError] = useState<string | null>(null);
   const [modal, setModal] = useState<null | 'askai' | 'paste' | 'add'>(null);
+  const [findingFor, setFindingFor] = useState<{ answerId: string; excerpt: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
   const loadList = useCallback(async (selectAfter?: string) => {
@@ -83,6 +88,12 @@ function Reviews({ id }: { id: string }) {
     if (result.reviewId === selectedId) void loadDetail(result.reviewId);
   }
 
+  async function findingCreated(code: string) {
+    setFindingFor(null);
+    setNotice(`${code}을(를) 만들었습니다.`);
+    if (selectedId) await Promise.all([loadDetail(selectedId), loadList()]);
+  }
+
   return (
     <>
       <PageHeader title="리뷰" badge={name || undefined}
@@ -115,6 +126,7 @@ function Reviews({ id }: { id: string }) {
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
                     <b>{r.tools.join(' · ') || '외부 AI'}</b>
                     <span style={{ ...muted, fontSize: 11.5 }}>답변 {r.answerCount}</span>
+                    {FINDINGS && r.findingCounts && <CountChips counts={r.findingCounts} />}
                     <span style={{ flex: 1 }} />
                     <span style={{ ...muted, fontSize: 11.5 }}>{fmt(r.createdAt)}</span>
                   </div>
@@ -134,7 +146,7 @@ function Reviews({ id }: { id: string }) {
         <div style={{ display: 'grid', gap: 16 }}>
           {detailError && <Card><div role="alert" style={{ color: '#f87171' }}>{detailError}</div></Card>}
           {selectedId && !detail && !detailError && <Card><span style={muted}>리뷰를 불러오는 중…</span></Card>}
-          {detail && <ReviewPanel detail={detail} onAdd={() => setModal('add')} />}
+          {detail && <ReviewPanel detail={detail} onAdd={() => setModal('add')} onPick={FINDINGS ? (answerId, excerpt) => setFindingFor({ answerId, excerpt }) : undefined} />}
         </div>
       </main>
 
@@ -143,11 +155,70 @@ function Reviews({ id }: { id: string }) {
       {modal === 'add' && detail && (
         <PasteAnswerModal projectId={id} reviewId={detail.id} answers={detail.answers} onClose={() => setModal(null)} onSaved={(r) => void saved(r, 'add')} />
       )}
+      {findingFor && detail && (
+        <FindingModal projectId={id} review={detail} answerId={findingFor.answerId} excerpt={findingFor.excerpt}
+          onClose={() => setFindingFor(null)} onCreated={(code) => void findingCreated(code)} />
+      )}
     </>
   );
 }
 
-function ReviewPanel({ detail, onAdd }: { detail: ReviewDetail; onAdd: () => void }) {
+/** 열린 Finding 수(심각도별). 0이면 그리지 않는다 */
+function CountChips({ counts }: { counts: { high: number; medium: number; low: number } }) {
+  const parts = (['high', 'medium', 'low'] as const).filter((s) => counts[s] > 0);
+  if (!parts.length) return null;
+  return (
+    <span data-testid="aa-review-finding-counts" title="열린 Finding (열림·수용)" style={{ display: 'inline-flex', gap: 4 }}>
+      {parts.map((s) => (
+        <span key={s} style={{ fontSize: 11, color: SEVERITY_COLOR[s], border: `1px solid ${SEVERITY_COLOR[s]}55`, borderRadius: 4, padding: '0 5px' }}>
+          {SEVERITY_LABEL[s]} {counts[s]}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** 답변을 블록으로 나눠 보여 주고, 블록마다 Finding 만들기 버튼. 이미 만든 Finding 코드는 블록 옆에 표시 */
+function AnswerBlocks({ answer, findings, onPick }: { answer: ReviewAnswer; findings: Finding[]; onPick: (answerId: string, excerpt: string) => void }) {
+  const blocks = useMemo(() => splitAnswerBlocks(answer.answerMd), [answer.answerMd]);
+  const codesByExcerpt = useMemo(() => {
+    const m = new Map<string, Finding[]>();
+    for (const f of findings) if (f.answerId === answer.id && f.excerpt) m.set(f.excerpt, [...(m.get(f.excerpt) ?? []), f]);
+    return m;
+  }, [findings, answer.id]);
+  return (
+    <div style={{ display: 'grid', gap: 2 }}>
+      {blocks.map((b) => {
+        const made = codesByExcerpt.get(b.text) ?? [];
+        return (
+          <div key={b.index} className="aa-answer-block" data-testid="aa-answer-block" data-block-kind={b.kind}
+            style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 10, alignItems: 'start', padding: '2px 8px', margin: '0 -8px', borderRadius: 8,
+              background: made.length ? 'rgba(200,169,110,0.05)' : undefined }}>
+            <MarkdownPreview content={b.text} />
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4, paddingTop: 6 }}>
+              {made.map((f) => (
+                <span key={f.id} data-testid="aa-answer-block-finding" title={f.title}
+                  style={{ fontSize: 11, color: SEVERITY_COLOR[f.severity], border: `1px solid ${SEVERITY_COLOR[f.severity]}66`, borderRadius: 4, padding: '0 5px', whiteSpace: 'nowrap' }}>
+                  {f.code}
+                </span>
+              ))}
+              {b.selectable && (
+                <button type="button" className="aa-answer-block-pick" data-testid="aa-answer-block-pick" onClick={() => onPick(answer.id, b.text)}
+                  title="이 문단으로 Finding 만들기"
+                  style={{ fontSize: 11.5, padding: '2px 8px', borderRadius: 6, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+                    color: '#c8a96e', background: 'rgba(200,169,110,0.08)', border: '1px solid rgba(200,169,110,0.35)' }}>
+                  + Finding
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ReviewPanel({ detail, onAdd, onPick }: { detail: ReviewDetail; onAdd: () => void; onPick?: (answerId: string, excerpt: string) => void }) {
   const [showBundle, setShowBundle] = useState(false);
   const indexOf = new Map(detail.answers.map((a, i) => [a.id, i + 1]));
   return (
@@ -167,7 +238,10 @@ function ReviewPanel({ detail, onAdd }: { detail: ReviewDetail; onAdd: () => voi
           {detail.format && <span>형식: {detail.format === 'ai-md' ? 'Markdown' : 'JSON'}</span>}
         </div>
         {detail.question && <div style={{ marginTop: 8, fontSize: 13 }}>Q. {detail.question}</div>}
-        <div role="note" style={{ marginTop: 10, fontSize: 12, color: '#f5a524' }}>AI 의견이며 검증된 결과가 아닙니다. 지적사항 정리는 다음 단계에서 지원합니다.</div>
+        <div role="note" style={{ marginTop: 10, fontSize: 12, color: '#f5a524' }}>
+          AI 의견이며 검증된 결과가 아닙니다.{onPick ? ' 동의하는 문단은 [+ Finding]으로 지적사항으로 남기세요.' : ''}
+        </div>
+        {onPick && <div style={{ ...muted, marginTop: 6, fontSize: 12 }} data-testid="aa-review-finding-total">이 리뷰의 Finding {detail.findings.length}건</div>}
         <div style={{ ...muted, marginTop: 6, fontSize: 12 }} data-testid="aa-review-req-record">{requirementsRecordNote(detail)}</div>
         {detail.bundleMd && (
           <div style={{ marginTop: 10 }}>
@@ -187,7 +261,7 @@ function ReviewPanel({ detail, onAdd }: { detail: ReviewDetail; onAdd: () => voi
             <span style={muted}>{fmt(a.createdAt)}</span>
           </div>
           {a.followUpQuestion && <div style={{ fontSize: 12.5, marginBottom: 8, color: 'rgba(255,255,255,0.7)' }}>Q. {a.followUpQuestion}</div>}
-          <MarkdownPreview content={a.answerMd} />
+          {onPick ? <AnswerBlocks answer={a} findings={detail.findings} onPick={onPick} /> : <MarkdownPreview content={a.answerMd} />}
         </Card>
       ))}
     </>
