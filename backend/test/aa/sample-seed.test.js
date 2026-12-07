@@ -101,3 +101,22 @@ describe('AA sample project requirement seed', { skip: dbSkipReason }, () => {
     assert.equal(del.data.length, 1);
   });
 });
+
+describe('AA web-api template (Sprint 12 Q1)', { skip: dbSkipReason }, () => {
+  const created = [];
+  after(async () => { await deleteProjects(created); });
+
+  it('creates the Spring Boot · Redis · PostgreSQL draft with no requirements', async () => {
+    const { A } = await getTokens();
+    const res = await api(A).post('/api/aa/projects', { name: `${TEST_PREFIX} web-api ${Date.now()}`, template: 'web-api' });
+    assert.equal(res.status, 201, JSON.stringify(res.body));
+    const id = res.body.data.id;
+    created.push(id);
+    const { model, revision } = (await api(A).get(`/api/aa/projects/${id}/architecture`)).body.data;
+    assert.equal(revision, 1);
+    assert.deepEqual(Object.keys(model.components).sort(), ['cmp_gateway', 'cmp_order_api', 'cmp_postgres', 'cmp_redis', 'cmp_user']);
+    assert.deepEqual((await api(A).get(`/api/aa/projects/${id}/requirements`)).body.data, []);
+    const project = (await api(A).get(`/api/aa/projects/${id}`)).body.data;
+    assert.match(project.readmeMd, /단일 인스턴스/);
+  });
+});

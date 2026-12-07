@@ -366,9 +366,53 @@ export interface ReviewListItem {
   staleBasis: boolean;
   createdAt: string;
   finishedAt: string | null;
+  /** Sprint 12: 열린(open·accepted) Finding 수. 목록에만 있다 */
+  findingCounts?: FindingCounts;
 }
 export interface ReviewAnswer { id: string; tool: string; answerMd: string; followUpOf: string | null; followUpQuestion: string | null; createdAt: string }
-export interface ReviewDetail extends ReviewListItem { bundleMd: string | null; answers: ReviewAnswer[] }
+export interface ReviewDetail extends ReviewListItem { bundleMd: string | null; answers: ReviewAnswer[]; findings: Finding[] }
+
+// ── Sprint 12 Finding (D-46) ──
+export type FindingArea = 'reliability' | 'performance' | 'scalability' | 'security' | 'operations' | 'cost' | 'quality';
+export type FindingSeverity = 'high' | 'medium' | 'low';
+export type FindingStatus = 'open' | 'accepted' | 'rejected' | 'in_validation' | 'resolved';
+export interface FindingCounts { high: number; medium: number; low: number }
+export interface Finding {
+  id: string;
+  code: string;
+  reviewId: string;
+  /** 리뷰의 기준 — 바뀌지 않는다 */
+  basis: { type: 'version'; versionId: string; label: string | null } | { type: 'draft'; revision: number } | null;
+  area: FindingArea;
+  severity: FindingSeverity;
+  title: string;
+  rationale: string;
+  recommendation: string;
+  origin: string;
+  excerpt: string | null;
+  answerId: string | null;
+  componentIds: string[];
+  anchor: 'component' | 'project';
+  /** 연결 컴포넌트가 모두 현재 Draft에서 사라짐 */
+  orphaned: boolean;
+  status: FindingStatus;
+  allowedTransitions: FindingStatus[];
+  rejectReason: string | null;
+  resolveReason: string | null;
+  statusChangedAt: string | null;
+  createdAt: string;
+}
+export interface FindingCreate {
+  title: string;
+  area?: FindingArea;
+  severity?: FindingSeverity;
+  rationale?: string;
+  recommendation?: string;
+  componentIds?: string[];
+  answerId?: string | null;
+  excerpt?: string | null;
+}
+export interface FindingStatusChange { status: FindingStatus; fromStatus: FindingStatus; rejectReason?: string; resolveReason?: string }
 
 /** 422 SENSITIVE_DATA_DETECTED의 details */
 export interface SensitiveScanDetails {

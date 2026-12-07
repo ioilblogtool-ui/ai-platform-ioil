@@ -8,6 +8,7 @@ import type {
   CompareResult, PublishPreview, PublishRequest, VersionDetail, VersionListItem,
   AskAiExportRequest, AskAiExportResult, ListProjectsParams, ListRequirementsParams, ProjectStatus, ReadmeExportRequest, ReadmeExportResult,
   Requirement, RequirementCreate, ReviewBundle, ReviewDetail, ReviewListItem,
+  Finding, FindingCreate, FindingSeverity, FindingStatus, FindingStatusChange,
   RequirementUpdate, SaveDraftResult, TypeRegistry, ValidationIssue,
 } from './architecture-types';
 
@@ -89,7 +90,7 @@ export function createAaClient(deps: AaClientDeps) {
     listProjects(params?: ListProjectsParams) {
       return request<{ data: AaProjectSummary[]; total: number }>(`/api/aa/projects${deps.buildQuery(params as Record<string, unknown>)}`);
     },
-    async createProject(input: { name: string; description?: string; readmeMd?: string; template?: 'empty' | 'sample-reports' | 'sample-migration' }) {
+    async createProject(input: { name: string; description?: string; readmeMd?: string; template?: AaTemplateKey }) {
       return (await request<{ data: AaProject & { draftRevision: number } }>('/api/aa/projects', json('POST', input))).data;
     },
     async getProject(projectId: string) {
@@ -122,6 +123,19 @@ export function createAaClient(deps: AaClientDeps) {
     /** bundle이 없으면 basis로 기준을 고른다(생략 = 저장 시점 현재 Draft) — Sprint 6 REV-M3 */
     async createManualReview(projectId: string, body: { bundle: ReviewBundle | null; basis?: { source: 'draft' } | { source: 'version'; versionId: string }; answer: { tool: string; answerMd: string }; clientRequestId: string }) {
       return (await request<{ data: { id: string; answerId: string; existing: boolean } }>(`${p(projectId)}/reviews/manual`, json('POST', body))).data;
+    },
+    // ── Finding (Sprint 12) ──
+    /** 400 UNKNOWN_COMPONENT·ANSWER_NOT_IN_REVIEW·EXCERPT_NOT_IN_ANSWER·SENSITIVE_DATA_DETECTED, 409 STALE_BASIS·NOT_MANUAL_REVIEW */
+    async createFindings(projectId: string, reviewId: string, findings: FindingCreate[]) {
+      return (await request<{ data: { id: string; code: string }[] }>(`${p(projectId)}/reviews/${encodeURIComponent(reviewId)}/findings`, json('POST', { findings }))).data;
+    },
+    listFindings(projectId: string, params?: { status?: FindingStatus[]; severity?: FindingSeverity[]; reviewId?: string; componentId?: string }) {
+      const q = { ...params, status: params?.status?.join(','), severity: params?.severity?.join(',') };
+      return request<{ data: Finding[]; total: number }>(`${p(projectId)}/findings${deps.buildQuery(q)}`);
+    },
+    /** 409 INVALID_TRANSITION·STATUS_CHANGED(details.status = 현재 상태) */
+    async updateFindingStatus(projectId: string, findingId: string, body: FindingStatusChange) {
+      return (await request<{ data: Finding }>(`${p(projectId)}/findings/${encodeURIComponent(findingId)}`, json('PATCH', body))).data;
     },
     async addReviewAnswer(projectId: string, reviewId: string, body: { tool: string; answerMd: string; followUpOf?: string | null; followUpQuestion?: string | null; clientRequestId: string }) {
       return (await request<{ data: { id: string; existing: boolean } }>(`${p(projectId)}/reviews/${encodeURIComponent(reviewId)}/answers`, json('POST', body))).data;
@@ -217,6 +231,8 @@ export function createAaClient(deps: AaClientDeps) {
     },
   };
 }
+
+export type AaTemplateKey = 'empty' | 'web-api' | 'sample-reports' | 'sample-migration';
 
 export type NoteTargetType = 'project' | 'stage' | 'view' | 'component' | 'relation' | 'flow' | 'requirement' | 'finding' | 'validation' | 'version';
 export type NoteStage = 'requirements' | 'design' | 'review' | 'validation' | 'retro';

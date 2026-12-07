@@ -16,7 +16,8 @@ const { createSampleProject, SampleSeedError } = require('../../lib/aa/sample-pr
 
 // 새 프로젝트 템플릿 (empty는 기본). 샘플 모델은 SQL 변경 없이 aa_create_project의 p_model로 넘긴다
 const sampleMigration = require('../../lib/aa/templates/sample-migration');
-const TEMPLATES = { [sampleReports.key]: sampleReports, [sampleMigration.key]: sampleMigration };
+const webApi = require('../../lib/aa/templates/web-api');
+const TEMPLATES = { [webApi.key]: webApi, [sampleReports.key]: sampleReports, [sampleMigration.key]: sampleMigration };
 
 const router = express.Router();
 router.use(requireAuth);

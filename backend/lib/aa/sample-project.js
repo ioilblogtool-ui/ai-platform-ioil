@@ -37,8 +37,10 @@ async function createSampleProject(db, { userId, name, description, readmeMd, sa
         measurement: r.measurement ?? {},
       });
     }
-    const { error: insertError } = await db.from('aa_requirements').insert(rows);
-    if (insertError) throw insertError;
+    if (rows.length) {   // web-api(Sprint 12)는 요구사항 시드 없음
+      const { error: insertError } = await db.from('aa_requirements').insert(rows);
+      if (insertError) throw insertError;
+    }
     return { project, requirements: rows.length };
   } catch (cause) {
     const compensated = await removeProject(db, project.id, userId);
