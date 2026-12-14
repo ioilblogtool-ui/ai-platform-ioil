@@ -17,7 +17,7 @@
 | AI | Anthropic Claude API (`claude-sonnet-4-6`) |
 | Deploy | Railway Railpack (backend) / Vercel (frontend) |
 
-`/`는 `/portal`로 이동한다. 포털에서 Content Ops, 나만의 AI, AA Workbench를 선택한다. 개인 대시보드 라우트는 `frontend/app/(my-ai)/`, API는 `backend/routes/my-ai/`에 있다. AA Workbench(아키텍처 설계 도구)는 아래 "AA Workbench" 절을 본다. 설치 순서는 [README](README.md)를 참조한다.
+`/`는 `/portal`로 이동한다. 포털에서 Content Ops, 나만의 AI, AA Workbench, Casebook을 선택한다. 개인 대시보드 라우트는 `frontend/app/(my-ai)/`, API는 `backend/routes/my-ai/`에 있다. AA Workbench(아키텍처 설계 도구)는 아래 "AA Workbench" 절을 본다. 설치 순서는 [README](README.md)를 참조한다.
 
 ---
 
@@ -204,6 +204,14 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 오류 응답은 `lib/aa/errors.js`의 `sendError()` (`{ error, code, details }`)
 - 배포 플래그: `NEXT_PUBLIC_AA_OPS_STRATEGY=false`면 운영 설계 팔레트·구조화 전략 폼을 숨긴다
 
+### Casebook (`/casebook`)
+반복 업무 1건을 케이스로 기록하고(단계 이벤트·소요 분·회고 3줄), 회고에서 나온 개선 항목과 대상별 버전 이력을 관리한다. 대시보드(P3)·점수 업로드(P2)는 아직 없다.
+- 화면 `frontend/app/(casebook)/casebook/` (`/casebook` → `/casebook/cases`), 공통 UI `components/casebook/ui.tsx`, 표시 규칙 `lib/casebook/format.ts`
+- API `backend/routes/casebook/` (`/api/casebook/settings|cases|improvements|versions`). 이벤트·회고는 `cases` 라우터 안에 있고 `loadCase`(`middleware/casebook.js`)가 소유권을 확인한다
+- 입력 규칙은 `backend/lib/casebook/rules.js` 한 곳: 메모(회고·method_note·change_note) 300자 + 이메일·전화번호 형태 거부, 코드 칸은 사용자 `cb_settings.codes`의 목록에 있어야 함, 개선 상태 `proposed → approved → applied → verified` 한 단계씩(applied·verified는 반영 버전 필수)
+- 코드 값은 하드코딩하지 않는다. 저장소가 공개라 실제 코드·라벨은 운영 DB의 `cb_settings`(화면: `/casebook/settings`)에만 넣는다. 원문·개인정보 칸은 만들지 않는다
+- DB `cb_*` (`supabase/migrations/*_casebook.sql`)는 API 전용. `cb_scores`는 P2용 테이블만 있다
+
 ### 콘텐츠 유사도 체크 (POST /api/contents/check-similarity)
 - 새 콘텐츠 등록 전 자동 실행
 - score 0~50: ok (통과), 51~75: warn (경고 배너, "그래도 계속" 가능), 76+: block (제목 수정 필요)
@@ -246,9 +254,10 @@ node scripts/dev-local.js   # 백엔드 4200 · 프론트 3200, 로그인 e2e-a@
   - `ownership.test.js`는 AA 프로젝트 하위 경로 전체도 자동으로 모아 다른 사용자의 프로젝트에 404인지 검사한다
   - `http.test.js`는 본문 크기 한도(기본 100KB, AA 예외)·잘못된 JSON·AA 레지스트리 캐시를 검사한다
   - 가짜 Supabase는 실제 RLS·SQL을 흉내 내지 않는다. DB 제약이나 RLS 정책은 이 테스트로 검증되지 않는다
+  - Casebook DB 테스트 `backend/test/db/`(직접 접근 차단, 실제 DB 왕복)도 같은 `.env.test.local`로 돌고 없으면 건너뛴다. 테스트 사용자 B의 `cb_*` 데이터만 만들고 지운다
   - AA DB 테스트 `backend/test/aa/`는 **로컬 Supabase(Docker)**와 시드의 테스트 사용자 A·B로 돌린다. 준비: `npx supabase@3.5.0 start` → `npx supabase@3.5.0 db reset` → `node scripts/db-local-env.js`(`backend/.env.test.local` 생성). 이 파일이 없으면 스스로 건너뛴다. CI는 backend job에서 건너뛰고 DB job에서 돈다
   - `scripts/db-local-env.js`는 기존 `.env.test.local`이 운영 등 원격을 가리키면 `backend/.env.test.remote.local`로 옮겨 둔다. 원격에서 돌릴 때는 `[aa-test]` 접두사 데이터만 만들고 끝나면 `npm run test:aa:cleanup`
-- 프론트 단위 테스트: `cd frontend && npm test` (`frontend/test/**/*.test.mjs`, AA 로직)
+- 프론트 단위 테스트: `cd frontend && npm test` (`frontend/test/**/*.test.mjs`, AA·Casebook 로직)
 - E2E: `cd frontend && npm run test:e2e` (Playwright, `frontend/e2e/`). 처음 한 번 `npx playwright install chromium`
   - AA DB 테스트와 같은 `backend/.env.test.local`(로컬 Supabase)을 쓴다. E2E 전용 백엔드 4100·프론트 3100을 로컬 DB 설정으로 따로 띄운다(평소 개발 서버 4000·3000과 별개)
   - 설정이 로컬 Supabase가 아니면 모두 건너뛴다. 원격을 일부러 쓰려면 `E2E_ALLOW_REMOTE=1`

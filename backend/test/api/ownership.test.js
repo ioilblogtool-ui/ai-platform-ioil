@@ -38,6 +38,7 @@ test('대조군: A는 자기 데이터를 조회할 수 있다', async () => {
     ['get', `/api/tasks?project_id=${A.project}`],
     ['get', `/api/git?content_item_id=${A.item}`],
     ['get', `/api/my-ai/reports/${A.report}`],
+    ['get', `/api/casebook/cases/${A.cbCase}`],
   ];
   for (const [method, path] of checks) {
     const res = await send(method, path);
@@ -115,6 +116,24 @@ const NOT_FOUND_CASES = [
   ['put',    `/api/my-ai/snapshots/${B.snapshot}`, { cash: 999 }],
   ['put',    `/api/my-ai/budget/fixed/${B.budgetFixed}`, { amount: 999 }],
   ['get',    `/api/my-ai/reports/${B.report}`],
+  // Casebook: 케이스 하위 경로는 loadCase, 개선·버전은 user_id 조건으로 막는다
+  ['get',    `/api/casebook/cases/${B.cbCase}`],
+  ['patch',  `/api/casebook/cases/${B.cbCase}`, { stage: 'stage-2' }],
+  ['delete', `/api/casebook/cases/${B.cbCase}`],
+  ['post',   `/api/casebook/cases/${B.cbCase}/events`, { step_code: 'step-1' }],
+  ['patch',  `/api/casebook/cases/${B.cbCase}/events/${B.cbEvent}`, { minutes: 1 }],
+  ['delete', `/api/casebook/cases/${B.cbCase}/events/${B.cbEvent}`],
+  ['put',    `/api/casebook/cases/${B.cbCase}/retro`, { went_well: '탈취' }],
+  // 내 케이스 경로에 B의 이벤트 ID를 넣어도 404
+  ['patch',  `/api/casebook/cases/${IDS.A.cbCase}/events/${B.cbEvent}`, { minutes: 1 }],
+  ['delete', `/api/casebook/cases/${IDS.A.cbCase}/events/${B.cbEvent}`],
+  ['patch',  `/api/casebook/improvements/${B.cbImprovement}`, { method_note: '탈취' }],
+  ['delete', `/api/casebook/improvements/${B.cbImprovement}`],
+  // 내 개선 항목·새 항목의 출처로 B의 케이스를 연결할 수 없다
+  ['post',   '/api/casebook/improvements', { source_case_id: B.cbCase, target_type: 'command', method_note: '끼워넣기' }],
+  ['patch',  `/api/casebook/improvements/${IDS.A.cbImprovement}`, { source_case_id: B.cbCase }],
+  ['patch',  `/api/casebook/versions/${B.cbVersion}`, { change_note: '탈취' }],
+  ['delete', `/api/casebook/versions/${B.cbVersion}`],
 ];
 
 for (const [method, path, body] of NOT_FOUND_CASES) {
@@ -212,6 +231,12 @@ const LIST_PATHS = [
   '/api/my-ai/records?module_key=health',
   '/api/my-ai/reports',
   '/api/my-ai/snapshots',
+  '/api/casebook/settings',
+  '/api/casebook/cases',
+  '/api/casebook/cases?package_code=pkg-a',
+  '/api/casebook/improvements',
+  `/api/casebook/improvements?source_case_id=${B.cbCase}`,
+  '/api/casebook/versions',
 ];
 
 test('목록 조회 응답에 B의 데이터가 없다', async () => {
