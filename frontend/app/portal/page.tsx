@@ -8,7 +8,7 @@ export default function PortalPage() {
   const router = useRouter();
   const supabase = createClient();
   const [userName, setUserName] = useState('');
-  const [hoveredCard, setHoveredCard] = useState<'ops' | 'ai' | 'aa' | null>(null);
+  const [hoveredCard, setHoveredCard] = useState<'ops' | 'ai' | 'aa' | 'cb' | null>(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -108,6 +108,29 @@ export default function PortalPage() {
               이동하기 →
             </div>
           </div>
+
+          {/* Casebook 카드 */}
+          <div
+            style={{
+              ...styles.card,
+              ...styles.cardOps,
+              ...(hoveredCard === 'cb' ? styles.cardOpsHover : {}),
+            }}
+            onMouseEnter={() => setHoveredCard('cb')}
+            onMouseLeave={() => setHoveredCard(null)}
+            onClick={() => router.push('/casebook')}
+          >
+            <div style={styles.cardIconOps}>▤</div>
+            <div style={styles.cardBadgeOps}>기록</div>
+            <div style={styles.cardTitleOps}>Casebook</div>
+            <div style={styles.cardDescOps}>
+              반복 업무 케이스의 단계·시간·회고를 쌓고
+              <br />개선 항목과 버전 이력을 관리하는 도구
+            </div>
+            <div style={{ ...styles.cardBtn, ...styles.cardBtnOps }}>
+              이동하기 →
+            </div>
+          </div>
         </div>
       </div>
 
@@ -179,7 +202,7 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     gap: 20,
     alignItems: 'stretch',
-    flexWrap: 'wrap',          // 카드 3장 — 좁은 창에서는 줄바꿈
+    flexWrap: 'wrap',          // 카드 4장 — 좁은 창에서는 줄바꿈
     justifyContent: 'center',
   },
 

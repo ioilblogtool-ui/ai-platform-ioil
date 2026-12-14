@@ -70,6 +70,12 @@ router.get('/items', requireAuth, async (req, res) => {
 - 외부 AI로 보내는 내보내기(README·Ask AI 번들)도 같은 검사를 거친다. 확실한 비밀값은 차단하고, 의심 항목은 사용자가 확인해야 내보낸다.
 - Mermaid 미리보기는 `securityLevel: 'strict'`, `htmlLabels: false`로 렌더링하고 SVG를 `<img>` data URL로 표시한다 (SVG 안의 스크립트·링크 실행 불가).
 
+### Casebook 접근 경계
+- `cb_*` 테이블은 AA와 같이 **API 전용**이다 (anon·authenticated 권한 회수, RLS 켜고 정책 없음). `backend/test/db/casebook-direct-access.test.js`가 로컬 DB에서 확인한다.
+- `/api/casebook/cases/:caseId/*`는 `router.param('caseId', loadCase)`를 거친다. 남의 케이스·이벤트·개선 항목·버전은 404. 개선 항목의 출처 케이스도 본인 것만 연결된다.
+- 원문·개인정보를 담는 칸은 두지 않는다. 코드·숫자·월 단위 날짜와 300자 이하 메모만 저장하고, 메모에 이메일·전화번호(9자리 이상 숫자) 형태가 있으면 400으로 거부한다 (`lib/casebook/rules.js`).
+- 저장소가 공개이므로 실제 코드 값(패키지·단계·스텝 등)은 코드·시드·테스트에 넣지 않고 사용자별 `cb_settings`에만 둔다.
+
 ### 체크리스트
 - [ ] 신규 라우트에 `requireAuth` 적용
 - [ ] `req.user.id`로 요청 대상과 관련 리소스의 소유권 확인

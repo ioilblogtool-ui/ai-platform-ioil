@@ -31,10 +31,11 @@ ai-platform-ioil/
 │   ├── app/
 │   │   ├── layout.tsx               ← 루트 레이아웃 (폰트·전역 CSS)
 │   │   ├── page.tsx                 ← / 루트 (→ /portal 리디렉트)
-│   │   ├── portal/                  ← Content Ops·나만의 AI·AA Workbench 선택
+│   │   ├── portal/                  ← Content Ops·나만의 AI·AA Workbench·Casebook 선택
 │   │   ├── (my-ai)/                 ← 개인 대시보드
 │   │   ├── (aa)/                    ← AA Workbench (독립 레이아웃: 인증 체크 + 아이콘 레일)
 │   │   │   └── aa/projects/         ← /aa/projects (목록), [id]/ 개요·architecture(Studio)·requirements·reviews·versions·compare
+│   │   ├── (casebook)/              ← Casebook (인증 체크 + 아이콘 레일): /casebook → cases, cases/[id], improvements, versions, settings
 │   │   ├── auth/                    ← /auth (로그인·회원가입)
 │   │   ├── chat/                    ← /chat (기존 채팅 UI — Content Ops와 독립)
 │   │   └── (ops)/                   ← Content Ops 라우트 그룹
@@ -78,6 +79,7 @@ ai-platform-ioil/
 │   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수) 등
 │   │
 │   ├── test/aa/                     ← AA 프론트 단위 테스트 (node:test, *.test.mjs)
+│   ├── test/casebook/               ← Casebook 표시 규칙 테스트 (lib/casebook/format.ts)
 │   │
 │   └── hooks/
 │       └── useJobPoller.ts          ← 생성 작업 4초 폴링
@@ -88,6 +90,7 @@ ai-platform-ioil/
 │   ├── middleware/
 │   │   ├── auth.js                  ← requireAuth (JWT 검증 → req.user)
 │   │   ├── aa-project.js            ← loadProject: AA 프로젝트 소유권 확인 (없거나 남의 것 → 404)
+│   │   ├── casebook.js              ← Casebook: loadCase(케이스 소유권, 남의 것 → 404)·설정 코드 읽기·오류 응답
 │   │   ├── aiRateLimit.js           ← Claude 호출 라우트의 사용자별 요청 한도
 │   │   ├── hideServerErrors.js      ← 5xx 응답의 내부 오류 문구 숨김
 │   │   └── requestLog.js            ← 요청 로그 (경로 패턴·상태·시간만)
@@ -96,7 +99,8 @@ ai-platform-ioil/
 │   │   ├── activity.js              ← logActivity(supabase, userId, ...) 헬퍼
 │   │   ├── parseJsonSafe.js, ideaFields.js, contentStatus.js ← 순수 로직 (단위 테스트 대상)
 │   │   ├── scheduler.js             ← 활성화 시 매일 자정 KST에 아이디어 생성
-│   │   └── aa/                      ← AA 검증(V1~V19)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json
+│   │   ├── aa/                      ← AA 검증(V1~V19)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json
+│   │   └── casebook/rules.js        ← Casebook 입력 규칙 (메모 길이·이메일/전화번호 거부, 설정 코드 검사, 개선 상태 전이)
 │   └── routes/
 │       ├── auth.js                  ← POST /api/auth/*
 │       ├── chat.js                  ← POST /api/chat
@@ -113,7 +117,8 @@ ai-platform-ioil/
 │       ├── prompts.js               ← /api/prompts (프롬프트 라이브러리 CRUD)
 │       ├── templates.js             ← /api/templates (문서 템플릿 CRUD)
 │       ├── my-ai/                   ← /api/my-ai/* (자산·가계부·목표·리포트 등)
-│       └── aa/                      ← /api/aa/projects (+ 하위: requirements·notes·reviews·export·architecture/versions·compare), /api/aa/meta
+│       ├── aa/                      ← /api/aa/projects (+ 하위: requirements·notes·reviews·export·architecture/versions·compare), /api/aa/meta
+│       └── casebook/                ← /api/casebook/{settings,cases(+events·retro),improvements,versions}
 │
 └── supabase/
     ├── config.jsonc                 ← Supabase CLI 설정 (로컬 스택)
@@ -187,6 +192,13 @@ aa_projects (1)                         AA Workbench (API 전용 — 아래 SECU
   ├──< aa_requirements                  요구사항
   ├──< aa_reviews ──< aa_review_answers 외부 AI 수동 리뷰
   └──< aa_notes                         메모·질문·결정
+
+cb_cases (1)                            Casebook (API 전용, 사용자별 코드 목록은 cb_settings)
+  ├──< cb_events                        단계 이벤트 (스텝 코드·분·결과 코드)
+  ├──1 cb_retros                        회고 3줄
+  ├──< cb_scores                        점수 (P2용 자리, API 없음)
+  └──< cb_improvements (source_case_id) 개선 항목 — 케이스가 지워지면 출처만 비움
+cb_versions                             대상별 버전 이력
 ```
 
 ---

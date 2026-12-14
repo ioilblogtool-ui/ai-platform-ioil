@@ -14,6 +14,7 @@ function idsFor(prefix) {
     keyword: make(34), parenting: make(35), record: make(36), budget: make(37),
     budgetFixed: make(38), report: make(39), module: make(40),
     aaProject: make(50),
+    cbCase: make(60), cbEvent: make(61), cbRetro: make(62), cbImprovement: make(63), cbVersion: make(64),
   };
 }
 
@@ -62,9 +63,29 @@ function seedUser(key) {
 
   // AA Workbench: 하위 경로는 모두 router.param(loadProject)의 소유권 확인을 거친다
   supabase.seed('aa_projects', [{ id: id.aaProject, user_id: uid, name: `${tag} AA 프로젝트` }]);
+
+  // Casebook: 코드 목록은 범용 예시 값
+  supabase.seed('cb_settings', [{ user_id: uid, codes: CB_CODES }]);
+  supabase.seed('cb_cases', [{
+    id: id.cbCase, user_id: uid, kind: 'test', package_code: 'pkg-a', stage: 'stage-1',
+    ai_used: true, started_month: '2026-12', local_ref_removed: false,
+  }]);
+  supabase.seed('cb_events', [{ id: id.cbEvent, case_id: id.cbCase, user_id: uid, step_code: 'step-1', occurred_at: '2026-12-01T00:00:00.000Z', minutes: 30 }]);
+  supabase.seed('cb_retros', [{ id: id.cbRetro, case_id: id.cbCase, user_id: uid, went_well: `${key} 메모` }]);
+  supabase.seed('cb_improvements', [{ id: id.cbImprovement, user_id: uid, source_case_id: id.cbCase, target_type: 'command', status: 'proposed', method_note: `${key} 메모` }]);
+  supabase.seed('cb_versions', [{ id: id.cbVersion, user_id: uid, target_type: 'command', version: 'v1', released_at: '2026-12-01' }]);
 }
+
+const CB_CODES = {
+  package: [{ code: 'pkg-a', label: '패키지 A' }, { code: 'pkg-b', label: '패키지 B' }],
+  stage: [{ code: 'stage-1', label: '단계 1' }, { code: 'stage-2', label: '단계 2' }],
+  step: [{ code: 'step-1', label: '스텝 1' }, { code: 'step-2', label: '스텝 2' }],
+  career_band: [{ code: 'band-1', label: '구간 1' }],
+  role_group: [{ code: 'group-1', label: '그룹 1' }],
+  result: [{ code: 'ok', label: '완료' }],
+};
 
 /** 사용자 B의 데이터 ID 전체 (응답에 섞여 나오면 안 되는 값) */
 const B_ID_SET = new Set(Object.values(IDS.B));
 
-module.exports = { IDS, seedUser, B_ID_SET };
+module.exports = { IDS, seedUser, B_ID_SET, CB_CODES };

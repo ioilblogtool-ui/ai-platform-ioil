@@ -41,6 +41,12 @@ const ROUTES = [
   // AA Workbench (버전·리뷰·내보내기 등은 projects 라우터 안에 중첩)
   ['/api/aa/projects', require('./routes/aa/projects')],
   ['/api/aa/meta',     require('./routes/aa/meta')],
+
+  // Casebook (케이스 기록·개선 로그). 이벤트·회고는 cases 라우터 안에 중첩
+  ['/api/casebook/settings',     require('./routes/casebook/settings')],
+  ['/api/casebook/cases',        require('./routes/casebook/cases')],
+  ['/api/casebook/improvements', require('./routes/casebook/improvements')],
+  ['/api/casebook/versions',     require('./routes/casebook/versions')],
 ];
 
 function createApp() {

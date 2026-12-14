@@ -1,3 +1,5 @@
+import type { CbCase, CbEvent, CbImprovement, CbRetro, CbVersion, CodeLists } from './casebook/format';
+
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
 // 토큰 가져오기 (Supabase 세션에서)
@@ -828,4 +830,76 @@ export async function createModuleRecord(params: { module_key: string; record_ty
 
 export async function deleteModuleRecord(id: string) {
   return apiFetch(`/api/my-ai/records/${id}`, { method: 'DELETE' });
+}
+
+// =============================================
+// Casebook — 케이스 기록·개선 로그 (/api/casebook)
+// =============================================
+
+export async function getCbSettings(): Promise<{ data: { codes: CodeLists } }> {
+  return apiFetch('/api/casebook/settings');
+}
+
+export async function saveCbSettings(codes: CodeLists): Promise<{ data: { codes: CodeLists } }> {
+  return apiFetch('/api/casebook/settings', { method: 'PUT', body: JSON.stringify({ codes }) });
+}
+
+export async function getCbCases(params?: { kind?: string; package_code?: string; stage?: string }): Promise<{ data: CbCase[]; total: number }> {
+  return apiFetch(`/api/casebook/cases${buildQuery(params)}`);
+}
+
+export async function getCbCase(id: string): Promise<{ data: { case: CbCase; events: CbEvent[]; retro: CbRetro | null; improvements: CbImprovement[] } }> {
+  return apiFetch(`/api/casebook/cases/${id}`);
+}
+
+export async function createCbCase(params: Partial<CbCase>): Promise<{ data: CbCase }> {
+  return apiFetch('/api/casebook/cases', { method: 'POST', body: JSON.stringify(params) });
+}
+
+export async function updateCbCase(id: string, params: Partial<CbCase>): Promise<{ data: CbCase }> {
+  return apiFetch(`/api/casebook/cases/${id}`, { method: 'PATCH', body: JSON.stringify(params) });
+}
+
+export async function deleteCbCase(id: string) {
+  return apiFetch(`/api/casebook/cases/${id}`, { method: 'DELETE' });
+}
+
+export async function createCbEvent(caseId: string, params: Partial<CbEvent>): Promise<{ data: CbEvent }> {
+  return apiFetch(`/api/casebook/cases/${caseId}/events`, { method: 'POST', body: JSON.stringify(params) });
+}
+
+export async function deleteCbEvent(caseId: string, eventId: string) {
+  return apiFetch(`/api/casebook/cases/${caseId}/events/${eventId}`, { method: 'DELETE' });
+}
+
+export async function saveCbRetro(caseId: string, params: CbRetro): Promise<{ data: CbRetro }> {
+  return apiFetch(`/api/casebook/cases/${caseId}/retro`, { method: 'PUT', body: JSON.stringify(params) });
+}
+
+export async function getCbImprovements(params?: { status?: string; target_type?: string; source_case_id?: string }): Promise<{ data: CbImprovement[]; total: number }> {
+  return apiFetch(`/api/casebook/improvements${buildQuery(params)}`);
+}
+
+export async function createCbImprovement(params: Partial<CbImprovement>): Promise<{ data: CbImprovement }> {
+  return apiFetch('/api/casebook/improvements', { method: 'POST', body: JSON.stringify(params) });
+}
+
+export async function updateCbImprovement(id: string, params: Partial<CbImprovement>): Promise<{ data: CbImprovement }> {
+  return apiFetch(`/api/casebook/improvements/${id}`, { method: 'PATCH', body: JSON.stringify(params) });
+}
+
+export async function deleteCbImprovement(id: string) {
+  return apiFetch(`/api/casebook/improvements/${id}`, { method: 'DELETE' });
+}
+
+export async function getCbVersions(params?: { target_type?: string }): Promise<{ data: CbVersion[]; total: number }> {
+  return apiFetch(`/api/casebook/versions${buildQuery(params)}`);
+}
+
+export async function createCbVersion(params: Partial<CbVersion>): Promise<{ data: CbVersion }> {
+  return apiFetch('/api/casebook/versions', { method: 'POST', body: JSON.stringify(params) });
+}
+
+export async function deleteCbVersion(id: string) {
+  return apiFetch(`/api/casebook/versions/${id}`, { method: 'DELETE' });
 }
