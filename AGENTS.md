@@ -49,7 +49,7 @@
 // Card
 import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
 <Card style={{ padding: '16px 20px' }}>...</Card>
-<EmptyState icon="◈" text="데이터 없음" />
+<EmptyState icon="list" text="데이터가 없습니다" />  // icon은 components/Icon.tsx의 이름
 
 // Button
 import Button from '@/components/Button';
@@ -59,7 +59,7 @@ import Button from '@/components/Button';
 
 // PageHeader
 import PageHeader from '@/components/PageHeader';
-<PageHeader title="Jobs" badge="12 items" actions={<Button>...</Button>} />
+<PageHeader title="작업" badge="12개" actions={<Button>...</Button>} />
 
 // StatusBadge
 import { ContentStatusBadge, DocStatusBadge, JobStatusBadge, DeployStatusDot } from '@/components/StatusBadge';
@@ -72,20 +72,16 @@ import { ContentStatusBadge, DocStatusBadge, JobStatusBadge, DeployStatusDot } f
 
 ## 디자인 토큰
 
+색은 `frontend/app/globals.css`의 토큰만 쓴다. 화면 파일에 HEX나 rgba를 적지 않는다. 전체 규칙은 `CLAUDE.md`의 "UI 디자인 원칙", 기준 문서는 `docs/plan/브랜드-디자인-기획서-v1.md`다.
+
 ```
-배경:          #080809
-카드 배경:     rgba(255,255,255,0.025)
-보더:          rgba(255,255,255,0.06)
-텍스트 주:    #c8c6c0  /  #e2e0db (강조)
-텍스트 보조:  #9a98a8
-텍스트 희미:  #5a5870  /  #3a3850 (더 희미)
-골드 액센트:  #c8a96e
-초록 (성공):   #4ade80
-빨강 (에러):   #f87171
-노랑 (경고):   #fbbf24
-파랑:          #60a5fa
-보라:          #a78bfa
-주황:          #fb923c
+배경 / 카드 / 강조 면:   var(--bg) / var(--surface) / var(--surface-raised)
+보더 / 입력칸 보더:      var(--border) / var(--border-strong)
+텍스트 주 / 보조 / 희미: var(--text) / var(--text-secondary) / var(--text-muted)
+주요 버튼 (무채색):      <Button variant="primary"> 또는 ui-btn ui-btn-primary
+상태:                    var(--success) / var(--warning) / var(--danger) / var(--info)
+자산 증감:               var(--gain) / var(--loss)
+서비스 색:               var(--accent)  (서비스 이름 표시, 현재 메뉴, 포털 카드에만)
 ```
 
 ---
@@ -96,7 +92,7 @@ import { ContentStatusBadge, DocStatusBadge, JobStatusBadge, DeployStatusDot } f
 ```tsx
 <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
   <PageHeader title="..." badge="..." actions={...} />
-  <div style={{ flex: 1, overflow: 'auto', padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+  <div style={{ flex: 1, overflow: 'auto', padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
     {/* 통계 카드 */}
     {/* 필터 바 */}
     {/* 테이블 or 카드 그리드 */}

@@ -7,6 +7,7 @@ import { ContentStatusBadge } from '@/components/StatusBadge';
 import { PipelineStepperFull } from '@/components/PipelineStepper';
 import Button from '@/components/Button';
 import Icon from '@/components/Icon';
+import { ARCHIVE_CONFIRM, CONTENT_STATUS_CHANGED, needsArchiveConfirm } from '@/lib/content-status';
 
 const TABS = [
   { label: '개요',    href: 'overview' },
@@ -37,6 +38,12 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
     if (id) loadContent();
   }, [id, pathname]);
 
+  // 개요 탭에서 상태를 바꾸면 헤더도 다시 읽는다
+  useEffect(() => {
+    window.addEventListener(CONTENT_STATUS_CHANGED, loadContent);
+    return () => window.removeEventListener(CONTENT_STATUS_CHANGED, loadContent);
+  }, [id]);
+
   async function loadContent() {
     try {
       const data = await getContent(id);
@@ -46,10 +53,12 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
   }
 
   async function handleTransition(status: string) {
+    if (needsArchiveConfirm(content.status, status) && !confirm(ARCHIVE_CONFIRM)) return;
     setTransitioning(true);
     try {
       await transitionContent(id, status as any);
-      await loadContent();
+      setContent((c: any) => ({ ...c, status }));
+      window.dispatchEvent(new Event(CONTENT_STATUS_CHANGED));
     } catch (e: any) {
       alert(e.message);
     }
@@ -91,7 +100,7 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
 
           {/* Header Actions */}
           <div style={{ display: 'flex', gap: 8, flexShrink: 0, alignItems: 'center' }}>
-            {content?.status === 'deployed' && (
+            {(content?.status === 'idea' || content?.status === 'deployed') && (
               <Button variant="ghost" size="sm" onClick={() => handleTransition('archived')} disabled={transitioning}>
                 <Icon name="archive" /> 보관
               </Button>

@@ -9,6 +9,7 @@ import { CONTENT_STATUS, DeployStatusDot, StatusText } from '@/components/Status
 import { DocStatusBadge } from '@/components/StatusBadge';
 import Icon from '@/components/Icon';
 import { clickable } from '@/lib/clickable';
+import { ARCHIVE_CONFIRM, CONTENT_STATUS_CHANGED, needsArchiveConfirm, nextStatuses } from '@/lib/content-status';
 
 type ContentStatus = 'idea' | 'planned' | 'designed' | 'ready_dev' | 'in_dev' | 'deployed' | 'archived';
 
@@ -34,6 +35,12 @@ export default function ContentOverviewPage() {
 
   useEffect(() => { loadContent(); }, [id]);
 
+  // 헤더에서 상태를 바꾸면 이 탭도 다시 읽는다
+  useEffect(() => {
+    window.addEventListener(CONTENT_STATUS_CHANGED, loadContent);
+    return () => window.removeEventListener(CONTENT_STATUS_CHANGED, loadContent);
+  }, [id]);
+
   async function loadContent() {
     try {
       const [c, ideas, actRes] = await Promise.allSettled([
@@ -56,10 +63,12 @@ export default function ContentOverviewPage() {
   }
 
   async function handleTransition(status: ContentStatus) {
+    if (needsArchiveConfirm(content.status, status) && !confirm(ARCHIVE_CONFIRM)) return;
     setTransitioning(true);
     try {
       await transitionContent(id, status);
-      await loadContent();
+      setContent((c: any) => ({ ...c, status }));
+      window.dispatchEvent(new Event(CONTENT_STATUS_CHANGED));
     } catch (e: any) { alert(e.message); }
     setTransitioning(false);
   }
@@ -136,10 +145,10 @@ export default function ContentOverviewPage() {
           <Card>
             <CardHeader><CardTitle>상태 변경</CardTitle></CardHeader>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {(CONTENT_STATUS[status] ? Object.keys(CONTENT_STATUS) : []).filter(s => s !== status).slice(0, 4).map(s => {
-                const sm = CONTENT_STATUS[s as ContentStatus];
+              {nextStatuses(status).map(s => {
+                const sm = CONTENT_STATUS[s];
                 return (
-                  <button key={s} onClick={() => handleTransition(s as ContentStatus)} disabled={transitioning} className="ui-nav">
+                  <button key={s} onClick={() => handleTransition(s)} disabled={transitioning} className="ui-nav">
                     <StatusText label={sm.label} color={sm.color} />
                   </button>
                 );

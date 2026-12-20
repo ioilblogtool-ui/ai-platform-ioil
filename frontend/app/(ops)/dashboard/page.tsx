@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  getContentStats, getContents, getJobs, getDeployments, getDocuments, autoGenerateIdeas,
+  getContentStats, getContents, getJobs, getDeployments, getDocuments, autoGenerateIdeas, retryJob,
 } from '@/lib/api';
 import PageHeader from '@/components/PageHeader';
 import Card, { CardHeader, CardTitle, LinkButton, EmptyState } from '@/components/Card';
@@ -27,6 +27,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [autoResult, setAutoResult] = useState<any>(null);
+  const [retrying, setRetrying] = useState<string | null>(null);
 
   useEffect(() => { loadAll(); }, []);
 
@@ -58,6 +59,15 @@ export default function DashboardPage() {
       alert(`생성 실패: ${e.message}`);
     }
     setGenerating(false);
+  }
+
+  async function handleRetry(jobId: string) {
+    setRetrying(jobId);
+    try {
+      await retryJob(jobId);
+      setFailedJobs(prev => prev.filter(j => j.id !== jobId)); // 진행 상황은 작업 화면에서 본다
+    } catch (e: any) { alert(e.message); }
+    setRetrying(null);
   }
 
   const totalActive = PIPELINE_ORDER.reduce((s, k) => s + (stats[k] || 0), 0);
@@ -290,7 +300,7 @@ export default function DashboardPage() {
                         </div>
                       )}
                     </div>
-                    <Button size="sm">다시 시도</Button>
+                    <Button size="sm" onClick={() => handleRetry(job.id)} disabled={retrying !== null}>{retrying === job.id ? '처리 중' : '다시 시도'}</Button>
                   </div>
                 ))}
               </div>
