@@ -14,13 +14,14 @@ import type { ArchitectureModel, CompareResult, VersionListItem } from '@/lib/aa
 import { groupChanges, highlightNodes, onlyLayout, viewLabel, type Tone } from '@/lib/aa/compare-format';
 import { miniCanvasLayout } from '@/lib/aa/overview';
 import { layoutNote, summaryParts } from '@/lib/aa/version-format';
+import Icon from '@/components/Icon';
 
-const muted: CSSProperties = { color: 'rgba(255,255,255,0.45)', fontSize: 12.5 };
-const select: CSSProperties = { background: '#111114', color: 'rgba(255,255,255,0.88)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 6, padding: '5px 8px', fontSize: 12.5 };
+const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: 13 };
+const select: CSSProperties = { background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border-strong)', borderRadius: 8, padding: '5px 8px', fontSize: 13 };
 const TONE: Record<Tone, { mark: string; color: string }> = {
-  added: { mark: '+', color: '#4ade80' },
-  removed: { mark: '−', color: '#f87171' },
-  modified: { mark: '~', color: '#f5a524' },
+  added: { mark: '+', color: 'var(--success)' },
+  removed: { mark: '−', color: 'var(--danger)' },
+  modified: { mark: '~', color: 'var(--warning)' },
 };
 
 function errorText(error: unknown) {
@@ -107,12 +108,12 @@ function Compare({ id }: { id: string }) {
         breadcrumbs={[{ label: 'AA Workbench', href: '/aa/projects' }, { label: name || '프로젝트', href: base }, { label: '버전', href: `${base}/versions` }]}
         actions={<div style={{ display: 'flex', gap: 8 }}>
           <Button onClick={() => router.push(`${base}/versions`)}>버전</Button>
-          <Button variant="primary" onClick={() => router.push(`${base}/architecture`)}>Studio 열기 ▸</Button>
+          <Button variant="primary" onClick={() => router.push(`${base}/architecture`)}>Studio 열기 <Icon name="chevron-right" /></Button>
         </div>}
       />
       <main style={{ padding: '20px 28px', display: 'grid', gap: 16 }}>
-        {listError && <Card><div role="alert" style={{ color: '#f87171' }}>{listError}</div></Card>}
-        {versions && versions.length === 0 && <Card><EmptyState icon="◇" text="발행한 버전이 없어 비교할 수 없습니다. Studio의 [Publish]로 먼저 버전을 남기세요." /></Card>}
+        {listError && <Card><div role="alert" style={{ color: 'var(--danger)' }}>{listError}</div></Card>}
+        {versions && versions.length === 0 && <Card><EmptyState icon="layers" text="발행한 버전이 없어 비교할 수 없습니다. Studio의 [Publish]로 먼저 버전을 남기세요." /></Card>}
         {versions && versions.length > 0 && (
           <Card>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 13 }}>
@@ -121,7 +122,7 @@ function Compare({ id }: { id: string }) {
                   {versions.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
                 </select>
               </label>
-              <span style={muted}>→</span>
+              <span style={muted}><Icon name="arrow-right" /></span>
               <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}>이후
                 <select aria-label="이후 (to)" data-testid="aa-compare-to" value={to} onChange={(e) => go({ to: e.target.value })} style={select}>
                   <option value="draft">Draft (발행 전 작업본)</option>
@@ -137,13 +138,13 @@ function Compare({ id }: { id: string }) {
             </div>
           </Card>
         )}
-        {error && <Card><div role="alert" data-testid="aa-compare-error" style={{ color: '#f87171' }}>{error}</div></Card>}
+        {error && <Card><div role="alert" data-testid="aa-compare-error" style={{ color: 'var(--danger)' }}>{error}</div></Card>}
         {from && to && !result && !error && <Card><span style={muted}>비교하는 중…</span></Card>}
 
         {result && (
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.2fr)', gap: 16, alignItems: 'start' }}>
             <Card>
-              <b style={{ fontSize: 14 }}>{result.from.label} → {toLabel}</b>
+              <b style={{ fontSize: 14 }}>{result.from.label} <Icon name="arrow-right" /> {toLabel}</b>
               <span style={{ ...muted, marginLeft: 8 }} data-testid="aa-compare-count">변경 {result.changes.length}건</span>
               {result.changes.length === 0 && <div style={{ ...muted, marginTop: 10 }} data-testid="aa-compare-empty">
                 달라진 내용이 없습니다.{!includeLayout ? ' 좌표·크기 변경은 [배치 변경도 보기]를 켜면 보입니다.' : ''}
@@ -152,17 +153,17 @@ function Compare({ id }: { id: string }) {
               <div style={{ display: 'grid', gap: 14, marginTop: 12 }} data-testid="aa-compare-groups">
                 {groups.map((g) => (
                   <section key={g.key} data-testid={`aa-compare-group-${g.key}`}>
-                    <div style={{ fontSize: 12, color: '#c8a96e', marginBottom: 6 }}>{g.title} · {g.items.length}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text)', marginBottom: 6 }}>{g.title} · {g.items.length}</div>
                     <div style={{ display: 'grid', gap: 4 }}>
                       {g.items.map((it, i) => (
                         <button key={i} data-testid="aa-compare-item" data-kind={it.change.kind} disabled={!it.viewId}
                           onClick={() => it.viewId && setViewId(it.viewId)}
-                          style={{ textAlign: 'left', font: 'inherit', fontSize: 12.5, color: 'rgba(255,255,255,0.86)', padding: '6px 9px', borderRadius: 6,
-                            cursor: it.viewId ? 'pointer' : 'default', background: it.viewId && it.viewId === current?.id ? 'rgba(200,169,110,0.08)' : 'rgba(255,255,255,0.03)',
-                            border: '1px solid rgba(255,255,255,0.06)' }}>
-                          <span style={{ color: TONE[it.tone].color, fontWeight: 700, marginRight: 6 }}>{TONE[it.tone].mark}</span>{it.text}
-                          {it.detail && <div style={{ ...muted, fontSize: 11.5, marginTop: 2, paddingLeft: 14 }}>{it.detail}</div>}
-                          {it.warning && <div data-testid="aa-compare-warning" style={{ color: '#f5a524', fontSize: 11.5, marginTop: 2, paddingLeft: 14 }}>{it.warning}</div>}
+                          style={{ textAlign: 'left', font: 'inherit', fontSize: 13, color: 'var(--text)', padding: '6px 9px', borderRadius: 8,
+                            cursor: it.viewId ? 'pointer' : 'default', background: it.viewId && it.viewId === current?.id ? 'var(--surface-raised)' : 'var(--surface-raised)',
+                            border: '1px solid var(--border)' }}>
+                          <span style={{ color: TONE[it.tone].color, fontWeight: 600, marginRight: 6 }}>{TONE[it.tone].mark}</span>{it.text}
+                          {it.detail && <div style={{ ...muted, fontSize: 12, marginTop: 2, paddingLeft: 14 }}>{it.detail}</div>}
+                          {it.warning && <div data-testid="aa-compare-warning" style={{ color: 'var(--warning)', fontSize: 12, marginTop: 2, paddingLeft: 14 }}>{it.warning}</div>}
                         </button>
                       ))}
                     </div>
@@ -173,15 +174,15 @@ function Compare({ id }: { id: string }) {
 
             <Card>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <b style={{ fontSize: 13.5 }}>구성도</b>
+                <b style={{ fontSize: 14 }}>구성도</b>
                 <select aria-label="View 선택" data-testid="aa-compare-view" value={current?.id ?? ''} onChange={(e) => setViewId(e.target.value)} style={select}>
                   {allViews.map((v) => <option key={v.id} value={v.id}>{viewLabel(v)}{v.removed ? ' (삭제됨)' : ''}</option>)}
                 </select>
                 <span style={{ flex: 1 }} />
-                <span style={{ fontSize: 11.5, color: '#4ade80' }}>■ 새로 생김</span>
-                <span style={{ fontSize: 11.5, color: '#f5a524' }}>■ 바뀜</span>
+                <span style={{ fontSize: 12, color: 'var(--success)' }}><Icon name="plus" size={12} /> 새로 생김</span>
+                <span style={{ fontSize: 12, color: 'var(--warning)' }}><Icon name="edit" size={12} /> 바뀜</span>
               </div>
-              <div style={{ ...muted, fontSize: 11.5, marginTop: 6 }}>
+              <div style={{ ...muted, fontSize: 12, marginTop: 6 }}>
                 {current?.removed ? `${toLabel}에서 지운 View입니다. ${result.from.label}의 모습을 보여줍니다.` : `${toLabel} 기준. 지운 항목은 왼쪽 목록에서 확인하세요.`}
               </div>
               <div style={{ marginTop: 10 }}>

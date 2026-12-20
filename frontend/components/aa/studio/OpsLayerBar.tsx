@@ -14,7 +14,7 @@ export function hasOpsContent(model: ArchitectureModel, viewId: string): boolean
 
 export default function OpsLayerBar({ hidden, onToggle }: { hidden: ReadonlySet<RelationLayer>; onToggle: (layer: RelationLayer) => void }) {
   return (
-    <div data-testid="aa-ops-layers" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '4px 14px', fontSize: 11.5, color: 'rgba(255,255,255,0.55)', borderBottom: '1px solid rgba(255,255,255,0.05)', flexWrap: 'wrap' }}>
+    <div data-testid="aa-ops-layers" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '4px 14px', fontSize: 12, color: 'var(--text-secondary)', borderBottom: '1px solid var(--border)', flexWrap: 'wrap' }}>
       <span>레이어</span>
       {RELATION_LAYERS.map(({ key, label }) => {
         const st = LAYER_STYLE[key];

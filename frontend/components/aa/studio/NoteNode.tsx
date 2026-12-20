@@ -23,16 +23,16 @@ export default function NoteNode({ id, data, selected }: NodeProps<AaNoteFlowNod
     const text = draft.slice(0, TEXT_MAX);
     if (text.trim()) updateNoteText(id, text); else setDraft(data.text);
   };
-  const border = selected ? '#c8a96e' : 'rgba(245,215,110,0.35)';
+  const border = selected ? 'var(--text)' : 'color-mix(in srgb, var(--warning) 35%, transparent)';
 
   return (
     <div data-testid="aa-note" onDoubleClick={(e) => { e.stopPropagation(); setEditing(true); }} style={{
-      width: 200, minHeight: 64, boxSizing: 'border-box', padding: '8px 10px', borderRadius: 6,
-      background: 'rgba(245,215,110,0.12)',
+      width: 200, minHeight: 64, boxSizing: 'border-box', padding: '8px 10px', borderRadius: 8,
+      background: 'color-mix(in srgb, var(--warning) 12%, transparent)',
       borderStyle: 'solid', borderWidth: 1,
       borderTopColor: border, borderRightColor: border, borderBottomColor: border, borderLeftColor: border,
-      boxShadow: selected ? '0 0 0 3px rgba(200,169,110,0.16)' : 'none',
-      color: '#f3e6b0', fontSize: 12, lineHeight: 1.5,
+      boxShadow: selected ? '0 0 0 1px var(--text)' : 'none',
+      color: 'var(--text)', fontSize: 12, lineHeight: 1.5,
     }}>
       {editing ? (
         <textarea ref={ref} className="nodrag nowheel" value={draft} maxLength={TEXT_MAX} rows={4}
@@ -41,8 +41,8 @@ export default function NoteNode({ id, data, selected }: NodeProps<AaNoteFlowNod
           onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Escape') commit(); }}
           style={{
             width: '100%', boxSizing: 'border-box', resize: 'vertical', fontSize: 12, lineHeight: 1.5, fontFamily: 'inherit',
-            background: 'rgba(0,0,0,0.25)', color: '#f3e6b0', padding: 4, borderRadius: 4,
-            borderStyle: 'solid', borderWidth: 1, borderColor: 'rgba(245,215,110,0.4)', outline: 'none',
+            background: 'var(--bg)', color: 'var(--text)', padding: 4, borderRadius: 4,
+            borderStyle: 'solid', borderWidth: 1, borderColor: 'var(--border-strong)', 
           }} />
       ) : (
         <div style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word', cursor: 'text' }} title="더블클릭해서 편집">{data.text}</div>

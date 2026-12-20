@@ -4,22 +4,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getCbSettings } from '@/lib/api';
 import { CODE_LIST_LABEL, codeLabel, emptyCodeLists, type CodeListKey, type CodeLists } from '@/lib/casebook/format';
+import Icon from '@/components/Icon';
 
 export const inputStyle: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 7,
-  color: '#e2e0db', fontSize: 12, padding: '6px 9px', outline: 'none', minWidth: 0,
+  background: 'var(--surface-raised)', border: '1px solid var(--border-strong)', borderRadius: 8,
+  color: 'var(--text)', fontSize: 12, padding: '6px 9px', minWidth: 0,
 };
 
 /** 선택 칸은 라벨이 잘리지 않게 최소 폭을 둔다 */
 export const selectStyle: React.CSSProperties = { ...inputStyle, minWidth: 100 };
 
 export const thStyle: React.CSSProperties = {
-  textAlign: 'left', fontSize: 11, color: '#5a5870', fontWeight: 500, padding: '8px 10px',
-  borderBottom: '1px solid rgba(255,255,255,0.06)', whiteSpace: 'nowrap',
+  textAlign: 'left', fontSize: 12, color: 'var(--text-muted)', fontWeight: 500, padding: '8px 10px',
+  borderBottom: '1px solid var(--border)', whiteSpace: 'nowrap',
 };
 
 export const tdStyle: React.CSSProperties = {
-  fontSize: 12, color: '#c8c6c0', padding: '9px 10px', borderBottom: '1px solid rgba(255,255,255,0.04)', verticalAlign: 'top',
+  fontSize: 12, color: 'var(--text)', padding: '9px 10px', borderBottom: '1px solid var(--border)', verticalAlign: 'top',
 };
 
 /** 사용자 설정 코드 목록. 비어 있으면 모든 키가 빈 배열 */
@@ -43,7 +44,7 @@ export function useCodeLists() {
 export function Field({ label, children, width }: { label: string; children: React.ReactNode; width?: number | string }) {
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 4, width, minWidth: 0 }}>
-      <span style={{ fontSize: 10.5, color: '#5a5870' }}>{label}</span>
+      <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{label}</span>
       {children}
     </label>
   );
@@ -70,12 +71,12 @@ export function CodeText({ lists, listKey, code }: { lists: CodeLists; listKey: 
 
 export function ErrorLine({ message }: { message: string | null }) {
   if (!message) return null;
-  return <div role="alert" style={{ fontSize: 12, color: '#f87171', padding: '6px 0' }}>{message}</div>;
+  return <div role="alert" style={{ fontSize: 12, color: 'var(--danger)', padding: '6px 0' }}>{message}</div>;
 }
 
 export function Pill({ text, color }: { text: string; color: string }) {
   return (
-    <span style={{ fontSize: 10.5, color, border: `1px solid ${color}55`, background: `${color}14`, borderRadius: 20, padding: '1px 8px', whiteSpace: 'nowrap' }}>
+    <span style={{ fontSize: 12, color, border: `1px solid color-mix(in srgb, ${color} 33%, transparent)`, background: `color-mix(in srgb, ${color} 10%, transparent)`, borderRadius: 999, padding: '1px 8px', whiteSpace: 'nowrap' }}>
       {text}
     </span>
   );
@@ -86,8 +87,8 @@ export function MissingCodesNotice({ lists, keys }: { lists: CodeLists; keys: Co
   const missing = keys.filter(k => !(lists[k] ?? []).length);
   if (!missing.length) return null;
   return (
-    <div style={{ fontSize: 12, color: '#fbbf24', background: 'rgba(251,191,36,0.06)', border: '1px solid rgba(251,191,36,0.2)', borderRadius: 8, padding: '10px 14px' }}>
-      {missing.map(k => CODE_LIST_LABEL[k]).join('·')} 코드가 아직 없습니다. 왼쪽 ⚙ 코드 설정에서 먼저 추가해 주세요.
+    <div style={{ fontSize: 12, color: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 35%, transparent)', borderRadius: 8, padding: '10px 14px' }}>
+      {missing.map(k => CODE_LIST_LABEL[k]).join('·')} 코드가 아직 없습니다. 왼쪽 <Icon name="settings" /> 코드 설정에서 먼저 추가해 주세요.
     </div>
   );
 }

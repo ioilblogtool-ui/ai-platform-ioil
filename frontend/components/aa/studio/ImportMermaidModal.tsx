@@ -10,6 +10,7 @@ import { newId } from '@/lib/aa/ids';
 import { miniCanvasLayout } from '@/lib/aa/overview';
 import { useStudio, type ImportOutcome } from '@/lib/aa/studio-store';
 import MiniCanvas from '../MiniCanvas';
+import Icon from '@/components/Icon';
 
 const FILE_MAX_BYTES = 1024 * 1024;
 const NEW = '__new__';
@@ -158,18 +159,18 @@ export default function ImportMermaidModal({ onClose, flushEdits, onApplied }: {
   const summary = preview?.summary;
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 40 }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'var(--overlay)', display: 'grid', placeItems: 'center', zIndex: 40 }}>
       <div role="dialog" aria-modal="true" aria-labelledby="aa-import-title" data-testid="aa-import-dialog"
-        style={{ width: 'min(1180px, 96vw)', maxHeight: '92vh', overflow: 'auto', padding: 20, borderRadius: 12, background: '#121215', border: '1px solid rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.9)', fontSize: 13 }}>
+        style={{ width: 'min(1180px, 96vw)', maxHeight: '92vh', overflow: 'auto', padding: 20, borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)', color: 'var(--text)', fontSize: 13 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <b id="aa-import-title" style={{ fontSize: 15 }}>Mermaid 구성도 가져오기</b>
-          <span style={{ color: 'rgba(255,255,255,0.45)', fontSize: 12 }}>미리보기 동안에는 저장되지 않습니다 · 적용하면 현재 설계에 추가되고 한 번 저장됩니다</span>
+          <b id="aa-import-title" style={{ fontSize: 16 }}>Mermaid 구성도 가져오기</b>
+          <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>미리보기 동안에는 저장되지 않습니다 · 적용하면 현재 설계에 추가되고 한 번 저장됩니다</span>
           <span style={{ flex: 1 }} />
           <button style={btn()} onClick={onClose} disabled={applying}>닫기</button>
         </div>
 
         {s.saveState === 'conflict' && (
-          <div role="alert" style={{ marginTop: 12, padding: '8px 12px', borderRadius: 8, background: 'rgba(245,165,36,0.1)', border: '1px solid rgba(245,165,36,0.3)', color: '#f3c97a', display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div role="alert" style={{ marginTop: 12, padding: '8px 12px', borderRadius: 8, background: 'color-mix(in srgb, var(--warning) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 35%, transparent)', color: 'var(--warning)', display: 'flex', gap: 10, alignItems: 'center' }}>
             저장 충돌: 서버에 더 최근 설계가 있습니다 (rev {s.conflictRevision}). 충돌을 해결한 뒤 다시 적용하세요.
             <span style={{ flex: 1 }} />
             <button style={btn()} disabled={s.reloading} onClick={() => { if (confirm('저장하지 않은 변경을 버리고 서버 버전을 불러올까요?')) void s.reloadServer(); }}>서버 버전 불러오기</button>
@@ -189,11 +190,11 @@ export default function ImportMermaidModal({ onClose, flushEdits, onApplied }: {
             <textarea aria-label="Mermaid 원문" data-testid="aa-import-text" value={text} disabled={applying}
               onChange={(e) => { setText(e.target.value); setMessage(null); }}
               placeholder={'flowchart LR\n  Client --> Gateway --> Reports API --> Redis'}
-              style={{ minHeight: 260, resize: 'vertical', padding: 10, borderRadius: 8, background: '#0b0b0d', color: '#e2e0db', border: '1px solid rgba(255,255,255,0.12)', font: '12.5px/1.6 Consolas, monospace' }} />
-            {fileError && <div role="alert" style={{ color: '#f87171' }}>{fileError}</div>}
-            {parsed && isImportError(parsed) && <div role="alert" data-testid="aa-import-error" style={{ color: '#f87171' }}>{parsed.message}</div>}
+              style={{ minHeight: 260, resize: 'vertical', padding: 10, borderRadius: 8, background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border-strong)', font: '12.5px/1.6 Consolas, monospace' }} />
+            {fileError && <div role="alert" style={{ color: 'var(--danger)' }}>{fileError}</div>}
+            {parsed && isImportError(parsed) && <div role="alert" data-testid="aa-import-error" style={{ color: 'var(--danger)' }}>{parsed.message}</div>}
             {ok && ok.warnings.length > 0 && (
-              <div data-testid="aa-import-warnings" style={{ color: '#f3c97a', fontSize: 12, display: 'grid', gap: 3 }}>
+              <div data-testid="aa-import-warnings" style={{ color: 'var(--warning)', fontSize: 12, display: 'grid', gap: 3 }}>
                 <b>가져오지 않은 줄 {ok.warnings.length}개</b>
                 {ok.warnings.slice(0, 20).map((w, i) => <span key={i}>{w.line}번째 줄: {w.reason}{w.text ? ` — ${w.text.slice(0, 60)}` : ''}</span>)}
                 {ok.warnings.length > 20 && <span>…외 {ok.warnings.length - 20}개</span>}
@@ -204,20 +205,20 @@ export default function ImportMermaidModal({ onClose, flushEdits, onApplied }: {
           <div style={{ display: 'grid', gap: 8, alignContent: 'start' }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'baseline' }}>
               <span style={{ fontWeight: 600 }}>미리보기</span>
-              {ok && <span data-testid="aa-import-counts" style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12 }}>노드 {ok.nodes.length} · 연결 {ok.edges.length} · 그룹 {ok.groups.length}</span>}
+              {ok && <span data-testid="aa-import-counts" style={{ color: 'var(--text-secondary)', fontSize: 12 }}>노드 {ok.nodes.length} · 연결 {ok.edges.length} · 그룹 {ok.groups.length}</span>}
             </div>
             {preview
               ? <MiniCanvas layout={preview.layout} height={240} highlight={preview.highlight} label="가져오기 미리보기 (초록색이 새로 추가)" testId="aa-import-preview" />
-              : <div style={{ height: 240, display: 'grid', placeItems: 'center', borderRadius: 8, border: '1px dashed rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.4)' }}>
+              : <div style={{ height: 240, display: 'grid', placeItems: 'center', borderRadius: 8, border: '1px dashed var(--border)', color: 'var(--text-muted)' }}>
                   {ok && !layout ? '배치 도구를 불러오는 중…' : 'Mermaid flowchart를 붙여 넣거나 파일을 선택하세요'}
                 </div>}
           </div>
         </div>
 
         {ok && ok.nodes.length > 0 && (
-          <table style={{ width: '100%', marginTop: 14, borderCollapse: 'collapse', fontSize: 12.5 }} data-testid="aa-import-table">
+          <table style={{ width: '100%', marginTop: 14, borderCollapse: 'collapse', fontSize: 13 }} data-testid="aa-import-table">
             <thead>
-              <tr style={{ color: 'rgba(255,255,255,0.5)', textAlign: 'left' }}>
+              <tr style={{ color: 'var(--text-secondary)', textAlign: 'left' }}>
                 <th style={cell}>이름</th><th style={cell}>타입</th><th style={cell}>추론</th><th style={cell}>기존 컴포넌트</th>
               </tr>
             </thead>
@@ -228,22 +229,22 @@ export default function ImportMermaidModal({ onClose, flushEdits, onApplied }: {
                 const value = choice?.reuse === undefined ? '' : choice.reuse === null ? NEW : choice.reuse;
                 const missing = problems.missing.includes(n.mermaidId);
                 return (
-                  <tr key={n.mermaidId} style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
-                    <td style={cell}>{n.label}{n.label !== n.mermaidId && <span style={{ color: 'rgba(255,255,255,0.35)' }}> ({n.mermaidId})</span>}</td>
+                  <tr key={n.mermaidId} style={{ borderTop: '1px solid var(--border)' }}>
+                    <td style={cell}>{n.label}{n.label !== n.mermaidId && <span style={{ color: 'var(--text-muted)' }}> ({n.mermaidId})</span>}</td>
                     <td style={cell}>
                       <select aria-label={`${n.label} 타입`} value={choice?.type ?? n.inferredType} disabled={applying || Boolean(choice?.reuse)}
                         onChange={(e) => setChoice(n.mermaidId, { type: e.target.value })} style={select}>
                         {componentTypes.map(([key, d]) => <option key={key} value={key}>{d.label}</option>)}
                       </select>
                     </td>
-                    <td style={{ ...cell, color: n.confidence === 'low' ? '#f5a524' : 'rgba(255,255,255,0.55)' }}>
-                      {n.confidence === 'low' ? '⚠ 확인 필요' : n.confidence === 'medium' ? '보통' : '높음'}
+                    <td style={{ ...cell, color: n.confidence === 'low' ? 'var(--warning)' : 'var(--text-secondary)' }}>
+                      {n.confidence === 'low' ? <><Icon name="alert" /> 확인 필요</> : n.confidence === 'medium' ? '보통' : '높음'}
                     </td>
                     <td style={cell}>
-                      {list.length === 0 ? <span style={{ color: 'rgba(255,255,255,0.4)' }}>새로 만들기</span> : (
+                      {list.length === 0 ? <span style={{ color: 'var(--text-muted)' }}>새로 만들기</span> : (
                         <select aria-label={`${n.label} 기존 컴포넌트`} value={value} disabled={applying}
                           onChange={(e) => setChoice(n.mermaidId, { reuse: e.target.value === NEW ? null : e.target.value || undefined })}
-                          style={{ ...select, borderColor: value === '' || missing ? '#f5a524' : select.borderColor }}>
+                          style={{ ...select, borderColor: value === '' || missing ? 'var(--border-strong)' : select.borderColor }}>
                           {value === '' && <option value="">선택하세요 (후보 {list.length}개)</option>}
                           {list.map((id, i) => (
                             <option key={id} value={id}>기존에 연결: {s.model?.components[id]?.name ?? id}{list.length > 1 ? ` #${i + 1} (${s.model?.components[id]?.type ?? ''})` : ''}</option>
@@ -259,20 +260,20 @@ export default function ImportMermaidModal({ onClose, flushEdits, onApplied }: {
           </table>
         )}
 
-        {message && <div role="alert" data-testid="aa-import-message" style={{ marginTop: 12, color: '#f3c97a' }}>{message}</div>}
+        {message && <div role="alert" data-testid="aa-import-message" style={{ marginTop: 12, color: 'var(--warning)' }}>{message}</div>}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 14 }}>
           {summary && (
-            <span data-testid="aa-import-summary" style={{ color: 'rgba(255,255,255,0.65)' }}>
+            <span data-testid="aa-import-summary" style={{ color: 'var(--text-secondary)' }}>
               새 컴포넌트 {summary.newComponents} · 기존 컴포넌트 연결 {summary.reused} · 새 관계 {summary.newRelations}
               {summary.skippedRelations ? ` (중복 ${summary.skippedRelations} 제외)` : ''} · 새 그룹 {summary.newGroups}
             </span>
           )}
-          {problems.unchosen.length > 0 && <span style={{ color: '#f5a524' }}>기존 컴포넌트를 고르지 않은 행 {problems.unchosen.length}개</span>}
+          {problems.unchosen.length > 0 && <span style={{ color: 'var(--warning)' }}>기존 컴포넌트를 고르지 않은 행 {problems.unchosen.length}개</span>}
           <span style={{ flex: 1 }} />
           <button style={btn()} onClick={onClose} disabled={applying}>취소</button>
           <button data-testid="aa-import-apply" disabled={!canApply} onClick={() => void apply()}
-            style={{ ...btn(), background: canApply ? '#c8a96e' : 'rgba(200,169,110,0.3)', borderColor: '#c8a96e', color: '#16130c', fontWeight: 600 }}>
+            style={{ ...btn(), background: canApply ? 'var(--action)' : 'var(--surface-raised)', borderColor: 'var(--text)', color: 'var(--on-action)', fontWeight: 600 }}>
             {applying ? '적용 중…' : '적용'}
           </button>
         </div>
@@ -282,8 +283,8 @@ export default function ImportMermaidModal({ onClose, flushEdits, onApplied }: {
 }
 
 const cell: React.CSSProperties = { padding: '6px 8px', verticalAlign: 'middle' };
-const select: React.CSSProperties = { padding: '4px 6px', borderRadius: 6, background: '#0b0b0d', color: '#e2e0db', border: '1px solid rgba(255,255,255,0.15)', borderColor: 'rgba(255,255,255,0.15)' };
+const select: React.CSSProperties = { padding: '4px 6px', borderRadius: 8, background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border-strong)', borderColor: 'var(--border-strong)' };
 
 function btn(): React.CSSProperties {
-  return { padding: '6px 12px', borderRadius: 7, fontSize: 12, cursor: 'pointer', borderStyle: 'solid', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.85)' };
+  return { padding: '6px 12px', borderRadius: 8, fontSize: 12, cursor: 'pointer', borderStyle: 'solid', borderWidth: 1, borderColor: 'var(--border)', background: 'var(--surface-raised)', color: 'var(--text)' };
 }

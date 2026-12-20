@@ -14,14 +14,15 @@ import type { AaProjectDetail, DraftResponse, Requirement } from '@/lib/aa/archi
 import { miniCanvasLayout, unmappedNfrCount } from '@/lib/aa/overview';
 import MiniCanvas from '@/components/aa/MiniCanvas';
 import ReadmeExportModal from '@/components/aa/ReadmeExportModal';
+import Icon from '@/components/Icon';
 
 const README_MAX_BYTES = 64 * 1024;
-const muted: CSSProperties = { color: '#9a98a8', fontSize: 13 };
+const muted: CSSProperties = { color: 'var(--text-secondary)', fontSize: 13 };
 const textarea: CSSProperties = {
   width: '100%', minHeight: 320, boxSizing: 'border-box', resize: 'vertical', padding: '10px 12px', borderRadius: 8,
-  background: '#131316', color: '#e2e0db', border: '1px solid #ffffff20', font: '13px/1.6 Consolas, monospace',
+  background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border-strong)', font: '13px/1.6 Consolas, monospace',
 };
-const heading: CSSProperties = { margin: '0 0 12px', fontSize: 14, fontWeight: 600, color: '#e2e0db' };
+const heading: CSSProperties = { margin: '0 0 12px', fontSize: 14, fontWeight: 600, color: 'var(--text)' };
 
 export default function OverviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -62,7 +63,7 @@ function ProjectOverview({ id }: { id: string }) {
       <PageHeader title="프로젝트 개요" breadcrumbs={[{ label: 'AA Workbench', href: '/aa/projects' }]} />
       <main style={{ padding: '24px 28px' }}>
         <Card><div role="alert" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-          <span style={{ color: '#f87171' }}>{project.message}</span>
+          <span style={{ color: 'var(--danger)' }}>{project.message}</span>
           <Button onClick={() => { setProject({ status: 'loading' }); setDraft({ status: 'loading' }); setRefresh((v) => v + 1); }}>다시 시도</Button>
           <Button onClick={() => router.push('/aa/projects')}>목록으로</Button>
         </div></Card>
@@ -80,7 +81,7 @@ function ProjectOverview({ id }: { id: string }) {
           <Button onClick={() => router.push(`${base}/requirements`)}>요구사항</Button>
           <Button onClick={() => router.push(`${base}/reviews`)} data-testid="aa-overview-reviews">리뷰</Button>
           <Button onClick={() => router.push(`${base}/versions`)} data-testid="aa-overview-versions">버전</Button>
-          <Button variant="primary" onClick={() => router.push(`${base}/architecture`)}>Studio 열기 ▸</Button>
+          <Button variant="primary" onClick={() => router.push(`${base}/architecture`)}>Studio 열기 <Icon name="chevron-right" /></Button>
         </div>}
       />
       <main style={{ padding: '24px 28px', display: 'grid', gap: 16, maxWidth: 1280 }}>
@@ -143,17 +144,17 @@ function ReadmeCard({ project, onSaved }: { project: AaProjectDetail; onSaved: (
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <h2 style={{ ...heading, margin: 0, flex: 1 }}>프로젝트 개요</h2>
         {editing ? <>
-          <span style={{ ...muted, color: tooLarge ? '#f87171' : '#9a98a8' }}>{Math.ceil(new TextEncoder().encode(text).length / 1024)}KB / 64KB</span>
+          <span style={{ ...muted, color: tooLarge ? 'var(--danger)' : 'var(--text-secondary)' }}>{Math.ceil(new TextEncoder().encode(text).length / 1024)}KB / 64KB</span>
           <Button size="sm" disabled={saving} onClick={() => { setEditing(false); setText(project.readmeMd ?? ''); setError(''); }}>취소</Button>
           <Button size="sm" variant="primary" disabled={saving || tooLarge || !dirty} onClick={() => void save()}>{saving ? '저장 중…' : '저장'}</Button>
         </> : <Button size="sm" onClick={() => setEditing(true)}>편집</Button>}
       </div>
-      {error && <div role="alert" style={{ color: '#f87171', fontSize: 13, marginBottom: 10 }}>{error}</div>}
-      {tooLarge && <div role="alert" style={{ color: '#f87171', fontSize: 13, marginBottom: 10 }}>개요는 UTF-8 기준 64KB 이하여야 합니다.</div>}
+      {error && <div role="alert" style={{ color: 'var(--danger)', fontSize: 13, marginBottom: 10 }}>{error}</div>}
+      {tooLarge && <div role="alert" style={{ color: 'var(--danger)', fontSize: 13, marginBottom: 10 }}>개요는 UTF-8 기준 64KB 이하여야 합니다.</div>}
       {editing ? (
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <textarea aria-label="프로젝트 개요 Markdown" style={textarea} value={text} onChange={(event) => setText(event.target.value)} />
-          <div aria-label="개요 미리보기" style={{ minHeight: 320, padding: '4px 4px 4px 12px', borderLeft: '1px solid #ffffff14', overflow: 'auto' }}>
+          <div aria-label="개요 미리보기" style={{ minHeight: 320, padding: '4px 4px 4px 12px', borderLeft: '1px solid var(--border)', overflow: 'auto' }}>
             {text.trim() ? <MarkdownPreview content={text} /> : <span style={muted}>미리볼 내용이 없습니다.</span>}
           </div>
         </div>
@@ -166,12 +167,12 @@ function ReadmeCard({ project, onSaved }: { project: AaProjectDetail; onSaved: (
 
 function DraftPreview({ draft, onOpen }: { draft: Loaded<DraftResponse>; onOpen: () => void }) {
   if (draft.status === 'loading') return <span style={muted}>설계를 불러오는 중…</span>;
-  if (draft.status === 'error') return <span role="alert" style={{ color: '#f87171', fontSize: 13 }}>설계를 불러오지 못했습니다: {draft.message}</span>;
+  if (draft.status === 'error') return <span role="alert" style={{ color: 'var(--danger)', fontSize: 13 }}>설계를 불러오지 못했습니다: {draft.message}</span>;
   const layout = miniCanvasLayout(draft.data.model);
   if (!layout) {
     return <div style={{ display: 'grid', gap: 12, justifyItems: 'start' }}>
-      <EmptyState icon="◇" text="아직 그린 컴포넌트가 없습니다." />
-      <Button size="sm" onClick={onOpen}>Studio에서 그리기 ▸</Button>
+      <EmptyState icon="layers" text="아직 그린 컴포넌트가 없습니다." />
+      <Button size="sm" onClick={onOpen}>Studio에서 그리기 <Icon name="chevron-right" /></Button>
     </div>;
   }
   return <MiniCanvas layout={layout} />;
@@ -200,6 +201,6 @@ function Status({ project, draft, requirements }: { project: AaProjectDetail | n
 function Row({ label, value }: { label: string; value: string }) {
   return <>
     <dt style={muted}>{label}</dt>
-    <dd style={{ margin: 0, textAlign: 'right', color: '#e2e0db' }}>{value}</dd>
+    <dd style={{ margin: 0, textAlign: 'right', color: 'var(--text)' }}>{value}</dd>
   </>;
 }

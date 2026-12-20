@@ -18,9 +18,10 @@ import { viewLabel } from '@/lib/aa/compare-format';
 import { eksPlacements } from '@/lib/aa/model-ops';
 import { layoutNote, summaryParts } from '@/lib/aa/version-format';
 import { versionStrategies } from '@/lib/aa/strategy-ops';
+import Icon from '@/components/Icon';
 
-const muted: CSSProperties = { color: 'rgba(255,255,255,0.45)', fontSize: 12.5 };
-const cell: CSSProperties = { padding: '7px 10px', textAlign: 'left', borderBottom: '1px solid #ffffff0d', fontSize: 12.5, verticalAlign: 'top' };
+const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: 13 };
+const cell: CSSProperties = { padding: '7px 10px', textAlign: 'left', borderBottom: '1px solid var(--border)', fontSize: 13, verticalAlign: 'top' };
 const fmt = (iso: string) => new Date(iso).toLocaleString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 function errorText(error: unknown) {
@@ -108,7 +109,7 @@ function Versions({ id }: { id: string }) {
         breadcrumbs={[{ label: 'AA Workbench', href: '/aa/projects' }, { label: name || '프로젝트', href: base }]}
         actions={<div style={{ display: 'flex', gap: 8 }}>
           <Button onClick={() => router.push(`${base}/reviews`)}>리뷰</Button>
-          <Button variant="primary" onClick={() => router.push(`${base}/architecture`)}>Studio 열기 ▸</Button>
+          <Button variant="primary" onClick={() => router.push(`${base}/architecture`)}>Studio 열기 <Icon name="chevron-right" /></Button>
         </div>}
       />
       <main style={{ padding: '20px 28px', display: 'grid', gridTemplateColumns: '320px minmax(0, 1fr)', gap: 16, alignItems: 'start' }}>
@@ -117,24 +118,24 @@ function Versions({ id }: { id: string }) {
             <b style={{ fontSize: 14 }}>발행한 버전</b>
             <span style={{ ...muted, marginLeft: 8 }} data-testid="aa-versions-total">{items ? `${items.length}개` : ''}</span>
           </div>
-          {listError && <div role="alert" style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#f87171', fontSize: 13 }}>{listError}<Button size="sm" onClick={() => void loadList()}>다시 시도</Button></div>}
+          {listError && <div role="alert" style={{ display: 'flex', gap: 8, alignItems: 'center', color: 'var(--danger)', fontSize: 13 }}>{listError}<Button size="sm" onClick={() => void loadList()}>다시 시도</Button></div>}
           {!items && !listError && <span style={muted}>불러오는 중…</span>}
-          {items && items.length === 0 && <EmptyState icon="◇" text="아직 발행한 버전이 없습니다. Studio의 [Publish]로 지금 Draft를 버전으로 남기세요." />}
+          {items && items.length === 0 && <EmptyState icon="layers" text="아직 발행한 버전이 없습니다. Studio의 [Publish]로 지금 Draft를 버전으로 남기세요." />}
           <div style={{ display: 'grid', gap: 6 }} data-testid="aa-versions-list">
             {items?.map((v) => {
               const active = v.id === selectedId;
               return (
                 <button key={v.id} onClick={() => setSelectedId(v.id)} data-testid="aa-version-item"
-                  style={{ textAlign: 'left', cursor: 'pointer', padding: '10px 12px', borderRadius: 8, color: 'rgba(255,255,255,0.88)', font: 'inherit',
-                    background: active ? 'rgba(200,169,110,0.1)' : 'rgba(255,255,255,0.03)', border: `1px solid ${active ? 'rgba(200,169,110,0.45)' : 'rgba(255,255,255,0.06)'}` }}>
+                  style={{ textAlign: 'left', cursor: 'pointer', padding: '10px 12px', borderRadius: 8, color: 'var(--text)', font: 'inherit',
+                    background: active ? 'var(--surface-raised)' : 'var(--surface-raised)', border: `1px solid ${active ? 'var(--border-strong)' : 'var(--border)'}` }}>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13 }}>
                     <b>{v.label}</b>
-                    {v.id === latestId && <span style={{ fontSize: 10.5, color: '#c8a96e', border: '1px solid rgba(200,169,110,0.4)', borderRadius: 4, padding: '0 5px' }}>최신</span>}
+                    {v.id === latestId && <span style={{ fontSize: 12, color: 'var(--text)', border: '1px solid var(--border-strong)', borderRadius: 4, padding: '0 5px' }}>최신</span>}
                     <span style={{ flex: 1 }} />
-                    <span style={{ ...muted, fontSize: 11.5 }}>{fmt(v.createdAt)}</span>
+                    <span style={{ ...muted, fontSize: 12 }}>{fmt(v.createdAt)}</span>
                   </div>
-                  {v.note && <div style={{ fontSize: 12, marginTop: 4, color: 'rgba(255,255,255,0.7)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v.note}</div>}
-                  <div style={{ ...muted, fontSize: 11.5, marginTop: 4 }}>{summaryParts(v.diffSummary).join(' · ') || '—'}</div>
+                  {v.note && <div style={{ fontSize: 12, marginTop: 4, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v.note}</div>}
+                  <div style={{ ...muted, fontSize: 12, marginTop: 4 }}>{summaryParts(v.diffSummary).join(' · ') || '—'}</div>
                 </button>
               );
             })}
@@ -142,10 +143,10 @@ function Versions({ id }: { id: string }) {
         </Card>
 
         <div style={{ display: 'grid', gap: 16 }}>
-          {notice && <div role="status" data-testid="aa-versions-notice" style={{ color: notice.warn ? '#f5a524' : '#f3c97a', fontSize: 13, display: 'flex', gap: 10, alignItems: 'center' }}>
+          {notice && <div role="status" data-testid="aa-versions-notice" style={{ color: notice.warn ? 'var(--warning)' : 'var(--warning)', fontSize: 13, display: 'flex', gap: 10, alignItems: 'center' }}>
             {notice.text}<Button size="sm" onClick={() => router.push(`${base}/architecture`)}>Studio에서 보기</Button>
           </div>}
-          {detailError && <Card><div role="alert" style={{ color: '#f87171' }}>{detailError}</div></Card>}
+          {detailError && <Card><div role="alert" style={{ color: 'var(--danger)' }}>{detailError}</div></Card>}
           {selectedId && !detail && !detailError && <Card><span style={muted}>버전을 불러오는 중…</span></Card>}
           {detail && <VersionDetailView key={detail.id} projectId={id} detail={detail} onRestore={() => void askRestore()}
             onCompare={(from, to) => router.push(`${base}/compare?from=${from}&to=${to}`)}
@@ -154,12 +155,12 @@ function Versions({ id }: { id: string }) {
       </main>
 
       {confirming && detail && (
-        <div onClick={() => !restoring && setConfirming(null)} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 50 }}>
+        <div onClick={() => !restoring && setConfirming(null)} style={{ position: 'fixed', inset: 0, background: 'var(--overlay)', display: 'grid', placeItems: 'center', zIndex: 50 }}>
           <div role="dialog" aria-modal="true" aria-label="버전 복원" data-testid="aa-restore-dialog" onClick={(e) => e.stopPropagation()}
-            style={{ width: 'min(500px, 94vw)', background: '#111114', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, padding: 20, display: 'grid', gap: 12, color: 'rgba(255,255,255,0.9)', fontSize: 13 }}>
-            <b style={{ fontSize: 15 }}>{detail.label}으로 복원</b>
+            style={{ width: 'min(500px, 94vw)', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: 20, display: 'grid', gap: 12, color: 'var(--text)', fontSize: 13 }}>
+            <b style={{ fontSize: 16 }}>{detail.label}으로 복원</b>
             <div>지금 Draft(rev {confirming.revision}{confirming.baseVersion ? ` · base ${confirming.baseVersion.label}` : ''})를 {detail.label}의 설계로 덮어씁니다. Draft revision이 하나 올라갑니다.</div>
-            <div style={{ color: '#f5a524' }}>
+            <div style={{ color: 'var(--warning)' }}>
               {confirming.baseVersion?.id === latestId
                 ? '최신 버전 이후 Draft에서 바꾼 내용은 발행하지 않았다면 사라집니다.'
                 : '아직 버전으로 발행하지 않은 Draft 변경은 사라집니다. 필요하면 먼저 Studio에서 Publish하세요.'}
@@ -195,7 +196,7 @@ function VersionDiagram({ detail }: { detail: VersionDetail }) {
 
   return (
     <Card>
-      <b style={{ fontSize: 13.5 }}>구성도 · {label}</b>
+      <b style={{ fontSize: 14 }}>구성도 · {label}</b>
       {views.length > 1 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
           {views.map((v) => (
@@ -214,7 +215,7 @@ function VersionDiagram({ detail }: { detail: VersionDetail }) {
           {links.map((p) => {
             const workloads = views.find((v) => v.kind === 'kubernetes' && v.clusterRef === p.componentId);
             return workloads
-              ? <Button key={p.nodeId} size="sm" onClick={() => setSelection({ viewId: workloads.id })}>{p.name} · K8s 워크로드 보기 ▸</Button>
+              ? <Button key={p.nodeId} size="sm" onClick={() => setSelection({ viewId: workloads.id })}>{p.name} · K8s 워크로드 보기 <Icon name="chevron-right" /></Button>
               : <span key={p.nodeId} style={muted}>{p.name} · 연결된 K8s View 없음</span>;
           })}
         </div>
@@ -222,7 +223,7 @@ function VersionDiagram({ detail }: { detail: VersionDetail }) {
       {current?.kind === 'kubernetes' && (
         <div style={{ marginTop: 10 }}>
           {cluster
-            ? <Button size="sm" onClick={() => setSelection({ viewId: cluster.viewId, nodeId: cluster.nodeId })}>◂ {cluster.variant} · {cluster.name}</Button>
+            ? <Button size="sm" onClick={() => setSelection({ viewId: cluster.viewId, nodeId: cluster.nodeId })}><Icon name="chevron-left" /> {cluster.variant} · {cluster.name}</Button>
             : <span style={muted}>{current.clusterRef ? '연결 불가' : '클러스터 미지정'}</span>}
         </div>
       )}
@@ -255,7 +256,7 @@ function VersionDetailView({ projectId, detail, onRestore, onCompare, previousId
         </div>
         {detail.note && <div style={{ marginTop: 10, fontSize: 13 }} data-testid="aa-version-note">{detail.note}</div>}
         <div style={{ ...muted, marginTop: 8 }}>{parts.join(' · ') || '—'}{note ? ` (${note})` : ''}</div>
-        <div style={{ ...muted, marginTop: 4, fontSize: 11.5 }}>읽기 전용 — 발행한 버전은 고칠 수 없습니다.</div>
+        <div style={{ ...muted, marginTop: 4, fontSize: 12 }}>읽기 전용 — 발행한 버전은 고칠 수 없습니다.</div>
       </Card>
 
       <Card>
@@ -275,7 +276,7 @@ function VersionDetailView({ projectId, detail, onRestore, onCompare, previousId
       <VersionDiagram detail={detail} />
 
       <Card>
-        <b style={{ fontSize: 13.5 }}>발행 당시 요구사항</b>
+        <b style={{ fontSize: 14 }}>발행 당시 요구사항</b>
         {detail.requirements.length === 0
           ? <div style={{ ...muted, marginTop: 8 }}>설계에 연결된 요구사항이 없었습니다.</div>
           : <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 8 }} data-testid="aa-version-requirements">
@@ -287,7 +288,7 @@ function VersionDetailView({ projectId, detail, onRestore, onCompare, previousId
                     <td style={cell}>{r.title}</td>
                     <td style={cell}>{r.target ?? '—'}</td>
                     <td style={cell}>{r.metric ?? '—'}</td>
-                    <td style={{ ...cell, color: r.deleted || r.current ? '#f5a524' : 'rgba(255,255,255,0.45)' }}>
+                    <td style={{ ...cell, color: r.deleted || r.current ? 'var(--warning)' : 'var(--text-muted)' }}>
                       {r.deleted ? '삭제됨' : r.current ? `현재: ${[r.current.title !== r.title ? r.current.title : null, r.current.target !== r.target ? r.current.target ?? '목표 없음' : null, r.current.metric !== r.metric ? r.current.metric ?? '측정 없음' : null, r.current.priority !== r.priority ? r.current.priority : null].filter(Boolean).join(' · ')}` : '같음'}
                     </td>
                   </tr>
@@ -297,11 +298,11 @@ function VersionDetailView({ projectId, detail, onRestore, onCompare, previousId
       </Card>
 
       {strategies.length > 0 && <Card>
-        <b style={{ fontSize: 13.5 }}>발행 당시 배포 전략</b>
+        <b style={{ fontSize: 14 }}>발행 당시 배포 전략</b>
         <div style={{ display: 'grid', gap: 12, marginTop: 8 }} data-testid="aa-version-strategies">
           {strategies.map((s) => (
-            <div key={s.viewId} data-testid="aa-version-strategy" style={{ fontSize: 12.5, display: 'grid', gap: 3 }}>
-              <div style={{ color: '#c8a96e' }}>{s.variant}</div>
+            <div key={s.viewId} data-testid="aa-version-strategy" style={{ fontSize: 13, display: 'grid', gap: 3 }}>
+              <div style={{ color: 'var(--text)' }}>{s.variant}</div>
               <div><span style={muted}>릴리스</span> {s.release}{s.environments ? ` · ${s.environments}` : ''}</div>
               {s.gates.map((g, i) => (
                 <div key={i}><span style={muted}>중단 기준</span> {g.name} · {g.text}{g.requirements.length ? ` · ${g.requirements.join(', ')}` : ''}</div>
@@ -310,30 +311,30 @@ function VersionDetailView({ projectId, detail, onRestore, onCompare, previousId
               {s.fallback && <div>
                 <span style={muted}>VM 복귀</span>{' '}
                 {s.fallback.status.state === 'ok' ? s.fallback.status.variant
-                  : s.fallback.status.state === 'no-executor' ? <span style={{ color: '#f5a524' }}>⚠ {s.fallback.status.variant} — 실행 요소 없음</span>
-                  : <span style={{ color: '#f5a524' }}>⚠ VM 복귀 대상 미지정</span>}
+                  : s.fallback.status.state === 'no-executor' ? <span style={{ color: 'var(--warning)' }}><Icon name="alert" /> {s.fallback.status.variant} — 실행 요소 없음</span>
+                  : <span style={{ color: 'var(--warning)' }}><Icon name="alert" /> VM 복귀 대상 미지정</span>}
                 {' · '}{s.fallback.text}
               </div>}
-              <div style={{ ...muted, fontSize: 11.5 }}>ADR · Validation — Phase 3에서 연결</div>
+              <div style={{ ...muted, fontSize: 12 }}>ADR · Validation — Phase 3에서 연결</div>
             </div>
           ))}
         </div>
       </Card>}
 
       <Card>
-        <b style={{ fontSize: 13.5 }}>컴포넌트 {components.length} · 관계 {relations.length}</b>
+        <b style={{ fontSize: 14 }}>컴포넌트 {components.length} · 관계 {relations.length}</b>
         <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 8 }}>
           <thead><tr><th style={cell}>이름</th><th style={cell}>타입</th><th style={cell}>기술</th><th style={cell}>요구사항</th></tr></thead>
           <tbody>{components.map((c) => <tr key={c.id}><td style={cell}>{c.name}</td><td style={cell}>{c.type}</td><td style={cell}>{c.technology ?? '—'}</td><td style={cell}>{codes(c.requirementIds)}</td></tr>)}</tbody>
         </table>
         {relations.length > 0 && <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 12 }}>
           <thead><tr><th style={cell}>관계</th><th style={cell}>프로토콜</th><th style={cell}>설명</th><th style={cell}>요구사항</th></tr></thead>
-          <tbody>{relations.map((r) => <tr key={r.id}><td style={cell}>{nameOf(r.from)} → {nameOf(r.to)}</td><td style={cell}>{[r.protocol, r.mode === 'async' ? '비동기' : r.mode === 'sync' ? '동기' : null].filter(Boolean).join(' · ') || (r.type !== 'calls' ? r.type : '—')}</td><td style={cell}>{r.label ?? '—'}</td><td style={cell}>{codes(r.requirementIds)}</td></tr>)}</tbody>
+          <tbody>{relations.map((r) => <tr key={r.id}><td style={cell}>{nameOf(r.from)} <Icon name="arrow-right" /> {nameOf(r.to)}</td><td style={cell}>{[r.protocol, r.mode === 'async' ? '비동기' : r.mode === 'sync' ? '동기' : null].filter(Boolean).join(' · ') || (r.type !== 'calls' ? r.type : '—')}</td><td style={cell}>{r.label ?? '—'}</td><td style={cell}>{codes(r.requirementIds)}</td></tr>)}</tbody>
         </table>}
       </Card>
 
       <Card>
-        <button onClick={() => setShowReadme((v) => !v)} style={{ background: 'none', border: 'none', color: '#c8a96e', cursor: 'pointer', fontSize: 12.5, padding: 0 }} data-testid="aa-version-readme-toggle">
+        <button onClick={() => setShowReadme((v) => !v)} style={{ background: 'none', border: 'none', color: 'var(--text)', cursor: 'pointer', fontSize: 13, padding: 0 }} data-testid="aa-version-readme-toggle">
           {showReadme ? '발행 당시 개요 접기' : '발행 당시 개요 보기'}
         </button>
         {showReadme && <div style={{ marginTop: 10 }}>{detail.readmeMd ? <MarkdownPreview content={detail.readmeMd} /> : <span style={muted}>개요가 비어 있었습니다.</span>}</div>}

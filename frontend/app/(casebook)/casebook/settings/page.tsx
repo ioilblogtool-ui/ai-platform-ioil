@@ -8,6 +8,7 @@ import Button from '@/components/Button';
 import { saveCbSettings } from '@/lib/api';
 import { CODE_LIST_KEYS, CODE_LIST_LABEL, type CodeItem, type CodeListKey, type CodeLists } from '@/lib/casebook/format';
 import { ErrorLine, inputStyle, useCodeLists } from '@/components/casebook/ui';
+import Icon from '@/components/Icon';
 
 export default function CasebookSettingsPage() {
   const { lists, loaded } = useCodeLists();
@@ -38,12 +39,12 @@ export default function CasebookSettingsPage() {
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <PageHeader title="코드 설정" actions={
         <>
-          {saved && <span style={{ fontSize: 11, color: '#4ade80' }}>저장됨</span>}
+          {saved && <span style={{ fontSize: 12, color: 'var(--success)' }}>저장됨</span>}
           <Button variant="primary" size="sm" disabled={!draft} onClick={save}>저장</Button>
         </>
       } />
       <div style={{ flex: 1, overflow: 'auto', padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ fontSize: 12, color: '#9a98a8' }}>
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
           코드는 영문·숫자·_.- 1~40자, 라벨은 40자 이하입니다. 이미 케이스에 쓰인 코드를 지워도 기록은 남고 코드 그대로 표시됩니다.
         </div>
         <ErrorLine message={error} />
@@ -68,21 +69,21 @@ function CodeListEditor({ title, items, onChange }: { title: string; items: Code
   };
   return (
     <Card style={{ padding: '14px 16px' }}>
-      <CardHeader><CardTitle>{title}</CardTitle><span style={{ fontSize: 11, color: '#5a5870' }}>{items.length}개</span></CardHeader>
+      <CardHeader><CardTitle>{title}</CardTitle><span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{items.length}개</span></CardHeader>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {items.map((it, i) => (
           <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr auto auto auto', gap: 6, alignItems: 'center' }}>
             <input value={it.code} placeholder="code" onChange={(e) => set(i, { code: e.target.value })} style={inputStyle} aria-label={`${title} 코드`} />
             <input value={it.label} placeholder="라벨" maxLength={40} onChange={(e) => set(i, { label: e.target.value })} style={inputStyle} aria-label={`${title} 라벨`} />
-            <button onClick={() => move(i, -1)} style={iconBtn} aria-label="위로">↑</button>
-            <button onClick={() => move(i, 1)} style={iconBtn} aria-label="아래로">↓</button>
-            <button onClick={() => onChange(items.filter((_, j) => j !== i))} style={iconBtn} aria-label="삭제">✕</button>
+            <button onClick={() => move(i, -1)} style={iconBtn} aria-label="위로"><Icon name="arrow-up" /></button>
+            <button onClick={() => move(i, 1)} style={iconBtn} aria-label="아래로"><Icon name="arrow-down" /></button>
+            <button onClick={() => onChange(items.filter((_, j) => j !== i))} style={iconBtn} aria-label="삭제"><Icon name="x" /></button>
           </div>
         ))}
-        <button onClick={() => onChange([...items, { code: '', label: '' }])} style={{ ...iconBtn, width: 'auto', padding: '6px 0', textAlign: 'left', color: '#c8a96e' }}>+ 추가</button>
+        <button onClick={() => onChange([...items, { code: '', label: '' }])} style={{ ...iconBtn, width: 'auto', padding: '6px 0', textAlign: 'left', color: 'var(--text)' }}>+ 추가</button>
       </div>
     </Card>
   );
 }
 
-const iconBtn: React.CSSProperties = { background: 'none', border: 'none', color: '#5a5870', fontSize: 12, cursor: 'pointer', width: 20, padding: 0 };
+const iconBtn: React.CSSProperties = { background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 12, cursor: 'pointer', width: 20, padding: 0 };

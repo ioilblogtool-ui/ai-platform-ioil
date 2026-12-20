@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 
 const ArchitectureStudio = dynamic(() => import('@/components/aa/studio/ArchitectureStudio'), {
   ssr: false,
-  loading: () => <div style={{ height: '100vh', background: '#080809', color: '#5a5870', padding: 24, fontSize: 13 }}>Studio 불러오는 중…</div>,
+  loading: () => <div style={{ height: '100vh', background: 'var(--bg)', color: 'var(--text-muted)', padding: 24, fontSize: 13 }}>Studio 불러오는 중…</div>,
 });
 
 export default function ArchitecturePage({ params }: { params: Promise<{ id: string }> }) {

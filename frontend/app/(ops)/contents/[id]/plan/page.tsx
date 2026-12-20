@@ -5,10 +5,11 @@ import { useParams } from 'next/navigation';
 import { getContent, getDocuments, generatePlan, updateDocument, approveDocument, getJobs, getTemplates, getContentIdeas, createDocument } from '@/lib/api';
 import Card, { CardHeader, CardTitle } from '@/components/Card';
 import Button from '@/components/Button';
-import { DocStatusBadge } from '@/components/StatusBadge';
+import { DocStatusBadge, StatusText } from '@/components/StatusBadge';
 import MarkdownPreview from '@/components/MarkdownPreview';
 import { SkeletonEditor } from '@/components/Skeleton';
 import { useJobPoller } from '@/hooks/useJobPoller';
+import Icon from '@/components/Icon';
 
 export default function ContentPlanPage() {
   const params = useParams();
@@ -136,7 +137,7 @@ export default function ContentPlanPage() {
   const isApproved = doc?.status === 'approved';
 
   return (
-    <div style={{ padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16, height: '100%' }}>
+    <div style={{ padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16, height: '100%' }}>
 
       {/* Meta + Actions */}
       <Card style={{ padding: '14px 20px' }}>
@@ -144,31 +145,31 @@ export default function ContentPlanPage() {
           <div style={{ flex: 1, minWidth: 0 }}>
             {doc ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 12, color: '#9a98a8', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {doc.file_path || 'docs/plan/...'}
                 </span>
-                <span style={{ fontSize: 11, color: '#5a5870' }}>v{doc.version || '1'}</span>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>v{doc.version || '1'}</span>
                 <DocStatusBadge value={doc.status} />
-                {dirty && <span style={{ fontSize: 10, color: '#fbbf24' }}>● 미저장</span>}
+                {dirty && <StatusText label="저장 안 됨" color="var(--warning)" />}
               </div>
             ) : generating ? (
-              <span style={{ fontSize: 12, color: '#c8a96e', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#c8a96e', display: 'inline-block', animation: 'pulse 1.2s ease-in-out infinite' }} />
+              <span style={{ fontSize: 12, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--action)', display: 'inline-block', animation: 'pulse 1.2s ease-in-out infinite' }} />
                 AI가 Plan을 생성 중입니다 — 다른 탭을 이용하셔도 됩니다
               </span>
             ) : (
-              <span style={{ fontSize: 12, color: '#3a3850' }}>Plan 문서가 없습니다</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Plan 문서가 없습니다</span>
             )}
           </div>
           <div style={{ display: 'flex', gap: 8, flexShrink: 0, alignItems: 'center' }}>
             {!generating && (
-              <div style={{ display: 'flex', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, overflow: 'hidden' }}>
+              <div style={{ display: 'flex', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
                 {(['edit', 'split', 'preview'] as const).map(m => (
                   <button key={m} onClick={() => setMode(m)} style={{
-                    padding: '4px 10px', fontSize: 11, border: 'none', cursor: 'pointer',
-                    background: mode === m ? 'rgba(200,169,110,0.15)' : 'transparent',
-                    color: mode === m ? '#c8a96e' : '#5a5870',
-                    borderRight: m !== 'preview' ? '1px solid rgba(255,255,255,0.08)' : 'none',
+                    padding: '4px 10px', fontSize: 12, border: 'none', cursor: 'pointer',
+                    background: mode === m ? 'var(--surface-raised)' : 'transparent',
+                    color: mode === m ? 'var(--text)' : 'var(--text-muted)',
+                    borderRight: m !== 'preview' ? '1px solid var(--border)' : 'none',
                   }}>
                     {m === 'edit' ? '편집' : m === 'split' ? '분할' : '미리보기'}
                   </button>
@@ -177,11 +178,8 @@ export default function ContentPlanPage() {
             )}
             <Button variant="secondary" size="sm" onClick={handleGenerate} disabled={generating}>
               {generating ? (
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ width: 10, height: 10, border: '2px solid #9a98a8', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />
-                  생성 중...
-                </span>
-              ) : doc ? '↺ Regenerate' : '⚡ Generate Plan'}
+                <><Icon name="refresh" /> 생성 중</>
+              ) : doc ? <><Icon name="refresh" /> 다시 생성</> : <><Icon name="zap" /> 기획 생성</>}
             </Button>
             {!generating && (
               <>
@@ -194,7 +192,7 @@ export default function ContentPlanPage() {
                   onClick={handleApprove}
                   disabled={approving || isApproved || !editorContent.trim()}
                 >
-                  {isApproved ? '✓ Approved' : approving ? '처리 중...' : 'Approve →'}
+                  {isApproved ? <><Icon name="check" /> 승인됨</> : approving ? '처리 중...' : <>승인 <Icon name="arrow-right" /></>}
                 </Button>
               </>
             )}
@@ -205,36 +203,34 @@ export default function ContentPlanPage() {
       {/* 생성 중 배너 */}
       {generating && (
         <div style={{
-          padding: '12px 16px', borderRadius: 10,
-          background: 'rgba(200,169,110,0.06)', border: '1px solid rgba(200,169,110,0.2)',
+          padding: '12px 16px', borderRadius: 8,
+          background: 'var(--surface-raised)', border: '1px solid var(--border)',
           display: 'flex', alignItems: 'center', gap: 12, fontSize: 12,
         }}>
-          <span style={{ width: 12, height: 12, border: '2px solid #c8a96e', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite', flexShrink: 0 }} />
-          <span style={{ color: '#c8a96e' }}>Plan 문서를 생성 중입니다...</span>
-          <span style={{ color: '#5a5870', marginLeft: 4 }}>다른 탭으로 이동해도 됩니다. 완료되면 자동으로 표시됩니다.</span>
-          <style dangerouslySetInnerHTML={{ __html: '@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}' }} />
+          <span style={{ width: 12, height: 12, border: '2px solid var(--text)', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite', flexShrink: 0 }} />
+          <span style={{ color: 'var(--text)' }}>Plan 문서를 생성 중입니다...</span>
+          <span style={{ color: 'var(--text-muted)', marginLeft: 4 }}>다른 탭으로 이동해도 됩니다. 완료되면 자동으로 표시됩니다.</span>
         </div>
       )}
 
       {/* Editor / Preview */}
       <div style={{ flex: 1, display: 'flex', gap: 16, minHeight: 0 }}>
         {initialLoading || generating ? (
-          <div style={{ flex: 1, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 12, overflow: 'hidden' }}>
+          <div style={{ flex: 1, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
             <SkeletonEditor />
           </div>
         ) : mode !== 'preview' && (
           <textarea
             value={editorContent}
             onChange={e => { setEditorContent(e.target.value); setDirty(true); }}
-            placeholder='⚡ Generate Plan 버튼으로 AI 문서를 생성하거나&#10;직접 Markdown을 입력하세요.'
+            placeholder='기획 생성 버튼으로 AI 문서를 생성하거나&#10;직접 Markdown을 입력하세요.'
             style={{
               flex: 1, resize: 'none',
-              background: 'rgba(255,255,255,0.02)',
-              border: '1px solid rgba(255,255,255,0.06)',
+              background: 'var(--surface)',
+              border: '1px solid var(--border-strong)',
               borderRadius: 12, padding: '18px 20px',
-              color: '#c8c6c0', fontSize: 13, lineHeight: 1.7,
-              fontFamily: '"SF Mono", "Fira Code", monospace',
-              outline: 'none',
+              color: 'var(--text)', fontSize: 13, lineHeight: 1.7,
+              fontFamily: 'var(--font-mono)',
             }}
           />
         )}
@@ -244,8 +240,8 @@ export default function ContentPlanPage() {
             flex: mode === 'preview' ? 1 : undefined,
             width: mode === 'split' ? '50%' : undefined,
             flexShrink: 0,
-            background: 'rgba(255,255,255,0.015)',
-            border: '1px solid rgba(255,255,255,0.06)',
+            background: 'var(--surface)',
+            border: '1px solid var(--border)',
             borderRadius: 12, padding: '20px 24px',
             overflow: 'auto',
           }}>
@@ -255,8 +251,8 @@ export default function ContentPlanPage() {
       </div>
 
       {isApproved && (
-        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(74,222,128,0.06)', border: '1px solid rgba(74,222,128,0.15)', fontSize: 12, color: '#4ade80', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>✓</span> Plan 승인 완료 — 콘텐츠 상태가 <strong>Planned</strong>로 변경되었습니다.
+        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'color-mix(in srgb, var(--success) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--success) 35%, transparent)', fontSize: 12, color: 'var(--success)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span><Icon name="check" /></span> Plan 승인 완료 — 콘텐츠 상태가 <strong>기획 완료</strong>로 변경되었습니다.
         </div>
       )}
     </div>

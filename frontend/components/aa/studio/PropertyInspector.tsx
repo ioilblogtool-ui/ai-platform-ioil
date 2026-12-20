@@ -12,12 +12,13 @@ import {
 } from '@/lib/aa/model-ops';
 import { useStudio } from '@/lib/aa/studio-store';
 import SchemaForm, { fieldStyle, InspectorField, type InspectorEdits } from './SchemaForm';
+import Icon from '@/components/Icon';
 
-const muted: React.CSSProperties = { color: '#9a98a8', fontSize: 12, marginTop: 4, lineHeight: 1.5 };
-const mono: React.CSSProperties = { ...muted, fontFamily: 'Consolas, monospace', overflowWrap: 'anywhere' };
+const muted: React.CSSProperties = { color: 'var(--text-secondary)', fontSize: 12, marginTop: 4, lineHeight: 1.5 };
+const mono: React.CSSProperties = { ...muted, fontFamily: 'var(--font-mono)', overflowWrap: 'anywhere' };
 const button: React.CSSProperties = {
-  padding: '6px 10px', borderRadius: 7, fontSize: 12, cursor: 'pointer',
-  border: '1px solid rgba(255,255,255,0.15)', background: 'rgba(255,255,255,0.05)', color: '#e2e0db',
+  padding: '6px 10px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
+  border: '1px solid var(--border)', background: 'var(--surface-raised)', color: 'var(--text)',
 };
 const fields: React.CSSProperties = { display: 'grid', gap: 10, marginTop: 12 };
 
@@ -48,9 +49,9 @@ export default function PropertyInspector({ edits }: { edits: InspectorEdits }) 
       <div style={mono}>{component.id}</div>
       <div style={muted}>위치 ({node.position.x}, {node.position.y}){node.parentId ? ' · 그룹 안 상대 좌표' : ''}</div>
       {s.placementWarnings.filter((w) => w.viewId === s.viewId && w.nodeId === node.id).map((w) => (
-        <div key={w.message} role="status" data-testid={`aa-inspector-${w.rule.toLowerCase()}`} style={{ ...muted, color: '#f5a524' }}>⚠ {w.message}</div>
+        <div key={w.message} role="status" data-testid={`aa-inspector-${w.rule.toLowerCase()}`} style={{ ...muted, color: 'var(--warning)' }}><Icon name="alert" /> {w.message}</div>
       ))}
-      {workloads && <button style={button} onClick={() => { edits.flush(); s.setView(workloads.id); }}>K8s 워크로드 보기 ▸</button>}
+      {workloads && <button style={button} onClick={() => { edits.flush(); s.setView(workloads.id); }}>K8s 워크로드 보기 <Icon name="chevron-right" /></button>}
       {infraEnabled && component.type === 'aws.eks' && !workloads && (
         <button style={button} disabled={Boolean(s.recovery) || s.importing || s.reloading}
           onClick={() => { edits.flush(); const message = s.createKubernetesForEks(component.id); setClusterError(message ? { id: component.id, message } : null); }}>
@@ -83,7 +84,7 @@ export default function PropertyInspector({ edits }: { edits: InspectorEdits }) 
     const from = s.model?.components[relation.from]?.name ?? relation.from;
     const to = s.model?.components[relation.to]?.name ?? relation.to;
     body = <>
-      <strong>{from} → {to}</strong>
+      <strong>{from} <Icon name="arrow-right" /> {to}</strong>
       <div style={mono}>{relation.id}</div>
       <div style={muted}>관계 유형: {relation.type}</div>
       {relation.type === 'calls' && <RelationEditor key={`${s.projectId}:${relation.id}`} relation={relation} edits={edits} />}
@@ -116,7 +117,7 @@ export default function PropertyInspector({ edits }: { edits: InspectorEdits }) 
 
   return (
     <aside aria-label="속성 편집기" data-testid="aa-inspector" style={{
-      width: 320, flexShrink: 0, borderLeft: '1px solid rgba(255,255,255,0.07)', background: '#0a0a0c',
+      width: 320, flexShrink: 0, borderLeft: '1px solid var(--border)', background: 'var(--bg)',
       padding: 16, overflowY: 'auto', overflowWrap: 'anywhere',
     }}>
       {body}
@@ -126,7 +127,7 @@ export default function PropertyInspector({ edits }: { edits: InspectorEdits }) 
       {total > 0 && (
         <div style={{ display: 'flex', gap: 8, marginTop: 18 }}>
           {s.selectedNodeIds.length > 0 && <button style={button} onClick={() => { edits.flush(); s.duplicateSelection(); }} title="Ctrl+D">복제</button>}
-          <button style={{ ...button, color: '#ff9b9d' }} onClick={() => { edits.flush(); s.requestDelete(); }} title="Delete">삭제</button>
+          <button style={{ ...button, color: 'var(--danger)' }} onClick={() => { edits.flush(); s.requestDelete(); }} title="Delete">삭제</button>
         </div>
       )}
     </aside>
@@ -186,9 +187,9 @@ function RequirementLinks({ target, id, linked }: { target: 'components' | 'rela
         const entry = byId.get(reqId);
         return (
           <div key={reqId} style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
-            <span style={{ flex: 1, minWidth: 0, fontSize: 12.5 }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 13 }}>
               {entry ? <>
-                <b style={{ color: entry.kind === 'nfr' ? '#c8a96e' : '#9ec5ff' }}>{entry.code}</b> {entry.title}
+                <b style={{ color: entry.kind === 'nfr' ? 'var(--text)' : 'var(--info)' }}>{entry.code}</b> {entry.title}
                 {entry.status === 'deprecated' && <span style={{ ...muted, marginLeft: 6 }}>사용 중단</span>}
               </> : <span style={muted}>{requirements.length || error ? '찾을 수 없는 요구사항 — 저장하면 제외됩니다' : '불러오는 중…'}</span>}
             </span>
@@ -198,7 +199,7 @@ function RequirementLinks({ target, id, linked }: { target: 'components' | 'rela
       })}
       {error ? (
         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <span style={{ ...muted, color: '#ff9b9d', marginTop: 0 }} role="alert">요구사항을 불러오지 못했습니다.</span>
+          <span style={{ ...muted, color: 'var(--danger)', marginTop: 0 }} role="alert">요구사항을 불러오지 못했습니다.</span>
           <button style={button} onClick={() => { void reload(); }}>다시 시도</button>
         </div>
       ) : (
@@ -250,7 +251,7 @@ function CustomProperties({ component, definitions }: { component: Component; de
         }}>
           <label>키<input style={fieldStyle} value={entry.key} onChange={(event) => setEntry({ ...entry, key: event.target.value })} /></label>
           <label>값<input style={fieldStyle} value={entry.value} onChange={(event) => setEntry({ ...entry, value: event.target.value })} /></label>
-          {error && <span style={{ color: '#ff9b9d' }} role="alert">{error}</span>}
+          {error && <span style={{ color: 'var(--danger)' }} role="alert">{error}</span>}
           <div style={{ display: 'flex', gap: 6 }}>
             <button type="submit" style={button} disabled={Boolean(error)}>적용</button>
             <button type="button" style={button} onClick={() => setEntry(null)}>취소</button>
@@ -267,9 +268,9 @@ function OpsRelationEditor({ relation }: { relation: Relation }) {
   return (
     <div style={{ display: 'grid', gap: 10 }}>
       <label style={{ display: 'grid', gap: 4, fontSize: 12 }}>
-        <span style={{ color: 'rgba(255,255,255,0.55)' }}>운영 설계 관계 유형</span>
+        <span style={{ color: 'var(--text-secondary)' }}>운영 설계 관계 유형</span>
         <select data-testid="aa-ops-relation-type" value={relation.type} onChange={(e) => setType(relation.id, e.target.value as OpsRelationType)}
-          style={{ background: '#141417', color: '#e8e6e1', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 6, padding: '5px 8px', fontSize: 12.5 }}>
+          style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border-strong)', borderRadius: 8, padding: '5px 8px', fontSize: 13 }}>
           {OPS_RELATION_TYPES.map((t) => <option key={t} value={t}>{OPS_RELATION_LABEL[t]} ({t})</option>)}
         </select>
       </label>
@@ -308,19 +309,19 @@ function RelationAttrs({ relation, edits }: { relation: Relation; edits: Inspect
   return (
     <>
       <section data-testid="aa-relation-ops" style={{ display: 'grid', gap: 10 }}>
-        <b style={{ fontSize: 12.5, color: '#c8a96e' }}>운영</b>
+        <b style={{ fontSize: 13, color: 'var(--text)' }}>운영</b>
         {field('timeoutMs', 'Timeout (ms)', relation.timeoutMs === undefined ? '' : String(relation.timeoutMs), undefined, '예: 3000 (비우면 없음)')}
         {field('retryMax', '재시도 횟수', relation.retry ? String(relation.retry.max) : '', undefined, '0~10 (비우면 없음)')}
         {relation.retry && field('retryBackoff', '재시도 방식', relation.retry.backoff, RETRY_BACKOFFS)}
         {field('onFailure', '실패 시 동작', relation.onFailure ?? '', ON_FAILURE)}
       </section>
       <section data-testid="aa-relation-security" style={{ display: 'grid', gap: 10 }}>
-        <b style={{ fontSize: 12.5, color: '#c8a96e' }}>보안</b>
+        <b style={{ fontSize: 13, color: 'var(--text)' }}>보안</b>
         {field('credential', '자격증명 유형', relation.credential ?? '', CREDENTIALS)}
         {field('dataClass', '데이터 등급', relation.dataClass ?? '', DATA_CLASSES)}
         <div style={muted}>유형만 고릅니다. 키·토큰 값은 어디에도 저장하지 않습니다.</div>
       </section>
-      {summary && <div style={{ ...muted, fontFamily: 'Consolas, monospace' }} data-testid="aa-relation-summary">{summary}</div>}
+      {summary && <div style={{ ...muted, fontFamily: 'var(--font-mono)' }} data-testid="aa-relation-summary">{summary}</div>}
     </>
   );
 }
@@ -334,11 +335,11 @@ function Placements({ componentId }: { componentId: string }) {
   if (list.length < 2) return null;
   return (
     <section data-testid="aa-placements" style={{ marginTop: 10 }}>
-      <div style={{ fontSize: 12, color: '#c8a96e' }}>⧉ 이 컴포넌트가 있는 View {list.length}곳</div>
+      <div style={{ fontSize: 12, color: 'var(--text)' }}>이 컴포넌트가 있는 View {list.length}곳</div>
       <div style={{ display: 'grid', gap: 4, marginTop: 6 }}>
         {list.map((p) => (
           <button key={p.viewId} style={{ ...button, textAlign: 'left', opacity: p.viewId === viewId ? 0.55 : 1 }} disabled={p.viewId === viewId}
-            onClick={() => focusNode(p.viewId, p.nodeId)}>{p.viewId === viewId ? '· ' : '→ '}{p.label}</button>
+            onClick={() => focusNode(p.viewId, p.nodeId)}>{p.viewId === viewId ? '· ' : <><Icon name="arrow-right" /> </>}{p.label}</button>
         ))}
       </div>
     </section>
@@ -387,7 +388,7 @@ function RunLocations({ componentId }: { componentId: string }) {
       {!rows.length && <span style={muted}>어느 배치안에서도 구현하지 않았습니다.</span>}
       {rows.map((r) => (
         <button key={r.nodeId} style={{ ...button, textAlign: 'left' }} onClick={() => s.focusNode(r.viewId, r.nodeId)} data-testid="aa-run-location">
-          {r.variant} → {r.container ? `${r.container} / ` : ''}{r.implementer}{r.instances ? ` ×${r.instances}` : ''}
+          {r.variant} <Icon name="arrow-right" /> {r.container ? `${r.container} / ` : ''}{r.implementer}{r.instances ? ` ×${r.instances}` : ''}
         </button>
       ))}
     </div>

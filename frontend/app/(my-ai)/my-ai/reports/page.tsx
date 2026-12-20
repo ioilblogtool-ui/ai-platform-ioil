@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { getMyAiReports, getMyAiReport, AiReport } from '@/lib/api';
+import Icon from '@/components/Icon';
+import { clickable } from '@/lib/clickable';
 
 function MdView({ content }: { content: string }) {
-  if (!content) return <div style={{ color: '#C0BDDA', fontSize: 13, padding: '20px 0', textAlign: 'center' as const }}>내용이 없습니다.</div>;
+  if (!content) return <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: '20px 0', textAlign: 'center' as const }}>내용이 없습니다.</div>;
 
   const bold = (t: string): React.ReactNode[] =>
     t.split(/(\*\*[^*]+\*\*)/g).map((p, i) =>
@@ -18,24 +20,24 @@ function MdView({ content }: { content: string }) {
   while (i < lines.length) {
     const line = lines[i];
     if (/^---+$/.test(line.trim())) {
-      nodes.push(<hr key={i} style={{ border: 'none', borderTop: '1px solid rgba(83,74,183,0.1)', margin: '14px 0' }} />);
+      nodes.push(<hr key={i} style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '14px 0' }} />);
       i++; continue;
     }
     if (line.startsWith('# ')) {
-      nodes.push(<div key={i} style={{ fontSize: 16, fontWeight: 700, color: '#1A1830', margin: '0 0 10px', lineHeight: 1.4 }}>{bold(line.slice(2))}</div>);
+      nodes.push(<div key={i} style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)', margin: '0 0 10px', lineHeight: 1.4 }}>{bold(line.slice(2))}</div>);
       i++; continue;
     }
     if (line.startsWith('## ')) {
-      nodes.push(<div key={i} style={{ fontSize: 13, fontWeight: 700, color: '#534AB7', margin: '16px 0 6px', lineHeight: 1.4 }}>{bold(line.slice(3))}</div>);
+      nodes.push(<div key={i} style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', margin: '16px 0 6px', lineHeight: 1.4 }}>{bold(line.slice(3))}</div>);
       i++; continue;
     }
     if (line.startsWith('### ')) {
-      nodes.push(<div key={i} style={{ fontSize: 12, fontWeight: 700, color: '#4A4870', margin: '12px 0 4px' }}>{bold(line.slice(4))}</div>);
+      nodes.push(<div key={i} style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', margin: '12px 0 4px' }}>{bold(line.slice(4))}</div>);
       i++; continue;
     }
     if (line.startsWith('> ')) {
       nodes.push(
-        <div key={i} style={{ borderLeft: '3px solid #534AB7', paddingLeft: 10, margin: '6px 0', color: '#7B72D4', fontSize: 12, lineHeight: 1.65 }}>
+        <div key={i} style={{ borderLeft: '3px solid var(--text)', paddingLeft: 10, margin: '6px 0', color: 'var(--text-muted)', fontSize: 12, lineHeight: 1.65 }}>
           {bold(line.slice(2))}
         </div>
       );
@@ -43,8 +45,8 @@ function MdView({ content }: { content: string }) {
     }
     if (line.startsWith('- ')) {
       nodes.push(
-        <div key={i} style={{ display: 'flex', gap: 7, margin: '3px 0', fontSize: 12, color: '#4A4870', lineHeight: 1.65 }}>
-          <span style={{ color: '#534AB7', flexShrink: 0 }}>•</span>
+        <div key={i} style={{ display: 'flex', gap: 7, margin: '3px 0', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.65 }}>
+          <span style={{ color: 'var(--text)', flexShrink: 0 }}>•</span>
           <span>{bold(line.slice(2))}</span>
         </div>
       );
@@ -56,11 +58,11 @@ function MdView({ content }: { content: string }) {
       const parsed = rows.filter(r => !/^[\s|:-]+$/.test(r)).map(r => r.split('|').filter((_, j) => j > 0 && j < r.split('|').length - 1).map(c => c.trim()));
       nodes.push(
         <div key={`t${i}`} style={{ overflowX: 'auto', margin: '8px 0' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
             {parsed.map((row, ri) => (
-              <tr key={ri} style={{ background: ri === 0 ? '#F4F3FF' : ri % 2 === 0 ? '#FAFAFE' : '#fff' }}>
+              <tr key={ri} style={{ background: ri === 0 ? 'var(--surface-raised)' : ri % 2 === 0 ? 'var(--surface)' : 'var(--surface)' }}>
                 {row.map((cell, ci) => (
-                  <td key={ci} style={{ padding: '5px 8px', border: '1px solid rgba(83,74,183,0.1)', color: ri === 0 ? '#534AB7' : '#4A4870', fontWeight: ri === 0 ? 700 : 400 }}>
+                  <td key={ci} style={{ padding: '5px 8px', border: '1px solid var(--border)', color: ri === 0 ? 'var(--text)' : 'var(--text-secondary)', fontWeight: ri === 0 ? 700 : 400 }}>
                     {bold(cell)}
                   </td>
                 ))}
@@ -74,7 +76,7 @@ function MdView({ content }: { content: string }) {
     if (line.trim() === '') {
       nodes.push(<div key={i} style={{ height: 6 }} />);
     } else {
-      nodes.push(<div key={i} style={{ fontSize: 12, color: '#4A4870', lineHeight: 1.75, marginBottom: 2 }}>{bold(line)}</div>);
+      nodes.push(<div key={i} style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.75, marginBottom: 2 }}>{bold(line)}</div>);
     }
     i++;
   }
@@ -82,15 +84,15 @@ function MdView({ content }: { content: string }) {
 }
 
 const MODULE_META: Record<string, { label: string; dot: string; icon: string }> = {
-  assets:     { label: '자산 관리',    dot: '#854F0B', icon: '💰' },
-  budget:     { label: '가계부',       dot: '#1D9E75', icon: '📊' },
-  realestate: { label: '부동산',       dot: '#185FA5', icon: '🏠' },
-  portfolio:  { label: '투자',         dot: '#3B6D11', icon: '📈' },
-  parenting:  { label: '육아',         dot: '#534AB7', icon: '👶' },
-  health:     { label: '건강',         dot: '#E53E3E', icon: '🏋️' },
-  career:     { label: '커리어',       dot: '#EF9F27', icon: '💼' },
-  learning:   { label: '학습',         dot: '#9490C0', icon: '📚' },
-  news:       { label: '뉴스 브리핑',  dot: '#185FA5', icon: '📰' },
+  assets:     { label: '자산 관리',    dot: 'var(--warning)', icon: 'wallet' },
+  budget:     { label: '가계부',       dot: 'var(--success)', icon: 'chart' },
+  realestate: { label: '부동산',       dot: 'var(--info)', icon: 'home' },
+  portfolio:  { label: '투자',         dot: 'var(--success)', icon: 'trend-up' },
+  parenting:  { label: '육아',         dot: 'var(--text)', icon: 'baby' },
+  health:     { label: '건강',         dot: 'var(--danger)', icon: 'dumbbell' },
+  career:     { label: '커리어',       dot: 'var(--warning)', icon: 'briefcase' },
+  learning:   { label: '학습',         dot: 'var(--text-muted)', icon: 'book' },
+  news:       { label: '뉴스 브리핑',  dot: 'var(--info)', icon: 'news' },
 };
 
 const REPORT_TYPE_LABELS: Record<string, string> = {
@@ -98,9 +100,9 @@ const REPORT_TYPE_LABELS: Record<string, string> = {
 };
 
 const TYPE_COLORS: Record<string, { color: string; bg: string }> = {
-  daily:   { color: '#185FA5', bg: '#E6F1FB' },
-  weekly:  { color: '#0F6E56', bg: '#E1F5EE' },
-  monthly: { color: '#854F0B', bg: '#FAEEDA' },
+  daily:   { color: 'var(--info)', bg: 'color-mix(in srgb, var(--info) 12%, transparent)' },
+  weekly:  { color: 'var(--success)', bg: 'color-mix(in srgb, var(--success) 12%, transparent)' },
+  monthly: { color: 'var(--warning)', bg: 'color-mix(in srgb, var(--warning) 12%, transparent)' },
 };
 
 function timeAgo(dt: string): string {
@@ -178,7 +180,7 @@ export default function ReportsPage() {
       <div style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 리포트 아카이브</div>
-          <div style={s.title}>📋 리포트 아카이브</div>
+          <div style={s.title}><Icon name="clipboard" /> 리포트 아카이브</div>
           <div style={s.sub}>총 {total}개의 AI 리포트</div>
         </div>
       </div>
@@ -193,7 +195,7 @@ export default function ReportsPage() {
               style={{ ...s.tab, ...(moduleFilter === mod ? s.tabActive : {}) }}
               onClick={() => changeModule(mod)}
             >
-              {meta ? `${meta.icon} ${meta.label}` : '전체'}
+              {meta ? meta.label : '전체'}
             </button>
           );
         })}
@@ -205,10 +207,10 @@ export default function ReportsPage() {
           {loading ? (
             <div style={s.center}>불러오는 중...</div>
           ) : error ? (
-            <div style={s.center} onClick={() => load(moduleFilter, offset)} role="button">⚠ {error} — 다시 시도</div>
+            <div style={s.center} onClick={() => load(moduleFilter, offset)} role="button"><Icon name="alert" /> {error} — 다시 시도</div>
           ) : reports.length === 0 ? (
             <div style={s.emptyWrap}>
-              <div style={s.emptyIcon}>📋</div>
+              <div style={s.emptyIcon}><Icon name="clipboard" /></div>
               <div style={s.emptyText}>아직 생성된 리포트가 없습니다</div>
               <div style={s.emptySub}>각 모듈 페이지에서 AI 리포트를 생성해보세요.</div>
             </div>
@@ -223,20 +225,20 @@ export default function ReportsPage() {
                     <div
                       key={r.id}
                       style={{ ...s.reportItem, ...(isActive ? s.reportItemActive : {}) }}
-                      onClick={() => openDetail(r)}
+                      {...clickable(() => openDetail(r))}
                     >
-                      <div style={{ ...s.reportDot, background: meta?.dot ?? '#9490C0' }} />
+                      <div style={{ ...s.reportDot, background: meta?.dot ?? 'var(--action)' }} />
                       <div style={s.reportMeta}>
                         <div style={s.reportTitle}>{r.title}</div>
                         <div style={s.reportSub}>
-                          <span style={s.moduleLabel}>{meta?.icon} {meta?.label ?? r.module_key}</span>
+                          <span style={s.moduleLabel}><Icon name={meta?.icon} /> {meta?.label ?? r.module_key}</span>
                           <span style={{ ...s.typeBadge, color: typeC.color, background: typeC.bg }}>
                             {REPORT_TYPE_LABELS[r.report_type] ?? r.report_type}
                           </span>
                         </div>
                       </div>
                       <div style={s.reportTime}>{timeAgo(r.generated_at)}</div>
-                      <div style={{ ...s.reportArrow, color: isActive ? '#534AB7' : '#C0BDDA' }}>›</div>
+                      <div style={{ ...s.reportArrow, color: isActive ? 'var(--text)' : 'var(--text-muted)' }}>›</div>
                     </div>
                   );
                 })}
@@ -247,12 +249,12 @@ export default function ReportsPage() {
                 <div style={s.pagination}>
                   <span
                     style={{ ...s.pageBtn, opacity: currentPage === 1 ? 0.3 : 1 }}
-                    onClick={() => { if (currentPage > 1) setOffset(offset - PAGE_SIZE); }}
+                    {...clickable(() => { if (currentPage > 1) setOffset(offset - PAGE_SIZE); })}
                   >‹ 이전</span>
                   <span style={s.pageInfo}>{currentPage} / {totalPages}</span>
                   <span
                     style={{ ...s.pageBtn, opacity: currentPage === totalPages ? 0.3 : 1 }}
-                    onClick={() => { if (currentPage < totalPages) setOffset(offset + PAGE_SIZE); }}
+                    {...clickable(() => { if (currentPage < totalPages) setOffset(offset + PAGE_SIZE); })}
                   >다음 ›</span>
                 </div>
               )}
@@ -266,7 +268,7 @@ export default function ReportsPage() {
             <div style={s.detailHeader}>
               <div>
                 <div style={s.detailModule}>
-                  {MODULE_META[selected.module_key]?.icon} {MODULE_META[selected.module_key]?.label ?? selected.module_key}
+                  <Icon name={MODULE_META[selected.module_key]?.icon} /> {MODULE_META[selected.module_key]?.label ?? selected.module_key}
                   {' · '}
                   <span style={{ ...s.typeBadge, ...TYPE_COLORS[selected.report_type] }}>
                     {REPORT_TYPE_LABELS[selected.report_type]}
@@ -275,11 +277,11 @@ export default function ReportsPage() {
                 <div style={s.detailTitle}>{selected.title}</div>
                 <div style={s.detailDate}>{new Date(selected.generated_at).toLocaleString('ko-KR')}</div>
               </div>
-              <span style={s.detailClose} onClick={() => { setSelected(null); setDetailContent(''); }}>×</span>
+              <span style={s.detailClose} {...clickable(() => { setSelected(null); setDetailContent(''); })}>×</span>
             </div>
             <div style={s.detailContent}>
               {detailLoading
-                ? <div style={{ color: '#9490C0', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>불러오는 중...</div>
+                ? <div style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>불러오는 중...</div>
                 : <MdView content={detailContent} />
               }
             </div>
@@ -291,39 +293,39 @@ export default function ReportsPage() {
 }
 
 const s: Record<string, React.CSSProperties> = {
-  center:          { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: '#9490C0', fontSize: 14, cursor: 'pointer' },
+  center:          { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: 'var(--text-muted)', fontSize: 14, cursor: 'pointer' },
   pageHeader:      { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 },
-  breadcrumb:      { fontSize: 12, color: '#9490C0', marginBottom: 4 },
-  title:           { fontSize: 18, fontWeight: 600, color: '#1A1830' },
-  sub:             { fontSize: 12, color: '#9490C0', marginTop: 2 },
+  breadcrumb:      { fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 },
+  title:           { fontSize: 20, fontWeight: 600, color: 'var(--text)' },
+  sub:             { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
   tabRow:          { display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' as const },
-  tab:             { fontSize: 12, padding: '6px 13px', borderRadius: 20, border: '1px solid rgba(83,74,183,0.15)', background: '#fff', color: '#4A4870', cursor: 'pointer' },
-  tabActive:       { background: '#534AB7', color: '#fff', borderColor: '#534AB7', fontWeight: 600 },
+  tab:             { fontSize: 12, padding: '6px 13px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-secondary)', cursor: 'pointer' },
+  tabActive:       { background: 'var(--action)', color: 'var(--on-action)', borderColor: 'var(--text)', fontWeight: 600 },
   splitLayout:     { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, alignItems: 'start' },
   listPanel:       {},
   reportList:      { display: 'flex', flexDirection: 'column' as const, gap: 6 },
-  reportItem:      { display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', background: '#fff', border: '1px solid rgba(83,74,183,0.08)', borderRadius: 12, cursor: 'pointer', boxShadow: '0 1px 4px rgba(83,74,183,0.04)' },
-  reportItemActive:{ borderColor: '#534AB7', background: '#FAFAFE', boxShadow: '0 0 0 2px rgba(83,74,183,0.15)' },
+  reportItem:      { display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, cursor: 'pointer' },
+  reportItemActive:{ borderColor: 'var(--text)', background: 'var(--surface)', boxShadow: '0 0 0 2px var(--border-strong)' },
   reportDot:       { width: 8, height: 8, borderRadius: '50%', flexShrink: 0 },
   reportMeta:      { flex: 1, minWidth: 0 },
-  reportTitle:     { fontSize: 13, fontWeight: 500, color: '#1A1830', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  reportTitle:     { fontSize: 13, fontWeight: 500, color: 'var(--text)', marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   reportSub:       { display: 'flex', alignItems: 'center', gap: 6 },
-  moduleLabel:     { fontSize: 11, color: '#9490C0' },
-  typeBadge:       { fontSize: 10, padding: '1px 6px', borderRadius: 4, fontWeight: 600 },
-  reportTime:      { fontSize: 11, color: '#9490C0', flexShrink: 0 },
+  moduleLabel:     { fontSize: 12, color: 'var(--text-muted)' },
+  typeBadge:       { fontSize: 12, padding: '1px 6px', borderRadius: 4, fontWeight: 600 },
+  reportTime:      { fontSize: 12, color: 'var(--text-muted)', flexShrink: 0 },
   reportArrow:     { fontSize: 14, flexShrink: 0 },
   pagination:      { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, marginTop: 16 },
-  pageBtn:         { fontSize: 12, color: '#534AB7', cursor: 'pointer', padding: '5px 10px', borderRadius: 6, border: '1px solid rgba(83,74,183,0.2)', background: '#fff' },
-  pageInfo:        { fontSize: 12, color: '#9490C0' },
+  pageBtn:         { fontSize: 12, color: 'var(--text)', cursor: 'pointer', padding: '5px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)' },
+  pageInfo:        { fontSize: 12, color: 'var(--text-muted)' },
   emptyWrap:       { textAlign: 'center' as const, padding: '48px 0' },
-  emptyIcon:       { fontSize: 36, marginBottom: 12 },
-  emptyText:       { fontSize: 14, fontWeight: 500, color: '#4A4870', marginBottom: 6 },
-  emptySub:        { fontSize: 12, color: '#9490C0' },
-  detailPanel:     { background: '#fff', border: '1px solid rgba(83,74,183,0.1)', borderRadius: 14, padding: '20px', position: 'sticky' as const, top: 72 },
-  detailHeader:    { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, paddingBottom: 14, borderBottom: '1px solid rgba(83,74,183,0.08)' },
-  detailModule:    { fontSize: 12, color: '#9490C0', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 4 },
-  detailTitle:     { fontSize: 14, fontWeight: 600, color: '#1A1830', lineHeight: 1.4, marginBottom: 4 },
-  detailDate:      { fontSize: 11, color: '#9490C0' },
-  detailClose:     { fontSize: 18, color: '#9490C0', cursor: 'pointer', lineHeight: 1, flexShrink: 0, padding: '0 4px' },
-  detailContent:   { maxHeight: 'calc(100vh - 280px)', overflowY: 'auto' as const, background: '#F8F7FF', borderRadius: 10, padding: '14px' },
+  emptyIcon:       { fontSize: 32, marginBottom: 12 },
+  emptyText:       { fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 6 },
+  emptySub:        { fontSize: 12, color: 'var(--text-muted)' },
+  detailPanel:     { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '20px', position: 'sticky' as const, top: 72 },
+  detailHeader:    { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, paddingBottom: 14, borderBottom: '1px solid var(--border)' },
+  detailModule:    { fontSize: 12, color: 'var(--text-muted)', marginBottom: 6, display: 'flex', alignItems: 'center', gap: 4 },
+  detailTitle:     { fontSize: 14, fontWeight: 600, color: 'var(--text)', lineHeight: 1.4, marginBottom: 4 },
+  detailDate:      { fontSize: 12, color: 'var(--text-muted)' },
+  detailClose:     { fontSize: 20, color: 'var(--text-muted)', cursor: 'pointer', lineHeight: 1, flexShrink: 0, padding: '0 4px' },
+  detailContent:   { maxHeight: 'calc(100vh - 280px)', overflowY: 'auto' as const, background: 'var(--bg)', borderRadius: 8, padding: '14px' },
 };

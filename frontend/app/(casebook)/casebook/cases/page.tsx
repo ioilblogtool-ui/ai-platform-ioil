@@ -9,12 +9,13 @@ import Button from '@/components/Button';
 import { createCbCase, getCbCases } from '@/lib/api';
 import { currentMonth, formatMinutes, KIND_COLOR, KIND_LABEL, rawDeleteState, type CaseKind, type CbCase } from '@/lib/casebook/format';
 import { CodeSelect, CodeText, ErrorLine, Field, inputStyle, selectStyle, MissingCodesNotice, Pill, tdStyle, thStyle, useCodeLists } from '@/components/casebook/ui';
+import { clickableRow } from '@/lib/clickable';
 
 const KINDS: CaseKind[] = ['real', 'pilot', 'test'];
 const RAW_STATE: Record<string, { text: string; color: string } | null> = {
-  done: { text: '삭제 완료', color: '#4ade80' },
-  overdue: { text: '기한 지남', color: '#f87171' },
-  soon: { text: '기한 임박', color: '#fbbf24' },
+  done: { text: '삭제 완료', color: 'var(--success)' },
+  overdue: { text: '기한 지남', color: 'var(--danger)' },
+  soon: { text: '기한 임박', color: 'var(--warning)' },
   ok: null,
   none: null,
 };
@@ -70,13 +71,13 @@ export default function CasesPage() {
             onChange={(v) => setFilter(f => ({ ...f, package_code: v }))} />
           <CodeSelect lists={lists} listKey="stage" value={filter.stage} allowEmpty emptyLabel="모든 단계"
             onChange={(v) => setFilter(f => ({ ...f, stage: v }))} />
-          <span style={{ marginLeft: 'auto', fontSize: 11, color: '#5a5870' }}>총 소요 {formatMinutes(totalMinutes)}</span>
+          <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)' }}>총 소요 {formatMinutes(totalMinutes)}</span>
         </div>
 
         <ErrorLine message={error} />
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           {!loading && cases.length === 0 ? (
-            <EmptyState icon="▤" text="케이스가 없습니다" />
+            <EmptyState icon="list" text="케이스가 없습니다" />
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
@@ -88,7 +89,7 @@ export default function CasesPage() {
                 {cases.map(c => {
                   const raw = RAW_STATE[rawDeleteState(c, today)];
                   return (
-                    <tr key={c.id} onClick={() => router.push(`/casebook/cases/${c.id}`)} style={{ cursor: 'pointer' }}>
+                    <tr key={c.id} {...clickableRow(() => router.push(`/casebook/cases/${c.id}`))} style={{ cursor: 'pointer' }}>
                       <td style={tdStyle}>{c.started_month}</td>
                       <td style={tdStyle}><Pill text={KIND_LABEL[c.kind]} color={KIND_COLOR[c.kind]} /></td>
                       <td style={tdStyle}><CodeText lists={lists} listKey="package" code={c.package_code} /></td>
@@ -111,10 +112,10 @@ export default function CasesPage() {
   );
 }
 
-function Stat({ label, value, color = '#e2e0db' }: { label: string; value: string; color?: string }) {
+function Stat({ label, value, color = 'var(--text)' }: { label: string; value: string; color?: string }) {
   return (
     <Card style={{ padding: '14px 18px' }}>
-      <div style={{ fontSize: 11, color: '#5a5870', marginBottom: 6 }}>{label}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>{label}</div>
       <div style={{ fontSize: 20, fontWeight: 600, color }}>{value}</div>
     </Card>
   );
@@ -149,7 +150,7 @@ function NewCaseForm({ lists, onCreated }: { lists: ReturnType<typeof useCodeLis
 
   return (
     <Card style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ fontSize: 11, color: '#5a5870' }}>원문·개인정보는 적지 않습니다. 코드와 월 단위 날짜만 기록합니다.</div>
+      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>원문·개인정보는 적지 않습니다. 코드와 월 단위 날짜만 기록합니다.</div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
         <Field label="종류">
           <select value={form.kind} onChange={(e) => set('kind', e.target.value as CaseKind)} style={selectStyle}>

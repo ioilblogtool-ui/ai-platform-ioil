@@ -4,19 +4,21 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
 import { getMyAiModules, updateMyAiModule, ModuleKey } from '@/lib/api';
+import Icon from '@/components/Icon';
+import { clickable } from '@/lib/clickable';
 
 // ─── 상수 ───────────────────────────────────────────────────────────────────
 
 const MODULES = [
-  { key: 'assets',     icon: '💰', name: '자산 관리',   desc: '부동산·주식·현금 포트폴리오 분석', freq: '월간',   freqColor: '#854F0B', freqBg: '#FAEEDA', path: '/my-ai/assets' },
-  { key: 'budget',     icon: '📊', name: '가계부',       desc: '수입·지출 소비 패턴 분석',          freq: '월간',   freqColor: '#854F0B', freqBg: '#FAEEDA', path: '/my-ai/budget' },
-  { key: 'realestate', icon: '🏠', name: '부동산',       desc: '관심 매물 시세 변동 추적',           freq: '주간',   freqColor: '#0F6E56', freqBg: '#E1F5EE', path: '/my-ai/realestate' },
-  { key: 'news',       icon: '📰', name: '뉴스 브리핑', desc: '관심 키워드 맞춤 뉴스 요약',         freq: '매일',   freqColor: '#185FA5', freqBg: '#E6F1FB', path: '/my-ai/news' },
-  { key: 'parenting',  icon: '👶', name: '육아',         desc: '성장 기록·발달 단계 분석',           freq: '주간',   freqColor: '#0F6E56', freqBg: '#E1F5EE', path: '/my-ai/parenting' },
-  { key: 'portfolio',  icon: '📈', name: '투자',         desc: '주식·ETF 수익률·리밸런싱',           freq: '주간',   freqColor: '#0F6E56', freqBg: '#E1F5EE', path: null },
-  { key: 'health',     icon: '🏋️', name: '건강',        desc: '체중·운동·수면 트렌드 분석',         freq: '주간',   freqColor: '#0F6E56', freqBg: '#E1F5EE', path: null },
-  { key: 'career',     icon: '💼', name: '커리어',       desc: '연봉·스킬·목표 성장 분석',           freq: '월간',   freqColor: '#854F0B', freqBg: '#FAEEDA', path: null },
-  { key: 'learning',   icon: '📚', name: '학습',         desc: '공부 목표·진도 추적 분석',           freq: '주간',   freqColor: '#0F6E56', freqBg: '#E1F5EE', path: null },
+  { key: 'assets',     icon: 'wallet', name: '자산 관리',   desc: '부동산·주식·현금 포트폴리오 분석', freq: '월간',   freqColor: 'var(--warning)', freqBg: 'color-mix(in srgb, var(--warning) 12%, transparent)', path: '/my-ai/assets' },
+  { key: 'budget',     icon: 'chart', name: '가계부',       desc: '수입·지출 소비 패턴 분석',          freq: '월간',   freqColor: 'var(--warning)', freqBg: 'color-mix(in srgb, var(--warning) 12%, transparent)', path: '/my-ai/budget' },
+  { key: 'realestate', icon: 'home', name: '부동산',       desc: '관심 매물 시세 변동 추적',           freq: '주간',   freqColor: 'var(--success)', freqBg: 'color-mix(in srgb, var(--success) 12%, transparent)', path: '/my-ai/realestate' },
+  { key: 'news',       icon: 'news', name: '뉴스 브리핑', desc: '관심 키워드 맞춤 뉴스 요약',         freq: '매일',   freqColor: 'var(--info)', freqBg: 'color-mix(in srgb, var(--info) 12%, transparent)', path: '/my-ai/news' },
+  { key: 'parenting',  icon: 'baby', name: '육아',         desc: '성장 기록·발달 단계 분석',           freq: '주간',   freqColor: 'var(--success)', freqBg: 'color-mix(in srgb, var(--success) 12%, transparent)', path: '/my-ai/parenting' },
+  { key: 'portfolio',  icon: 'trend-up', name: '투자',         desc: '주식·ETF 수익률·리밸런싱',           freq: '주간',   freqColor: 'var(--success)', freqBg: 'color-mix(in srgb, var(--success) 12%, transparent)', path: null },
+  { key: 'health',     icon: 'dumbbell', name: '건강',        desc: '체중·운동·수면 트렌드 분석',         freq: '주간',   freqColor: 'var(--success)', freqBg: 'color-mix(in srgb, var(--success) 12%, transparent)', path: null },
+  { key: 'career',     icon: 'briefcase', name: '커리어',       desc: '연봉·스킬·목표 성장 분석',           freq: '월간',   freqColor: 'var(--warning)', freqBg: 'color-mix(in srgb, var(--warning) 12%, transparent)', path: null },
+  { key: 'learning',   icon: 'book', name: '학습',         desc: '공부 목표·진도 추적 분석',           freq: '주간',   freqColor: 'var(--success)', freqBg: 'color-mix(in srgb, var(--success) 12%, transparent)', path: null },
 ] as const;
 
 const HOURS = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`);
@@ -173,9 +175,9 @@ export default function SetupPage() {
             <div key={i} style={s.stepGroup}>
               <div style={s.step}>
                 <div style={{ ...s.stepNum, ...(state === 'todo' ? s.stepNumTodo : s.stepNumActive) }}>
-                  {state === 'done' ? '✓' : num}
+                  {state === 'done' ? <Icon name="check" /> : num}
                 </div>
-                <span style={{ ...s.stepLabel, color: state === 'active' ? '#1A1830' : state === 'done' ? '#9490C0' : '#C0BDDB' }}>
+                <span style={{ ...s.stepLabel, color: state === 'active' ? 'var(--text)' : state === 'done' ? 'var(--text-muted)' : 'var(--text-muted)' }}>
                   {label}
                 </span>
               </div>
@@ -207,7 +209,7 @@ export default function SetupPage() {
             </div>
           </div>
           <div style={s.infoBox}>
-            <span style={s.infoIcon}>✦</span>
+            <span style={s.infoIcon}><Icon name="sparkles" /></span>
             나만의 AI는 입력한 데이터를 기반으로 개인 맞춤 리포트를 자동 생성합니다.<br />
             데이터는 본인 계정에만 저장되며 외부에 공유되지 않습니다.
           </div>
@@ -225,12 +227,12 @@ export default function SetupPage() {
                 <div
                   key={mod.key}
                   style={{ ...s.modCard, ...(isOn ? s.modCardOn : {}) }}
-                  onClick={() => toggleModule(mod.key)}
+                  {...clickable(() => toggleModule(mod.key))}
                 >
-                  {isOn && <div style={s.checkMark}>✓</div>}
-                  <div style={s.modIcon}>{mod.icon}</div>
-                  <div style={{ ...s.modName, color: isOn ? '#3C3489' : '#1A1830' }}>{mod.name}</div>
-                  <div style={{ ...s.modDesc, color: isOn ? '#534AB7' : '#9490C0' }}>{mod.desc}</div>
+                  {isOn && <div style={s.checkMark}><Icon name="check" /></div>}
+                  <div style={s.modIcon}><Icon name={mod.icon} /></div>
+                  <div style={{ ...s.modName, color: isOn ? 'var(--text-secondary)' : 'var(--text)' }}>{mod.name}</div>
+                  <div style={{ ...s.modDesc, color: isOn ? 'var(--text)' : 'var(--text-muted)' }}>{mod.desc}</div>
                   <div style={{ ...s.modFreq, color: mod.freqColor, background: mod.freqBg }}>{mod.freq}</div>
                 </div>
               );
@@ -249,7 +251,7 @@ export default function SetupPage() {
             {/* 뉴스 브리핑 */}
             {selected.has('news') && (
               <div style={s.scheduleCard}>
-                <div style={s.scheduleModLabel}>📰 뉴스 브리핑</div>
+                <div style={s.scheduleModLabel}><Icon name="news" /> 뉴스 브리핑</div>
                 <div style={s.scheduleName}>생성 주기</div>
                 <div style={s.freqBtnRow}>
                   {([['daily', '매일'], ['weekday', '평일만']] as const).map(([v, label]) => (
@@ -279,8 +281,7 @@ export default function SetupPage() {
             {(selected.has('assets') || selected.has('budget') || selected.has('career')) && (
               <div style={s.scheduleCard}>
                 <div style={s.scheduleModLabel}>
-                  {[selected.has('assets') && '💰', selected.has('budget') && '📊', selected.has('career') && '💼'].filter(Boolean).join(' ')}
-                  {' '}월간 모듈
+                  월간 모듈: {(['assets', 'budget', 'career'] as const).filter(k => selected.has(k)).map(k => MODULES.find(m => m.key === k)?.name).join(', ')}
                 </div>
                 <div style={s.scheduleName}>월간 리포트 생성일</div>
                 <div style={s.freqBtnRow}>
@@ -311,11 +312,10 @@ export default function SetupPage() {
             {(['realestate', 'portfolio', 'parenting', 'health', 'learning'] as const).some(k => selected.has(k)) && (
               <div style={s.scheduleCard}>
                 <div style={s.scheduleModLabel}>
-                  {(['realestate', 'portfolio', 'parenting', 'health', 'learning'] as const)
+                  주간 모듈: {(['realestate', 'portfolio', 'parenting', 'health', 'learning'] as const)
                     .filter(k => selected.has(k))
-                    .map(k => MODULES.find(m => m.key === k)?.icon)
-                    .join(' ')}
-                  {' '}주간 모듈
+                    .map(k => MODULES.find(m => m.key === k)?.name)
+                    .join(', ')}
                 </div>
                 <div style={s.scheduleName}>주간 리포트 생성일</div>
                 <div style={{ ...s.hint, marginBottom: 8 }}>매주 월요일 자동 생성</div>
@@ -334,8 +334,7 @@ export default function SetupPage() {
           </div>
 
           <div style={s.infoBox}>
-            <span style={s.infoIcon}>ℹ</span>
-            스케줄은 나중에 각 모듈 페이지의 ⚙ 설정에서 언제든지 변경할 수 있습니다.
+                        스케줄은 나중에 각 모듈 페이지의 <Icon name="settings" /> 설정에서 언제든지 변경할 수 있습니다.
           </div>
         </div>
       )}
@@ -346,13 +345,13 @@ export default function SetupPage() {
           <div style={s.sectionTitle}>알림 설정</div>
           <div style={s.notifCard}>
             {([
-              { key: 'email'   as const, icon: '✉', title: '이메일 알림',   sub: '리포트 생성 시 이메일 발송' },
-              { key: 'browser' as const, icon: '🔔', title: '브라우저 알림', sub: '대시보드 접속 시 새 리포트 알림' },
-              { key: 'slack'   as const, icon: '💬', title: 'Slack 연동',    sub: '채널에 리포트 요약 자동 전송' },
+              { key: 'email'   as const, icon: 'mail', title: '이메일 알림',   sub: '리포트 생성 시 이메일 발송' },
+              { key: 'browser' as const, icon: 'bell', title: '브라우저 알림', sub: '대시보드 접속 시 새 리포트 알림' },
+              { key: 'slack'   as const, icon: 'chat', title: 'Slack 연동',    sub: '채널에 리포트 요약 자동 전송' },
             ]).map(item => (
               <div key={item.key} style={s.notifRow}>
                 <div style={s.notifLeft}>
-                  <div style={s.notifIcon}>{item.icon}</div>
+                  <div style={s.notifIcon}><Icon name={item.icon} /></div>
                   <div>
                     <div style={s.notifTitle}>{item.title}</div>
                     <div style={s.notifSub}>{item.sub}</div>
@@ -360,7 +359,7 @@ export default function SetupPage() {
                 </div>
                 <div
                   style={{ ...s.toggleWrap, ...(notifications[item.key] ? s.toggleOn : s.toggleOff) }}
-                  onClick={() => setNotifications(p => ({ ...p, [item.key]: !p[item.key] }))}
+                  {...clickable(() => setNotifications(p => ({ ...p, [item.key]: !p[item.key] })))}
                 >
                   <div style={{ ...s.toggleKnob, ...(notifications[item.key] ? s.toggleKnobOn : s.toggleKnobOff) }} />
                 </div>
@@ -368,8 +367,7 @@ export default function SetupPage() {
             ))}
           </div>
           <div style={s.infoBox}>
-            <span style={s.infoIcon}>ℹ</span>
-            Slack 연동은 현재 개발 중입니다. 이메일·브라우저 알림은 즉시 사용 가능합니다.
+                        Slack 연동은 현재 개발 중입니다. 이메일·브라우저 알림은 즉시 사용 가능합니다.
           </div>
         </div>
       )}
@@ -378,8 +376,8 @@ export default function SetupPage() {
       {step === 5 && (
         <div style={s.stepContent}>
           <div style={s.doneWrap}>
-            <div style={s.doneIcon}>✦</div>
-            <div style={s.doneTitle}>설정이 완료됐습니다!</div>
+            <div style={s.doneIcon}><Icon name="sparkles" /></div>
+            <div style={s.doneTitle}>설정을 마쳤습니다</div>
             <div style={s.doneSub}>
               {selected.size}개 모듈이 활성화되었습니다.<br />
               대시보드에서 각 모듈에 데이터를 입력하고 AI 리포트를 생성해보세요.
@@ -388,11 +386,11 @@ export default function SetupPage() {
             <div style={s.activeSummary}>
               {MODULES.filter(m => selected.has(m.key)).map(m => (
                 <div key={m.key} style={s.activeMod}>
-                  <span style={s.activeModIcon}>{m.icon}</span>
+                  <span style={s.activeModIcon}><Icon name={m.icon} /></span>
                   <span style={s.activeModName}>{m.name}</span>
                   <span style={{ ...s.modFreq, color: m.freqColor, background: m.freqBg }}>{m.freq}</span>
                   {m.path && (
-                    <span style={s.activeModLink} onClick={() => router.push(m.path!)}>바로가기 ›</span>
+                    <span style={s.activeModLink} {...clickable(() => router.push(m.path!))}>바로가기 ›</span>
                   )}
                 </div>
               ))}
@@ -410,14 +408,14 @@ export default function SetupPage() {
           style={s.btnSecondary}
           onClick={() => step > 1 ? setStep(s => s - 1) : router.push('/my-ai')}
         >
-          {step === 1 ? '← 취소' : '← 이전'}
+          {step === 1 ? <><Icon name="arrow-left" /> 취소</> : <><Icon name="arrow-left" /> 이전</>}
         </button>
         <button
           style={{ ...s.btnPrimary, opacity: saving ? 0.7 : 1 }}
           onClick={handleNext}
           disabled={saving}
         >
-          {saving ? '저장 중...' : step < STEPS.length ? `다음 →` : '저장하고 시작하기 →'}
+          {saving ? '저장 중...' : step < STEPS.length ? <>다음 <Icon name="arrow-right" /></> : <>저장하고 시작하기 <Icon name="arrow-right" /></>}
         </button>
       </div>
     </div>
@@ -426,80 +424,80 @@ export default function SetupPage() {
 
 // ─── 스타일 ──────────────────────────────────────────────────────────────────
 
-const P = '#534AB7';
+const P = 'var(--text)';
 
 const s: Record<string, React.CSSProperties> = {
-  center:    { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 300, color: '#9490C0', fontSize: 14 },
+  center:    { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 300, color: 'var(--text-muted)', fontSize: 14 },
   wrap:      { maxWidth: 760, margin: '0 auto' },
   header:    { marginBottom: 24 },
-  title:     { fontSize: 18, fontWeight: 600, color: '#1A1830', marginBottom: 4 },
-  sub:       { fontSize: 13, color: '#9490C0' },
+  title:     { fontSize: 20, fontWeight: 600, color: 'var(--text)', marginBottom: 4 },
+  sub:       { fontSize: 13, color: 'var(--text-muted)' },
 
   stepRow:   { display: 'flex', alignItems: 'center', gap: 0, marginBottom: 32, flexWrap: 'wrap' as const, rowGap: 8 },
   stepGroup: { display: 'flex', alignItems: 'center', gap: 4 },
   step:      { display: 'flex', alignItems: 'center', gap: 6 },
-  stepNum:   { width: 22, height: 22, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 600 },
-  stepNumActive: { background: P, color: '#fff' },
-  stepNumTodo:   { background: '#E8E6F8', color: '#9490C0' },
+  stepNum:   { width: 22, height: 22, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 600 },
+  stepNumActive: { background: P, color: 'var(--on-action)' },
+  stepNumTodo:   { background: 'var(--surface-raised)', color: 'var(--text-muted)' },
   stepLabel: { fontSize: 12 },
-  stepArrow: { fontSize: 14, color: '#C0BDDB', margin: '0 4px' },
+  stepArrow: { fontSize: 14, color: 'var(--text-muted)', margin: '0 4px' },
 
   stepContent: { marginBottom: 28 },
-  sectionTitle:{ fontSize: 13, fontWeight: 600, color: '#4A4870', marginBottom: 14 },
-  card:        { background: '#fff', border: '1px solid rgba(83,74,183,0.08)', borderRadius: 14, padding: '20px', marginBottom: 14 },
+  sectionTitle:{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14 },
+  card:        { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '20px', marginBottom: 14 },
   field:       { marginBottom: 14 },
-  label:       { display: 'block', fontSize: 12, color: '#4A4870', marginBottom: 6, fontWeight: 500 },
-  input:       { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', fontSize: 13, color: '#1A1830', outline: 'none', boxSizing: 'border-box' as const, background: '#FAFAFE' },
-  inputDisabled: { background: '#F4F3FF', color: '#9490C0', cursor: 'not-allowed' },
-  hint:        { fontSize: 11, color: '#9490C0', marginTop: 4 },
-  infoBox:     { background: '#F4F3FF', border: '1px solid rgba(83,74,183,0.12)', borderRadius: 10, padding: '12px 14px', fontSize: 12, color: '#4A4870', lineHeight: 1.7, display: 'flex', gap: 8, alignItems: 'flex-start' },
+  label:       { display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 500 },
+  input:       { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: 13, color: 'var(--text)', boxSizing: 'border-box' as const, background: 'var(--surface)' },
+  inputDisabled: { background: 'var(--surface-raised)', color: 'var(--text-muted)', cursor: 'not-allowed' },
+  hint:        { fontSize: 12, color: 'var(--text-muted)', marginTop: 4 },
+  infoBox:     { background: 'var(--surface-raised)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 14px', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.7, display: 'flex', gap: 8, alignItems: 'flex-start' },
   infoIcon:    { color: P, fontSize: 14, flexShrink: 0, marginTop: 1 },
 
   moduleGrid:  { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, marginBottom: 10 },
-  modCard:     { border: '1px solid rgba(83,74,183,0.12)', borderRadius: 14, padding: '14px 12px', cursor: 'pointer', position: 'relative' as const, background: '#fff', transition: 'all 0.15s' },
-  modCardOn:   { border: `1.5px solid ${P}`, background: '#EEEDFE' },
-  checkMark:   { position: 'absolute' as const, top: 10, right: 10, width: 18, height: 18, borderRadius: '50%', background: P, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10 },
-  modIcon:     { fontSize: 22, marginBottom: 8 },
+  modCard:     { border: '1px solid var(--border)', borderRadius: 12, padding: '14px 12px', cursor: 'pointer', position: 'relative' as const, background: 'var(--surface)', transition: 'all 0.15s' },
+  modCardOn:   { border: `1.5px solid ${P}`, background: 'var(--surface-raised)' },
+  checkMark:   { position: 'absolute' as const, top: 10, right: 10, width: 18, height: 18, borderRadius: '50%', background: P, color: 'var(--on-action)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12 },
+  modIcon:     { fontSize: 24, marginBottom: 8 },
   modName:     { fontSize: 13, fontWeight: 600, marginBottom: 3 },
-  modDesc:     { fontSize: 11, lineHeight: 1.4 },
-  modFreq:     { fontSize: 10, padding: '2px 7px', borderRadius: 5, marginTop: 7, display: 'inline-block', fontWeight: 500 },
+  modDesc:     { fontSize: 12, lineHeight: 1.4 },
+  modFreq:     { fontSize: 12, padding: '2px 7px', borderRadius: 4, marginTop: 7, display: 'inline-block', fontWeight: 500 },
 
   scheduleGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px,1fr))', gap: 12, marginBottom: 14 },
-  scheduleCard: { border: '1px solid rgba(83,74,183,0.1)', borderRadius: 12, padding: '16px', background: '#fff' },
-  scheduleModLabel: { fontSize: 12, color: '#9490C0', marginBottom: 6 },
-  scheduleName: { fontSize: 13, fontWeight: 600, color: '#1A1830', marginBottom: 10 },
+  scheduleCard: { border: '1px solid var(--border)', borderRadius: 12, padding: '16px', background: 'var(--surface)' },
+  scheduleModLabel: { fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 },
+  scheduleName: { fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 10 },
   freqBtnRow:  { display: 'flex', gap: 6, marginBottom: 10 },
-  freqBtn:     { fontSize: 11, padding: '5px 12px', border: '1px solid rgba(83,74,183,0.2)', borderRadius: 20, cursor: 'pointer', color: '#4A4870', background: 'transparent' },
-  freqBtnActive:{ background: P, color: '#fff', borderColor: P },
+  freqBtn:     { fontSize: 12, padding: '5px 12px', border: '1px solid var(--border)', borderRadius: 999, cursor: 'pointer', color: 'var(--text-secondary)', background: 'transparent' },
+  freqBtnActive:{ background: P, color: 'var(--on-action)', borderColor: P },
   timeRow:     { display: 'flex', alignItems: 'center', gap: 8 },
-  timeLabel:   { fontSize: 12, color: '#4A4870', flexShrink: 0 },
-  timeSelect:  { padding: '4px 8px', border: '1px solid rgba(83,74,183,0.2)', borderRadius: 8, fontSize: 12, color: '#1A1830', background: '#fff' },
+  timeLabel:   { fontSize: 12, color: 'var(--text-secondary)', flexShrink: 0 },
+  timeSelect:  { padding: '4px 8px', border: '1px solid var(--border-strong)', borderRadius: 8, fontSize: 12, color: 'var(--text)', background: 'var(--surface)' },
 
-  notifCard:   { border: '1px solid rgba(83,74,183,0.1)', borderRadius: 14, padding: '4px 16px', background: '#fff', marginBottom: 14 },
-  notifRow:    { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', borderBottom: '1px solid rgba(83,74,183,0.07)' },
+  notifCard:   { border: '1px solid var(--border)', borderRadius: 12, padding: '4px 16px', background: 'var(--surface)', marginBottom: 14 },
+  notifRow:    { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', borderBottom: '1px solid var(--border)' },
   notifLeft:   { display: 'flex', alignItems: 'center', gap: 10 },
-  notifIcon:   { fontSize: 18, width: 28, textAlign: 'center' as const },
-  notifTitle:  { fontSize: 13, fontWeight: 500, color: '#1A1830' },
-  notifSub:    { fontSize: 11, color: '#9490C0', marginTop: 2 },
-  toggleWrap:  { width: 38, height: 22, borderRadius: 11, position: 'relative' as const, cursor: 'pointer', flexShrink: 0, transition: 'background 0.2s' },
+  notifIcon:   { fontSize: 20, width: 28, textAlign: 'center' as const },
+  notifTitle:  { fontSize: 13, fontWeight: 500, color: 'var(--text)' },
+  notifSub:    { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
+  toggleWrap:  { width: 38, height: 22, borderRadius: 12, position: 'relative' as const, cursor: 'pointer', flexShrink: 0, transition: 'background 0.2s' },
   toggleOn:    { background: P },
-  toggleOff:   { background: '#E8E6F8', border: '1px solid rgba(83,74,183,0.15)' },
-  toggleKnob:  { width: 16, height: 16, borderRadius: '50%', background: '#fff', position: 'absolute' as const, top: 3, transition: 'all 0.2s', boxShadow: '0 1px 4px rgba(0,0,0,0.15)' },
+  toggleOff:   { background: 'var(--surface-raised)', border: '1px solid var(--border)' },
+  toggleKnob:  { width: 16, height: 16, borderRadius: '50%', background: 'var(--surface)', position: 'absolute' as const, top: 3, transition: 'all 0.2s' },
   toggleKnobOn: { right: 3 },
-  toggleKnobOff:{ left: 3, background: '#9490C0' },
+  toggleKnobOff:{ left: 3, background: 'var(--surface)' },
 
   doneWrap:    { textAlign: 'center' as const, padding: '20px 0 32px' },
-  doneIcon:    { fontSize: 44, color: P, marginBottom: 14 },
-  doneTitle:   { fontSize: 20, fontWeight: 700, color: '#1A1830', marginBottom: 8 },
-  doneSub:     { fontSize: 13, color: '#4A4870', lineHeight: 1.8, marginBottom: 24 },
-  activeSummary:{ display: 'flex', flexDirection: 'column' as const, gap: 0, border: '1px solid rgba(83,74,183,0.08)', borderRadius: 12, background: '#fff', overflow: 'hidden', maxWidth: 420, margin: '0 auto' },
-  activeMod:   { display: 'flex', alignItems: 'center', gap: 10, padding: '11px 16px', borderBottom: '1px solid rgba(83,74,183,0.06)' },
+  doneIcon:    { fontSize: 32, color: P, marginBottom: 14 },
+  doneTitle:   { fontSize: 20, fontWeight: 600, color: 'var(--text)', marginBottom: 8 },
+  doneSub:     { fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.8, marginBottom: 24 },
+  activeSummary:{ display: 'flex', flexDirection: 'column' as const, gap: 0, border: '1px solid var(--border)', borderRadius: 12, background: 'var(--surface)', overflow: 'hidden', maxWidth: 420, margin: '0 auto' },
+  activeMod:   { display: 'flex', alignItems: 'center', gap: 10, padding: '11px 16px', borderBottom: '1px solid var(--border)' },
   activeModIcon:{ fontSize: 16 },
-  activeModName:{ flex: 1, fontSize: 13, fontWeight: 500, color: '#1A1830' },
-  activeModLink:{ fontSize: 11, color: P, cursor: 'pointer', flexShrink: 0 },
+  activeModName:{ flex: 1, fontSize: 13, fontWeight: 500, color: 'var(--text)' },
+  activeModLink:{ fontSize: 12, color: P, cursor: 'pointer', flexShrink: 0 },
 
-  errBox:      { fontSize: 12, color: '#E53E3E', background: '#FEE8E8', padding: '10px 14px', borderRadius: 8, marginBottom: 14 },
-  bottomBar:   { display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 20, borderTop: '1px solid rgba(83,74,183,0.1)' },
-  btnSecondary:{ fontSize: 13, padding: '9px 20px', border: '1px solid rgba(83,74,183,0.2)', borderRadius: 10, background: 'transparent', color: '#4A4870', cursor: 'pointer' },
-  btnPrimary:  { fontSize: 13, fontWeight: 500, padding: '9px 22px', border: 'none', borderRadius: 10, background: P, color: '#fff', cursor: 'pointer' },
+  errBox:      { fontSize: 12, color: 'var(--danger)', background: 'color-mix(in srgb, var(--danger) 12%, transparent)', padding: '10px 14px', borderRadius: 8, marginBottom: 14 },
+  bottomBar:   { display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 20, borderTop: '1px solid var(--border)' },
+  btnSecondary:{ fontSize: 13, padding: '9px 20px', border: '1px solid var(--border)', borderRadius: 8, background: 'transparent', color: 'var(--text-secondary)', cursor: 'pointer' },
+  btnPrimary:  { fontSize: 13, fontWeight: 500, padding: '9px 22px', border: 'none', borderRadius: 8, background: P, color: 'var(--on-action)', cursor: 'pointer' },
 };

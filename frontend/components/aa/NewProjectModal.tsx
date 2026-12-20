@@ -37,16 +37,16 @@ export default function NewProjectModal({ onClose, onCreated }: { onClose: () =>
   }
 
   const input: React.CSSProperties = {
-    width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
-    borderRadius: 8, padding: '9px 11px', color: 'rgba(255,255,255,0.9)', fontSize: 13, fontFamily: 'inherit', outline: 'none',
+    width: '100%', boxSizing: 'border-box', background: 'var(--surface-raised)', border: '1px solid var(--border-strong)',
+    borderRadius: 8, padding: '9px 11px', color: 'var(--text)', fontSize: 13, fontFamily: 'inherit', 
   };
 
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(2px)', display: 'grid', placeItems: 'center', zIndex: 50 }}>
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'var(--overlay)', display: 'grid', placeItems: 'center', zIndex: 50 }}>
       <div role="dialog" aria-label="새 프로젝트" onClick={(e) => e.stopPropagation()} style={{
-        width: 460, background: '#111114', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, boxShadow: '0 20px 60px rgba(0,0,0,0.6)',
+        width: 460, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, boxShadow: 'var(--shadow)',
       }}>
-        <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.07)', fontWeight: 650, fontSize: 15 }}>새 아키텍처 프로젝트</div>
+        <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', fontWeight: 650, fontSize: 16 }}>새 아키텍처 프로젝트</div>
         <div style={{ padding: '16px 20px' }}>
           <div role="radiogroup" aria-label="시작 방식" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
             {([
@@ -63,24 +63,24 @@ export default function NewProjectModal({ onClose, onCreated }: { onClose: () =>
                 }}
                 style={{
                   textAlign: 'left', padding: '10px 12px', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit',
-                  background: template === key ? 'rgba(200,169,110,0.1)' : 'rgba(255,255,255,0.03)',
-                  border: `1px solid ${template === key ? 'rgba(200,169,110,0.6)' : 'rgba(255,255,255,0.1)'}`, color: 'rgba(255,255,255,0.9)',
+                  background: template === key ? 'var(--surface-raised)' : 'var(--surface-raised)',
+                  border: `1px solid ${template === key ? 'var(--border-strong)' : 'var(--border)'}`, color: 'var(--text)',
                 }}>
                 <div style={{ fontSize: 13, fontWeight: 600 }}>{title}</div>
-                <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.5)', marginTop: 3 }}>{sub}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>{sub}</div>
               </button>
             ))}
           </div>
-          <label style={{ display: 'block', fontSize: 12, color: 'rgba(255,255,255,0.55)', marginBottom: 6 }}>이름 *</label>
+          <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6 }}>이름 *</label>
           <input autoFocus value={name} maxLength={120} onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') submit(); if (e.key === 'Escape') onClose(); }}
             placeholder="예: AI Platform Reports" style={input} />
-          <label style={{ display: 'block', fontSize: 12, color: 'rgba(255,255,255,0.55)', margin: '14px 0 6px' }}>설명</label>
+          <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', margin: '14px 0 6px' }}>설명</label>
           <textarea value={description} maxLength={2000} onChange={(e) => setDescription(e.target.value)} rows={3}
             placeholder="무엇을 설계하나요? (선택)" style={{ ...input, resize: 'vertical' }} />
-          {error && <div role="alert" style={{ marginTop: 12, fontSize: 12, color: '#f87171' }}>{error}</div>}
+          {error && <div role="alert" style={{ marginTop: 12, fontSize: 12, color: 'var(--danger)' }}>{error}</div>}
         </div>
-        <div style={{ padding: '14px 20px', borderTop: '1px solid rgba(255,255,255,0.07)', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+        <div style={{ padding: '14px 20px', borderTop: '1px solid var(--border)', display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
           <Button variant="ghost" onClick={onClose}>취소</Button>
           <Button variant="primary" onClick={submit} disabled={!valid || busy} style={{ opacity: !valid || busy ? 0.5 : 1 }}>
             {busy ? '만드는 중…' : '만들기'}

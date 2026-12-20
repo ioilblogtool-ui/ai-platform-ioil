@@ -3,19 +3,20 @@
 import { useState, useEffect } from 'react';
 import { useRouter, usePathname, useParams } from 'next/navigation';
 import { getContent, transitionContent } from '@/lib/api';
-import { ContentStatusBadge, CONTENT_STATUS } from '@/components/StatusBadge';
+import { ContentStatusBadge } from '@/components/StatusBadge';
 import { PipelineStepperFull } from '@/components/PipelineStepper';
 import Button from '@/components/Button';
+import Icon from '@/components/Icon';
 
 const TABS = [
-  { label: 'Overview',    href: 'overview' },
-  { label: 'Ideas',       href: 'ideas' },
-  { label: 'Plan',        href: 'plan' },
-  { label: 'Design',      href: 'design' },
-  { label: 'Dev Request', href: 'dev-request' },
+  { label: '개요',    href: 'overview' },
+  { label: '아이디어',       href: 'ideas' },
+  { label: '기획',        href: 'plan' },
+  { label: '설계',      href: 'design' },
+  { label: '개발 요청', href: 'dev-request' },
   { label: 'Git',         href: 'git' },
-  { label: 'Deploy',      href: 'deploy' },
-  { label: 'Activity',    href: 'activity' },
+  { label: '배포',      href: 'deploy' },
+  { label: '활동',    href: 'activity' },
 ];
 
 export default function ContentDetailLayout({ children }: { children: React.ReactNode }) {
@@ -52,33 +53,32 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
   }
 
   const activeTab = TABS.find(t => pathname.endsWith(t.href))?.href || 'overview';
-  const meta = content ? CONTENT_STATUS[content.status as keyof typeof CONTENT_STATUS] : null;
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
       {/* Content Header */}
       <div style={{
-        borderBottom: '1px solid rgba(255,255,255,0.04)',
-        background: 'rgba(8,8,9,0.9)', backdropFilter: 'blur(12px)',
+        borderBottom: '1px solid var(--border)',
+        background: 'var(--bg)', 
         flexShrink: 0,
       }}>
         {/* Breadcrumb + Title row */}
-        <div style={{ padding: '14px 28px 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
+        <div style={{ padding: '14px 32px 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-              <button onClick={() => router.push('/contents')} style={{ fontSize: 11, color: '#5a5870', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>Contents</button>
-              <span style={{ color: '#3a3850', fontSize: 11 }}>/</span>
-              <span style={{ fontSize: 11, color: '#3a3850' }}>{loading ? '...' : content?.title?.slice(0, 30)}</span>
+              <button onClick={() => router.push('/contents')} style={{ fontSize: 12, color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>콘텐츠</button>
+              <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>/</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{loading ? '...' : content?.title?.slice(0, 30)}</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <h1 style={{ fontSize: 16, fontWeight: 600, color: '#e2e0db', margin: 0, lineHeight: 1.3 }}>
+              <h1 style={{ fontSize: 20, lineHeight: '28px', fontWeight: 600, margin: 0 }}>
                 {loading ? '...' : content?.title}
               </h1>
               {content && <ContentStatusBadge value={content.status} />}
               {content && (
-                <span style={{ fontSize: 11, color: '#5a5870', padding: '2px 8px', border: '1px solid rgba(255,255,255,0.05)', borderRadius: 10 }}>
-                  {content.content_type} / {content.category}
+                <span style={{ fontSize: 12, color: 'var(--text-muted)', padding: '2px 8px', border: '1px solid var(--border)', borderRadius: 8 }}>
+                  {content.content_type === 'report' ? '리포트' : '계산기'} / {content.category}
                 </span>
               )}
             </div>
@@ -88,24 +88,24 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
           <div style={{ display: 'flex', gap: 8, flexShrink: 0, alignItems: 'center' }}>
             {content?.status === 'deployed' && (
               <Button variant="ghost" size="sm" onClick={() => handleTransition('archived')} disabled={transitioning}>
-                🗄 Archive
+                <Icon name="archive" /> 보관
               </Button>
             )}
             {content?.status === 'archived' && (
               <Button variant="ghost" size="sm" onClick={() => handleTransition('idea')} disabled={transitioning}>
-                ↩ Restore
+                <Icon name="undo" /> 복원
               </Button>
             )}
             <Button variant="secondary" size="sm" onClick={() => router.push(`/contents/${id}/plan`)}>
-              ⚡ Generate Plan
+              <Icon name="zap" /> 기획 생성
             </Button>
-            <Button variant="ghost" size="sm" onClick={loadContent}>↺</Button>
+            <Button variant="ghost" size="sm" className="ui-btn-icon" aria-label="새로고침" title="새로고침" onClick={loadContent}><Icon name="refresh" /></Button>
           </div>
         </div>
 
         {/* Pipeline Stepper */}
         {content && (
-          <div style={{ padding: '12px 28px 0' }}>
+          <div style={{ padding: '12px 32px 0' }}>
             <PipelineStepperFull
               current={content.status}
               onTransition={handleTransition}
@@ -115,22 +115,15 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
         )}
 
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: 0, padding: '12px 28px 0', overflowX: 'auto' }}>
+        <div style={{ display: 'flex', gap: 0, padding: '12px 32px 0', overflowX: 'auto' }}>
           {TABS.map(tab => {
             const isActive = activeTab === tab.href;
             return (
               <button
                 key={tab.href}
                 onClick={() => router.push(`/contents/${id}/${tab.href}`)}
-                style={{
-                  padding: '7px 14px', fontSize: 12, cursor: 'pointer',
-                  background: 'none', border: 'none',
-                  color: isActive ? '#c8a96e' : '#5a5870',
-                  fontWeight: isActive ? 500 : 400,
-                  borderBottom: isActive ? '2px solid #c8a96e' : '2px solid transparent',
-                  marginBottom: -1, whiteSpace: 'nowrap',
-                  transition: 'all 0.15s',
-                }}
+                className="ui-tab"
+                aria-current={isActive ? 'page' : undefined}
               >
                 {tab.label}
               </button>

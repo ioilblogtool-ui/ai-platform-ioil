@@ -5,18 +5,13 @@ import { useRouter } from 'next/navigation';
 import { getJobs, retryJob, skipJob } from '@/lib/api';
 import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
-import { JobStatusBadge, JOB_STATUS } from '@/components/StatusBadge';
+import { JOB_TYPE_LABEL, JobStatusBadge, JOB_STATUS } from '@/components/StatusBadge';
 import PageHeader from '@/components/PageHeader';
 import { SkeletonRows } from '@/components/Skeleton';
+import Icon from '@/components/Icon';
+import { clickable } from '@/lib/clickable';
 
 type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'skipped';
-
-const JOB_TYPE_LABEL: Record<string, string> = {
-  plan:        '⚡ Plan 생성',
-  design:      '⚡ Design 생성',
-  dev_request: '⚡ Dev Request 생성',
-  ideas:       '⚡ Ideas 생성',
-};
 
 export default function JobsPage() {
   const router = useRouter();
@@ -75,23 +70,23 @@ export default function JobsPage() {
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <PageHeader title="Jobs" badge="AI 생성 작업 이력" />
+      <PageHeader title="작업" badge="AI 생성 작업 이력" />
 
-      <div style={{ flex: 1, overflow: 'auto', padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ flex: 1, overflow: 'auto', padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {/* Stats row */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10 }}>
           {(Object.keys(stats) as JobStatus[]).map(s => {
             const m = JOB_STATUS[s];
             return (
-              <div key={s} onClick={() => setFilter(filter === s ? 'all' : s)} style={{
+              <div key={s} {...clickable(() => setFilter(filter === s ? 'all' : s))} style={{
                 padding: '14px 18px', borderRadius: 12, cursor: 'pointer',
-                background: filter === s ? `${m.color}10` : 'linear-gradient(135deg, rgba(255,255,255,0.025), rgba(255,255,255,0.01))',
-                border: filter === s ? `1px solid ${m.color}30` : '1px solid rgba(255,255,255,0.06)',
+                background: filter === s ? `color-mix(in srgb, ${m.color} 10%, transparent)` : 'var(--surface)',
+                border: filter === s ? `1px solid color-mix(in srgb, ${m.color} 19%, transparent)` : '1px solid var(--border)',
                 transition: 'all 0.15s',
               }}>
-                <div style={{ fontSize: 22, fontWeight: 700, color: m.color, fontFamily: 'monospace' }}>{stats[s]}</div>
-                <div style={{ fontSize: 11, color: '#5a5870', marginTop: 4 }}>{m.label}</div>
+                <div style={{ fontSize: 24, fontWeight: 600, color: m.color, fontFamily: 'var(--font-mono)' }}>{stats[s]}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{m.label}</div>
               </div>
             );
           })}
@@ -102,23 +97,18 @@ export default function JobsPage() {
           <div style={{ display: 'flex', gap: 6 }}>
             {(['all', 'queued', 'running', 'done', 'failed', 'skipped'] as const).map(f => (
               <button key={f} onClick={() => setFilter(f)} style={{
-                padding: '5px 12px', borderRadius: 7, cursor: 'pointer', fontSize: 11,
-                background: filter === f ? 'rgba(200,169,110,0.12)' : 'rgba(255,255,255,0.02)',
-                border: filter === f ? '1px solid rgba(200,169,110,0.3)' : '1px solid rgba(255,255,255,0.07)',
-                color: filter === f ? '#c8a96e' : '#5a5870',
+                padding: '5px 12px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
+                background: filter === f ? 'var(--surface-raised)' : 'var(--surface)',
+                border: filter === f ? '1px solid var(--border-strong)' : '1px solid var(--border)',
+                color: filter === f ? 'var(--text)' : 'var(--text-muted)',
               }}>{f === 'all' ? '전체' : JOB_STATUS[f]?.label || f}</button>
             ))}
           </div>
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
-            <button onClick={() => setAutoRefresh(p => !p)} style={{
-              fontSize: 11, color: autoRefresh ? '#4ade80' : '#5a5870',
-              background: autoRefresh ? 'rgba(74,222,128,0.08)' : 'rgba(255,255,255,0.02)',
-              border: `1px solid ${autoRefresh ? 'rgba(74,222,128,0.2)' : 'rgba(255,255,255,0.07)'}`,
-              borderRadius: 7, padding: '5px 12px', cursor: 'pointer',
-            }}>
-              {autoRefresh ? '● Auto Refresh' : '○ Auto Refresh'}
+            <button aria-pressed={autoRefresh} onClick={() => setAutoRefresh(p => !p)} className="ui-btn ui-btn-sm ui-btn-ghost">
+              자동 새로고침 {autoRefresh ? '켜짐' : '꺼짐'}
             </button>
-            <Button variant="ghost" size="sm" onClick={loadJobs}>↺ 새로고침</Button>
+            <Button variant="ghost" size="sm" onClick={loadJobs}><Icon name="refresh" /> 새로고침</Button>
           </div>
         </div>
 
@@ -128,57 +118,42 @@ export default function JobsPage() {
             <SkeletonRows rows={8} cols={6} />
           </Card>
         ) : jobs.length === 0 ? (
-          <Card><EmptyState icon="◎" text="작업이 없습니다" /></Card>
+          <Card><EmptyState icon="clock" text="작업이 없습니다" /></Card>
         ) : (
           <Card style={{ padding: 0, overflow: 'hidden' }}>
             {/* Table header */}
             <div style={{
-              display: 'grid', gridTemplateColumns: '160px 1fr 140px 100px 120px 80px',
-              padding: '10px 18px', borderBottom: '1px solid rgba(255,255,255,0.05)',
-              fontSize: 10, color: '#3a3850', textTransform: 'uppercase', letterSpacing: '0.06em',
-              position: 'sticky', top: 0, zIndex: 1, background: '#111114',
+              display: 'grid', gridTemplateColumns: '120px 1fr 140px 80px 160px 168px',
+              padding: '10px 18px', borderBottom: '1px solid var(--border)',
+              fontSize: 12, color: 'var(--text-muted)',
+              position: 'sticky', top: 0, zIndex: 1, background: 'var(--surface)',
             }}>
-              <span>Status</span><span>Content</span><span>Type</span><span>Model</span><span>Time</span><span></span>
+              <span>상태</span><span>콘텐츠</span><span>유형</span><span>모델</span><span>시간</span><span></span>
             </div>
             {jobs.map((job, i) => (
               <div key={job.id} style={{
-                display: 'grid', gridTemplateColumns: '160px 1fr 140px 100px 120px 80px',
+                display: 'grid', gridTemplateColumns: '120px 1fr 140px 80px 160px 168px',
                 padding: '12px 18px', alignItems: 'center', gap: 0,
-                borderBottom: i < jobs.length - 1 ? '1px solid rgba(255,255,255,0.03)' : 'none',
-                background: i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.008)',
+                borderBottom: i < jobs.length - 1 ? '1px solid var(--border)' : 'none',
+                background: i % 2 === 0 ? 'transparent' : 'var(--surface)',
               }}>
                 <div><JobStatusBadge value={job.status} size="sm" /></div>
                 <div
-                  onClick={() => job.content_item_id && router.push(`/contents/${job.content_item_id}/overview`)}
-                  style={{ fontSize: 12, color: '#c8c6c0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: job.content_item_id ? 'pointer' : 'default', paddingRight: 12 }}
+                  {...clickable(() => job.content_item_id && router.push(`/contents/${job.content_item_id}/overview`))}
+                  style={{ fontSize: 12, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: job.content_item_id ? 'pointer' : 'default', paddingRight: 12 }}
                 >
                   {job.content_item?.title || job.content_item_id || '—'}
                 </div>
-                <div style={{ fontSize: 11, color: '#6a6880' }}>{JOB_TYPE_LABEL[job.job_type] || job.job_type || '—'}</div>
-                <div style={{ fontSize: 11, color: '#5a5870', fontFamily: 'monospace' }}>{job.model || '—'}</div>
-                <div style={{ fontSize: 11, color: '#3a3850' }}>{new Date(job.created_at).toLocaleString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{JOB_TYPE_LABEL[job.job_type] || job.job_type || '—'}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{job.model || '—'}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{new Date(job.created_at).toLocaleString('ko-KR', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
                   {job.status === 'failed' && <>
-                    <button onClick={() => handleRetry(job.id)} disabled={retrying === job.id || skipping === job.id} style={{
-                      fontSize: 10, color: '#f87171', background: 'rgba(248,113,113,0.08)', border: '1px solid rgba(248,113,113,0.2)',
-                      borderRadius: 6, padding: '3px 8px', cursor: 'pointer',
-                    }}>
-                      {retrying === job.id ? '...' : '↺ 재시도'}
-                    </button>
-                    <button onClick={() => handleSkip(job.id)} disabled={skipping === job.id || retrying === job.id} style={{
-                      fontSize: 10, color: '#5a5870', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: 6, padding: '3px 8px', cursor: 'pointer',
-                    }}>
-                      {skipping === job.id ? '...' : '✕ 스킵'}
-                    </button>
+                    <Button size="sm" onClick={() => handleRetry(job.id)} disabled={retrying === job.id || skipping === job.id}>{retrying === job.id ? '처리 중' : '다시 시도'}</Button>
+                    <Button size="sm" variant="ghost" onClick={() => handleSkip(job.id)} disabled={skipping === job.id || retrying === job.id}>{skipping === job.id ? '처리 중' : '건너뛰기'}</Button>
                   </>}
                   {job.status === 'queued' && (
-                    <button onClick={() => handleSkip(job.id)} disabled={skipping === job.id} style={{
-                      fontSize: 10, color: '#5a5870', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
-                      borderRadius: 6, padding: '3px 8px', cursor: 'pointer',
-                    }}>
-                      {skipping === job.id ? '...' : '✕ 스킵'}
-                    </button>
+                    <Button size="sm" variant="ghost" onClick={() => handleSkip(job.id)} disabled={skipping === job.id}>{skipping === job.id ? '처리 중' : '건너뛰기'}</Button>
                   )}
                 </div>
               </div>
@@ -192,9 +167,9 @@ export default function JobsPage() {
             <CardHeader><CardTitle>실패한 작업 오류</CardTitle></CardHeader>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {jobs.filter(j => j.status === 'failed' && j.error_message).map(job => (
-                <div key={job.id} style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(248,113,113,0.05)', border: '1px solid rgba(248,113,113,0.15)' }}>
-                  <div style={{ fontSize: 11, color: '#f87171', marginBottom: 4 }}>{JOB_TYPE_LABEL[job.job_type] || job.job_type}</div>
-                  <div style={{ fontSize: 12, color: '#9a98a8', fontFamily: 'monospace', whiteSpace: 'pre-wrap' }}>{job.error_message}</div>
+                <div key={job.id} style={{ padding: '10px 14px', borderRadius: 8, background: 'color-mix(in srgb, var(--danger) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--danger) 35%, transparent)' }}>
+                  <div style={{ fontSize: 12, color: 'var(--danger)', marginBottom: 4 }}>{JOB_TYPE_LABEL[job.job_type] || job.job_type}</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', whiteSpace: 'pre-wrap' }}>{job.error_message}</div>
                 </div>
               ))}
             </div>

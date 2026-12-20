@@ -69,14 +69,14 @@ export const CODE_LIST_LABEL: Record<CodeListKey, string> = {
 };
 
 export const KIND_LABEL: Record<CaseKind, string> = { real: '실제', pilot: '파일럿', test: '시험' };
-export const KIND_COLOR: Record<CaseKind, string> = { real: '#4ade80', pilot: '#60a5fa', test: '#a78bfa' };
+export const KIND_COLOR: Record<CaseKind, string> = { real: 'var(--success)', pilot: 'var(--info)', test: 'var(--text-secondary)' };
 
 export const TARGET_TYPES: TargetType[] = ['rubric', 'pattern', 'command', 'template'];
 export const TARGET_LABEL: Record<TargetType, string> = { rubric: '채점 기준', pattern: '패턴', command: '명령', template: '템플릿' };
 
 export const IMPROVEMENT_STATUSES: ImprovementStatus[] = ['proposed', 'approved', 'applied', 'verified'];
 export const STATUS_LABEL: Record<ImprovementStatus, string> = { proposed: '제안', approved: '승인', applied: '반영', verified: '검증' };
-export const STATUS_COLOR: Record<ImprovementStatus, string> = { proposed: '#9a98a8', approved: '#60a5fa', applied: '#fbbf24', verified: '#4ade80' };
+export const STATUS_COLOR: Record<ImprovementStatus, string> = { proposed: 'var(--text-secondary)', approved: 'var(--info)', applied: 'var(--warning)', verified: 'var(--success)' };
 
 /** 백엔드 lib/casebook/rules.js의 IMPROVEMENT_TRANSITIONS와 같다 */
 export const IMPROVEMENT_TRANSITIONS: Record<ImprovementStatus, ImprovementStatus[]> = {

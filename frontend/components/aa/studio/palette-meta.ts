@@ -1,65 +1,66 @@
 // 팔레트 메타 — 런타임 import 없음 (Node 테스트에서 바로 불러온다)
 import type { TypeRegistry } from '@/lib/aa/architecture-types';
 
-// 카테고리 색 (04 §1) — 레지스트리를 받기 전에도 노드를 그릴 수 있게 기본값을 둔다
+// 카테고리 색 (04 §1, 값은 globals.css의 --aa-*). 아이콘에만 쓴다 — 레지스트리를 받기 전에도 노드를 그릴 수 있게 기본값을 둔다
 export const CATEGORY_COLOR: Record<string, string> = {
-  application: '#c8a96e',
-  data: '#4f9cf9',
-  networking: '#a78bfa',
-  general: 'rgba(255,255,255,0.4)',
-  deployment: '#5ec4b6',
-  aws: '#ffb547',
-  kubernetes: '#82aaff',
-  operations: '#3ecf8e',   // Sprint 11 운영 설계
+  application: 'var(--aa-application)',
+  data: 'var(--aa-data)',
+  networking: 'var(--aa-networking)',
+  general: 'var(--aa-general)',
+  deployment: 'var(--aa-deployment)',
+  aws: 'var(--aa-aws)',
+  kubernetes: 'var(--aa-kubernetes)',
+  operations: 'var(--aa-operations)',   // Sprint 11 운영 설계
 };
 
 // 배치안 신뢰 구역 색 (04 §6.10: external 회색 · dmz 보라 · internal teal · data 파랑)
 export const TRUST_COLOR: Record<string, string> = {
-  external: 'rgba(255,255,255,0.45)', dmz: '#a78bfa', internal: '#5ec4b6', data: '#4f9cf9',
+  external: 'var(--aa-general)', dmz: 'var(--aa-networking)', internal: 'var(--aa-deployment)', data: 'var(--aa-data)',
 };
 
+// icon은 components/Icon의 이름. 레지스트리의 icon(특수문자)은 Mermaid·문서용이라 화면에는 쓰지 않는다
 export const TYPE_FALLBACK: Record<string, { icon: string; category: string }> = {
-  client: { icon: '▭', category: 'application' },
-  gateway: { icon: '⇲', category: 'application' },
-  service: { icon: '⬢', category: 'application' },
-  worker: { icon: '⚙', category: 'application' },
-  external: { icon: '◌', category: 'application' },
-  database: { icon: '◫', category: 'data' },
-  cache: { icon: '⚡', category: 'data' },
-  queue: { icon: '☰', category: 'data' },
-  storage: { icon: '▥', category: 'data' },
-  group: { icon: '⬚', category: 'general' },
-  note: { icon: '✎', category: 'general' },
-  'aws.region': { icon: '◎', category: 'aws' },
-  'aws.vpc': { icon: '⬚', category: 'aws' },
-  'aws.az': { icon: '▥', category: 'aws' },
-  'aws.subnet': { icon: '▦', category: 'aws' },
-  'aws.alb': { icon: '⇋', category: 'aws' },
-  'aws.eks': { icon: '⬡', category: 'aws' },
-  'aws.rds': { icon: '⛁', category: 'aws' },
-  'k8s.namespace': { icon: '⬚', category: 'kubernetes' },
-  'k8s.deployment': { icon: '⬡', category: 'kubernetes' },
-  'k8s.service': { icon: '⇋', category: 'kubernetes' },
-  'k8s.ingress': { icon: '⇲', category: 'kubernetes' },
-  'k8s.hpa': { icon: '↗', category: 'kubernetes' },
+  client: { icon: 'monitor', category: 'application' },
+  gateway: { icon: 'network', category: 'application' },
+  service: { icon: 'server', category: 'application' },
+  worker: { icon: 'worker', category: 'application' },
+  external: { icon: 'cloud', category: 'application' },
+  database: { icon: 'database', category: 'data' },
+  cache: { icon: 'zap', category: 'data' },
+  queue: { icon: 'list', category: 'data' },
+  storage: { icon: 'storage', category: 'data' },
+  group: { icon: 'frame', category: 'general' },
+  note: { icon: 'note', category: 'general' },
+  'aws.region': { icon: 'globe', category: 'aws' },
+  'aws.vpc': { icon: 'frame', category: 'aws' },
+  'aws.az': { icon: 'building', category: 'aws' },
+  'aws.subnet': { icon: 'grid', category: 'aws' },
+  'aws.alb': { icon: 'swap', category: 'aws' },
+  'aws.eks': { icon: 'cluster', category: 'aws' },
+  'aws.rds': { icon: 'database', category: 'aws' },
+  'k8s.namespace': { icon: 'frame', category: 'kubernetes' },
+  'k8s.deployment': { icon: 'component', category: 'kubernetes' },
+  'k8s.service': { icon: 'swap', category: 'kubernetes' },
+  'k8s.ingress': { icon: 'network', category: 'kubernetes' },
+  'k8s.hpa': { icon: 'trend-up', category: 'kubernetes' },
   // Sprint 7 배치안 (레지스트리 v3와 같은 아이콘)
-  'dep.environment': { icon: '▣', category: 'deployment' },
-  'dep.zone': { icon: '▦', category: 'deployment' },
-  'dep.platform': { icon: '☁', category: 'deployment' },
-  'dep.vm': { icon: '▭', category: 'deployment' },
-  'dep.lb': { icon: '⇋', category: 'deployment' },
-  'dep.managed_db': { icon: '⛁', category: 'deployment' },
-  'dep.managed_auth': { icon: '⚿', category: 'deployment' },
-  'dep.process': { icon: '⚙', category: 'deployment' },
+  'dep.environment': { icon: 'template', category: 'deployment' },
+  'dep.zone': { icon: 'grid', category: 'deployment' },
+  'dep.platform': { icon: 'cloud', category: 'deployment' },
+  'dep.vm': { icon: 'server', category: 'deployment' },
+  'dep.lb': { icon: 'swap', category: 'deployment' },
+  'dep.managed_db': { icon: 'database', category: 'deployment' },
+  'dep.managed_auth': { icon: 'key', category: 'deployment' },
+  'dep.process': { icon: 'worker', category: 'deployment' },
   // Sprint 11 운영 설계 (레지스트리 v5와 같은 아이콘)
-  'ops.metrics': { icon: '📈', category: 'operations' },
-  'ops.alerting': { icon: '🔔', category: 'operations' },
-  'ops.collector': { icon: '⇲', category: 'operations' },
-  'ops.telemetry': { icon: '🐾', category: 'operations' },
-  'ops.ci': { icon: '⚙', category: 'operations' },
-  'ops.registry': { icon: '▤', category: 'operations' },
-  'ops.config_repo': { icon: '⎇', category: 'operations' },
-  'ops.gitops': { icon: '⟳', category: 'operations' },
+  'ops.metrics': { icon: 'chart', category: 'operations' },
+  'ops.alerting': { icon: 'bell', category: 'operations' },
+  'ops.collector': { icon: 'download', category: 'operations' },
+  'ops.telemetry': { icon: 'activity', category: 'operations' },
+  'ops.ci': { icon: 'worker', category: 'operations' },
+  'ops.registry': { icon: 'archive', category: 'operations' },
+  'ops.config_repo': { icon: 'branch', category: 'operations' },
+  'ops.gitops': { icon: 'refresh', category: 'operations' },
 };
 
 /**
@@ -103,7 +104,7 @@ export function paletteItems(registry: TypeRegistry | null, viewKind: string, qu
     if (hidden(d.category)) continue;
     const hay = [d.label, type, ...(d.aliases ?? [])].map((s) => s.toLowerCase());
     if (q && !hay.some((s) => s.includes(q))) continue;
-    out.push({ type, label: d.label, icon: (viewKind === 'aws' || viewKind === 'kubernetes' ? TYPE_FALLBACK[type]?.icon : undefined) || d.icon || TYPE_FALLBACK[type]?.icon || '▭', category: d.category, nodeKind: d.nodeKind });
+    out.push({ type, label: d.label, icon: TYPE_FALLBACK[type]?.icon ?? 'component', category: d.category, nodeKind: d.nodeKind });
   }
   return out;
 }

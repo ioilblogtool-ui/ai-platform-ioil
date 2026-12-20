@@ -6,6 +6,8 @@ import {
   generateMyAiReport, getMyAiReports, getMyAiReport,
   RealestateItem, AiReport,
 } from '@/lib/api';
+import Icon from '@/components/Icon';
+import { clickable } from '@/lib/clickable';
 
 function formatPrice(n: number | null) {
   if (!n) return '—';
@@ -130,14 +132,14 @@ export default function RealEstatePage() {
   }
 
   if (loading) return <div style={s.center}>불러오는 중...</div>;
-  if (error)   return <div style={s.center} onClick={load} role="button">⚠ {error} — 다시 시도</div>;
+  if (error)   return <div style={s.center} onClick={load} role="button"><Icon name="alert" /> {error} — 다시 시도</div>;
 
   return (
     <div>
       <div style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 부동산</div>
-          <div style={s.title}>🏠 부동산 관심 매물</div>
+          <div style={s.title}><Icon name="home" /> 부동산 관심 매물</div>
           <div style={s.sub}>매물 {items.length}개 등록 · 주간 AI 분석</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -153,14 +155,14 @@ export default function RealEstatePage() {
         <div style={s.card}>
           <div style={s.cardTitle}>
             관심 매물
-            <span style={s.cardAction} onClick={openAdd}>+ 추가</span>
+            <span style={s.cardAction} {...clickable(openAdd)}>+ 추가</span>
           </div>
           {items.length === 0 ? (
             <div style={s.empty}>등록된 관심 매물이 없습니다.<br />"+ 매물 추가"로 관심 물건을 등록해보세요.</div>
           ) : (
             items.map(item => (
               <div key={item.id} style={s.propRow}>
-                <div style={s.propIcon}>🏢</div>
+                <div style={s.propIcon}><Icon name="building" /></div>
                 <div style={s.propInfo}>
                   <div style={s.propName}>{item.name}</div>
                   <div style={s.propDetail}>
@@ -175,8 +177,8 @@ export default function RealEstatePage() {
                 <div style={{ textAlign: 'right' as const, flexShrink: 0 }}>
                   <div style={s.propValue}>{formatPrice(item.price)}</div>
                   <div style={s.assetActions}>
-                    <span style={s.actionBtn} onClick={() => openEdit(item)}>편집</span>
-                    <span style={{ ...s.actionBtn, color: '#E53E3E' }} onClick={() => handleDelete(item.id, item.name)}>삭제</span>
+                    <span style={s.actionBtn} {...clickable(() => openEdit(item))}>편집</span>
+                    <span style={{ ...s.actionBtn, color: 'var(--danger)' }} {...clickable(() => handleDelete(item.id, item.name))}>삭제</span>
                   </div>
                 </div>
               </div>
@@ -194,7 +196,7 @@ export default function RealEstatePage() {
             <div style={s.reportPreview}>{reportContent}</div>
           ) : (
             <div style={s.emptyReport}>
-              <div style={s.emptyReportIcon}>🏠</div>
+              <div style={s.emptyReportIcon}><Icon name="home" /></div>
               <div style={s.emptyReportText}>아직 생성된 분석이 없습니다</div>
               <div style={s.emptyReportSub}>매물을 등록한 뒤 AI 분석을 생성해보세요.</div>
             </div>
@@ -208,7 +210,7 @@ export default function RealEstatePage() {
           <div style={s.modal}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>{modalMode === 'add' ? '매물 추가' : '매물 편집'}</span>
-              <span style={s.modalClose} onClick={() => setModalOpen(false)}>×</span>
+              <span style={s.modalClose} {...clickable(() => setModalOpen(false))}>×</span>
             </div>
 
             <div style={s.field}>
@@ -264,47 +266,47 @@ export default function RealEstatePage() {
 }
 
 const s: Record<string, React.CSSProperties> = {
-  center:         { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: '#9490C0', fontSize: 14, cursor: 'pointer' },
+  center:         { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: 'var(--text-muted)', fontSize: 14, cursor: 'pointer' },
   pageHeader:     { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 },
-  breadcrumb:     { fontSize: 12, color: '#9490C0', marginBottom: 4 },
-  title:          { fontSize: 18, fontWeight: 600, color: '#1A1830' },
-  sub:            { fontSize: 12, color: '#9490C0', marginTop: 2 },
-  btnPrimary:     { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: '#534AB7', color: '#fff', cursor: 'pointer' },
-  btnSecondary:   { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', background: '#fff', color: '#534AB7', cursor: 'pointer' },
+  breadcrumb:     { fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 },
+  title:          { fontSize: 20, fontWeight: 600, color: 'var(--text)' },
+  sub:            { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
+  btnPrimary:     { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: 'var(--action)', color: 'var(--on-action)', cursor: 'pointer' },
+  btnSecondary:   { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer' },
   twoCol:         { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 },
-  card:           { background: '#fff', border: '1px solid rgba(83,74,183,0.08)', borderRadius: 14, padding: '16px' },
-  cardTitle:      { fontSize: 13, fontWeight: 600, color: '#4A4870', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  cardAction:     { fontSize: 11, color: '#534AB7', cursor: 'pointer', fontWeight: 400 },
-  empty:          { fontSize: 13, color: '#9490C0', textAlign: 'center' as const, padding: '20px 0', lineHeight: 1.8 },
+  card:           { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px' },
+  cardTitle:      { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  cardAction:     { fontSize: 12, color: 'var(--text)', cursor: 'pointer', fontWeight: 400 },
+  empty:          { fontSize: 13, color: 'var(--text-muted)', textAlign: 'center' as const, padding: '20px 0', lineHeight: 1.8 },
   emptyReport:    { textAlign: 'center' as const, padding: '24px 0' },
-  emptyReportIcon:{ fontSize: 28, marginBottom: 8 },
-  emptyReportText:{ fontSize: 13, fontWeight: 500, color: '#4A4870', marginBottom: 4 },
-  emptyReportSub: { fontSize: 11, color: '#9490C0' },
-  propRow:        { display: 'flex', alignItems: 'flex-start', padding: '11px 0', borderBottom: '1px solid rgba(83,74,183,0.06)' },
-  propIcon:       { width: 32, height: 32, borderRadius: 8, background: '#EEEDFE', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, marginRight: 10, flexShrink: 0 },
+  emptyReportIcon:{ fontSize: 24, marginBottom: 8 },
+  emptyReportText:{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 4 },
+  emptyReportSub: { fontSize: 12, color: 'var(--text-muted)' },
+  propRow:        { display: 'flex', alignItems: 'flex-start', padding: '11px 0', borderBottom: '1px solid var(--border)' },
+  propIcon:       { width: 32, height: 32, borderRadius: 8, background: 'var(--surface-raised)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, marginRight: 10, flexShrink: 0 },
   propInfo:       { flex: 1, minWidth: 0 },
-  propName:       { fontSize: 13, fontWeight: 500, color: '#1A1830', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  propDetail:     { fontSize: 11, color: '#9490C0', marginTop: 3, display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
-  interestBadge:  { fontSize: 10, padding: '1px 5px', borderRadius: 4, fontWeight: 500 },
-  buyBadge:       { color: '#185FA5', background: '#E6F1FB' },
-  rentBadge:      { color: '#854F0B', background: '#FAEEDA' },
-  noteText:       { color: '#9490C0' },
-  propValue:      { fontSize: 13, fontWeight: 600, color: '#1A1830' },
+  propName:       { fontSize: 13, fontWeight: 500, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  propDetail:     { fontSize: 12, color: 'var(--text-muted)', marginTop: 3, display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
+  interestBadge:  { fontSize: 12, padding: '1px 5px', borderRadius: 4, fontWeight: 500 },
+  buyBadge:       { color: 'var(--info)', background: 'color-mix(in srgb, var(--info) 12%, transparent)' },
+  rentBadge:      { color: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 12%, transparent)' },
+  noteText:       { color: 'var(--text-muted)' },
+  propValue:      { fontSize: 13, fontWeight: 600, color: 'var(--text)' },
   assetActions:   { display: 'flex', gap: 8, marginTop: 3, justifyContent: 'flex-end' },
-  actionBtn:      { fontSize: 11, color: '#534AB7', cursor: 'pointer' },
-  reportDate:     { fontSize: 11, color: '#9490C0', fontWeight: 400 },
-  reportPreview:  { background: '#F8F7FF', borderRadius: 10, padding: '14px', fontSize: 13, lineHeight: 1.85, color: '#4A4870', whiteSpace: 'pre-wrap' as const },
-  overlay:        { position: 'fixed' as const, inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
-  modal:          { background: '#fff', borderRadius: 16, padding: '24px', width: 440, boxShadow: '0 8px 32px rgba(0,0,0,0.12)' },
+  actionBtn:      { fontSize: 12, color: 'var(--text)', cursor: 'pointer' },
+  reportDate:     { fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 },
+  reportPreview:  { background: 'var(--bg)', borderRadius: 8, padding: '14px', fontSize: 13, lineHeight: 1.85, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' as const },
+  overlay:        { position: 'fixed' as const, inset: 0, background: 'var(--overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
+  modal:          { background: 'var(--surface)', borderRadius: 12, padding: '24px', width: 440, boxShadow: 'var(--shadow)' },
   modalHeader:    { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  modalTitle:     { fontSize: 15, fontWeight: 600, color: '#1A1830' },
-  modalClose:     { fontSize: 18, color: '#9490C0', cursor: 'pointer', lineHeight: 1 },
+  modalTitle:     { fontSize: 16, fontWeight: 600, color: 'var(--text)' },
+  modalClose:     { fontSize: 20, color: 'var(--text-muted)', cursor: 'pointer', lineHeight: 1 },
   twoFieldRow:    { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 },
   field:          { marginBottom: 14 },
-  label:          { display: 'block', fontSize: 12, color: '#4A4870', marginBottom: 6, fontWeight: 500 },
-  input:          { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', fontSize: 13, color: '#1A1830', outline: 'none', boxSizing: 'border-box' as const, background: '#FAFAFE' },
-  select:         { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', fontSize: 13, color: '#1A1830', outline: 'none', boxSizing: 'border-box' as const, background: '#FAFAFE' },
-  pricePreview:   { fontSize: 11, color: '#534AB7', marginTop: 4, fontWeight: 500 },
-  formError:      { fontSize: 12, color: '#E53E3E', marginBottom: 12, background: '#FEE8E8', padding: '8px 12px', borderRadius: 6 },
+  label:          { display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 500 },
+  input:          { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: 13, color: 'var(--text)', boxSizing: 'border-box' as const, background: 'var(--surface)' },
+  select:         { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: 13, color: 'var(--text)', boxSizing: 'border-box' as const, background: 'var(--surface)' },
+  pricePreview:   { fontSize: 12, color: 'var(--text)', marginTop: 4, fontWeight: 500 },
+  formError:      { fontSize: 12, color: 'var(--danger)', marginBottom: 12, background: 'color-mix(in srgb, var(--danger) 12%, transparent)', padding: '8px 12px', borderRadius: 8 },
   modalFooter:    { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 },
 };

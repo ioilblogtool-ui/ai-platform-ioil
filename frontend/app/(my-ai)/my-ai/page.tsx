@@ -1,26 +1,24 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
 import { getMyAiModules, getAssets, getBudget, getMyAiReports, generateMyAiReport, AiReport, ModuleKey } from '@/lib/api';
+import Icon from '@/components/Icon';
 
-const MODULE_META: Record<string, { icon: string; name: string; desc: string; badgeLabel: string; badgeColor: string; badgeBg: string; path: string }> = {
-  assets:     { icon: '💰', name: '자산 관리',    desc: '부동산·주식·현금 포트폴리오', badgeLabel: '월간 리포트', badgeColor: '#854F0B', badgeBg: '#FAEEDA', path: '/my-ai/assets' },
-  budget:     { icon: '📊', name: '가계부',         desc: '수입·지출 분석 및 예산 관리',  badgeLabel: '월간 리포트', badgeColor: '#854F0B', badgeBg: '#FAEEDA', path: '/my-ai/budget' },
-  news:       { icon: '📰', name: '뉴스 브리핑',  desc: '관심 키워드 뉴스 요약',       badgeLabel: '매일 리포트', badgeColor: '#185FA5', badgeBg: '#E6F1FB', path: '/my-ai/news' },
-  realestate: { icon: '🏠', name: '부동산',        desc: '관심 매물 시세 변동 추적',    badgeLabel: '주간 리포트', badgeColor: '#0F6E56', badgeBg: '#E1F5EE', path: '/my-ai/realestate' },
-  parenting:  { icon: '👶', name: '육아',          desc: '성장 기록·발달 단계 분석',    badgeLabel: '주간 리포트', badgeColor: '#0F6E56', badgeBg: '#E1F5EE', path: '/my-ai/parenting' },
-  portfolio:  { icon: '📈', name: '투자',          desc: '주식·ETF 포트폴리오 추적',    badgeLabel: '주간 분석',  badgeColor: '#0F6E56', badgeBg: '#E1F5EE', path: '/my-ai/portfolio' },
-  health:     { icon: '🏋️', name: '건강',         desc: '체중·수면·운동 기록',        badgeLabel: '주간 리포트', badgeColor: '#0F6E56', badgeBg: '#E1F5EE', path: '/my-ai/health' },
-  career:     { icon: '💼', name: '커리어',         desc: '목표·스킬·성과 관리',        badgeLabel: '월간 리포트', badgeColor: '#534AB7', badgeBg: '#EEEDFE', path: '/my-ai/career' },
-  learning:   { icon: '📚', name: '학습',          desc: '과목별 학습 시간 기록',       badgeLabel: '주간 리포트', badgeColor: '#185FA5', badgeBg: '#E6F1FB', path: '/my-ai/learning' },
+const MODULE_META: Record<string, { icon: string; name: string; desc: string; cycle: string; group: '자산' | '생활' }> = {
+  assets:     { icon: 'wallet',    name: '자산 관리',   desc: '부동산, 주식, 현금',  cycle: '월간 리포트', group: '자산' },
+  budget:     { icon: 'chart',     name: '가계부',      desc: '수입과 지출, 예산',   cycle: '월간 리포트', group: '자산' },
+  realestate: { icon: 'home',      name: '부동산',      desc: '관심 매물 시세',      cycle: '주간 리포트', group: '자산' },
+  portfolio:  { icon: 'trend-up',  name: '투자',        desc: '주식·ETF 포트폴리오', cycle: '주간 분석',   group: '자산' },
+  news:       { icon: 'news',      name: '뉴스 브리핑', desc: '관심 키워드 요약',    cycle: '매일 리포트', group: '생활' },
+  parenting:  { icon: 'baby',      name: '육아',        desc: '성장 기록과 발달',    cycle: '주간 리포트', group: '생활' },
+  health:     { icon: 'dumbbell',  name: '건강',        desc: '체중, 수면, 운동',    cycle: '주간 리포트', group: '생활' },
+  career:     { icon: 'briefcase', name: '커리어',      desc: '목표, 스킬, 성과',    cycle: '월간 리포트', group: '생활' },
+  learning:   { icon: 'book',      name: '학습',        desc: '과목별 학습 시간',    cycle: '주간 리포트', group: '생활' },
 };
-
-const MODULE_DOT: Record<string, string> = {
-  assets: '#854F0B', budget: '#854F0B', news: '#185FA5', realestate: '#0F6E56',
-  parenting: '#0F6E56', portfolio: '#0F6E56', health: '#0F6E56', career: '#534AB7', learning: '#185FA5',
-};
+const CYCLE: Record<string, string> = { daily: '매일', weekly: '주간', monthly: '월간' };
 
 function timeAgo(dateStr: string) {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -33,9 +31,11 @@ function timeAgo(dateStr: string) {
 }
 
 function formatAmount(n: number) {
-  if (n >= 100000000) return `${(n / 100000000).toFixed(1)}억`;
-  if (n >= 10000) return `${Math.round(n / 10000).toLocaleString()}만`;
-  return `${n.toLocaleString()}원`;
+  const abs = Math.abs(n);
+  const sign = n < 0 ? '−' : '';
+  if (abs >= 100000000) return `${sign}${(abs / 100000000).toFixed(1)}억 원`;
+  if (abs >= 10000) return `${sign}${Math.round(abs / 10000).toLocaleString()}만 원`;
+  return `${sign}${abs.toLocaleString()}원`;
 }
 
 export default function MyAiHomePage() {
@@ -105,195 +105,102 @@ export default function MyAiHomePage() {
       setReports(res?.data ?? []);
       setReportTotal(res?.total ?? 0);
     } catch (e: any) {
-      alert('리포트 생성 실패: ' + e.message);
+      alert(`리포트를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.\n(${e.message})`);
     } finally {
       setGenerating(false);
     }
   }
 
   const moduleCards = activeModules.filter(k => MODULE_META[k]);
+  const groups = (['자산', '생활'] as const)
+    .map(name => ({ name, keys: moduleCards.filter(k => MODULE_META[k].group === name) }))
+    .filter(g => g.keys.length > 0);
 
   return (
     <div>
-      {/* 웰컴 배너 */}
-      <div style={s.welcomeBanner}>
-        <div style={s.welcomeLeft}>
-          <div style={s.welcomeTitle}>
-            {userName ? `${userName}님, ` : ''}오늘도 AI 리포트가 준비됐어요 ✦
-          </div>
-          <div style={s.welcomeSub}>
-            활성 모듈 {activeModules.length}개
-            {reports.length > 0 && ` · 최근 리포트 ${timeAgo(reports[0].generated_at)}`}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 24 }}>
+        <div>
+          <h1 style={{ margin: 0, fontSize: 20, lineHeight: '28px', fontWeight: 600 }}>{userName ? `${userName}님의 기록` : '내 기록'}</h1>
+          <div style={{ marginTop: 4, color: 'var(--text-muted)' }}>
+            {loading ? '불러오는 중' : reports.length > 0 ? `최근 리포트: ${timeAgo(reports[0].generated_at)}` : '아직 만든 리포트가 없습니다'}
           </div>
         </div>
-        <button
-          style={{ ...s.generateBtn, opacity: generating || activeModules.length === 0 ? 0.6 : 1 }}
-          onClick={handleGenerate}
-          disabled={generating || activeModules.length === 0}
-        >
-          {generating ? '생성 중...' : '+ 리포트 생성'}
+        <button type="button" className="ui-btn ui-btn-primary" onClick={handleGenerate} disabled={activeModules.length === 0 || generating} aria-busy={generating}>
+          <Icon name={generating ? 'refresh' : 'plus'} /> {generating ? '만드는 중' : '리포트 만들기'}
         </button>
       </div>
 
-      {/* 요약 통계 */}
-      <div style={s.statRow}>
-        <div style={s.statCard}>
-          <div style={s.statLabel}>총 순자산</div>
-          <div style={s.statValue}>{loading ? '—' : netAssets !== null ? formatAmount(netAssets) : '—'}</div>
-          <div style={{ ...s.statChange, color: '#9490C0' }}>자산 기준</div>
-        </div>
-        <div style={s.statCard}>
-          <div style={s.statLabel}>이번달 지출</div>
-          <div style={s.statValue}>{loading ? '—' : monthExpense !== null ? formatAmount(monthExpense) : '—'}</div>
-          <div style={{ ...s.statChange, color: '#9490C0' }}>가계부 기준</div>
-        </div>
-        <div style={s.statCard}>
-          <div style={s.statLabel}>생성된 리포트</div>
-          <div style={s.statValue}>{loading ? '—' : `${reportTotal}개`}</div>
-          <div style={{ ...s.statChange, color: '#9490C0' }}>누계</div>
-        </div>
-        <div style={s.statCard}>
-          <div style={s.statLabel}>활성 모듈</div>
-          <div style={s.statValue}>{loading ? '—' : `${activeModules.length}개`}</div>
-          <div style={{ ...s.statChange, color: '#9490C0' }}>
-            {moduleCards.slice(0, 2).map(k => MODULE_META[k]?.name).join(', ') || '—'}
+      {/* 순자산을 가장 크게 */}
+      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 12, marginBottom: 32 }}>
+        <Stat label="총 순자산" note="자산에서 부채를 뺀 금액" value={netAssets === null ? '–' : formatAmount(netAssets)} large />
+        <Stat label="이번 달 지출" note="가계부 기준" value={monthExpense === null ? '–' : formatAmount(monthExpense)} />
+        <Stat label="리포트" note="누계" value={loading ? '–' : `${reportTotal}개`} />
+      </div>
+
+      <SectionHeader title="사용 중인 모듈" href="/my-ai/setup" link="모두 관리" />
+      {groups.map(g => (
+        <section key={g.name} aria-label={g.name} style={{ marginBottom: 16 }}>
+          <div style={{ marginBottom: 8, fontSize: 13, lineHeight: '20px', color: 'var(--text-muted)' }}>{g.name}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
+            {g.keys.map(key => {
+              const mod = MODULE_META[key];
+              return (
+                <Link key={key} href={`/my-ai/${key}`} className="ui-card-link" style={{ padding: 20 }}>
+                  <Icon name={mod.icon} size={20} style={{ display: 'block', color: 'var(--text-secondary)' }} />
+                  <div style={{ marginTop: 12, fontWeight: 600 }}>{mod.name}</div>
+                  <div style={{ fontSize: 13, lineHeight: '20px', color: 'var(--text-secondary)' }}>{mod.desc}</div>
+                  <div style={{ marginTop: 8, fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)' }}>{mod.cycle}</div>
+                </Link>
+              );
+            })}
           </div>
-        </div>
-      </div>
+        </section>
+      ))}
+      {moduleCards.length === 0 && !loading && (
+        <div style={{ ...panel, padding: 24, color: 'var(--text-muted)' }}>사용 중인 모듈이 없습니다. 모두 관리에서 모듈을 켜 주세요.</div>
+      )}
 
-      {/* 활성 모듈 */}
-      <div style={s.sectionHeader}>
-        <div style={s.sectionTitle}>활성 모듈</div>
-        <div style={s.seeAll} onClick={() => router.push('/my-ai/setup')}>모두 관리 →</div>
-      </div>
-
-      <div style={s.moduleGrid}>
-        {moduleCards.map(key => {
-          const mod = MODULE_META[key];
-          return (
-            <div key={key} style={s.moduleCard} onClick={() => router.push(mod.path)}>
-              <div style={s.moduleIcon}>{mod.icon}</div>
-              <div style={s.moduleName}>{mod.name}</div>
-              <div style={s.moduleDesc}>{mod.desc}</div>
-              <div style={{ ...s.moduleBadge, color: mod.badgeColor, background: mod.badgeBg }}>
-                {mod.badgeLabel}
-              </div>
-            </div>
-          );
-        })}
-        {moduleCards.length === 0 && !loading && (
-          <div style={s.emptyModules}>활성화된 모듈이 없습니다. 설정에서 모듈을 추가하세요.</div>
-        )}
-        <div style={{ ...s.moduleCard, ...s.moduleCardAdd }} onClick={() => router.push('/my-ai/setup')}>
-          <div style={s.addIcon}>+</div>
-          <div style={s.moduleName}>모듈 추가</div>
-          <div style={s.moduleDesc}>새 모듈을 활성화하세요</div>
-        </div>
-      </div>
-
-      <div style={s.divider} />
-
-      {/* 최근 리포트 */}
-      <div style={s.sectionHeader}>
-        <div style={s.sectionTitle}>최근 AI 리포트</div>
-        <div style={s.seeAll} onClick={() => router.push('/my-ai/reports')}>전체 보기 →</div>
-      </div>
-
-      <div style={s.reportList}>
-        {loading && <div style={s.loadingText}>불러오는 중...</div>}
-        {!loading && reports.length === 0 && (
-          <div style={s.emptyReports}>
-            <div style={s.emptyIcon}>📋</div>
-            <div style={s.emptyText}>아직 생성된 리포트가 없습니다.</div>
+      <div style={{ height: 16 }} />
+      <SectionHeader title="최근 리포트" href="/my-ai/reports" link="전체 보기" />
+      <div style={{ ...panel, overflow: 'hidden' }}>
+        {(loading || reports.length === 0) && (
+          <div style={{ padding: 24, color: 'var(--text-muted)' }}>
+            {loading ? '불러오는 중' : '아직 만든 리포트가 없습니다. 리포트 만들기를 누르면 첫 리포트가 여기에 나옵니다.'}
           </div>
         )}
-        {reports.map(r => {
-          const dot = MODULE_DOT[r.module_key] ?? '#9490C0';
-          const modName = MODULE_META[r.module_key]?.name ?? r.module_key;
-          const typeLabel = r.report_type === 'daily' ? '매일' : r.report_type === 'weekly' ? '주간' : '월간';
-          return (
-            <div key={r.id} style={s.reportItem} onClick={() => router.push('/my-ai/reports')}>
-              <div style={{ ...s.reportDot, background: dot }} />
-              <div style={s.reportMeta}>
-                <div style={s.reportTitle}>{r.title}</div>
-                <div style={s.reportSub}>{modName} · {typeLabel}</div>
-              </div>
-              <div style={s.reportTime}>{timeAgo(r.generated_at)}</div>
-              <div style={s.reportArrow}>›</div>
-            </div>
-          );
-        })}
+        {reports.map((r, i) => (
+          <Link key={r.id} href="/my-ai/reports" className="ui-row" style={{
+            display: 'flex', alignItems: 'center', gap: 16, padding: '14px 20px', color: 'inherit', textDecoration: 'none',
+            borderTop: i ? '1px solid var(--border)' : 0,
+          }}>
+            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</span>
+            <span style={{ width: 120, fontSize: 13, color: 'var(--text-secondary)' }}>{MODULE_META[r.module_key]?.name ?? r.module_key} · {CYCLE[r.report_type] ?? '월간'}</span>
+            <span style={{ width: 72, textAlign: 'right', fontSize: 13, color: 'var(--text-muted)' }}>{timeAgo(r.generated_at)}</span>
+            <Icon name="chevron-right" color="var(--text-muted)" />
+          </Link>
+        ))}
       </div>
     </div>
   );
 }
 
-const s: Record<string, React.CSSProperties> = {
-  welcomeBanner: {
-    background: 'linear-gradient(135deg, #534AB7, #7C6FD8)',
-    borderRadius: 16,
-    padding: '22px 24px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 24,
-  },
-  welcomeLeft: {},
-  welcomeTitle: { fontSize: 16, fontWeight: 600, color: '#fff', marginBottom: 4 },
-  welcomeSub: { fontSize: 12, color: 'rgba(255,255,255,0.7)' },
-  generateBtn: {
-    fontSize: 13, fontWeight: 500, padding: '9px 18px', borderRadius: 10,
-    border: 'none', background: 'rgba(255,255,255,0.2)', color: '#fff',
-    cursor: 'pointer', backdropFilter: 'blur(4px)',
-  },
+const panel: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12 };
 
-  statRow: { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 28 },
-  statCard: {
-    background: '#fff', borderRadius: 12, padding: '16px',
-    border: '1px solid rgba(83,74,183,0.08)', boxShadow: '0 1px 6px rgba(83,74,183,0.05)',
-  },
-  statLabel: { fontSize: 11, color: '#9490C0', marginBottom: 6 },
-  statValue: { fontSize: 18, fontWeight: 600, color: '#1A1830', marginBottom: 4 },
-  statChange: { fontSize: 11 },
+function Stat({ label, value, note, large }: { label: string; value: string; note: string; large?: boolean }) {
+  return (
+    <div style={{ ...panel, padding: 20 }}>
+      <div style={{ fontSize: 13, lineHeight: '20px', color: 'var(--text-secondary)' }}>{label}</div>
+      <div style={{ margin: '4px 0', fontSize: large ? 32 : 24, lineHeight: '40px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
+      <div style={{ fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)' }}>{note}</div>
+    </div>
+  );
+}
 
-  sectionHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  sectionTitle: { fontSize: 13, fontWeight: 600, color: '#4A4870' },
-  seeAll: { fontSize: 12, color: '#534AB7', cursor: 'pointer' },
-
-  moduleGrid: { display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10, marginBottom: 28 },
-  moduleCard: {
-    background: '#fff', border: '1px solid rgba(83,74,183,0.1)', borderRadius: 14,
-    padding: '16px 14px', cursor: 'pointer', transition: 'all 0.15s',
-    boxShadow: '0 1px 6px rgba(83,74,183,0.04)',
-  },
-  moduleCardAdd: {
-    border: '1.5px dashed rgba(83,74,183,0.25)', background: 'transparent',
-    display: 'flex', flexDirection: 'column', alignItems: 'center',
-    justifyContent: 'center', textAlign: 'center' as const, minHeight: 110,
-  },
-  moduleIcon: { fontSize: 22, marginBottom: 8 },
-  addIcon: { fontSize: 24, color: '#534AB7', marginBottom: 8 },
-  moduleName: { fontSize: 13, fontWeight: 600, color: '#1A1830', marginBottom: 3 },
-  moduleDesc: { fontSize: 11, color: '#9490C0', lineHeight: 1.4, marginBottom: 8 },
-  moduleBadge: { display: 'inline-block', fontSize: 10, padding: '2px 7px', borderRadius: 6, fontWeight: 500 },
-  emptyModules: { fontSize: 12, color: '#9490C0', padding: '20px 0', gridColumn: '1 / -1' },
-
-  divider: { height: 1, background: 'rgba(83,74,183,0.08)', marginBottom: 24 },
-
-  reportList: { display: 'flex', flexDirection: 'column', gap: 8 },
-  reportItem: {
-    display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px',
-    background: '#fff', border: '1px solid rgba(83,74,183,0.08)', borderRadius: 12,
-    cursor: 'pointer', transition: 'all 0.15s', boxShadow: '0 1px 4px rgba(83,74,183,0.04)',
-  },
-  reportDot: { width: 8, height: 8, borderRadius: '50%', flexShrink: 0 },
-  reportMeta: { flex: 1 },
-  reportTitle: { fontSize: 13, fontWeight: 500, color: '#1A1830', marginBottom: 2 },
-  reportSub: { fontSize: 11, color: '#9490C0' },
-  reportTime: { fontSize: 11, color: '#9490C0' },
-  reportArrow: { fontSize: 14, color: '#9490C0' },
-  loadingText: { fontSize: 13, color: '#9490C0', textAlign: 'center' as const, padding: '20px 0' },
-  emptyReports: { textAlign: 'center' as const, padding: '32px 0' },
-  emptyIcon: { fontSize: 28, marginBottom: 8 },
-  emptyText: { fontSize: 12, color: '#9490C0' },
-};
+function SectionHeader({ title, href, link }: { title: string; href: string; link: string }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+      <h2 style={{ margin: 0, fontSize: 16, lineHeight: '24px', fontWeight: 600 }}>{title}</h2>
+      <Link href={href} className="ui-link">{link}</Link>
+    </div>
+  );
+}

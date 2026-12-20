@@ -6,12 +6,14 @@ import {
   generateMyAiReport, getMyAiReports, getMyAiReport,
   ParentingRecord, AiReport,
 } from '@/lib/api';
+import Icon from '@/components/Icon';
+import { clickable } from '@/lib/clickable';
 
 const RECORD_TYPES = [
-  { value: 'growth',    label: '성장 기록', icon: '📏', color: '#1D9E75', bg: '#E1F5EE' },
-  { value: 'milestone', label: '마일스톤',  icon: '🏆', color: '#534AB7', bg: '#EEEDFE' },
-  { value: 'health',    label: '건강·접종', icon: '💊', color: '#185FA5', bg: '#E6F1FB' },
-  { value: 'daily',     label: '일상 기록', icon: '📝', color: '#854F0B', bg: '#FAEEDA' },
+  { value: 'growth',    label: '성장 기록', icon: 'ruler', color: 'var(--success)', bg: 'color-mix(in srgb, var(--success) 12%, transparent)' },
+  { value: 'milestone', label: '마일스톤',  icon: 'trophy', color: 'var(--text)', bg: 'var(--surface-raised)' },
+  { value: 'health',    label: '건강·접종', icon: 'pill', color: 'var(--info)', bg: 'color-mix(in srgb, var(--info) 12%, transparent)' },
+  { value: 'daily',     label: '일상 기록', icon: 'note', color: 'var(--warning)', bg: 'color-mix(in srgb, var(--warning) 12%, transparent)' },
 ];
 
 function typeInfo(t: string) { return RECORD_TYPES.find(r => r.value === t) ?? RECORD_TYPES[3]; }
@@ -118,14 +120,14 @@ export default function ParentingPage() {
   }
 
   if (loading) return <div style={s.center}>불러오는 중...</div>;
-  if (error)   return <div style={s.center} onClick={load} role="button">⚠ {error} — 다시 시도</div>;
+  if (error)   return <div style={s.center} onClick={load} role="button"><Icon name="alert" /> {error} — 다시 시도</div>;
 
   return (
     <div>
       <div style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 육아</div>
-          <div style={s.title}>👶 육아</div>
+          <div style={s.title}><Icon name="baby" /> 육아</div>
           <div style={s.sub}>기록 {records.length}개{age ? ` · ${age}` : ''} · 주간 AI 리포트</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -138,16 +140,16 @@ export default function ParentingPage() {
 
       {/* 유형 필터 */}
       <div style={s.filterRow}>
-        <div style={{ ...s.filterChip, ...(filter === '' ? s.filterActive : {}) }} onClick={() => setFilter('')}>전체 ({records.length})</div>
+        <div style={{ ...s.filterChip, ...(filter === '' ? s.filterActive : {}) }} {...clickable(() => setFilter(''))}>전체 ({records.length})</div>
         {RECORD_TYPES.map(t => {
           const cnt = records.filter(r => r.record_type === t.value).length;
           return (
             <div
               key={t.value}
               style={{ ...s.filterChip, ...(filter === t.value ? s.filterActive : {}) }}
-              onClick={() => setFilter(prev => prev === t.value ? '' : t.value)}
+              {...clickable(() => setFilter(prev => prev === t.value ? '' : t.value))}
             >
-              {t.icon} {t.label} ({cnt})
+              <Icon name={t.icon} /> {t.label} ({cnt})
             </div>
           );
         })}
@@ -165,7 +167,7 @@ export default function ParentingPage() {
               const title = rec.data?.title || rec.record_type;
               return (
                 <div key={rec.id} style={s.recRow}>
-                  <div style={{ ...s.recIcon, background: info.bg }}>{info.icon}</div>
+                  <div style={{ ...s.recIcon, background: info.bg }}><Icon name={info.icon} /></div>
                   <div style={s.recInfo}>
                     <div style={s.recTitle}>{title}</div>
                     <div style={s.recMeta}>
@@ -175,7 +177,7 @@ export default function ParentingPage() {
                     </div>
                     {rec.data?.detail && <div style={s.recDetail}>{rec.data.detail}</div>}
                   </div>
-                  <span style={s.deleteBtn} onClick={() => handleDelete(rec.id)}>×</span>
+                  <span style={s.deleteBtn} {...clickable(() => handleDelete(rec.id))}>×</span>
                 </div>
               );
             })
@@ -192,7 +194,7 @@ export default function ParentingPage() {
             <div style={s.reportPreview}>{reportContent}</div>
           ) : (
             <div style={s.emptyReport}>
-              <div style={s.emptyReportIcon}>👶</div>
+              <div style={s.emptyReportIcon}><Icon name="baby" /></div>
               <div style={s.emptyReportText}>아직 생성된 리포트가 없습니다</div>
               <div style={s.emptyReportSub}>기록을 추가한 뒤 AI 리포트를 생성해보세요.</div>
             </div>
@@ -206,7 +208,7 @@ export default function ParentingPage() {
           <div style={s.modal}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>육아 기록 추가</span>
-              <span style={s.modalClose} onClick={() => setModalOpen(false)}>×</span>
+              <span style={s.modalClose} {...clickable(() => setModalOpen(false))}>×</span>
             </div>
 
             <div style={s.field}>
@@ -216,9 +218,9 @@ export default function ParentingPage() {
                   <div
                     key={t.value}
                     style={{ ...s.typeChip, ...(form.record_type === t.value ? { background: t.bg, borderColor: t.color, color: t.color, fontWeight: 600 } : {}) }}
-                    onClick={() => setForm(f => ({ ...f, record_type: t.value as ParentingRecord['record_type'] }))}
+                    {...clickable(() => setForm(f => ({ ...f, record_type: t.value as ParentingRecord['record_type'] })))}
                   >
-                    {t.icon} {t.label}
+                    <Icon name={t.icon} /> {t.label}
                   </div>
                 ))}
               </div>
@@ -289,45 +291,45 @@ export default function ParentingPage() {
 }
 
 const s: Record<string, React.CSSProperties> = {
-  center:         { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: '#9490C0', fontSize: 14, cursor: 'pointer' },
+  center:         { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: 'var(--text-muted)', fontSize: 14, cursor: 'pointer' },
   pageHeader:     { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 },
-  breadcrumb:     { fontSize: 12, color: '#9490C0', marginBottom: 4 },
-  title:          { fontSize: 18, fontWeight: 600, color: '#1A1830' },
-  sub:            { fontSize: 12, color: '#9490C0', marginTop: 2 },
-  btnPrimary:     { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: '#534AB7', color: '#fff', cursor: 'pointer' },
-  btnSecondary:   { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', background: '#fff', color: '#534AB7', cursor: 'pointer' },
+  breadcrumb:     { fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 },
+  title:          { fontSize: 20, fontWeight: 600, color: 'var(--text)' },
+  sub:            { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
+  btnPrimary:     { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: 'var(--action)', color: 'var(--on-action)', cursor: 'pointer' },
+  btnSecondary:   { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer' },
   filterRow:      { display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' as const },
-  filterChip:     { fontSize: 12, padding: '5px 12px', borderRadius: 16, border: '1px solid rgba(83,74,183,0.12)', color: '#4A4870', cursor: 'pointer', background: '#fff' },
-  filterActive:   { background: '#EEEDFE', borderColor: '#534AB7', color: '#534AB7', fontWeight: 600 },
+  filterChip:     { fontSize: 12, padding: '5px 12px', borderRadius: 12, border: '1px solid var(--border)', color: 'var(--text-secondary)', cursor: 'pointer', background: 'var(--surface)' },
+  filterActive:   { background: 'var(--surface-raised)', borderColor: 'var(--text)', color: 'var(--text)', fontWeight: 600 },
   twoCol:         { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 },
-  card:           { background: '#fff', border: '1px solid rgba(83,74,183,0.08)', borderRadius: 14, padding: '16px' },
-  cardTitle:      { fontSize: 13, fontWeight: 600, color: '#4A4870', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  empty:          { fontSize: 13, color: '#9490C0', textAlign: 'center' as const, padding: '20px 0', lineHeight: 1.8 },
+  card:           { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px' },
+  cardTitle:      { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  empty:          { fontSize: 13, color: 'var(--text-muted)', textAlign: 'center' as const, padding: '20px 0', lineHeight: 1.8 },
   emptyReport:    { textAlign: 'center' as const, padding: '24px 0' },
-  emptyReportIcon:{ fontSize: 28, marginBottom: 8 },
-  emptyReportText:{ fontSize: 13, fontWeight: 500, color: '#4A4870', marginBottom: 4 },
-  emptyReportSub: { fontSize: 11, color: '#9490C0' },
-  recRow:         { display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 0', borderBottom: '1px solid rgba(83,74,183,0.06)' },
+  emptyReportIcon:{ fontSize: 24, marginBottom: 8 },
+  emptyReportText:{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 4 },
+  emptyReportSub: { fontSize: 12, color: 'var(--text-muted)' },
+  recRow:         { display: 'flex', alignItems: 'flex-start', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--border)' },
   recIcon:        { width: 30, height: 30, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, flexShrink: 0 },
   recInfo:        { flex: 1, minWidth: 0 },
-  recTitle:       { fontSize: 13, fontWeight: 500, color: '#1A1830', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  recMeta:        { display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: '#9490C0', marginTop: 3, flexWrap: 'wrap' as const },
-  recBadge:       { fontSize: 10, padding: '1px 5px', borderRadius: 4, fontWeight: 500 },
-  recDetail:      { fontSize: 11, color: '#9490C0', marginTop: 3, lineHeight: 1.5 },
-  deleteBtn:      { fontSize: 16, color: '#9490C0', cursor: 'pointer', flexShrink: 0, lineHeight: 1, padding: '2px 4px' },
-  reportDate:     { fontSize: 11, color: '#9490C0', fontWeight: 400 },
-  reportPreview:  { background: '#F8F7FF', borderRadius: 10, padding: '14px', fontSize: 13, lineHeight: 1.85, color: '#4A4870', whiteSpace: 'pre-wrap' as const },
-  overlay:        { position: 'fixed' as const, inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
-  modal:          { background: '#fff', borderRadius: 16, padding: '24px', width: 460, boxShadow: '0 8px 32px rgba(0,0,0,0.12)', maxHeight: '90vh', overflowY: 'auto' as const },
+  recTitle:       { fontSize: 13, fontWeight: 500, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  recMeta:        { display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-muted)', marginTop: 3, flexWrap: 'wrap' as const },
+  recBadge:       { fontSize: 12, padding: '1px 5px', borderRadius: 4, fontWeight: 500 },
+  recDetail:      { fontSize: 12, color: 'var(--text-muted)', marginTop: 3, lineHeight: 1.5 },
+  deleteBtn:      { fontSize: 16, color: 'var(--text-muted)', cursor: 'pointer', flexShrink: 0, lineHeight: 1, padding: '2px 4px' },
+  reportDate:     { fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 },
+  reportPreview:  { background: 'var(--bg)', borderRadius: 8, padding: '14px', fontSize: 13, lineHeight: 1.85, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' as const },
+  overlay:        { position: 'fixed' as const, inset: 0, background: 'var(--overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
+  modal:          { background: 'var(--surface)', borderRadius: 12, padding: '24px', width: 460, boxShadow: 'var(--shadow)', maxHeight: '90vh', overflowY: 'auto' as const },
   modalHeader:    { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  modalTitle:     { fontSize: 15, fontWeight: 600, color: '#1A1830' },
-  modalClose:     { fontSize: 18, color: '#9490C0', cursor: 'pointer', lineHeight: 1 },
+  modalTitle:     { fontSize: 16, fontWeight: 600, color: 'var(--text)' },
+  modalClose:     { fontSize: 20, color: 'var(--text-muted)', cursor: 'pointer', lineHeight: 1 },
   typeGrid:       { display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 8, marginBottom: 0 },
-  typeChip:       { padding: '8px 12px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.15)', fontSize: 12, color: '#4A4870', cursor: 'pointer', textAlign: 'center' as const, background: '#F8F7FF' },
+  typeChip:       { padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer', textAlign: 'center' as const, background: 'var(--bg)' },
   twoFieldRow:    { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 },
   field:          { marginBottom: 14 },
-  label:          { display: 'block', fontSize: 12, color: '#4A4870', marginBottom: 6, fontWeight: 500 },
-  input:          { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', fontSize: 13, color: '#1A1830', outline: 'none', boxSizing: 'border-box' as const, background: '#FAFAFE' },
-  formError:      { fontSize: 12, color: '#E53E3E', marginBottom: 12, background: '#FEE8E8', padding: '8px 12px', borderRadius: 6 },
+  label:          { display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 500 },
+  input:          { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: 13, color: 'var(--text)', boxSizing: 'border-box' as const, background: 'var(--surface)' },
+  formError:      { fontSize: 12, color: 'var(--danger)', marginBottom: 12, background: 'color-mix(in srgb, var(--danger) 12%, transparent)', padding: '8px 12px', borderRadius: 8 },
   modalFooter:    { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 },
 };

@@ -5,13 +5,14 @@ import { useParams } from 'next/navigation';
 import { getGitChanges, createGitChange, updateGitChange } from '@/lib/api';
 import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
+import Icon from '@/components/Icon';
 
 type MergeStatus = 'open' | 'merged' | 'closed';
 
 const MERGE_STATUS_META: Record<MergeStatus, { label: string; color: string; bg: string }> = {
-  open:   { label: 'Open',   color: '#4ade80', bg: 'rgba(74,222,128,0.1)' },
-  merged: { label: 'Merged', color: '#a78bfa', bg: 'rgba(167,139,250,0.1)' },
-  closed: { label: 'Closed', color: '#6b7280', bg: 'rgba(107,114,128,0.1)' },
+  open:   { label: '열림',   color: 'var(--success)', bg: 'color-mix(in srgb, var(--success) 10%, transparent)' },
+  merged: { label: '병합됨', color: 'var(--text-secondary)', bg: 'var(--surface-raised)' },
+  closed: { label: '닫힘', color: 'var(--text-muted)', bg: 'var(--text-muted)' },
 };
 
 const EMPTY_FORM = { branch_name: '', commit_sha: '', pr_url: '', merge_status: 'open' as MergeStatus, notes: '' };
@@ -72,12 +73,12 @@ export default function ContentGitPage() {
   }
 
   return (
-    <div style={{ padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
       {/* Header */}
       <Card style={{ padding: '14px 20px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ fontSize: 13, color: '#9a98a8' }}>Git 브랜치 및 PR 정보를 관리합니다</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>Git 브랜치 및 PR 정보를 관리합니다</div>
           {!showForm && (
             <Button variant="secondary" size="sm" onClick={() => setShowForm(true)}>
               + Git 정보 추가
@@ -88,36 +89,36 @@ export default function ContentGitPage() {
 
       {/* Form */}
       {showForm && (
-        <Card accent="#fbbf24">
+        <Card>
           <CardHeader>
             <CardTitle>{editingId ? 'Git 정보 수정' : 'Git 정보 추가'}</CardTitle>
-            <button onClick={cancelForm} style={{ background: 'none', border: 'none', color: '#5a5870', cursor: 'pointer', fontSize: 14 }}>✕</button>
+            <button onClick={cancelForm} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 14 }}><Icon name="x" /></button>
           </CardHeader>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <FormField label="Branch Name" placeholder="feature/my-content" value={form.branch_name} onChange={v => setForm(f => ({ ...f, branch_name: v }))} monospace />
-              <FormField label="Commit SHA" placeholder="a1b2c3d..." value={form.commit_sha} onChange={v => setForm(f => ({ ...f, commit_sha: v }))} monospace />
+              <FormField label="브랜치 이름" placeholder="feature/my-content" value={form.branch_name} onChange={v => setForm(f => ({ ...f, branch_name: v }))} monospace />
+              <FormField label="커밋 SHA" placeholder="a1b2c3d..." value={form.commit_sha} onChange={v => setForm(f => ({ ...f, commit_sha: v }))} monospace />
             </div>
-            <FormField label="PR URL" placeholder="https://github.com/..." value={form.pr_url} onChange={v => setForm(f => ({ ...f, pr_url: v }))} />
+            <FormField label="PR 주소" placeholder="https://github.com/..." value={form.pr_url} onChange={v => setForm(f => ({ ...f, pr_url: v }))} />
 
             <div>
-              <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Merge Status</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>병합 상태</div>
               <div style={{ display: 'flex', gap: 8 }}>
                 {(Object.keys(MERGE_STATUS_META) as MergeStatus[]).map(s => {
                   const m = MERGE_STATUS_META[s];
                   return (
                     <button key={s} onClick={() => setForm(f => ({ ...f, merge_status: s }))} style={{
-                      padding: '5px 14px', borderRadius: 7, cursor: 'pointer', fontSize: 11,
-                      background: form.merge_status === s ? m.bg : 'rgba(255,255,255,0.02)',
-                      border: form.merge_status === s ? `1px solid ${m.color}40` : '1px solid rgba(255,255,255,0.07)',
-                      color: form.merge_status === s ? m.color : '#5a5870',
+                      padding: '5px 14px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
+                      background: form.merge_status === s ? m.bg : 'var(--surface)',
+                      border: form.merge_status === s ? `1px solid color-mix(in srgb, ${m.color} 25%, transparent)` : '1px solid var(--border)',
+                      color: form.merge_status === s ? m.color : 'var(--text-muted)',
                     }}>{m.label}</button>
                   );
                 })}
               </div>
             </div>
 
-            <FormField label="Notes" placeholder="메모 (선택사항)" value={form.notes} onChange={v => setForm(f => ({ ...f, notes: v }))} />
+            <FormField label="메모" placeholder="메모 (선택사항)" value={form.notes} onChange={v => setForm(f => ({ ...f, notes: v }))} />
 
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <Button variant="ghost" size="sm" onClick={cancelForm}>취소</Button>
@@ -131,9 +132,9 @@ export default function ContentGitPage() {
 
       {/* Git Changes List */}
       {loading ? (
-        <Card><EmptyState icon="⎇" text="로딩 중..." /></Card>
+        <Card><EmptyState icon="branch" text="로딩 중..." /></Card>
       ) : gitChanges.length === 0 ? (
-        <Card><EmptyState icon="⎇" text="Git 정보가 없습니다. 브랜치를 생성하고 연결하세요." /></Card>
+        <Card><EmptyState icon="branch" text="Git 정보가 없습니다. 브랜치를 생성하고 연결하세요." /></Card>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {gitChanges.map((gc) => {
@@ -143,26 +144,26 @@ export default function ContentGitPage() {
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: 13, fontFamily: 'monospace', color: '#c8c6c0', fontWeight: 500 }}>⎇ {gc.branch_name}</span>
-                      <span style={{ fontSize: 11, color: ms.color, background: ms.bg, border: `1px solid ${ms.color}30`, borderRadius: 8, padding: '2px 8px' }}>{ms.label}</span>
+                      <span style={{ fontSize: 13, fontFamily: 'var(--font-mono)', color: 'var(--text)', fontWeight: 500 }}><Icon name="branch" /> {gc.branch_name}</span>
+                      <span style={{ fontSize: 12, color: ms.color, background: ms.bg, border: `1px solid color-mix(in srgb, ${ms.color} 19%, transparent)`, borderRadius: 8, padding: '2px 8px' }}>{ms.label}</span>
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {gc.commit_sha && (
                         <div style={{ display: 'flex', gap: 8 }}>
-                          <span style={{ fontSize: 10, color: '#3a3850', width: 56, flexShrink: 0, textTransform: 'uppercase', letterSpacing: '0.04em', paddingTop: 1 }}>Commit</span>
-                          <span style={{ fontSize: 12, color: '#6a6880', fontFamily: 'monospace' }}>{gc.commit_sha.slice(0, 8)}</span>
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)', width: 56, flexShrink: 0, paddingTop: 1 }}>커밋</span>
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{gc.commit_sha.slice(0, 8)}</span>
                         </div>
                       )}
                       {gc.pr_url && (
                         <div style={{ display: 'flex', gap: 8 }}>
-                          <span style={{ fontSize: 10, color: '#3a3850', width: 56, flexShrink: 0, textTransform: 'uppercase', letterSpacing: '0.04em', paddingTop: 1 }}>PR</span>
-                          <a href={gc.pr_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: '#60a5fa', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)', width: 56, flexShrink: 0, paddingTop: 1 }}>PR</span>
+                          <a href={gc.pr_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'var(--info)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {gc.pr_url}
                           </a>
                         </div>
                       )}
                       {gc.notes && (
-                        <div style={{ fontSize: 12, color: '#5a5870', marginTop: 4, padding: '8px 12px', background: 'rgba(255,255,255,0.02)', borderRadius: 7, borderLeft: '2px solid rgba(255,255,255,0.06)' }}>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, padding: '8px 12px', background: 'var(--surface)', borderRadius: 8, borderLeft: '2px solid var(--border)' }}>
                           {gc.notes}
                         </div>
                       )}
@@ -172,7 +173,7 @@ export default function ContentGitPage() {
                     <Button variant="ghost" size="sm" onClick={() => startEdit(gc)}>수정</Button>
                   </div>
                 </div>
-                <div style={{ marginTop: 10, fontSize: 10, color: '#2a2840' }}>
+                <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-muted)' }}>
                   {new Date(gc.created_at).toLocaleString('ko-KR')}
                 </div>
               </Card>
@@ -190,14 +191,14 @@ function FormField({ label, placeholder, value, onChange, monospace }: {
 }) {
   return (
     <div>
-      <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>{label}</div>
       <input
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
         style={{
-          width: '100%', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
-          borderRadius: 8, color: '#c8c6c0', fontSize: 12, padding: '8px 12px', outline: 'none',
+          width: '100%', background: 'var(--surface-raised)', border: '1px solid var(--border-strong)',
+          borderRadius: 8, color: 'var(--text)', fontSize: 12, padding: '8px 12px', 
           fontFamily: monospace ? '"SF Mono", "Fira Code", monospace' : 'inherit',
         }}
       />
