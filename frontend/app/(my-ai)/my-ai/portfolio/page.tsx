@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { localDateString } from '@/lib/date';
 import { getModuleRecords, createModuleRecord, deleteModuleRecord, generateMyAiReport, getMyAiReports, getMyAiReport, ModuleRecord, AiReport } from '@/lib/api';
 
 const ASSET_TYPES = ['주식', 'ETF', '펀드', '채권', '기타'];
-const EMPTY_FORM = { name: '', asset_type: '주식', qty: '', avg_price: '', cur_price: '', recorded_at: new Date().toISOString().slice(0, 10) };
+const emptyForm = () => ({ name: '', asset_type: '주식', qty: '', avg_price: '', cur_price: '', recorded_at: localDateString() });
 
 function pct(avg: number, cur: number) {
   if (!avg) return null;
@@ -20,7 +21,7 @@ export default function PortfolioPage() {
   const [generating, setGenerating] = useState(false);
   const [error, setError]         = useState('');
   const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm]           = useState(EMPTY_FORM);
+  const [form, setForm]           = useState(emptyForm);
   const [saving, setSaving]       = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -76,7 +77,7 @@ export default function PortfolioPage() {
           <div style={s.sub}>종목 {records.length}개 · 주간 AI 분석</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button style={s.btnSecondary} onClick={() => { setForm(EMPTY_FORM); setFormError(''); setModalOpen(true); }}>+ 종목 추가</button>
+          <button style={s.btnSecondary} onClick={() => { setForm(emptyForm()); setFormError(''); setModalOpen(true); }}>+ 종목 추가</button>
           <button style={{ ...s.btnPrimary, opacity: generating ? 0.7 : 1 }} onClick={handleGenerate} disabled={generating}>{generating ? '생성 중...' : 'AI 분석 생성'}</button>
         </div>
       </div>
@@ -99,7 +100,7 @@ export default function PortfolioPage() {
       <div style={s.twoCol}>
         {/* 종목 리스트 */}
         <div style={s.card}>
-          <div style={s.cardTitle}>보유 종목<span style={s.cardAction} onClick={() => { setForm(EMPTY_FORM); setFormError(''); setModalOpen(true); }}>+ 추가</span></div>
+          <div style={s.cardTitle}>보유 종목<span style={s.cardAction} onClick={() => { setForm(emptyForm()); setFormError(''); setModalOpen(true); }}>+ 추가</span></div>
           {records.length === 0 ? <div style={s.empty}>보유 종목을 추가해보세요.</div> : records.map(rec => {
             const d = rec.data;
             const p = pct(Number(d.avg_price), Number(d.cur_price));
