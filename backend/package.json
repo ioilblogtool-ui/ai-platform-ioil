@@ -14,7 +14,7 @@
     "test:aa:cleanup": "node --env-file=.env.test.local test/aa/cleanup.js"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.24.0",
+    "@anthropic-ai/sdk": "^1.23.0",
     "@supabase/supabase-js": "^2.43.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
