@@ -9,10 +9,10 @@ const router = express.Router();
 router.get('/', requireAuth, async (req, res) => {
   const { content_item_id, doc_type, status, limit = 20, offset = 0 } = req.query;
 
-  // content_item_id로 필터링 시 content 포함 (탭 에디터용), 전체 목록은 제외
+  // content_item_id로 필터링 시 content 포함 (탭 에디터용), 전체 목록은 본문 대신 콘텐츠 제목을 준다
   const fields = content_item_id
     ? '*'
-    : 'id, content_item_id, doc_type, version, status, generated_by, created_at, updated_at';
+    : 'id, content_item_id, doc_type, version, status, file_path, generated_by, created_at, updated_at, content_items(title)';
 
   let query = supabase
     .from('documents')

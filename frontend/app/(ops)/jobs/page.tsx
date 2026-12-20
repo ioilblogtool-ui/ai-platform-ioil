@@ -12,10 +12,10 @@ import { SkeletonRows } from '@/components/Skeleton';
 type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'skipped';
 
 const JOB_TYPE_LABEL: Record<string, string> = {
-  plan:        '⚡ Plan 생성',
-  design:      '⚡ Design 생성',
-  dev_request: '⚡ Dev Request 생성',
-  ideas:       '⚡ Ideas 생성',
+  plan_gen:        '⚡ Plan 생성',
+  design_gen:      '⚡ Design 생성',
+  dev_request_gen: '⚡ Dev Request 생성',
+  idea_expand:     '⚡ Ideas 생성',
 };
 
 export default function JobsPage() {
@@ -152,7 +152,7 @@ export default function JobsPage() {
                   onClick={() => job.content_item_id && router.push(`/contents/${job.content_item_id}/overview`)}
                   style={{ fontSize: 12, color: '#c8c6c0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: job.content_item_id ? 'pointer' : 'default', paddingRight: 12 }}
                 >
-                  {job.content_item?.title || job.content_item_id || '—'}
+                  {job.content_items?.title || job.content_item_id || '—'}
                 </div>
                 <div style={{ fontSize: 11, color: '#6a6880' }}>{JOB_TYPE_LABEL[job.job_type] || job.job_type || '—'}</div>
                 <div style={{ fontSize: 11, color: '#5a5870', fontFamily: 'monospace' }}>{job.model || '—'}</div>
