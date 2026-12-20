@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { localDateString } from '@/lib/date';
 import {
   getParentingRecords, createParentingRecord, deleteParentingRecord,
   generateMyAiReport, getMyAiReports, getMyAiReport,
@@ -25,10 +26,10 @@ function calcAge(birth: string | null): string {
   return `${Math.floor(months / 12)}세 ${months % 12}개월`;
 }
 
-const EMPTY_FORM = {
+const emptyForm = () => ({
   child_name: '', birth_date: '', record_type: 'daily' as ParentingRecord['record_type'],
-  title: '', detail: '', recorded_at: new Date().toISOString().slice(0, 10),
-};
+  title: '', detail: '', recorded_at: localDateString(),
+});
 
 export default function ParentingPage() {
   const [records, setRecords]     = useState<ParentingRecord[]>([]);
@@ -40,7 +41,7 @@ export default function ParentingPage() {
   const [filter, setFilter]       = useState('');
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm]           = useState(EMPTY_FORM);
+  const [form, setForm]           = useState(emptyForm);
   const [saving, setSaving]       = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -129,7 +130,7 @@ export default function ParentingPage() {
           <div style={s.sub}>기록 {records.length}개{age ? ` · ${age}` : ''} · 주간 AI 리포트</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button style={s.btnSecondary} onClick={() => { setForm(EMPTY_FORM); setFormError(''); setModalOpen(true); }}>+ 기록 추가</button>
+          <button style={s.btnSecondary} onClick={() => { setForm(emptyForm()); setFormError(''); setModalOpen(true); }}>+ 기록 추가</button>
           <button style={{ ...s.btnPrimary, opacity: generating ? 0.7 : 1 }} onClick={handleGenerate} disabled={generating}>
             {generating ? '생성 중...' : 'AI 리포트 생성'}
           </button>

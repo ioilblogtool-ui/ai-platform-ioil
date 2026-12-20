@@ -6,6 +6,7 @@ import PageHeader from '@/components/PageHeader';
 import Card, { EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
 import { createCbVersion, deleteCbVersion, getCbImprovements, getCbVersions } from '@/lib/api';
+import { localDateString } from '@/lib/date';
 import { noteProblem, NOTE_MAX, TARGET_LABEL, TARGET_TYPES, type CbImprovement, type CbVersion, type TargetType } from '@/lib/casebook/format';
 import { ErrorLine, Field, inputStyle, selectStyle, tdStyle, thStyle } from '@/components/casebook/ui';
 
@@ -83,7 +84,7 @@ export default function VersionsPage() {
 }
 
 function NewVersion({ onCreated }: { onCreated: () => void }) {
-  const [form, setForm] = useState({ target_type: 'pattern' as TargetType, version: '', released_at: new Date().toISOString().slice(0, 10), change_note: '' });
+  const [form, setForm] = useState({ target_type: 'pattern' as TargetType, version: '', released_at: localDateString(), change_note: '' });
   const [error, setError] = useState<string | null>(null);
   const problem = form.change_note ? noteProblem(form.change_note) : null;
 

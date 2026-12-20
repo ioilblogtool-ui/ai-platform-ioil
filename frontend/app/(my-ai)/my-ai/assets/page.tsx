@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { localDateString } from '@/lib/date';
 import {
   getAssets, createAsset, updateAsset, deleteAsset,
   getSnapshots, getSnapshotStats, createSnapshot, updateSnapshot, deleteSnapshot,
@@ -45,7 +46,7 @@ const SNAPSHOT_FIELDS: SnapField[] = [
 ];
 
 const EMPTY_SNAPSHOT: Record<string, string | number> = {
-  snapshot_date: new Date().toISOString().slice(0, 10),
+  snapshot_date: localDateString(),
   stock: '', real_estate: '', cash: '', pension: '',
   gold: '', crypto: '', other: '',
   loan_mortgage: '', loan_credit: '', loan_minus: '',
@@ -355,7 +356,7 @@ export default function AssetsPage() {
   const [editingAsset, setEditingAsset] = useState<UserAsset | null>(null);
   const [assetForm,   setAssetForm]   = useState({
     asset_type: 'stock' as AssetType,
-    name: '', amount: '', recorded_at: new Date().toISOString().slice(0, 10),
+    name: '', amount: '', recorded_at: localDateString(),
     interest_rate: '',        // 금리 (부채 공통)
     repayment_method: '',     // 상환방법 (담보대출)
     loan_term_years: '',      // 대출기간 년 (담보대출)
@@ -407,7 +408,7 @@ export default function AssetsPage() {
   // ── 스냅샷 모달 ──────────────────────────────────────────────────────────────
 
   function openSnapAdd() {
-    setSnapForm({ ...EMPTY_SNAPSHOT, snapshot_date: new Date().toISOString().slice(0, 10) });
+    setSnapForm({ ...EMPTY_SNAPSHOT, snapshot_date: localDateString() });
     setEditingSnap(null);
     setSnapError('');
     setSnapModal(true);
@@ -523,7 +524,7 @@ export default function AssetsPage() {
 
   const EMPTY_ASSET_FORM = {
     asset_type: 'stock' as AssetType, name: '', amount: '',
-    recorded_at: new Date().toISOString().slice(0, 10),
+    recorded_at: localDateString(),
     interest_rate: '', repayment_method: '', loan_term_years: '', start_date: '',
   };
 

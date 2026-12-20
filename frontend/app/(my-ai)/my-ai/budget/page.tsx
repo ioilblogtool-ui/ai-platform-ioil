@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { localDateString } from '@/lib/date';
 import {
   getBudget, getBudgetYearly, getBudgetCompare, getBudgetFixed,
   createBudgetFixed, updateBudgetFixed, deleteBudgetFixed, applyBudgetFixed,
@@ -53,7 +54,7 @@ function buildCatGroups(records: BudgetRecord[]) {
 const now = new Date();
 type RecForm   = { record_type: 'income'|'expense'; category: string; amount: string; memo: string; recorded_at: string };
 type FixedForm = { record_type: 'income'|'expense'; category: string; subcategory: string; person: string; amount: string; memo: string };
-const EMPTY_REC:   RecForm   = { record_type: 'expense', category: '', amount: '', memo: '', recorded_at: now.toISOString().slice(0, 10) };
+const emptyRec = (): RecForm => ({ record_type: 'expense', category: '', amount: '', memo: '', recorded_at: localDateString() });
 const EMPTY_FIXED: FixedForm = { record_type: 'expense', category: '', subcategory: '', person: '', amount: '', memo: '' };
 
 // ─── Donut 차트 ───────────────────────────────────────────────────────────────
@@ -331,7 +332,7 @@ export default function BudgetPage() {
 
   // ── 내역 추가 모달
   const [recModal,   setRecModal]   = useState(false);
-  const [recForm,    setRecForm]    = useState<RecForm>(EMPTY_REC);
+  const [recForm,    setRecForm]    = useState<RecForm>(emptyRec);
   const [recSaving,  setRecSaving]  = useState(false);
   const [recFormErr, setRecFormErr] = useState('');
 
@@ -520,7 +521,7 @@ export default function BudgetPage() {
               <span style={s.monthLabel}>{year}.{String(month).padStart(2, '0')}</span>
               <span style={{ ...s.monthBtn, opacity: isCurrentMonth ? 0.3 : 1 }} onClick={nextMonth}>›</span>
             </div>
-            <button style={s.btnSecondary} onClick={() => { setRecForm(EMPTY_REC); setRecFormErr(''); setRecModal(true); }}>+ 내역 추가</button>
+            <button style={s.btnSecondary} onClick={() => { setRecForm(emptyRec()); setRecFormErr(''); setRecModal(true); }}>+ 내역 추가</button>
             <button style={{ ...s.btnSecondary, opacity: applying ? 0.7 : 1 }} onClick={handleApplyFixed} disabled={applying}>{applying ? '적용 중...' : '고정비 적용'}</button>
             <button style={{ ...s.btnPrimary, opacity: generating ? 0.7 : 1 }} onClick={handleGenerate} disabled={generating}>{generating ? '생성 중...' : 'AI 리포트'}</button>
           </>}
