@@ -20,6 +20,10 @@ const DOC_TYPE_META: Record<DocType, { label: string; icon: string; color: strin
   dev_request: { label: '개발 요청', icon: 'clock', color: 'var(--warning)' },
 };
 
+// 머리글과 행이 같은 열 너비를 쓴다. 창이 이보다 좁으면 표만 가로로 스크롤한다
+const COLUMNS = '96px minmax(0, 1fr) 88px 104px 44px';
+const ellipsis: React.CSSProperties = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+
 export default function DocumentsPage() {
   const router = useRouter();
   const [docs, setDocs] = useState<any[]>([]);
@@ -79,7 +83,7 @@ export default function DocumentsPage() {
             { label: '초안', value: stats.draft, color: 'var(--text-secondary)' },
           ].map(s => (
             <div key={s.label} style={{ padding: '14px 18px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 24, fontWeight: 600, color: s.color, fontFamily: 'var(--font-mono)' }}>{s.value}</div>
+              <div style={{ fontSize: 24, fontWeight: 600, color: s.value > 0 ? s.color : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{s.value}</div>
               <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{s.label}</div>
             </div>
           ))}
@@ -133,26 +137,26 @@ export default function DocumentsPage() {
         {/* Documents list */}
         {loading ? (
           <Card style={{ padding: 0, overflow: 'auto', maxHeight: 'calc(100vh - 300px)' }}>
-            <SkeletonRows rows={8} cols={6} />
+            <SkeletonRows rows={8} cols={5} />
           </Card>
         ) : filtered.length === 0 ? (
           <Card><EmptyState icon="file" text="문서가 없습니다" /></Card>
         ) : (
-          <Card style={{ padding: 0, overflow: 'hidden' }}>
+          <Card style={{ padding: 0, overflowX: 'auto', flexShrink: 0 }}><div style={{ minWidth: 560 }}>
             {/* Header */}
             <div style={{
-              display: 'grid', gridTemplateColumns: '110px 1fr 160px 100px 120px 80px',
+              display: 'grid', gridTemplateColumns: COLUMNS,
               padding: '10px 18px', borderBottom: '1px solid var(--border)',
               fontSize: 12, color: 'var(--text-muted)',
               position: 'sticky', top: 0, zIndex: 1, background: 'var(--surface)',
             }}>
-              <span>유형</span><span>파일 경로</span><span>콘텐츠</span><span>상태</span><span>수정일</span><span></span>
+              <span>유형</span><span>콘텐츠</span><span>상태</span><span>수정일</span><span></span>
             </div>
             {filtered.map((doc, i) => {
               const tm = DOC_TYPE_META[doc.doc_type as DocType] || { label: doc.doc_type, icon: 'dot', color: 'var(--text-secondary)' };
               return (
                 <div key={doc.id} style={{
-                  display: 'grid', gridTemplateColumns: '110px 1fr 160px 100px 120px 80px',
+                  display: 'grid', gridTemplateColumns: COLUMNS,
                   padding: '12px 18px', alignItems: 'center',
                   borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none',
                   background: i % 2 === 0 ? 'transparent' : 'var(--surface)',
@@ -163,12 +167,10 @@ export default function DocumentsPage() {
                   </div>
                   <div
                     {...clickable(doc.content_item_id && (() => router.push(`/contents/${doc.content_item_id}/${doc.doc_type === 'dev_request' ? 'dev-request' : doc.doc_type}`)))}
-                    style={{ fontSize: 12, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: doc.content_item_id ? 'pointer' : 'default', fontFamily: 'var(--font-mono)', paddingRight: 12 }}
+                    style={{ minWidth: 0, fontSize: 13, color: 'var(--text)', cursor: doc.content_item_id ? 'pointer' : 'default', paddingRight: 12 }}
                   >
-                    {doc.file_path || '—'}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingRight: 12 }}>
-                    {doc.content_items?.title || '—'}
+                    <div style={ellipsis}>{doc.content_items?.title || '—'}</div>
+                    {doc.file_path && <div style={{ ...ellipsis, marginTop: 2, fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{doc.file_path}</div>}
                   </div>
                   <div><DocStatusBadge value={doc.status} size="sm" /></div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
@@ -184,7 +186,7 @@ export default function DocumentsPage() {
                 </div>
               );
             })}
-          </Card>
+          </div></Card>
         )}
       </div>
     </div>

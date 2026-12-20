@@ -15,3 +15,18 @@ export function calcNetWorth(assets: readonly { asset_type: string; amount: unkn
     return isDebtType(a.asset_type) ? sum - amount : sum + amount;
   }, 0);
 }
+
+export type NetWorth = { value: number; date: string | null };
+
+/**
+ * 화면에 보여줄 순자산. 자산 관리 화면과 같은 값이 나오도록 가장 최근 스냅샷을 쓰고,
+ * 스냅샷이 하나도 없을 때만 자산 항목을 합산한다 (이때 date는 null).
+ */
+export function currentNetWorth(
+  snapshots: readonly { snapshot_date: string; net_worth: unknown }[],
+  assets: readonly { asset_type: string; amount: unknown }[],
+): NetWorth {
+  if (snapshots.length === 0) return { value: calcNetWorth(assets), date: null };
+  const latest = snapshots.reduce((a, b) => (b.snapshot_date > a.snapshot_date ? b : a));
+  return { value: Number(latest.net_worth) || 0, date: latest.snapshot_date };
+}

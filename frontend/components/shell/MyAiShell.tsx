@@ -32,6 +32,7 @@ export default function MyAiShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const supabase = createClient();
 
+  const [signedIn, setSignedIn] = useState(false);
   const [userName, setUserName] = useState('');
   const [activeModules, setActiveModules] = useState<string[] | null>(null); // null = 로딩중
 
@@ -39,6 +40,7 @@ export default function MyAiShell({ children }: { children: React.ReactNode }) {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.push('/auth'); return; }
+      setSignedIn(true); // 본문은 모듈 목록을 기다리지 않고 바로 불러온다
       setUserName(user.user_metadata?.name || user.email?.split('@')[0] || '');
 
       // setup 페이지는 모듈 체크 불필요
@@ -77,14 +79,11 @@ export default function MyAiShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <header style={{
-        height: 56, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 24, padding: '0 32px',
-        position: 'sticky', top: 0, zIndex: 100, background: 'var(--surface)', borderBottom: '1px solid var(--border)',
-      }}>
+      <header className="ui-topbar">
         <ServiceBrand name="나만의 AI" />
         {!loading && (
           <>
-            <nav aria-label="나만의 AI 메뉴" style={{ flex: 1, minWidth: 0, height: '100%', display: 'flex', overflowX: 'auto', scrollbarWidth: 'none' }}>
+            <nav aria-label="나만의 AI 메뉴" className="ui-topbar-nav">
               {navItems.map(item => {
                 const active = pathname === item.path || (item.path !== '/my-ai' && pathname.startsWith(item.path));
                 return (
@@ -92,7 +91,7 @@ export default function MyAiShell({ children }: { children: React.ReactNode }) {
                 );
               })}
             </nav>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 'none' }}>
+            <div className="ui-topbar-side">
               {userName && <span style={{ fontSize: 12, color: 'var(--text-muted)', marginRight: 8 }}>{userName}</span>}
               <Link href="/my-ai/setup" className="ui-btn ui-btn-ghost ui-btn-icon" aria-label="모듈 설정" title="모듈 설정"><Icon name="settings" /></Link>
               <SwitchService className="ui-btn ui-btn-ghost" />
@@ -100,7 +99,7 @@ export default function MyAiShell({ children }: { children: React.ReactNode }) {
           </>
         )}
       </header>
-      {!loading && (
+      {signedIn && (
         <main style={{ flex: 1, boxSizing: 'border-box', width: '100%', maxWidth: 1152, margin: '0 auto', padding: '32px 24px 48px' }}>
           {children}
         </main>

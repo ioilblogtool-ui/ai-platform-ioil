@@ -117,11 +117,11 @@ function ContentsInner() {
 
         {/* 단계별 개수: 누르면 그 단계만 본다 */}
         {stats && (
-          <div role="group" aria-label="단계별 개수" style={{ display: 'grid', gridTemplateColumns: `repeat(${STATUS_LIST.length}, 1fr)`, marginBottom: 16, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
-            {STATUS_LIST.map((s, i) => (
+          <div role="group" aria-label="단계별 개수" style={{ display: 'flex', flexWrap: 'wrap', gap: 1, marginBottom: 16, background: 'var(--border)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
+            {STATUS_LIST.map(s => (
               <button key={s} type="button" className="ui-stage" aria-pressed={status === s}
                 onClick={() => { setStatus(status === s ? '' : s); setPage(0); }}
-                style={{ borderLeft: i ? '1px solid var(--border)' : 0 }}>
+                style={{ flex: '1 1 128px' }}>
                 <StatusText {...CONTENT_STATUS[s]} />
                 <span style={{ fontSize: 20, lineHeight: '28px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{stats[s] ?? 0}</span>
               </button>
@@ -167,8 +167,8 @@ function ContentsInner() {
         </div>
 
         {/* Table */}
-        <Card style={{ padding: 0, overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+        <Card style={{ padding: 0, overflowX: 'auto' }}>
+          <table style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface)' }}>
                 {['제목', '유형', '카테고리', '상태', '기획', '설계', '개발 요청', '우선순위', '수정일'].map(h => (

@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
-import { getMyAiModules, getAssets, getBudget, getMyAiReports, generateMyAiReport, AiReport, ModuleKey } from '@/lib/api';
+import { getMyAiModules, getAssets, getSnapshots, getBudget, getMyAiReports, generateMyAiReport, AiReport, ModuleKey } from '@/lib/api';
 import Icon from '@/components/Icon';
-import { calcNetWorth } from '@/lib/my-ai/net-worth';
+import { currentNetWorth, NetWorth } from '@/lib/my-ai/net-worth';
 
 const MODULE_META: Record<string, { icon: string; name: string; desc: string; cycle: string; group: '자산' | '생활' }> = {
   assets:     { icon: 'wallet',    name: '자산 관리',   desc: '부동산, 주식, 현금',  cycle: '월간 리포트', group: '자산' },
@@ -47,7 +47,7 @@ export default function MyAiHomePage() {
   const [activeModules, setActiveModules] = useState<string[]>([]);
   const [reports, setReports] = useState<AiReport[]>([]);
   const [reportTotal, setReportTotal] = useState(0);
-  const [netAssets, setNetAssets] = useState<number | null>(null);
+  const [netWorth, setNetWorth] = useState<NetWorth | null>(null);
   const [monthExpense, setMonthExpense] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -62,11 +62,12 @@ export default function MyAiHomePage() {
       const year = now.getFullYear();
       const month = now.getMonth() + 1;
 
-      const [modRes, rptRes, assetRes, budgetRes] = await Promise.allSettled([
+      const [modRes, rptRes, assetRes, budgetRes, snapRes] = await Promise.allSettled([
         getMyAiModules(),
         getMyAiReports({ limit: 5 }),
         getAssets(),
         getBudget({ year, month }),
+        getSnapshots({ limit: 1 }),
       ]);
 
       if (modRes.status === 'fulfilled') {
@@ -79,9 +80,12 @@ export default function MyAiHomePage() {
         setReportTotal(rptRes.value?.total ?? 0);
       }
 
-      if (assetRes.status === 'fulfilled') {
-        const assets: any[] = assetRes.value?.data ?? [];
-        setNetAssets(calcNetWorth(assets));
+      // 스냅샷을 못 불러오면 자산 화면과 다른 금액이 나오지 않게 비워 둔다
+      if (snapRes.status === 'fulfilled') {
+        const snapshots: any[] = snapRes.value?.data ?? [];
+        if (snapshots.length > 0 || assetRes.status === 'fulfilled') {
+          setNetWorth(currentNetWorth(snapshots, assetRes.status === 'fulfilled' ? assetRes.value?.data ?? [] : []));
+        }
       }
 
       if (budgetRes.status === 'fulfilled') {
@@ -129,7 +133,7 @@ export default function MyAiHomePage() {
 
       {/* 순자산을 가장 크게 */}
       <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 12, marginBottom: 32 }}>
-        <Stat label="총 순자산" note="자산에서 부채를 뺀 금액" value={netAssets === null ? '–' : formatAmount(netAssets)} large />
+        <Stat label="총 순자산" note={netWorth?.date ? `${netWorth.date} 스냅샷 기준` : '자산에서 부채를 뺀 금액'} value={netWorth === null ? '–' : formatAmount(netWorth.value)} large />
         <Stat label="이번 달 지출" note="가계부 기준" value={monthExpense === null ? '–' : formatAmount(monthExpense)} />
         <Stat label="리포트" note="누계" value={loading ? '–' : `${reportTotal}개`} />
       </div>
