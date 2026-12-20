@@ -13,7 +13,7 @@ const MODULES = [
   { key: 'assets',     icon: 'wallet', name: '자산 관리',   desc: '부동산·주식·현금 포트폴리오 분석', freq: '월간',   freqColor: 'var(--warning)', freqBg: 'color-mix(in srgb, var(--warning) 12%, transparent)', path: '/my-ai/assets' },
   { key: 'budget',     icon: 'chart', name: '가계부',       desc: '수입·지출 소비 패턴 분석',          freq: '월간',   freqColor: 'var(--warning)', freqBg: 'color-mix(in srgb, var(--warning) 12%, transparent)', path: '/my-ai/budget' },
   { key: 'realestate', icon: 'home', name: '부동산',       desc: '관심 매물 시세 변동 추적',           freq: '주간',   freqColor: 'var(--success)', freqBg: 'color-mix(in srgb, var(--success) 12%, transparent)', path: '/my-ai/realestate' },
-  { key: 'news',       icon: 'news', name: '뉴스 브리핑', desc: '관심 키워드 맞춤 뉴스 요약',         freq: '매일',   freqColor: 'var(--info)', freqBg: 'color-mix(in srgb, var(--info) 12%, transparent)', path: '/my-ai/news' },
+  { key: 'news',       icon: 'news', name: '뉴스 브리핑', desc: '관심 키워드 맞춤 뉴스 요약',         freq: '일간',   freqColor: 'var(--info)', freqBg: 'color-mix(in srgb, var(--info) 12%, transparent)', path: '/my-ai/news' },
   { key: 'parenting',  icon: 'baby', name: '육아',         desc: '성장 기록·발달 단계 분석',           freq: '주간',   freqColor: 'var(--success)', freqBg: 'color-mix(in srgb, var(--success) 12%, transparent)', path: '/my-ai/parenting' },
   { key: 'portfolio',  icon: 'trend-up', name: '투자',         desc: '주식·ETF 수익률·리밸런싱',           freq: '주간',   freqColor: 'var(--success)', freqBg: 'color-mix(in srgb, var(--success) 12%, transparent)', path: null },
   { key: 'health',     icon: 'dumbbell', name: '건강',        desc: '체중·운동·수면 트렌드 분석',         freq: '주간',   freqColor: 'var(--success)', freqBg: 'color-mix(in srgb, var(--success) 12%, transparent)', path: null },
@@ -21,14 +21,7 @@ const MODULES = [
   { key: 'learning',   icon: 'book', name: '학습',         desc: '공부 목표·진도 추적 분석',           freq: '주간',   freqColor: 'var(--success)', freqBg: 'color-mix(in srgb, var(--success) 12%, transparent)', path: null },
 ] as const;
 
-const HOURS = Array.from({ length: 24 }, (_, i) => `${String(i).padStart(2, '0')}:00`);
-const STEPS = ['기본 정보', '모듈 선택', '스케줄 설정', '알림 설정', '완료'];
-
-type ModuleSchedule = { news_freq: 'daily' | 'weekday'; news_hour: string; asset_day: 'first' | 'last'; asset_hour: string; weekly_hour: string };
-type Notifications  = { email: boolean; browser: boolean; slack: boolean };
-
-const DEFAULT_SCHEDULE: ModuleSchedule = { news_freq: 'daily', news_hour: '06:00', asset_day: 'first', asset_hour: '08:00', weekly_hour: '08:00' };
-const DEFAULT_NOTIF:    Notifications  = { email: true,  browser: true, slack: false };
+const STEPS = ['기본 정보', '모듈 선택', '확인'];
 
 // ─── 컴포넌트 ────────────────────────────────────────────────────────────────
 
@@ -42,8 +35,6 @@ export default function SetupPage() {
   const [displayName, setDisplayName] = useState('');
 
   const [selected, setSelected]     = useState<Set<string>>(new Set());
-  const [schedule, setSchedule]     = useState<ModuleSchedule>(DEFAULT_SCHEDULE);
-  const [notifications, setNotifications] = useState<Notifications>(DEFAULT_NOTIF);
 
   const [loading, setLoading]       = useState(true);
   const [saving, setSaving]         = useState(false);
@@ -69,18 +60,6 @@ export default function SetupPage() {
         // 기존 설정이 없으면 기본값 세팅
         if (active.size === 0) active.add('assets').add('news');
         setSelected(active);
-
-        // 기존 스케줄 설정 로드 (news 모듈 config에서)
-        const newsModule = (res.data ?? []).find((m: any) => m.module_key === 'news');
-        if (newsModule?.schedule) {
-          setSchedule(prev => ({ ...prev, ...newsModule.schedule }));
-        }
-
-        // 알림 설정 로드 (localStorage)
-        try {
-          const saved = localStorage.getItem('my-ai-notifications');
-          if (saved) setNotifications(JSON.parse(saved));
-        } catch {}
       } catch (e: any) {
         setError(e.message);
       } finally {
@@ -105,7 +84,8 @@ export default function SetupPage() {
     if (step === 1) {
       // 기본 정보: 이름 저장 (Supabase user_metadata)
       if (displayName.trim()) {
-        await supabase.auth.updateUser({ data: { name: displayName.trim() } });
+        const { error: nameError } = await supabase.auth.updateUser({ data: { name: displayName.trim() } });
+        if (nameError) { setError(nameError.message); return; }
       }
       setStep(2);
       return;
@@ -118,27 +98,12 @@ export default function SetupPage() {
     }
 
     if (step === 3) {
-      setStep(4);
-      return;
-    }
-
-    if (step === 4) {
-      // 알림 설정 저장 (localStorage)
-      localStorage.setItem('my-ai-notifications', JSON.stringify(notifications));
-      setStep(5);
-      return;
-    }
-
-    if (step === 5) {
-      // 최종 저장: 모든 모듈 활성화 상태 + 스케줄 저장
+      // 최종 저장: 모든 모듈 활성화 상태
       setSaving(true);
       try {
         await Promise.all(
           MODULES.map(mod =>
-            updateMyAiModule(mod.key as ModuleKey, {
-              is_active: selected.has(mod.key),
-              schedule: getScheduleForModule(mod.key),
-            })
+            updateMyAiModule(mod.key as ModuleKey, { is_active: selected.has(mod.key) })
           )
         );
         router.push('/my-ai');
@@ -150,20 +115,13 @@ export default function SetupPage() {
     }
   }
 
-  function getScheduleForModule(key: string): Record<string, any> {
-    if (key === 'news')     return { freq: schedule.news_freq,  hour: schedule.news_hour };
-    if (key === 'assets' || key === 'budget' || key === 'career')
-                             return { day: schedule.asset_day,   hour: schedule.asset_hour };
-    return { hour: schedule.weekly_hour };
-  }
-
   if (loading) return <div style={s.center}>불러오는 중...</div>;
 
   return (
     <div style={s.wrap}>
       <div style={s.header}>
         <div style={s.title}>나만의 AI 대시보드 설정</div>
-        <div style={s.sub}>원하는 모듈을 선택하고 리포트 스케줄을 설정하세요</div>
+        <div style={s.sub}>사용할 모듈을 선택하세요</div>
       </div>
 
       {/* 스텝 바 */}
@@ -205,13 +163,15 @@ export default function SetupPage() {
             <div style={s.field}>
               <label style={s.label}>이메일</label>
               <input style={{ ...s.input, ...s.inputDisabled }} value={userEmail} readOnly />
-              <div style={s.hint}>Supabase 계정 이메일 — 변경 불가</div>
+              <div style={s.hint}>이메일은 변경할 수 없습니다.</div>
             </div>
           </div>
           <div style={s.infoBox}>
             <span style={s.infoIcon}><Icon name="sparkles" /></span>
-            나만의 AI는 입력한 데이터를 기반으로 개인 맞춤 리포트를 자동 생성합니다.<br />
-            데이터는 본인 계정에만 저장되며 외부에 공유되지 않습니다.
+            <span>
+              모듈에 기록을 입력하고 생성 버튼을 누르면 AI 리포트를 만듭니다.<br />
+              기록은 내 계정에 저장됩니다. 리포트를 만들 때는 필요한 기록이 Anthropic의 Claude API로 전송됩니다.
+            </span>
           </div>
         </div>
       )}
@@ -242,144 +202,14 @@ export default function SetupPage() {
         </div>
       )}
 
-      {/* ── Step 3: 스케줄 설정 ───────────────────────────── */}
+      {/* ── Step 3: 확인 ──────────────────────────────────── */}
       {step === 3 && (
-        <div style={s.stepContent}>
-          <div style={s.sectionTitle}>리포트 자동 생성 스케줄을 설정하세요</div>
-          <div style={s.scheduleGrid}>
-
-            {/* 뉴스 브리핑 */}
-            {selected.has('news') && (
-              <div style={s.scheduleCard}>
-                <div style={s.scheduleModLabel}><Icon name="news" /> 뉴스 브리핑</div>
-                <div style={s.scheduleName}>생성 주기</div>
-                <div style={s.freqBtnRow}>
-                  {([['daily', '매일'], ['weekday', '평일만']] as const).map(([v, label]) => (
-                    <button
-                      key={v}
-                      style={{ ...s.freqBtn, ...(schedule.news_freq === v ? s.freqBtnActive : {}) }}
-                      onClick={() => setSchedule(p => ({ ...p, news_freq: v }))}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div style={s.timeRow}>
-                  <span style={s.timeLabel}>발송 시간</span>
-                  <select
-                    style={s.timeSelect}
-                    value={schedule.news_hour}
-                    onChange={e => setSchedule(p => ({ ...p, news_hour: e.target.value }))}
-                  >
-                    {HOURS.map(h => <option key={h} value={h}>{h}</option>)}
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {/* 자산·가계부·커리어 (월간) */}
-            {(selected.has('assets') || selected.has('budget') || selected.has('career')) && (
-              <div style={s.scheduleCard}>
-                <div style={s.scheduleModLabel}>
-                  월간 모듈: {(['assets', 'budget', 'career'] as const).filter(k => selected.has(k)).map(k => MODULES.find(m => m.key === k)?.name).join(', ')}
-                </div>
-                <div style={s.scheduleName}>월간 리포트 생성일</div>
-                <div style={s.freqBtnRow}>
-                  {([['first', '매월 1일'], ['last', '말일']] as const).map(([v, label]) => (
-                    <button
-                      key={v}
-                      style={{ ...s.freqBtn, ...(schedule.asset_day === v ? s.freqBtnActive : {}) }}
-                      onClick={() => setSchedule(p => ({ ...p, asset_day: v }))}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <div style={s.timeRow}>
-                  <span style={s.timeLabel}>발송 시간</span>
-                  <select
-                    style={s.timeSelect}
-                    value={schedule.asset_hour}
-                    onChange={e => setSchedule(p => ({ ...p, asset_hour: e.target.value }))}
-                  >
-                    {HOURS.map(h => <option key={h} value={h}>{h}</option>)}
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {/* 주간 모듈 */}
-            {(['realestate', 'portfolio', 'parenting', 'health', 'learning'] as const).some(k => selected.has(k)) && (
-              <div style={s.scheduleCard}>
-                <div style={s.scheduleModLabel}>
-                  주간 모듈: {(['realestate', 'portfolio', 'parenting', 'health', 'learning'] as const)
-                    .filter(k => selected.has(k))
-                    .map(k => MODULES.find(m => m.key === k)?.name)
-                    .join(', ')}
-                </div>
-                <div style={s.scheduleName}>주간 리포트 생성일</div>
-                <div style={{ ...s.hint, marginBottom: 8 }}>매주 월요일 자동 생성</div>
-                <div style={s.timeRow}>
-                  <span style={s.timeLabel}>발송 시간</span>
-                  <select
-                    style={s.timeSelect}
-                    value={schedule.weekly_hour}
-                    onChange={e => setSchedule(p => ({ ...p, weekly_hour: e.target.value }))}
-                  >
-                    {HOURS.map(h => <option key={h} value={h}>{h}</option>)}
-                  </select>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div style={s.infoBox}>
-                        스케줄은 나중에 각 모듈 페이지의 <Icon name="settings" /> 설정에서 언제든지 변경할 수 있습니다.
-          </div>
-        </div>
-      )}
-
-      {/* ── Step 4: 알림 설정 ─────────────────────────────── */}
-      {step === 4 && (
-        <div style={s.stepContent}>
-          <div style={s.sectionTitle}>알림 설정</div>
-          <div style={s.notifCard}>
-            {([
-              { key: 'email'   as const, icon: 'mail', title: '이메일 알림',   sub: '리포트 생성 시 이메일 발송' },
-              { key: 'browser' as const, icon: 'bell', title: '브라우저 알림', sub: '대시보드 접속 시 새 리포트 알림' },
-              { key: 'slack'   as const, icon: 'chat', title: 'Slack 연동',    sub: '채널에 리포트 요약 자동 전송' },
-            ]).map(item => (
-              <div key={item.key} style={s.notifRow}>
-                <div style={s.notifLeft}>
-                  <div style={s.notifIcon}><Icon name={item.icon} /></div>
-                  <div>
-                    <div style={s.notifTitle}>{item.title}</div>
-                    <div style={s.notifSub}>{item.sub}</div>
-                  </div>
-                </div>
-                <div
-                  style={{ ...s.toggleWrap, ...(notifications[item.key] ? s.toggleOn : s.toggleOff) }}
-                  {...clickable(() => setNotifications(p => ({ ...p, [item.key]: !p[item.key] })))}
-                >
-                  <div style={{ ...s.toggleKnob, ...(notifications[item.key] ? s.toggleKnobOn : s.toggleKnobOff) }} />
-                </div>
-              </div>
-            ))}
-          </div>
-          <div style={s.infoBox}>
-                        Slack 연동은 현재 개발 중입니다. 이메일·브라우저 알림은 즉시 사용 가능합니다.
-          </div>
-        </div>
-      )}
-
-      {/* ── Step 5: 완료 ──────────────────────────────────── */}
-      {step === 5 && (
         <div style={s.stepContent}>
           <div style={s.doneWrap}>
             <div style={s.doneIcon}><Icon name="sparkles" /></div>
-            <div style={s.doneTitle}>설정을 마쳤습니다</div>
+            <div style={s.doneTitle}>선택한 모듈을 확인하세요</div>
             <div style={s.doneSub}>
-              {selected.size}개 모듈이 활성화되었습니다.<br />
+              {selected.size}개 모듈을 사용합니다. 저장하면 바로 적용됩니다.<br />
               대시보드에서 각 모듈에 데이터를 입력하고 AI 리포트를 생성해보세요.
             </div>
             {/* 활성 모듈 요약 */}
@@ -389,9 +219,6 @@ export default function SetupPage() {
                   <span style={s.activeModIcon}><Icon name={m.icon} /></span>
                   <span style={s.activeModName}>{m.name}</span>
                   <span style={{ ...s.modFreq, color: m.freqColor, background: m.freqBg }}>{m.freq}</span>
-                  {m.path && (
-                    <span style={s.activeModLink} {...clickable(() => router.push(m.path!))}>바로가기 ›</span>
-                  )}
                 </div>
               ))}
             </div>
@@ -462,30 +289,6 @@ const s: Record<string, React.CSSProperties> = {
   modDesc:     { fontSize: 12, lineHeight: 1.4 },
   modFreq:     { fontSize: 12, padding: '2px 7px', borderRadius: 4, marginTop: 7, display: 'inline-block', fontWeight: 500 },
 
-  scheduleGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px,1fr))', gap: 12, marginBottom: 14 },
-  scheduleCard: { border: '1px solid var(--border)', borderRadius: 12, padding: '16px', background: 'var(--surface)' },
-  scheduleModLabel: { fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 },
-  scheduleName: { fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 10 },
-  freqBtnRow:  { display: 'flex', gap: 6, marginBottom: 10 },
-  freqBtn:     { fontSize: 12, padding: '5px 12px', border: '1px solid var(--border)', borderRadius: 999, cursor: 'pointer', color: 'var(--text-secondary)', background: 'transparent' },
-  freqBtnActive:{ background: P, color: 'var(--on-action)', borderColor: P },
-  timeRow:     { display: 'flex', alignItems: 'center', gap: 8 },
-  timeLabel:   { fontSize: 12, color: 'var(--text-secondary)', flexShrink: 0 },
-  timeSelect:  { padding: '4px 8px', border: '1px solid var(--border-strong)', borderRadius: 8, fontSize: 12, color: 'var(--text)', background: 'var(--surface)' },
-
-  notifCard:   { border: '1px solid var(--border)', borderRadius: 12, padding: '4px 16px', background: 'var(--surface)', marginBottom: 14 },
-  notifRow:    { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 0', borderBottom: '1px solid var(--border)' },
-  notifLeft:   { display: 'flex', alignItems: 'center', gap: 10 },
-  notifIcon:   { fontSize: 20, width: 28, textAlign: 'center' as const },
-  notifTitle:  { fontSize: 13, fontWeight: 500, color: 'var(--text)' },
-  notifSub:    { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
-  toggleWrap:  { width: 38, height: 22, borderRadius: 12, position: 'relative' as const, cursor: 'pointer', flexShrink: 0, transition: 'background 0.2s' },
-  toggleOn:    { background: P },
-  toggleOff:   { background: 'var(--surface-raised)', border: '1px solid var(--border)' },
-  toggleKnob:  { width: 16, height: 16, borderRadius: '50%', background: 'var(--surface)', position: 'absolute' as const, top: 3, transition: 'all 0.2s' },
-  toggleKnobOn: { right: 3 },
-  toggleKnobOff:{ left: 3, background: 'var(--surface)' },
-
   doneWrap:    { textAlign: 'center' as const, padding: '20px 0 32px' },
   doneIcon:    { fontSize: 32, color: P, marginBottom: 14 },
   doneTitle:   { fontSize: 20, fontWeight: 600, color: 'var(--text)', marginBottom: 8 },
@@ -494,7 +297,6 @@ const s: Record<string, React.CSSProperties> = {
   activeMod:   { display: 'flex', alignItems: 'center', gap: 10, padding: '11px 16px', borderBottom: '1px solid var(--border)' },
   activeModIcon:{ fontSize: 16 },
   activeModName:{ flex: 1, fontSize: 13, fontWeight: 500, color: 'var(--text)' },
-  activeModLink:{ fontSize: 12, color: P, cursor: 'pointer', flexShrink: 0 },
 
   errBox:      { fontSize: 12, color: 'var(--danger)', background: 'color-mix(in srgb, var(--danger) 12%, transparent)', padding: '10px 14px', borderRadius: 8, marginBottom: 14 },
   bottomBar:   { display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 20, borderTop: '1px solid var(--border)' },

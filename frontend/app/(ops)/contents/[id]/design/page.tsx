@@ -44,11 +44,10 @@ export default function ContentDesignPage() {
   useEffect(() => { loadData(); }, [id]);
 
   async function loadData() {
-    try {
-      const c = await getContent(id);
-      setContent(c);
-    } catch {}
-    await loadDocuments();
+    await Promise.all([
+      getContent(id).then(setContent).catch(() => {}),
+      loadDocuments(),
+    ]);
     setInitialLoading(false);
   }
 
@@ -120,7 +119,7 @@ export default function ContentDesignPage() {
     try {
       const currentRes = await getDocuments({ content_item_id: id, doc_type: 'design' });
       const currentDoc = doc || (currentRes?.data ?? currentRes)?.[0];
-      if (!currentDoc) throw new Error('승인할 Design 문서가 없습니다.');
+      if (!currentDoc) throw new Error('승인할 설계 문서가 없습니다.');
       await approveDocument(currentDoc.id);
       await loadDocuments();
     } catch (e: any) { alert(e.message); }
@@ -153,10 +152,10 @@ export default function ContentDesignPage() {
             ) : generating ? (
               <span style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--text-secondary)', display: 'inline-block', animation: 'pulse 1.2s ease-in-out infinite' }} />
-                AI가 Design을 생성 중입니다
+                AI가 설계를 생성 중입니다
               </span>
             ) : (
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Design 문서가 없습니다</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{initialLoading ? '불러오는 중' : '설계 문서가 없습니다'}</span>
             )}
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -174,7 +173,7 @@ export default function ContentDesignPage() {
                 ))}
               </div>
             )}
-            <Button variant="secondary" size="sm" onClick={handleGenerate} disabled={generating}>
+            <Button variant="secondary" size="sm" onClick={handleGenerate} disabled={generating || initialLoading}>
               {generating ? (
                 <><Icon name="refresh" /> 생성 중</>
               ) : doc ? <><Icon name="refresh" /> 다시 생성</> : <><Icon name="zap" /> 설계 생성</>}
@@ -199,7 +198,7 @@ export default function ContentDesignPage() {
           display: 'flex', alignItems: 'center', gap: 12, fontSize: 12,
         }}>
           <span style={{ width: 12, height: 12, border: '2px solid var(--border-strong)', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite', flexShrink: 0 }} />
-          <span style={{ color: 'var(--text-secondary)' }}>Design 문서를 생성 중입니다...</span>
+          <span style={{ color: 'var(--text-secondary)' }}>설계 문서를 생성 중입니다...</span>
           <span style={{ color: 'var(--text-muted)', marginLeft: 4 }}>다른 탭으로 이동해도 됩니다. 완료되면 자동으로 표시됩니다.</span>
         </div>
       )}

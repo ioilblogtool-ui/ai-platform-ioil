@@ -13,7 +13,7 @@ const MODULE_META: Record<string, { icon: string; name: string; desc: string; cy
   budget:     { icon: 'chart',     name: '가계부',      desc: '수입과 지출, 예산',   cycle: '월간 리포트', group: '자산' },
   realestate: { icon: 'home',      name: '부동산',      desc: '관심 매물 시세',      cycle: '주간 리포트', group: '자산' },
   portfolio:  { icon: 'trend-up',  name: '투자',        desc: '주식·ETF 포트폴리오', cycle: '주간 분석',   group: '자산' },
-  news:       { icon: 'news',      name: '뉴스 브리핑', desc: '관심 키워드 요약',    cycle: '매일 리포트', group: '생활' },
+  news:       { icon: 'news',      name: '뉴스 브리핑', desc: '관심 키워드 요약',    cycle: '일간 리포트', group: '생활' },
   parenting:  { icon: 'baby',      name: '육아',        desc: '성장 기록과 발달',    cycle: '주간 리포트', group: '생활' },
   health:     { icon: 'dumbbell',  name: '건강',        desc: '체중, 수면, 운동',    cycle: '주간 리포트', group: '생활' },
   career:     { icon: 'briefcase', name: '커리어',      desc: '목표, 스킬, 성과',    cycle: '월간 리포트', group: '생활' },

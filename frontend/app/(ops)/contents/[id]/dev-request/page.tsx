@@ -175,7 +175,7 @@ export default function ContentDevRequestPage() {
           </div>
 
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-            <Button variant="secondary" size="sm" onClick={handleGenerate} disabled={generating}>
+            <Button variant="secondary" size="sm" onClick={handleGenerate} disabled={generating || initialLoading}>
               {generating ? (
                 <><Icon name="refresh" /> 생성 중</>
               ) : doc ? <><Icon name="refresh" /> 다시 생성</> : <><Icon name="zap" /> 개발 요청 생성</>}
@@ -200,7 +200,7 @@ export default function ContentDevRequestPage() {
           display: 'flex', alignItems: 'center', gap: 12, fontSize: 12,
         }}>
           <span style={{ width: 12, height: 12, border: '2px solid var(--warning)', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite', flexShrink: 0 }} />
-          <span style={{ color: 'var(--warning)' }}>Dev Request를 생성 중입니다...</span>
+          <span style={{ color: 'var(--warning)' }}>개발 요청을 생성 중입니다...</span>
           <span style={{ color: 'var(--text-muted)', marginLeft: 4 }}>다른 탭으로 이동해도 됩니다. 완료되면 자동으로 표시됩니다.</span>
         </div>
       )}

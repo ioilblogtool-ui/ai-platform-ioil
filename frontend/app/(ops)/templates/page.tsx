@@ -120,7 +120,7 @@ export default function TemplatesPage() {
         <div style={{ flex: selected ? '0 0 400px' : 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRight: selected ? '1px solid var(--border)' : 'none' }}>
 
           {/* Filters */}
-          <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--border)', display: 'flex', gap: 7, alignItems: 'center' }}>
+          <div style={{ padding: '16px 32px', borderBottom: '1px solid var(--border)', display: 'flex', gap: 7, alignItems: 'center' }}>
             {(['all', 'plan', 'design', 'dev_request'] as const).map(t => {
               const m = t !== 'all' ? DOC_TYPE_META[t] : null;
               return (
@@ -136,7 +136,7 @@ export default function TemplatesPage() {
 
           {/* Form */}
           {showForm && (
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', background: 'var(--surface-raised)' }}>
+            <div style={{ padding: '16px 32px', borderBottom: '1px solid var(--border)', background: 'var(--surface-raised)' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                   <div>
@@ -192,7 +192,7 @@ export default function TemplatesPage() {
           )}
 
           {/* List */}
-          <div style={{ flex: 1, overflow: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ flex: 1, overflow: 'auto', padding: '16px 32px', display: 'flex', flexDirection: 'column', gap: 8 }}>
             {loading ? (
               <EmptyState icon="template" text="로딩 중..." />
             ) : displayTemplates.length === 0 ? (
@@ -220,7 +220,7 @@ export default function TemplatesPage() {
                         <span style={{ fontSize: 12, color: dm.color, background: `color-mix(in srgb, ${dm.color} 10%, transparent)`, border: `1px solid color-mix(in srgb, ${dm.color} 15%, transparent)`, borderRadius: 8, padding: '1px 7px' }}>{dm.label}</span>
                         {tpl.content_type && (
                           <span style={{ fontSize: 12, color: 'var(--text-muted)', background: 'var(--surface-raised)', border: '1px solid var(--border)', borderRadius: 8, padding: '1px 7px' }}>
-                            {tpl.content_type}
+                            {CONTENT_TYPE_META[tpl.content_type as ContentType]?.label ?? tpl.content_type}
                           </span>
                         )}
                       </div>
@@ -246,7 +246,7 @@ export default function TemplatesPage() {
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
                   {DOC_TYPE_META[selected.doc_type as DocType]?.label || selected.doc_type}
-                  {selected.content_type && ` · ${selected.content_type}`}
+                  {selected.content_type && ` · ${CONTENT_TYPE_META[selected.content_type as ContentType]?.label ?? selected.content_type}`}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
@@ -254,7 +254,7 @@ export default function TemplatesPage() {
                   {copied ? <><Icon name="check" /> 복사됨</> : <><Icon name="copy" /> 복사</>}
                 </Button>
                 {!selected.is_default && (
-                  <Button variant="ghost" size="sm" onClick={() => handleSetDefault(selected.id)}>Default로 설정</Button>
+                  <Button variant="ghost" size="sm" onClick={() => handleSetDefault(selected.id)}>기본으로 설정</Button>
                 )}
                 <Button variant="ghost" size="sm" onClick={() => startEdit(selected)}>수정</Button>
                 <Button variant="danger" size="sm" onClick={() => handleDelete(selected.id)}>삭제</Button>

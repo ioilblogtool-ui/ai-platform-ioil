@@ -19,6 +19,9 @@ const TABS = [
   { label: '활동',    href: 'activity' },
 ];
 
+// 지금 상태에서 이어서 할 탭
+const NEXT_TAB: Record<string, string> = { idea: 'plan', planned: 'design', designed: 'dev-request', ready_dev: 'git', in_dev: 'deploy' };
+
 export default function ContentDetailLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -29,9 +32,10 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
   const [loading, setLoading] = useState(true);
   const [transitioning, setTransitioning] = useState(false);
 
+  // 탭을 옮길 때마다 다시 읽는다 (문서를 승인하면 상태가 바뀐다)
   useEffect(() => {
     if (id) loadContent();
-  }, [id]);
+  }, [id, pathname]);
 
   async function loadContent() {
     try {
@@ -53,6 +57,7 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
   }
 
   const activeTab = TABS.find(t => pathname.endsWith(t.href))?.href || 'overview';
+  const nextTab = TABS.find(t => t.href === NEXT_TAB[content?.status]);
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
@@ -96,9 +101,11 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
                 <Icon name="undo" /> 복원
               </Button>
             )}
-            <Button variant="secondary" size="sm" onClick={() => router.push(`/contents/${id}/plan`)}>
-              <Icon name="zap" /> 기획 생성
-            </Button>
+            {nextTab && nextTab.href !== activeTab && (
+              <Button variant="secondary" size="sm" onClick={() => router.push(`/contents/${id}/${nextTab.href}`)}>
+                다음: {nextTab.label} <Icon name="arrow-right" />
+              </Button>
+            )}
             <Button variant="ghost" size="sm" className="ui-btn-icon" aria-label="새로고침" title="새로고침" onClick={loadContent}><Icon name="refresh" /></Button>
           </div>
         </div>

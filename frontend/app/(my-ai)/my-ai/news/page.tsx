@@ -98,7 +98,7 @@ export default function NewsPage() {
         <div>
           <div style={s.breadcrumb}>나만의 AI › 뉴스 브리핑</div>
           <div style={s.title}><Icon name="news" /> 뉴스 브리핑</div>
-          <div style={s.sub}>매일 06:00 자동 생성 · 관심 키워드 {keywords.length}개</div>
+          <div style={s.sub}>관심 키워드 {keywords.length}개</div>
         </div>
         <button
           style={{ ...s.btnPrimary, opacity: generating ? 0.7 : 1 }}

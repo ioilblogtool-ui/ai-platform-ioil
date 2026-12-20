@@ -46,17 +46,15 @@ export default function ContentPlanPage() {
   useEffect(() => { loadData(); }, [id]);
 
   async function loadData() {
-    try {
-      const [c] = await Promise.all([getContent(id)]);
-      setContent(c);
-      try {
-        const ideas = await getContentIdeas(id);
+    await Promise.all([
+      getContent(id).then(setContent).catch(() => {}),
+      getContentIdeas(id).then((ideas: any) => {
         const selectedIdea = ideas?.find((idea: any) => idea.is_selected) || ideas?.[0];
         const title = Array.isArray(selectedIdea?.suggested_titles) ? selectedIdea.suggested_titles[0] : '';
         setSelectedIdeaTitle(title || '');
-      } catch {}
-      await loadDocuments();
-    } catch {}
+      }).catch(() => {}),
+      loadDocuments(),
+    ]);
     setInitialLoading(false);
   }
 
@@ -127,7 +125,7 @@ export default function ContentPlanPage() {
     try {
       const currentRes = await getDocuments({ content_item_id: id, doc_type: 'plan' });
       const currentDoc = doc || (currentRes?.data ?? currentRes)?.[0];
-      if (!currentDoc) throw new Error('승인할 Plan 문서가 없습니다.');
+      if (!currentDoc) throw new Error('승인할 기획 문서가 없습니다.');
       await approveDocument(currentDoc.id);
       await loadDocuments();
     } catch (e: any) { alert(e.message); }
@@ -148,17 +146,17 @@ export default function ContentPlanPage() {
                 <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {doc.file_path || 'docs/plan/...'}
                 </span>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>v{doc.version || '1'}</span>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>v{String(doc.version || '1').replace(/^v/, '')}</span>
                 <DocStatusBadge value={doc.status} />
                 {dirty && <StatusText label="저장 안 됨" color="var(--warning)" />}
               </div>
             ) : generating ? (
               <span style={{ fontSize: 12, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 6 }}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--action)', display: 'inline-block', animation: 'pulse 1.2s ease-in-out infinite' }} />
-                AI가 Plan을 생성 중입니다 — 다른 탭을 이용하셔도 됩니다
+                AI가 기획을 생성 중입니다 — 다른 탭을 이용하셔도 됩니다
               </span>
             ) : (
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Plan 문서가 없습니다</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{initialLoading ? '불러오는 중' : '기획 문서가 없습니다'}</span>
             )}
           </div>
           <div style={{ display: 'flex', gap: 8, flexShrink: 0, alignItems: 'center' }}>
@@ -176,7 +174,7 @@ export default function ContentPlanPage() {
                 ))}
               </div>
             )}
-            <Button variant="secondary" size="sm" onClick={handleGenerate} disabled={generating}>
+            <Button variant="secondary" size="sm" onClick={handleGenerate} disabled={generating || initialLoading}>
               {generating ? (
                 <><Icon name="refresh" /> 생성 중</>
               ) : doc ? <><Icon name="refresh" /> 다시 생성</> : <><Icon name="zap" /> 기획 생성</>}
@@ -208,7 +206,7 @@ export default function ContentPlanPage() {
           display: 'flex', alignItems: 'center', gap: 12, fontSize: 12,
         }}>
           <span style={{ width: 12, height: 12, border: '2px solid var(--text)', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite', flexShrink: 0 }} />
-          <span style={{ color: 'var(--text)' }}>Plan 문서를 생성 중입니다...</span>
+          <span style={{ color: 'var(--text)' }}>기획 문서를 생성 중입니다...</span>
           <span style={{ color: 'var(--text-muted)', marginLeft: 4 }}>다른 탭으로 이동해도 됩니다. 완료되면 자동으로 표시됩니다.</span>
         </div>
       )}
