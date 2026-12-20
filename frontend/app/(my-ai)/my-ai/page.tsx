@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
 import { getMyAiModules, getAssets, getBudget, getMyAiReports, generateMyAiReport, AiReport, ModuleKey } from '@/lib/api';
+import { calcNetWorth } from '@/lib/my-ai/net-worth';
 
 const MODULE_META: Record<string, { icon: string; name: string; desc: string; badgeLabel: string; badgeColor: string; badgeBg: string; path: string }> = {
   assets:     { icon: '💰', name: '자산 관리',    desc: '부동산·주식·현금 포트폴리오', badgeLabel: '월간 리포트', badgeColor: '#854F0B', badgeBg: '#FAEEDA', path: '/my-ai/assets' },
@@ -80,11 +81,7 @@ export default function MyAiHomePage() {
 
       if (assetRes.status === 'fulfilled') {
         const assets: any[] = assetRes.value?.data ?? [];
-        const total = assets.reduce((s: number, a: any) => {
-          const v = Number(a.amount) || 0;
-          return a.asset_type === 'debt' ? s - v : s + v;
-        }, 0);
-        setNetAssets(total);
+        setNetAssets(calcNetWorth(assets));
       }
 
       if (budgetRes.status === 'fulfilled') {
