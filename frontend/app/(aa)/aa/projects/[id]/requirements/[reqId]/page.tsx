@@ -11,11 +11,12 @@ import PageHeader from '@/components/PageHeader';
 import { AaApiError, getAaProject, getDraft, getRequirement, updateRequirement } from '@/lib/aa/architecture-api';
 import type { ArchitectureModel, Requirement } from '@/lib/aa/architecture-types';
 import { computeTrace, GAP_LABEL, MEASUREMENT_FIELDS } from '@/lib/aa/trace';
+import Icon from '@/components/Icon';
 
-const muted: CSSProperties = { color: 'rgba(255,255,255,0.45)', fontSize: 12.5 };
+const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: 13 };
 const col: CSSProperties = { display: 'grid', gap: 8, alignContent: 'start', minWidth: 0 };
-const item: CSSProperties = { textAlign: 'left', font: 'inherit', fontSize: 12.5, padding: '7px 9px', borderRadius: 7, cursor: 'pointer', color: 'rgba(255,255,255,0.88)', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' };
-const gapBox: CSSProperties = { fontSize: 12.5, color: '#f5a524', padding: '7px 9px', borderRadius: 7, border: '1px dashed rgba(245,165,36,0.45)', display: 'grid', gap: 6 };
+const item: CSSProperties = { textAlign: 'left', font: 'inherit', fontSize: 13, padding: '7px 9px', borderRadius: 8, cursor: 'pointer', color: 'var(--text)', background: 'var(--surface-raised)', border: '1px solid var(--border)' };
+const gapBox: CSSProperties = { fontSize: 13, color: 'var(--warning)', padding: '7px 9px', borderRadius: 8, border: '1px dashed color-mix(in srgb, var(--warning) 35%, transparent)', display: 'grid', gap: 6 };
 
 export default function TracePage({ params }: { params: Promise<{ id: string; reqId: string }> }) {
   const { id, reqId } = use(params);
@@ -62,35 +63,35 @@ function Trace({ id, reqId }: { id: string; reqId: string }) {
         breadcrumbs={[{ label: 'AA Workbench', href: '/aa/projects' }, { label: name || '프로젝트', href: base }, { label: '요구사항', href: `${base}/requirements` }]}
         actions={<div style={{ display: 'flex', gap: 8 }}>
           <Button onClick={() => router.push(`${base}/requirements`)}>요구사항</Button>
-          <Button variant="primary" onClick={() => router.push(`${base}/architecture`)}>Studio 열기 ▸</Button>
+          <Button variant="primary" onClick={() => router.push(`${base}/architecture`)}>Studio 열기 <Icon name="chevron-right" /></Button>
         </div>}
       />
       <main style={{ padding: '20px 28px', display: 'grid', gap: 16 }}>
-        {error && <Card><div role="alert" style={{ color: '#f87171' }}>{error}</div></Card>}
-        {notice && <div role="status" style={{ color: '#f3c97a', fontSize: 13 }}>{notice}</div>}
+        {error && <Card><div role="alert" style={{ color: 'var(--danger)' }}>{error}</div></Card>}
+        {notice && <div role="status" style={{ color: 'var(--warning)', fontSize: 13 }}>{notice}</div>}
         {req && trace && (
           <>
             <Card>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }} data-testid="aa-trace-head">
                 <b style={{ fontSize: 16 }}>{req.code}</b>
-                <span style={{ fontSize: 15 }}>{req.title}</span>
-                {req.target && <span style={{ color: '#c8a96e' }}>{req.target}</span>}
+                <span style={{ fontSize: 16 }}>{req.title}</span>
+                {req.target && <span style={{ color: 'var(--text)' }}>{req.target}</span>}
                 <span style={muted}>[{req.priority}]{req.category ? ` [${req.category}]` : ''}</span>
                 <span style={{ flex: 1 }} />
                 <span style={muted}>Draft rev {revision} 기준</span>
               </div>
               {req.kind === 'nfr' && (
                 <div style={{ marginTop: 10, fontSize: 13 }} data-testid="aa-trace-measurement">
-                  <span style={{ color: 'rgba(255,255,255,0.6)' }}>측정 기준 </span>
+                  <span style={{ color: 'var(--text-secondary)' }}>측정 기준 </span>
                   {measurementText.length || trace.measurement.flowId
                     ? <>
                         {trace.measurement.flowId && (trace.measurementFlowMissing
-                          ? <span style={{ color: '#f5a524' }} data-testid="aa-trace-flow-missing">대상 흐름 ⚠ 흐름 없음 </span>
+                          ? <span style={{ color: 'var(--warning)' }} data-testid="aa-trace-flow-missing">대상 흐름 <Icon name="alert" /> 흐름 없음 </span>
                           : <span>대상 {model?.flows?.[trace.measurement.flowId]?.name} · </span>)}
                         {measurementText.join(' · ')}
                         {trace.measurementFlowMissing && <span style={{ marginLeft: 8 }}><Button size="sm" onClick={() => void unlinkFlow()} data-testid="aa-trace-unlink">연결 해제</Button> <Button size="sm" onClick={() => router.push(`${base}/requirements`)}>다시 선택</Button></span>}
                       </>
-                    : <span style={{ color: '#f5a524' }}>⚠ 없음 <Button size="sm" onClick={() => router.push(`${base}/requirements`)} data-testid="aa-trace-add-measurement">측정 기준 입력</Button></span>}
+                    : <span style={{ color: 'var(--warning)' }}><Icon name="alert" /> 없음 <Button size="sm" onClick={() => router.push(`${base}/requirements`)} data-testid="aa-trace-add-measurement">측정 기준 입력</Button></span>}
                 </div>
               )}
               {trace.gaps.length > 0 && <div style={{ ...muted, marginTop: 8 }} data-testid="aa-trace-gaps">빈칸: {trace.gaps.map((g) => GAP_LABEL[g]).join(' · ')}</div>}
@@ -100,37 +101,37 @@ function Trace({ id, reqId }: { id: string; reqId: string }) {
               <Card><div style={col}>
                 <b style={{ fontSize: 13 }}>컴포넌트 · 관계</b>
                 {trace.components.map((c) => (
-                  <button key={c.id} style={item} onClick={() => studio(`focus=${encodeURIComponent(c.id)}`)} data-testid="aa-trace-component">◫ {c.name} <span style={muted}>{c.type}</span></button>
+                  <button key={c.id} style={item} onClick={() => studio(`focus=${encodeURIComponent(c.id)}`)} data-testid="aa-trace-component"><Icon name="component" /> {c.name} <span style={muted}>{c.type}</span></button>
                 ))}
                 {trace.relations.map((r) => (
-                  <div key={r.id} style={{ ...item, cursor: 'default' }}>{r.from} → {r.to} {r.label && <span style={muted}>{r.label}</span>}</div>
+                  <div key={r.id} style={{ ...item, cursor: 'default' }}>{r.from} <Icon name="arrow-right" /> {r.to} {r.label && <span style={muted}>{r.label}</span>}</div>
                 ))}
                 {trace.strategyGates.map((g, i) => (
-                  <div key={`${g.viewId}:${i}`} style={{ ...item, cursor: 'default' }} data-testid="aa-trace-gate">◆ {g.variant} · {g.name} <span style={muted}>{g.metric} {g.threshold} · 관찰 {g.observeMin}분</span></div>
+                  <div key={`${g.viewId}:${i}`} style={{ ...item, cursor: 'default' }} data-testid="aa-trace-gate"><Icon name="diamond" /> {g.variant} · {g.name} <span style={muted}>{g.metric} {g.threshold} · 관찰 {g.observeMin}분</span></div>
                 ))}
                 {!trace.components.length && !trace.relations.length && (
-                  <div style={gapBox}>⚠ 연결된 컴포넌트 없음<Button size="sm" onClick={() => studio('')}>Studio에서 연결</Button></div>
+                  <div style={gapBox}><Icon name="alert" /> 연결된 컴포넌트 없음<Button size="sm" onClick={() => studio('')}>Studio에서 연결</Button></div>
                 )}
               </div></Card>
               <Card><div style={col}>
                 <b style={{ fontSize: 13 }}>API Flow</b>
                 {trace.flows.map((f) => (
                   <button key={f.id} style={item} onClick={() => studio(`flow=${encodeURIComponent(f.id)}`)} data-testid="aa-trace-flow">
-                    ⇄ {f.name}{f.endpoint && <div style={{ ...muted, fontFamily: 'Consolas, monospace' }}>{f.endpoint}</div>}
-                    <div style={{ ...muted, fontSize: 11.5 }}>{[f.linked ? '흐름이 연결' : null, f.measured ? '측정 대상' : null].filter(Boolean).join(' · ')}</div>
+                    <Icon name="swap" /> {f.name}{f.endpoint && <div style={{ ...muted, fontFamily: 'var(--font-mono)' }}>{f.endpoint}</div>}
+                    <div style={{ ...muted, fontSize: 12 }}>{[f.linked ? '흐름이 연결' : null, f.measured ? '측정 대상' : null].filter(Boolean).join(' · ')}</div>
                   </button>
                 ))}
                 {!trace.flows.length && (req.kind === 'nfr'
-                  ? <div style={gapBox}>⚠ 연결된 흐름 없음<Button size="sm" onClick={() => studio('flow=')}>API Flow 탭</Button></div>
+                  ? <div style={gapBox}><Icon name="alert" /> 연결된 흐름 없음<Button size="sm" onClick={() => studio('flow=')}>API Flow 탭</Button></div>
                   : <span style={muted}>연결된 흐름 없음</span>)}
               </div></Card>
               <Card><div style={col}>
                 <b style={{ fontSize: 13 }}>설계 결정 (ADR)</b>
-                <div style={{ ...gapBox, color: 'rgba(245,165,36,0.85)' }}>⚠ 아직 없음 — Phase 3</div>
+                <div style={{ ...gapBox, color: 'var(--warning)' }}><Icon name="alert" /> 아직 없음 — Phase 3</div>
               </div></Card>
               <Card><div style={col}>
                 <b style={{ fontSize: 13 }}>검증 · 결과</b>
-                <div style={{ ...gapBox, color: 'rgba(245,165,36,0.85)' }} data-testid="aa-trace-phase3">⚠ 검증 없음 · 결과 없음 — Phase 3</div>
+                <div style={{ ...gapBox, color: 'var(--warning)' }} data-testid="aa-trace-phase3"><Icon name="alert" /> 검증 없음 · 결과 없음 — Phase 3</div>
               </div></Card>
             </div>
             <div style={muted}>ADR·Validation·Evidence는 Phase 3에서 만듭니다. 지금은 빈칸으로만 보여줍니다.</div>

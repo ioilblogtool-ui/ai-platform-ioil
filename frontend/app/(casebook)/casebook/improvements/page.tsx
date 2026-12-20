@@ -12,6 +12,7 @@ import {
   TARGET_LABEL, TARGET_TYPES, type CbImprovement, type CbVersion, type ImprovementStatus, type TargetType,
 } from '@/lib/casebook/format';
 import { ErrorLine, Field, inputStyle, selectStyle, Pill, tdStyle, thStyle } from '@/components/casebook/ui';
+import Icon from '@/components/Icon';
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : '요청에 실패했습니다.');
 
@@ -66,7 +67,7 @@ export default function ImprovementsPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
           {IMPROVEMENT_STATUSES.map(s => (
             <Card key={s} style={{ padding: '14px 18px', cursor: 'pointer' }} onClick={() => setFilter(f => ({ ...f, status: f.status === s ? '' : s }))}>
-              <div style={{ fontSize: 11, color: '#5a5870', marginBottom: 6 }}>{STATUS_LABEL[s]}{filter.status === s ? ' · 필터' : ''}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>{STATUS_LABEL[s]}{filter.status === s ? ' · 필터' : ''}</div>
               <div style={{ fontSize: 20, fontWeight: 600, color: STATUS_COLOR[s] }}>{counts[s]}</div>
             </Card>
           ))}
@@ -87,7 +88,7 @@ export default function ImprovementsPage() {
 
         <ErrorLine message={error} />
         <Card style={{ padding: 0, overflow: 'hidden' }}>
-          {!loading && items.length === 0 ? <EmptyState icon="↻" text="개선 항목이 없습니다" /> : (
+          {!loading && items.length === 0 ? <EmptyState icon="refresh" text="개선 항목이 없습니다" /> : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr>{['상태', '대상', '방법 메모', '출처', '반영 버전', '전', '후', '변화', ''].map(h => <th key={h} style={thStyle}>{h}</th>)}</tr>
@@ -124,20 +125,20 @@ function Row({ item, versions, onPatch, onDelete }: {
       <td style={tdStyle}><Pill text={STATUS_LABEL[item.status]} color={STATUS_COLOR[item.status]} /></td>
       <td style={tdStyle}>{TARGET_LABEL[item.target_type]}</td>
       <td style={{ ...tdStyle, maxWidth: 320 }}>{item.method_note}</td>
-      <td style={tdStyle}>{item.source_case_id ? <Link href={`/casebook/cases/${item.source_case_id}`} style={{ color: '#c8a96e', fontSize: 11 }}>케이스</Link> : '—'}</td>
+      <td style={tdStyle}>{item.source_case_id ? <Link href={`/casebook/cases/${item.source_case_id}`} style={{ color: 'var(--text)', fontSize: 12 }}>케이스</Link> : '—'}</td>
       <td style={tdStyle}>
         <input list={`versions-${item.id}`} value={version} onChange={(e) => setVersion(e.target.value)} style={{ ...inputStyle, width: 90 }} placeholder="v1" />
         <datalist id={`versions-${item.id}`}>{options.map(v => <option key={v.id} value={v.version} />)}</datalist>
       </td>
       <td style={tdStyle}><input type="number" value={before} onChange={(e) => setBefore(e.target.value)} style={{ ...inputStyle, width: 70 }} /></td>
       <td style={tdStyle}><input type="number" value={after} onChange={(e) => setAfter(e.target.value)} style={{ ...inputStyle, width: 70 }} /></td>
-      <td style={{ ...tdStyle, color: '#9a98a8', whiteSpace: 'nowrap' }}>{metricChange(item.before_metric, item.after_metric)}</td>
+      <td style={{ ...tdStyle, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{metricChange(item.before_metric, item.after_metric)}</td>
       <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
         <div style={{ display: 'flex', gap: 6 }}>
           {dirty && <Button size="sm" variant="secondary" onClick={() => onPatch({ applied_version: version || null, before_metric: num(before), after_metric: num(after) })}>저장</Button>}
           {IMPROVEMENT_TRANSITIONS[item.status].map(to => (
             <Button key={to} size="sm" variant={IMPROVEMENT_STATUSES.indexOf(to) > IMPROVEMENT_STATUSES.indexOf(item.status) ? 'primary' : 'ghost'} onClick={() => move(to)}>
-              → {STATUS_LABEL[to]}
+              <Icon name="arrow-right" /> {STATUS_LABEL[to]}
             </Button>
           ))}
           <Button size="sm" variant="ghost" onClick={onDelete}>삭제</Button>

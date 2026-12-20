@@ -45,7 +45,7 @@ export default function BasisSelect({ projectId, value, onChange, allowLatest, t
 
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)} data-testid={testId} aria-label="내보내기 기준"
-      style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, color: 'rgba(255,255,255,0.9)', padding: '5px 8px', fontSize: 12.5, ...style }}>
+      style={{ background: 'var(--surface-raised)', border: '1px solid var(--border-strong)', borderRadius: 8, color: 'var(--text)', padding: '5px 8px', fontSize: 13, ...style }}>
       {allowLatest && <option value="latest">최신 발행본{versions && !versions.length ? ' (없음 → Draft)' : versions?.[0] ? ` (${versions[0].label})` : ''}</option>}
       <option value="draft">Draft (작업 중)</option>
       {versions?.map((v) => <option key={v.id} value={v.id}>{v.label} · {v.createdAt.slice(0, 10)}</option>)}

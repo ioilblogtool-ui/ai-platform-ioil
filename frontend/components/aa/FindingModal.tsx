@@ -15,10 +15,10 @@ import { targetLabel } from '@/lib/aa/review-basis';
 
 type Basis = { state: 'loading' } | { state: 'ready'; components: Record<string, Component> } | { state: 'stale'; current: number } | { state: 'error'; message: string };
 
-const label: CSSProperties = { display: 'block', fontSize: 12, color: 'rgba(255,255,255,0.55)', margin: '12px 0 6px' };
+const label: CSSProperties = { display: 'block', fontSize: 12, color: 'var(--text-secondary)', margin: '12px 0 6px' };
 const input: CSSProperties = {
-  width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
-  borderRadius: 8, padding: '8px 10px', color: 'rgba(255,255,255,0.9)', fontSize: 13, fontFamily: 'inherit', outline: 'none',
+  width: '100%', boxSizing: 'border-box', background: 'var(--surface-raised)', border: '1px solid var(--border-strong)',
+  borderRadius: 8, padding: '8px 10px', color: 'var(--text)', fontSize: 13, fontFamily: 'inherit', 
 };
 
 export default function FindingModal({ projectId, review, answerId, excerpt, onClose, onCreated }: {
@@ -93,20 +93,20 @@ export default function FindingModal({ projectId, review, answerId, excerpt, onC
   const toggle = (id: string) => setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 50 }}>
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'var(--overlay)', display: 'grid', placeItems: 'center', zIndex: 50 }}>
       <div role="dialog" aria-modal="true" aria-label="Finding 만들기" data-testid="aa-finding-dialog" onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}
-        style={{ width: 'min(760px, 96vw)', maxHeight: '92vh', display: 'flex', flexDirection: 'column', background: '#111114', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, color: 'rgba(255,255,255,0.9)', fontSize: 13 }}>
-        <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <b style={{ fontSize: 15 }}>Finding 만들기</b>
-          <span style={{ fontSize: 12, color: '#c8a96e' }}>{targetLabel(review)}</span>
+        style={{ width: 'min(760px, 96vw)', maxHeight: '92vh', display: 'flex', flexDirection: 'column', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, color: 'var(--text)', fontSize: 13 }}>
+        <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <b style={{ fontSize: 16 }}>Finding 만들기</b>
+          <span style={{ fontSize: 12, color: 'var(--text)' }}>{targetLabel(review)}</span>
           <span style={{ flex: 1 }} />
           <Button variant="ghost" onClick={onClose}>닫기</Button>
         </div>
 
         <div style={{ padding: '4px 20px 16px', overflow: 'auto' }}>
           <label style={label}>발췌 (답변 원문 그대로, 고칠 수 없음)</label>
-          <pre data-testid="aa-finding-excerpt" style={{ margin: 0, whiteSpace: 'pre-wrap', fontSize: 12, lineHeight: 1.6, padding: 10, borderRadius: 8, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', maxHeight: 160, overflow: 'auto', fontFamily: 'inherit', color: 'rgba(255,255,255,0.75)' }}>{excerpt}</pre>
+          <pre data-testid="aa-finding-excerpt" style={{ margin: 0, whiteSpace: 'pre-wrap', fontSize: 12, lineHeight: 1.6, padding: 10, borderRadius: 8, background: 'var(--surface-raised)', border: '1px solid var(--border)', maxHeight: 160, overflow: 'auto', fontFamily: 'inherit', color: 'var(--text-secondary)' }}>{excerpt}</pre>
 
           <label style={label} htmlFor="aa-finding-title">제목 *</label>
           <input id="aa-finding-title" data-testid="aa-finding-title" autoFocus value={title} maxLength={FINDING_LIMITS.title} onChange={(e) => setTitle(e.target.value)} style={input} />
@@ -123,8 +123,8 @@ export default function FindingModal({ projectId, review, answerId, excerpt, onC
               <div role="radiogroup" aria-label="심각도" style={{ display: 'flex', gap: 6 }}>
                 {(['high', 'medium', 'low'] as FindingSeverity[]).map((s) => (
                   <button key={s} type="button" role="radio" aria-checked={severity === s} data-testid={`aa-finding-severity-${s}`} onClick={() => setSeverity(s)}
-                    style={{ flex: 1, padding: '7px 0', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit', fontSize: 12.5, color: severity === s ? SEVERITY_COLOR[s] : 'rgba(255,255,255,0.7)',
-                      background: severity === s ? 'rgba(255,255,255,0.06)' : 'transparent', border: `1px solid ${severity === s ? SEVERITY_COLOR[s] : 'rgba(255,255,255,0.1)'}` }}>
+                    style={{ flex: 1, padding: '7px 0', borderRadius: 8, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, color: severity === s ? SEVERITY_COLOR[s] : 'var(--text-secondary)',
+                      background: severity === s ? 'var(--surface-raised)' : 'transparent', border: `1px solid ${severity === s ? SEVERITY_COLOR[s] : 'var(--border)'}` }}>
                     {SEVERITY_LABEL[s]}
                   </button>
                 ))}
@@ -133,24 +133,24 @@ export default function FindingModal({ projectId, review, answerId, excerpt, onC
           </div>
 
           <span style={label}>대상 컴포넌트 (없으면 프로젝트 전체)</span>
-          {basis.state === 'loading' && <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>기준 모델을 불러오는 중…</div>}
-          {basis.state === 'error' && <div role="alert" style={{ fontSize: 12, color: '#f87171' }}>{basis.message}</div>}
+          {basis.state === 'loading' && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>기준 모델을 불러오는 중…</div>}
+          {basis.state === 'error' && <div role="alert" style={{ fontSize: 12, color: 'var(--danger)' }}>{basis.message}</div>}
           {basis.state === 'stale' && (
-            <div role="note" data-testid="aa-finding-stale" style={{ fontSize: 12, color: '#f5a524', lineHeight: 1.6 }}>
+            <div role="note" data-testid="aa-finding-stale" style={{ fontSize: 12, color: 'var(--warning)', lineHeight: 1.6 }}>
               리뷰 이후 Draft가 바뀌어 컴포넌트를 연결할 수 없습니다 — 발행 버전 기준으로 검토하면 연결할 수 있습니다. 이 Finding은 프로젝트 전체로 만듭니다.
             </div>
           )}
           {basis.state === 'ready' && (
             <div data-testid="aa-finding-components" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxHeight: 150, overflow: 'auto' }}>
-              {choices.length === 0 && <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>기준 모델에 컴포넌트가 없습니다.</span>}
+              {choices.length === 0 && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>기준 모델에 컴포넌트가 없습니다.</span>}
               {choices.map((c) => {
                 const on = selected.includes(c.id);
                 return (
                   <button key={c.id} type="button" aria-pressed={on} data-testid="aa-finding-component" data-component-id={c.id} onClick={() => toggle(c.id)}
                     title={`${c.type} · ${c.layer}`}
                     style={{ padding: '5px 10px', borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit', fontSize: 12,
-                      color: on ? '#111' : 'rgba(255,255,255,0.75)', background: on ? '#c8a96e' : 'rgba(255,255,255,0.04)',
-                      border: `1px solid ${on ? '#c8a96e' : 'rgba(255,255,255,0.1)'}` }}>
+                      color: on ? 'var(--on-action)' : 'var(--text-secondary)', background: on ? 'var(--action)' : 'var(--surface-raised)',
+                      border: `1px solid ${on ? 'var(--text)' : 'var(--border)'}` }}>
                     {c.name}{c.layer !== 'logical' && <span style={{ opacity: 0.6 }}> · {c.layer}</span>}
                   </button>
                 );
@@ -162,11 +162,11 @@ export default function FindingModal({ projectId, review, answerId, excerpt, onC
           <textarea id="aa-finding-rationale" value={rationale} maxLength={FINDING_LIMITS.text} rows={3} onChange={(e) => setRationale(e.target.value)} style={{ ...input, resize: 'vertical' }} />
           <label style={label} htmlFor="aa-finding-recommendation">권고 (선택)</label>
           <textarea id="aa-finding-recommendation" value={recommendation} maxLength={FINDING_LIMITS.text} rows={3} onChange={(e) => setRecommendation(e.target.value)} style={{ ...input, resize: 'vertical' }} />
-          {error && <div role="alert" data-testid="aa-finding-error" style={{ marginTop: 12, fontSize: 12.5, color: '#f87171' }}>{error}</div>}
+          {error && <div role="alert" data-testid="aa-finding-error" style={{ marginTop: 12, fontSize: 13, color: 'var(--danger)' }}>{error}</div>}
         </div>
 
-        <div style={{ padding: '12px 20px', borderTop: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>
+        <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
             {basis.state === 'ready' && selected.length > 0 ? `${selected.length}개 컴포넌트에 연결` : '프로젝트 전체'}
           </span>
           <span style={{ flex: 1 }} />

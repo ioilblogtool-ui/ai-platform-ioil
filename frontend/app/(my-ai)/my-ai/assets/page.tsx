@@ -11,38 +11,42 @@ import {
   getBudget,
   UserAsset, AssetType, SnapshotPayload, GoalPayload, GoalType,
 } from '@/lib/api';
+import Icon from '@/components/Icon';
+import { clickable } from '@/lib/clickable';
 
 // ─── 상수 ────────────────────────────────────────────────────────────────────
 
+// 자산 종류는 무채색 농도로 구분하고 이름을 항상 함께 적는다
+const shade = (percent: number) => `color-mix(in srgb, var(--text) ${percent}%, var(--surface))`;
 const ASSET_TYPES: { value: AssetType; label: string; icon: string; color: string; bg: string; isDebt?: boolean }[] = [
   // 자산
-  { value: 'real_estate',   label: '부동산',      icon: '🏠', color: '#534AB7', bg: '#EEEDFE' },
-  { value: 'stock',         label: '주식·ETF',    icon: '📈', color: '#1D9E75', bg: '#E1F5EE' },
-  { value: 'cash',          label: '현금·예금',   icon: '🏦', color: '#378ADD', bg: '#E6F1FB' },
-  { value: 'pension',       label: '퇴직금·연금', icon: '🏦', color: '#6B7ADB', bg: '#EEEEFF' },
-  { value: 'gold',          label: '금·귀금속',   icon: '⭐', color: '#D4A017', bg: '#FDF6E3' },
-  { value: 'crypto',        label: '암호화폐',    icon: '₿',  color: '#EF9F27', bg: '#FAEEDA' },
-  { value: 'other',         label: '기타자산',    icon: '⬡',  color: '#9490C0', bg: '#F4F3FF' },
+  { value: 'real_estate',   label: '부동산',      icon: 'home', color: shade(100), bg: 'var(--surface-raised)' },
+  { value: 'stock',         label: '주식·ETF',    icon: 'trend-up', color: shade(72), bg: 'var(--surface-raised)' },
+  { value: 'cash',          label: '현금·예금',   icon: 'bank', color: shade(50), bg: 'var(--surface-raised)' },
+  { value: 'pension',       label: '퇴직금·연금', icon: 'bank', color: shade(36), bg: 'var(--surface-raised)' },
+  { value: 'gold',          label: '금·귀금속',   icon: 'star', color: shade(26), bg: 'var(--surface-raised)' },
+  { value: 'crypto',        label: '암호화폐',    icon: 'key',  color: 'var(--warning)', bg: 'color-mix(in srgb, var(--warning) 12%, transparent)' },
+  { value: 'other',         label: '기타자산',    icon: 'layers',  color: 'var(--text-muted)', bg: 'var(--surface-raised)' },
   // 부채
-  { value: 'loan_mortgage', label: '담보대출',    icon: '🏦', color: '#E53E3E', bg: '#FEE8E8', isDebt: true },
-  { value: 'loan_credit',   label: '신용대출',    icon: '💳', color: '#E53E3E', bg: '#FEE8E8', isDebt: true },
-  { value: 'loan_minus',    label: '마이너스통장', icon: '📉', color: '#E53E3E', bg: '#FEE8E8', isDebt: true },
-  { value: 'debt',          label: '기타부채',    icon: '📉', color: '#E53E3E', bg: '#FEE8E8', isDebt: true },
+  { value: 'loan_mortgage', label: '담보대출',    icon: 'bank', color: shade(100), bg: 'var(--surface-raised)', isDebt: true },
+  { value: 'loan_credit',   label: '신용대출',    icon: 'card', color: shade(60), bg: 'var(--surface-raised)', isDebt: true },
+  { value: 'loan_minus',    label: '마이너스통장', icon: 'trend-down', color: shade(36), bg: 'var(--surface-raised)', isDebt: true },
+  { value: 'debt',          label: '기타부채',    icon: 'trend-down', color: shade(20), bg: 'var(--surface-raised)', isDebt: true },
 ];
 
 type SnapField = { key: string; label: string; icon: string; isDebt?: boolean };
 
 const SNAPSHOT_FIELDS: SnapField[] = [
-  { key: 'stock',         label: '주식/투자',    icon: '📈' },
-  { key: 'real_estate',   label: '부동산',       icon: '🏠' },
-  { key: 'cash',          label: '현금',         icon: '🏦' },
-  { key: 'pension',       label: '퇴직금',       icon: '🏦' },
-  { key: 'gold',          label: '금',           icon: '⭐' },
-  { key: 'crypto',        label: '암호화폐',     icon: '₿'  },
-  { key: 'other',         label: '기타',         icon: '⬡'  },
-  { key: 'loan_mortgage', label: '담보대출',     icon: '🏦', isDebt: true },
-  { key: 'loan_credit',   label: '신용대출',     icon: '💳', isDebt: true },
-  { key: 'loan_minus',    label: '마이너스통장', icon: '📉', isDebt: true },
+  { key: 'stock',         label: '주식/투자',    icon: 'trend-up' },
+  { key: 'real_estate',   label: '부동산',       icon: 'home' },
+  { key: 'cash',          label: '현금',         icon: 'bank' },
+  { key: 'pension',       label: '퇴직금',       icon: 'bank' },
+  { key: 'gold',          label: '금',           icon: 'star' },
+  { key: 'crypto',        label: '암호화폐',     icon: 'key'  },
+  { key: 'other',         label: '기타',         icon: 'layers'  },
+  { key: 'loan_mortgage', label: '담보대출',     icon: 'bank', isDebt: true },
+  { key: 'loan_credit',   label: '신용대출',     icon: 'card', isDebt: true },
+  { key: 'loan_minus',    label: '마이너스통장', icon: 'trend-down', isDebt: true },
 ];
 
 const EMPTY_SNAPSHOT: Record<string, string | number> = {
@@ -74,8 +78,8 @@ function formatPct(n: number | null, sign = true): string {
 }
 
 function pctColor(n: number | null) {
-  if (n === null) return '#9490C0';
-  return n > 0 ? '#1D9E75' : n < 0 ? '#E53E3E' : '#9490C0';
+  if (n === null) return 'var(--text-muted)';
+  return n > 0 ? 'var(--gain)' : n < 0 ? 'var(--loss)' : 'var(--text-muted)';
 }
 
 function downloadMd(content: string, title: string) {
@@ -93,7 +97,7 @@ function downloadMd(content: string, title: string) {
 function LineChart({ data }: { data: { date: string; value: number }[] }) {
   const [hovered, setHovered] = useState<number | null>(null);
   if (data.length < 2) return (
-    <div style={{ height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9490C0', fontSize: 13 }}>
+    <div style={{ height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
       스냅샷 2개 이상 추가하면 차트가 표시됩니다.
     </div>
   );
@@ -126,29 +130,23 @@ function LineChart({ data }: { data: { date: string; value: number }[] }) {
   return (
     <div style={{ position: 'relative' }}>
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', overflow: 'visible' }}>
-        <defs>
-          <linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%"   stopColor="#534AB7" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#534AB7" stopOpacity="0.01" />
-          </linearGradient>
-        </defs>
 
         {/* 그리드 라인 */}
         {yLabels.map((v, i) => (
           <line key={i} x1={PAD.left} x2={PAD.left + plotW} y1={py(v)} y2={py(v)}
-            stroke="rgba(83,74,183,0.08)" strokeWidth="1" strokeDasharray="4 4" />
+            stroke="var(--border)" strokeWidth="1" />
         ))}
 
         {/* 채움 */}
-        <path d={fillPath} fill="url(#chartFill)" />
+        <path d={fillPath} fill="var(--text)" opacity={0.06} />
 
         {/* 라인 */}
-        <path d={linePath} fill="none" stroke="#534AB7" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <path d={linePath} fill="none" stroke="var(--text)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
 
         {/* Y축 레이블 */}
         {yLabels.map((v, i) => (
           <text key={i} x={PAD.left - 8} y={py(v) + 4} textAnchor="end"
-            fontSize="10" fill="#9490C0">
+            fontSize="10" fill="var(--text-muted)">
             {v >= 100_000_000 ? `${(v / 100_000_000).toFixed(1)}억` : `${Math.round(v / 10_000)}만`}
           </text>
         ))}
@@ -157,7 +155,7 @@ function LineChart({ data }: { data: { date: string; value: number }[] }) {
         {xLabels.map((d, i) => {
           const idx = sorted.indexOf(d);
           return (
-            <text key={i} x={px(idx)} y={H - 4} textAnchor="middle" fontSize="10" fill="#9490C0">
+            <text key={i} x={px(idx)} y={H - 4} textAnchor="middle" fontSize="10" fill="var(--text-muted)">
               {d.date.slice(0, 7)}
             </text>
           );
@@ -166,8 +164,8 @@ function LineChart({ data }: { data: { date: string; value: number }[] }) {
         {/* 호버 닷 */}
         {points.map((p, i) => (
           <circle key={i} cx={p.x} cy={p.y} r={hovered === i ? 5 : 3}
-            fill={hovered === i ? '#534AB7' : '#fff'}
-            stroke="#534AB7" strokeWidth="2"
+            fill={hovered === i ? 'var(--text)' : 'var(--on-action)'}
+            stroke="var(--text)" strokeWidth="2"
             style={{ cursor: 'pointer', transition: 'r 0.1s' }}
             onMouseEnter={() => setHovered(i)}
             onMouseLeave={() => setHovered(null)}
@@ -186,9 +184,9 @@ function LineChart({ data }: { data: { date: string; value: number }[] }) {
           return (
             <g pointerEvents="none">
               <rect x={bx} y={by} width={boxW} height={boxH} rx="6"
-                fill="#1A1830" fillOpacity="0.9" />
-              <text x={bx + boxW / 2} y={by + 13} textAnchor="middle" fontSize="10" fill="rgba(255,255,255,0.7)">{p.date}</text>
-              <text x={bx + boxW / 2} y={by + 27} textAnchor="middle" fontSize="12" fill="#fff" fontWeight="600">₩{label}</text>
+                fill="var(--text)" fillOpacity="0.9" />
+              <text x={bx + boxW / 2} y={by + 13} textAnchor="middle" fontSize="10" fill="var(--text-secondary)">{p.date}</text>
+              <text x={bx + boxW / 2} y={by + 27} textAnchor="middle" fontSize="12" fill="var(--on-action)" fontWeight="600">₩{label}</text>
             </g>
           );
         })()}
@@ -200,7 +198,7 @@ function LineChart({ data }: { data: { date: string; value: number }[] }) {
 // ─── 마크다운 뷰어 ─────────────────────────────────────────────────────────────
 
 function MarkdownViewer({ content }: { content: string }) {
-  if (!content) return <div style={{ color: '#9490C0', fontSize: 13, padding: '20px 0' }}>내용이 없습니다.</div>;
+  if (!content) return <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: '20px 0' }}>내용이 없습니다.</div>;
 
   const boldify = (text: string): React.ReactNode[] => {
     const parts = text.split(/(\*\*[^*]+\*\*)/g);
@@ -220,28 +218,28 @@ function MarkdownViewer({ content }: { content: string }) {
 
     // 수평선
     if (/^---+$/.test(line.trim())) {
-      nodes.push(<hr key={i} style={{ border: 'none', borderTop: '1px solid rgba(83,74,183,0.1)', margin: '16px 0' }} />);
+      nodes.push(<hr key={i} style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '16px 0' }} />);
       i++; continue;
     }
     // h1
     if (line.startsWith('# ')) {
-      nodes.push(<h1 key={i} style={{ fontSize: 18, fontWeight: 700, color: '#1A1830', margin: '0 0 12px', lineHeight: 1.4 }}>{boldify(line.slice(2))}</h1>);
+      nodes.push(<h1 key={i} style={{ fontSize: 20, fontWeight: 600, color: 'var(--text)', margin: '0 0 12px', lineHeight: 1.4 }}>{boldify(line.slice(2))}</h1>);
       i++; continue;
     }
     // h2
     if (line.startsWith('## ')) {
-      nodes.push(<h2 key={i} style={{ fontSize: 15, fontWeight: 700, color: '#534AB7', margin: '20px 0 8px', lineHeight: 1.4 }}>{boldify(line.slice(3))}</h2>);
+      nodes.push(<h2 key={i} style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)', margin: '20px 0 8px', lineHeight: 1.4 }}>{boldify(line.slice(3))}</h2>);
       i++; continue;
     }
     // h3
     if (line.startsWith('### ')) {
-      nodes.push(<h3 key={i} style={{ fontSize: 13, fontWeight: 700, color: '#4A4870', margin: '14px 0 6px', lineHeight: 1.4 }}>{boldify(line.slice(4))}</h3>);
+      nodes.push(<h3 key={i} style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', margin: '14px 0 6px', lineHeight: 1.4 }}>{boldify(line.slice(4))}</h3>);
       i++; continue;
     }
     // blockquote
     if (line.startsWith('> ')) {
       nodes.push(
-        <div key={i} style={{ borderLeft: '3px solid #534AB7', paddingLeft: 12, margin: '8px 0', color: '#7B72D4', fontSize: 12, lineHeight: 1.7 }}>
+        <div key={i} style={{ borderLeft: '3px solid var(--text)', paddingLeft: 12, margin: '8px 0', color: 'var(--text-muted)', fontSize: 12, lineHeight: 1.7 }}>
           {boldify(line.slice(2))}
         </div>
       );
@@ -251,8 +249,8 @@ function MarkdownViewer({ content }: { content: string }) {
     if (line.startsWith('- [ ] ') || line.startsWith('- [x] ')) {
       const done = line.startsWith('- [x] ');
       nodes.push(
-        <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '4px 0', fontSize: 13, color: '#4A4870' }}>
-          <span style={{ marginTop: 1, flexShrink: 0, color: done ? '#1D9E75' : '#9490C0' }}>{done ? '✅' : '☐'}</span>
+        <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '4px 0', fontSize: 13, color: 'var(--text-secondary)' }}>
+          <span style={{ marginTop: 1, flexShrink: 0, color: done ? 'var(--success)' : 'var(--text-muted)' }}>{done ? <Icon name="check" /> : <Icon name="square" />}</span>
           <span style={{ textDecoration: done ? 'line-through' : 'none', opacity: done ? 0.6 : 1 }}>{boldify(line.slice(6))}</span>
         </div>
       );
@@ -261,8 +259,8 @@ function MarkdownViewer({ content }: { content: string }) {
     // 불릿
     if (line.startsWith('- ')) {
       nodes.push(
-        <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '3px 0', fontSize: 13, color: '#4A4870', lineHeight: 1.7 }}>
-          <span style={{ color: '#534AB7', flexShrink: 0, marginTop: 2 }}>•</span>
+        <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', margin: '3px 0', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.7 }}>
+          <span style={{ color: 'var(--text)', flexShrink: 0, marginTop: 2 }}>•</span>
           <span>{boldify(line.slice(2))}</span>
         </div>
       );
@@ -284,11 +282,11 @@ function MarkdownViewer({ content }: { content: string }) {
                 const cells = row.split('|').slice(1, -1).map(c => c.trim());
                 const isHeader = ri === 0;
                 return (
-                  <tr key={ri} style={{ background: isHeader ? '#F0EFFF' : ri % 2 === 0 ? '#fff' : '#FAFAFE' }}>
+                  <tr key={ri} style={{ background: isHeader ? 'var(--surface-raised)' : ri % 2 === 0 ? 'var(--surface)' : 'var(--surface)' }}>
                     {cells.map((cell, ci) => {
                       const Tag = isHeader ? 'th' : 'td';
                       return (
-                        <Tag key={ci} style={{ padding: '7px 10px', border: '1px solid rgba(83,74,183,0.1)', textAlign: 'left', color: isHeader ? '#534AB7' : '#4A4870', fontWeight: isHeader ? 600 : 400 }}>
+                        <Tag key={ci} style={{ padding: '7px 10px', border: '1px solid var(--border)', textAlign: 'left', color: isHeader ? 'var(--text)' : 'var(--text-secondary)', fontWeight: isHeader ? 600 : 400 }}>
                           {boldify(cell)}
                         </Tag>
                       );
@@ -309,7 +307,7 @@ function MarkdownViewer({ content }: { content: string }) {
     }
     // 일반 텍스트
     nodes.push(
-      <p key={i} style={{ fontSize: 13, color: '#4A4870', lineHeight: 1.85, margin: '3px 0' }}>
+      <p key={i} style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.85, margin: '3px 0' }}>
         {boldify(line)}
       </p>
     );
@@ -640,20 +638,20 @@ export default function AssetsPage() {
   const latestSnap = sortedSnaps[0];
   const compositionBars = latestSnap
     ? [
-        { key: 'stock',       label: '주식/투자', icon: '📈', color: '#1D9E75', value: Number(latestSnap.stock) },
-        { key: 'real_estate', label: '부동산',    icon: '🏠', color: '#534AB7', value: Number(latestSnap.real_estate) },
-        { key: 'cash',        label: '현금',      icon: '🏦', color: '#378ADD', value: Number(latestSnap.cash) },
-        { key: 'pension',     label: '퇴직금',    icon: '🏦', color: '#9490C0', value: Number(latestSnap.pension) },
-        { key: 'gold',        label: '금',        icon: '⭐', color: '#EF9F27', value: Number(latestSnap.gold) },
-        { key: 'crypto',      label: '암호화폐',  icon: '₿',  color: '#E53E3E', value: Number(latestSnap.crypto) },
-        { key: 'other',       label: '기타',      icon: '⬡',  color: '#B0A9E0', value: Number(latestSnap.other) },
+        { key: 'stock',       label: '주식/투자', icon: 'trend-up', color: shade(72), value: Number(latestSnap.stock) },
+        { key: 'real_estate', label: '부동산',    icon: 'home', color: shade(100), value: Number(latestSnap.real_estate) },
+        { key: 'cash',        label: '현금',      icon: 'bank', color: shade(50), value: Number(latestSnap.cash) },
+        { key: 'pension',     label: '퇴직금',    icon: 'bank', color: shade(36), value: Number(latestSnap.pension) },
+        { key: 'gold',        label: '금',        icon: 'star', color: shade(26), value: Number(latestSnap.gold) },
+        { key: 'crypto',      label: '암호화폐',  icon: 'key',  color: 'var(--danger)', value: Number(latestSnap.crypto) },
+        { key: 'other',       label: '기타',      icon: 'layers',  color: 'var(--text-muted)', value: Number(latestSnap.other) },
       ].filter(b => b.value > 0)
     : [];
 
   const totalAssetComp = compositionBars.reduce((s, b) => s + b.value, 0);
 
   if (loading) return <div style={s.center}>불러오는 중...</div>;
-  if (error)   return <div style={s.center} onClick={load}>⚠ {error} — 다시 시도</div>;
+  if (error)   return <div style={s.center} {...clickable(load)}><Icon name="alert" /> {error} — 다시 시도</div>;
 
   return (
     <div>
@@ -661,11 +659,11 @@ export default function AssetsPage() {
       <div style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 자산 관리</div>
-          <div style={s.title}>💰 자산 관리</div>
+          <div style={s.title}><Icon name="wallet" /> 자산 관리</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button style={s.btnSecondary} onClick={() => openGoalModal(undefined, 'annual')}>
-            {goals.find(g => g.goal_type === 'annual' && g.target_year === new Date().getFullYear()) ? '✎ 올해 목표 수정' : '+ 목표 추가'}
+            {goals.find(g => g.goal_type === 'annual' && g.target_year === new Date().getFullYear()) ? <><Icon name="pencil" /> 올해 목표 수정</> : '+ 목표 추가'}
           </button>
           <button style={s.btnSecondary} onClick={openSnapAdd}>+ 스냅샷 추가</button>
           <button
@@ -673,7 +671,7 @@ export default function AssetsPage() {
             onClick={handleGenerateReport}
             disabled={generating}
           >
-            {generating ? '생성 중...' : '✦ AI 리포트 생성'}
+            {generating ? '생성 중...' : <><Icon name="sparkles" /> AI 리포트 생성</>}
           </button>
         </div>
       </div>
@@ -682,11 +680,11 @@ export default function AssetsPage() {
       {annualGoal && (
         <div style={s.goalBanner}>
           <div style={s.goalBannerLeft}>
-            <div style={s.goalBannerLabel}>🎯 {annualGoal.target_year}년 목표</div>
+            <div style={s.goalBannerLabel}><Icon name="target" /> {annualGoal.target_year}년 목표</div>
             <div style={s.goalBannerName}>{annualGoal.name}</div>
             <div style={s.goalBannerSub}>
               {annualGoal.is_achieved
-                ? '🎉 목표 달성!'
+                ? <><Icon name="check" /> 목표 달성!</>
                 : `달성까지 ${formatCompact(annualRemain ?? 0)} 남음 · 남은 ${remainMonths}개월 · 월 ${formatCompact(monthlyNeeded ?? 0)} 필요`}
             </div>
           </div>
@@ -713,7 +711,7 @@ export default function AssetsPage() {
           {
             label: '전월 대비',
             value: formatPct(stats?.mom_rate),
-            sub: stats?.mom_rate != null ? (stats.mom_rate > 0 ? '▲ 증가' : '▼ 감소') : '—',
+            sub: stats?.mom_rate != null ? (stats.mom_rate > 0 ? '증가' : '감소') : '—',
             color: pctColor(stats?.mom_rate),
           },
           {
@@ -731,7 +729,7 @@ export default function AssetsPage() {
         ].map((st, i) => (
           <div key={i} style={s.statCard}>
             <div style={s.statLabel}>{st.label}</div>
-            <div style={{ ...s.statValue, color: st.color ?? '#1A1830' }}>{st.value}</div>
+            <div style={{ ...s.statValue, color: st.color ?? 'var(--text)' }}>{st.value}</div>
             <div style={s.statSub}>{st.sub}</div>
           </div>
         ))}
@@ -740,40 +738,40 @@ export default function AssetsPage() {
       {/* ── 이달 가계부 현금흐름 참고 ────────────────────────────────────────── */}
       {budgetSummary !== null && (
         <div style={{ ...s.card, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 24, flexWrap: 'wrap' as const }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: '#4A4870', flexShrink: 0 }}>
+          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', flexShrink: 0 }}>
             이달 현금흐름 ({new Date().getFullYear()}년 {new Date().getMonth() + 1}월)
           </div>
           <div style={{ display: 'flex', gap: 20, flex: 1, flexWrap: 'wrap' as const }}>
             <div>
-              <div style={{ fontSize: 10, color: '#9490C0', marginBottom: 2 }}>수입</div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#1D9E75' }}>+{formatCompact(budgetSummary.income)}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 2 }}>수입</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--success)' }}>+{formatCompact(budgetSummary.income)}</div>
             </div>
             <div>
-              <div style={{ fontSize: 10, color: '#9490C0', marginBottom: 2 }}>지출</div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#E53E3E' }}>-{formatCompact(budgetSummary.expense)}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 2 }}>지출</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--danger)' }}>-{formatCompact(budgetSummary.expense)}</div>
             </div>
             <div>
-              <div style={{ fontSize: 10, color: '#9490C0', marginBottom: 2 }}>잉여금 (자산 전환 가능)</div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: budgetSummary.balance >= 0 ? '#534AB7' : '#E53E3E' }}>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 2 }}>잉여금 (자산 전환 가능)</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: budgetSummary.balance >= 0 ? 'var(--text)' : 'var(--danger)' }}>
                 {budgetSummary.balance >= 0 ? '+' : ''}{formatCompact(budgetSummary.balance)}
               </div>
             </div>
             {budgetSummary.income > 0 && (
               <div>
-                <div style={{ fontSize: 10, color: '#9490C0', marginBottom: 2 }}>저축률</div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: '#534AB7' }}>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 2 }}>저축률</div>
+                <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>
                   {Math.round((budgetSummary.balance / budgetSummary.income) * 100)}%
                 </div>
               </div>
             )}
           </div>
           {budgetReports.length > 0 && (
-            <div style={{ flexShrink: 0, fontSize: 11, color: '#9490C0' }}>
+            <div style={{ flexShrink: 0, fontSize: 12, color: 'var(--text-muted)' }}>
               가계부 리포트 {budgetReports.length}개 보유
             </div>
           )}
-          <a href="/my-ai/budget" style={{ fontSize: 11, color: '#534AB7', textDecoration: 'none', padding: '5px 12px', border: '1px solid rgba(83,74,183,0.3)', borderRadius: 8, flexShrink: 0 }}>
-            가계부 보기 →
+          <a href="/my-ai/budget" style={{ fontSize: 12, color: 'var(--text)', textDecoration: 'none', padding: '5px 12px', border: '1px solid var(--border)', borderRadius: 8, flexShrink: 0 }}>
+            가계부 보기 <Icon name="arrow-right" />
           </a>
         </div>
       )}
@@ -794,8 +792,8 @@ export default function AssetsPage() {
               return (
                 <div key={bar.key} style={s.barWrap}>
                   <div style={s.barLabel}>
-                    <span>{bar.icon} {bar.label}</span>
-                    <span style={{ color: bar.color }}>{pct}% · {formatCompact(bar.value)}</span>
+                    <span><Icon name={bar.icon} /> {bar.label}</span>
+                    <span style={{ color: 'var(--text-secondary)' }}>{pct}% · {formatCompact(bar.value)}</span>
                   </div>
                   <div style={s.barTrack}>
                     <div style={{ ...s.barFill, width: `${pct}%`, background: bar.color }} />
@@ -805,10 +803,10 @@ export default function AssetsPage() {
             })
           )}
           {latestSnap && Number(latestSnap.total_debt) > 0 && (
-            <div style={{ ...s.barWrap, marginTop: 14, paddingTop: 14, borderTop: '1px solid rgba(83,74,183,0.08)' }}>
+            <div style={{ ...s.barWrap, marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
               <div style={s.barLabel}>
-                <span>📉 부채 합계</span>
-                <span style={{ color: '#E53E3E' }}>−{formatCompact(Number(latestSnap.total_debt))}</span>
+                <span><Icon name="trend-down" /> 부채 합계</span>
+                <span style={{ color: 'var(--danger)' }}>−{formatCompact(Number(latestSnap.total_debt))}</span>
               </div>
             </div>
           )}
@@ -818,7 +816,7 @@ export default function AssetsPage() {
         <div style={s.card}>
           <div style={s.cardTitle}>
             자산 항목 상세
-            <span style={s.cardAction} onClick={() => openAssetModal()}>+ 추가</span>
+            <span style={s.cardAction} {...clickable(() => openAssetModal())}>+ 추가</span>
           </div>
           {assets.length === 0 ? (
             <div style={s.empty}>항목별 자산을 등록하면 구성 상세를 볼 수 있습니다.</div>
@@ -827,7 +825,7 @@ export default function AssetsPage() {
               const info = ASSET_TYPES.find(t => t.value === asset.asset_type) ?? ASSET_TYPES[5];
               return (
                 <div key={asset.id} style={s.assetRow}>
-                  <div style={{ ...s.assetIcon, background: info.bg }}>{info.icon}</div>
+                  <div style={{ ...s.assetIcon, background: info.bg }}><Icon name={info.icon} /></div>
                   <div style={s.assetInfo}>
                     <div style={s.assetName}>{asset.name}</div>
                     <div style={s.assetDetail}>{info.label} · {asset.recorded_at}</div>
@@ -839,15 +837,15 @@ export default function AssetsPage() {
                       if (m.loan_term_years)  parts.push(`${m.loan_term_years}년`);
                       if (m.start_date)       parts.push(`시작 ${m.start_date}`);
                       return parts.length > 0
-                        ? <div style={{ fontSize: 11, color: '#E53E3E', marginTop: 2 }}>{parts.join(' · ')}</div>
+                        ? <div style={{ fontSize: 12, color: 'var(--danger)', marginTop: 2 }}>{parts.join(' · ')}</div>
                         : null;
                     })()}
                   </div>
                   <div style={{ textAlign: 'right' as const, flexShrink: 0 }}>
                     <div style={s.assetValue}>{formatCompact(Number(asset.amount))}</div>
                     <div style={s.assetActions}>
-                      <span style={s.actionBtn} onClick={() => openAssetModal(asset)}>편집</span>
-                      <span style={{ ...s.actionBtn, color: '#E53E3E' }} onClick={() => handleAssetDelete(asset.id)}>삭제</span>
+                      <span style={s.actionBtn} {...clickable(() => openAssetModal(asset))}>편집</span>
+                      <span style={{ ...s.actionBtn, color: 'var(--danger)' }} {...clickable(() => handleAssetDelete(asset.id))}>삭제</span>
                     </div>
                   </div>
                 </div>
@@ -863,7 +861,7 @@ export default function AssetsPage() {
           월별 자산 추이
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <button style={s.cardBtn} onClick={() => setShowTable(v => !v)}>
-              {showTable ? '▲ 테이블 접기' : '▼ 테이블 펼치기'}
+              {showTable ? <><Icon name="caret-up" /> 테이블 접기</> : <><Icon name="caret-down" /> 테이블 펼치기</>}
             </button>
             <button style={s.cardBtn} onClick={openSnapAdd}>+ 스냅샷 추가</button>
           </div>
@@ -905,16 +903,16 @@ export default function AssetsPage() {
                         <td style={s.td}>{Number(snap.pension)     > 0 ? formatCompact(Number(snap.pension))     : '—'}</td>
                         <td style={s.td}>{Number(snap.gold)        > 0 ? formatCompact(Number(snap.gold))        : '—'}</td>
                         <td style={s.td}>{Number(snap.crypto)      > 0 ? formatCompact(Number(snap.crypto))      : '—'}</td>
-                        <td style={{ ...s.td, color: '#E53E3E' }}>
+                        <td style={{ ...s.td, color: 'var(--danger)' }}>
                           {Number(snap.total_debt) > 0 ? `−${formatCompact(Number(snap.total_debt))}` : '—'}
                         </td>
-                        <td style={{ ...s.td, color: '#9490C0', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <td style={{ ...s.td, color: 'var(--text-muted)', maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {snap.note || ''}
                         </td>
                         <td style={s.td}>
                           <div style={{ display: 'flex', gap: 8 }}>
-                            <span style={s.actionBtn} onClick={() => openSnapEdit(snap)}>편집</span>
-                            <span style={{ ...s.actionBtn, color: '#E53E3E' }} onClick={() => handleSnapDelete(snap.id)}>삭제</span>
+                            <span style={s.actionBtn} {...clickable(() => openSnapEdit(snap))}>편집</span>
+                            <span style={{ ...s.actionBtn, color: 'var(--danger)' }} {...clickable(() => handleSnapDelete(snap.id))}>삭제</span>
                           </div>
                         </td>
                       </tr>
@@ -933,7 +931,7 @@ export default function AssetsPage() {
         <div style={s.card}>
           <div style={s.cardTitle}>
             장기 목표
-            <span style={s.cardAction} onClick={() => openGoalModal(undefined, 'longterm')}>+ 추가</span>
+            <span style={s.cardAction} {...clickable(() => openGoalModal(undefined, 'longterm'))}>+ 추가</span>
           </div>
           {longtermGoals.length === 0 ? (
             <div style={s.empty}>장기 자산 목표를 설정해보세요.</div>
@@ -945,11 +943,11 @@ export default function AssetsPage() {
                 <div key={goal.id} style={s.goalCard}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={s.goalName}>{goal.is_achieved ? '✅' : '🏆'} {goal.name}</div>
+                      <div style={s.goalName}>{goal.is_achieved ? <Icon name="check" /> : <Icon name="trophy" />} {goal.name}</div>
                       <div style={s.goalMeta}>
                         목표: {formatCompact(Number(goal.target_amount))} · {goal.target_year}년
                         {projection?.expected_year && !goal.is_achieved && (
-                          <span style={{ color: '#9490C0' }}> · 예상 달성 {projection.expected_year}년</span>
+                          <span style={{ color: 'var(--text-muted)' }}> · 예상 달성 {projection.expected_year}년</span>
                         )}
                       </div>
                       {goal.description && (
@@ -957,15 +955,15 @@ export default function AssetsPage() {
                       )}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ ...s.goalPctBadge, background: goal.is_achieved ? '#E1F5EE' : '#EEEDFE', color: goal.is_achieved ? '#1D9E75' : '#534AB7' }}>
+                      <span style={{ ...s.goalPctBadge, background: goal.is_achieved ? 'color-mix(in srgb, var(--success) 12%, transparent)' : 'var(--surface-raised)', color: goal.is_achieved ? 'var(--success)' : 'var(--text)' }}>
                         {pct.toFixed(1)}%
                       </span>
-                      <span style={s.actionBtn} onClick={() => openGoalModal(goal)}>편집</span>
-                      <span style={{ ...s.actionBtn, color: '#E53E3E' }} onClick={() => handleGoalDelete(goal.id)}>삭제</span>
+                      <span style={s.actionBtn} {...clickable(() => openGoalModal(goal))}>편집</span>
+                      <span style={{ ...s.actionBtn, color: 'var(--danger)' }} {...clickable(() => handleGoalDelete(goal.id))}>삭제</span>
                     </div>
                   </div>
                   <div style={s.goalGaugeTrack}>
-                    <div style={{ ...s.goalGaugeFill, width: `${pct}%`, background: goal.is_achieved ? '#1D9E75' : '#534AB7' }} />
+                    <div style={{ ...s.goalGaugeFill, width: `${pct}%`, background: goal.is_achieved ? 'var(--success)' : 'var(--action)' }} />
                   </div>
                 </div>
               );
@@ -999,24 +997,24 @@ export default function AssetsPage() {
         ) : (
           <div style={{ display: 'flex', gap: 0, minHeight: 400 }}>
             {/* 리포트 목록 */}
-            <div style={{ width: 220, flexShrink: 0, borderRight: '1px solid rgba(83,74,183,0.1)', paddingRight: 0, overflowY: 'auto', maxHeight: 560 }}>
+            <div style={{ width: 220, flexShrink: 0, borderRight: '1px solid var(--border)', paddingRight: 0, overflowY: 'auto', maxHeight: 560 }}>
               {reports.map(r => (
                 <div
                   key={r.id}
-                  onClick={() => selectReport(r)}
+                  {...clickable(() => selectReport(r))}
                   style={{
                     padding: '10px 14px',
                     cursor: 'pointer',
-                    borderBottom: '1px solid rgba(83,74,183,0.07)',
-                    background: selectedReport?.id === r.id ? 'rgba(83,74,183,0.08)' : 'transparent',
-                    borderLeft: selectedReport?.id === r.id ? '3px solid #534AB7' : '3px solid transparent',
+                    borderBottom: '1px solid var(--border)',
+                    background: selectedReport?.id === r.id ? 'var(--surface-raised)' : 'transparent',
+                    borderLeft: selectedReport?.id === r.id ? '3px solid var(--text)' : '3px solid transparent',
                     transition: 'background 0.15s',
                   }}
                 >
-                  <div style={{ fontSize: 12, fontWeight: selectedReport?.id === r.id ? 700 : 500, color: selectedReport?.id === r.id ? '#534AB7' : '#1A1830', lineHeight: 1.4, wordBreak: 'break-all' }}>
+                  <div style={{ fontSize: 12, fontWeight: selectedReport?.id === r.id ? 700 : 500, color: selectedReport?.id === r.id ? 'var(--text)' : 'var(--text)', lineHeight: 1.4, wordBreak: 'break-all' }}>
                     {r.title}
                   </div>
-                  <div style={{ fontSize: 11, color: '#9490C0', marginTop: 3 }}>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
                     {new Date(r.generated_at).toLocaleDateString('ko-KR')}
                   </div>
                 </div>
@@ -1029,20 +1027,20 @@ export default function AssetsPage() {
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
                     <div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: '#1A1830' }}>{selectedReport.title}</div>
-                      <div style={{ fontSize: 11, color: '#9490C0', marginTop: 3 }}>{new Date(selectedReport.generated_at).toLocaleString('ko-KR')}</div>
+                      <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{selectedReport.title}</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>{new Date(selectedReport.generated_at).toLocaleString('ko-KR')}</div>
                     </div>
                     <button
                       style={s.cardBtn}
                       onClick={() => downloadMd(selectedContent, selectedReport.title)}
                       disabled={!selectedContent}
                     >
-                      ⬇ MD 다운로드
+                      <Icon name="download" /> MD 다운로드
                     </button>
                   </div>
-                  <div style={{ borderTop: '1px solid rgba(83,74,183,0.08)', paddingTop: 16 }}>
+                  <div style={{ borderTop: '1px solid var(--border)', paddingTop: 16 }}>
                     {loadingReport
-                      ? <div style={{ color: '#9490C0', fontSize: 13 }}>내용을 불러오는 중...</div>
+                      ? <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>내용을 불러오는 중...</div>
                       : <MarkdownViewer content={selectedContent} />
                     }
                   </div>
@@ -1061,7 +1059,7 @@ export default function AssetsPage() {
           <div style={{ ...s.modal, width: 520, maxHeight: '88vh', overflowY: 'auto' }}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>{editingSnap ? '스냅샷 편집' : '스냅샷 추가'}</span>
-              <span style={s.modalClose} onClick={() => setSnapModal(false)}>×</span>
+              <span style={s.modalClose} {...clickable(() => setSnapModal(false))}>×</span>
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
@@ -1074,7 +1072,7 @@ export default function AssetsPage() {
                   onChange={e => setSnapForm(f => ({ ...f, snapshot_date: e.target.value }))}
                 />
               </div>
-              <button style={{ ...s.btnSecondary, marginTop: 18, fontSize: 11 }} onClick={copyPrevSnapshot}>
+              <button style={{ ...s.btnSecondary, marginTop: 18, fontSize: 12 }} onClick={copyPrevSnapshot}>
                 전월 값 복사
               </button>
             </div>
@@ -1083,7 +1081,7 @@ export default function AssetsPage() {
             <div style={s.twoColForm}>
               {SNAPSHOT_FIELDS.filter(f => !f.isDebt).map(f => (
                 <div key={f.key} style={s.field2}>
-                  <label style={s.label}>{f.icon} {f.label}</label>
+                  <label style={s.label}><Icon name={f.icon} /> {f.label}</label>
                   <input
                     style={s.input}
                     type="number"
@@ -1098,11 +1096,11 @@ export default function AssetsPage() {
               ))}
             </div>
 
-            <div style={{ ...s.sectionLabel, color: '#E53E3E' }}>부채</div>
+            <div style={{ ...s.sectionLabel, color: 'var(--danger)' }}>부채</div>
             <div style={s.twoColForm}>
               {SNAPSHOT_FIELDS.filter(f => f.isDebt).map(f => (
                 <div key={f.key} style={s.field2}>
-                  <label style={s.label}>{f.icon} {f.label}</label>
+                  <label style={s.label}><Icon name={f.icon} /> {f.label}</label>
                   <input
                     style={s.input}
                     type="number"
@@ -1111,7 +1109,7 @@ export default function AssetsPage() {
                     onChange={e => setSnapForm(prev => ({ ...prev, [f.key]: e.target.value }))}
                   />
                   {snapForm[f.key] !== '' && !isNaN(Number(snapForm[f.key])) && Number(snapForm[f.key]) > 0 && (
-                    <div style={{ ...s.amountPreview, color: '#E53E3E' }}>−{formatCompact(Number(snapForm[f.key]))}</div>
+                    <div style={{ ...s.amountPreview, color: 'var(--danger)' }}>−{formatCompact(Number(snapForm[f.key]))}</div>
                   )}
                 </div>
               ))}
@@ -1144,7 +1142,7 @@ export default function AssetsPage() {
           <div style={s.modal}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>{editingGoal ? '올해 목표 수정' : '자산 목표 추가'}</span>
-              <span style={s.modalClose} onClick={() => setGoalModal(false)}>×</span>
+              <span style={s.modalClose} {...clickable(() => setGoalModal(false))}>×</span>
             </div>
 
             <div style={s.field}>
@@ -1160,11 +1158,11 @@ export default function AssetsPage() {
                     }}
                     disabled={!!editingGoal}
                   >
-                    {t === 'annual' ? '🎯 연간 목표' : '🏆 장기 목표'}
+                    {t === 'annual' ? <><Icon name="target" /> 연간 목표</> : <><Icon name="trophy" /> 장기 목표</>}
                   </button>
                 ))}
               </div>
-              {editingGoal && <div style={{ fontSize: 11, color: '#9490C0', marginTop: 5 }}>수정 중에는 유형을 변경할 수 없습니다.</div>}
+              {editingGoal && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 5 }}>수정 중에는 유형을 변경할 수 없습니다.</div>}
             </div>
 
             <div style={s.field}>
@@ -1203,14 +1201,14 @@ export default function AssetsPage() {
             </div>
 
             <div style={s.field}>
-              <label style={s.label}>상세 목표 <span style={{ color: '#9490C0', fontWeight: 400 }}>(선택)</span></label>
+              <label style={s.label}>상세 목표 <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>(선택)</span></label>
               <textarea
                 style={{ ...s.input, height: 80, resize: 'vertical' as const, lineHeight: 1.6 }}
                 placeholder="예) 2030년까지 부동산 2채(서울·수도권), 주식 10억, 부채 5억 이하로 총 자산 20억·순자산 10억 달성"
                 value={goalForm.description}
                 onChange={e => setGoalForm(f => ({ ...f, description: e.target.value }))}
               />
-              <div style={{ fontSize: 11, color: '#9490C0', marginTop: 4 }}>AI 리포트 작성 시 목표 맥락으로 활용됩니다.</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>AI 리포트 작성 시 목표 맥락으로 활용됩니다.</div>
             </div>
 
             {goalError && <div style={s.formError}>{goalError}</div>}
@@ -1230,19 +1228,19 @@ export default function AssetsPage() {
           <div style={s.modal}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>{editingAsset ? '자산 편집' : '자산 항목 추가'}</span>
-              <span style={s.modalClose} onClick={() => setAssetModal(false)}>×</span>
+              <span style={s.modalClose} {...clickable(() => setAssetModal(false))}>×</span>
             </div>
             <div style={s.field}>
               <label style={s.label}>유형</label>
               <select style={s.select} value={assetForm.asset_type} onChange={e => setAssetForm(f => ({ ...f, asset_type: e.target.value as AssetType }))}>
                 <optgroup label="── 자산">
                   {ASSET_TYPES.filter(t => !t.isDebt).map(t => (
-                    <option key={t.value} value={t.value}>{t.icon} {t.label}</option>
+                    <option key={t.value} value={t.value}>{t.label}</option>
                   ))}
                 </optgroup>
                 <optgroup label="── 부채">
                   {ASSET_TYPES.filter(t => t.isDebt).map(t => (
-                    <option key={t.value} value={t.value}>{t.icon} {t.label}</option>
+                    <option key={t.value} value={t.value}>{t.label}</option>
                   ))}
                 </optgroup>
               </select>
@@ -1266,7 +1264,7 @@ export default function AssetsPage() {
             {/* 부채 전용 필드 */}
             {ASSET_TYPES.find(t => t.value === assetForm.asset_type)?.isDebt && (
               <>
-                <div style={{ ...s.sectionLabel, color: '#E53E3E', marginTop: 12 }}>부채 상세 정보</div>
+                <div style={{ ...s.sectionLabel, color: 'var(--danger)', marginTop: 12 }}>부채 상세 정보</div>
                 <div style={s.twoColForm}>
                   <div style={s.field2}>
                     <label style={s.label}>금리 (%/년)</label>
@@ -1332,96 +1330,96 @@ export default function AssetsPage() {
 // ─── 스타일 ───────────────────────────────────────────────────────────────────
 
 const s: Record<string, React.CSSProperties> = {
-  center:       { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: '#9490C0', fontSize: 14, cursor: 'pointer' },
+  center:       { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: 'var(--text-muted)', fontSize: 14, cursor: 'pointer' },
   pageHeader:   { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 },
-  breadcrumb:   { fontSize: 12, color: '#9490C0', marginBottom: 4 },
-  title:        { fontSize: 18, fontWeight: 700, color: '#1A1830' },
-  btnSecondary: { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', background: '#fff', color: '#534AB7', cursor: 'pointer' },
-  btnPrimary:   { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: '#534AB7', color: '#fff', cursor: 'pointer' },
+  breadcrumb:   { fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 },
+  title:        { fontSize: 20, fontWeight: 600, color: 'var(--text)' },
+  btnSecondary: { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer' },
+  btnPrimary:   { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: 'var(--action)', color: 'var(--on-action)', cursor: 'pointer' },
 
   // 연간 목표 배너
-  goalBanner:      { background: 'linear-gradient(135deg,#534AB7,#7B72D4)', borderRadius: 14, padding: '18px 24px', marginBottom: 16, display: 'flex', gap: 24, alignItems: 'center' },
+  goalBanner:      { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '18px 24px', marginBottom: 16, display: 'flex', gap: 24, alignItems: 'center' },
   goalBannerLeft:  { flex: 1, minWidth: 0 },
   goalBannerRight: { width: 280, flexShrink: 0 },
-  goalBannerLabel: { fontSize: 11, color: 'rgba(255,255,255,0.7)', marginBottom: 4 },
-  goalBannerName:  { fontSize: 16, fontWeight: 700, color: '#fff', marginBottom: 4 },
-  goalBannerSub:   { fontSize: 12, color: 'rgba(255,255,255,0.8)' },
-  goalBannerPct:   { fontSize: 15, fontWeight: 700, color: '#fff' },
-  goalBannerTarget:{ fontSize: 12, color: 'rgba(255,255,255,0.7)' },
-  goalGaugeTrack:  { height: 8, background: 'rgba(255,255,255,0.25)', borderRadius: 4, overflow: 'hidden' },
-  goalGaugeFill:   { height: '100%', background: '#fff', borderRadius: 4, transition: 'width 0.5s ease' },
+  goalBannerLabel: { fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 },
+  goalBannerName:  { fontSize: 16, fontWeight: 600, color: 'var(--text)', marginBottom: 4 },
+  goalBannerSub:   { fontSize: 12, color: 'var(--text-secondary)' },
+  goalBannerPct:   { fontSize: 16, fontWeight: 600, color: 'var(--text)' },
+  goalBannerTarget:{ fontSize: 12, color: 'var(--text-secondary)' },
+  goalGaugeTrack:  { height: 8, background: 'var(--surface-pressed)', borderRadius: 4, overflow: 'hidden' },
+  goalGaugeFill:   { height: '100%', background: 'var(--text)', borderRadius: 4, transition: 'width 0.5s ease' },
 
   // 통계
   fourCol:    { display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12, marginBottom: 16 },
-  statCard:   { background: '#fff', borderRadius: 12, padding: '14px 16px', border: '1px solid rgba(83,74,183,0.08)' },
-  statLabel:  { fontSize: 11, color: '#9490C0', marginBottom: 6 },
-  statValue:  { fontSize: 20, fontWeight: 700 },
-  statSub:    { fontSize: 11, color: '#9490C0', marginTop: 4 },
+  statCard:   { background: 'var(--surface)', borderRadius: 12, padding: '14px 16px', border: '1px solid var(--border)' },
+  statLabel:  { fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 },
+  statValue:  { fontSize: 20, fontWeight: 600 },
+  statSub:    { fontSize: 12, color: 'var(--text-muted)', marginTop: 4 },
 
   // 카드
   twoCol:     { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 16 },
-  card:       { background: '#fff', border: '1px solid rgba(83,74,183,0.08)', borderRadius: 14, padding: '18px', marginBottom: 16 },
-  cardTitle:  { fontSize: 13, fontWeight: 600, color: '#4A4870', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  cardSub:    { fontSize: 11, color: '#9490C0', fontWeight: 400 },
-  cardAction: { fontSize: 11, color: '#534AB7', cursor: 'pointer', fontWeight: 400 },
-  cardBtn:    { fontSize: 11, padding: '4px 10px', borderRadius: 6, border: '1px solid rgba(83,74,183,0.2)', background: '#fff', color: '#534AB7', cursor: 'pointer' },
-  empty:      { fontSize: 13, color: '#9490C0', textAlign: 'center' as const, padding: '20px 0', lineHeight: 1.8 },
+  card:       { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '18px', marginBottom: 16 },
+  cardTitle:  { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  cardSub:    { fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 },
+  cardAction: { fontSize: 12, color: 'var(--text)', cursor: 'pointer', fontWeight: 400 },
+  cardBtn:    { fontSize: 12, padding: '4px 10px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer' },
+  empty:      { fontSize: 13, color: 'var(--text-muted)', textAlign: 'center' as const, padding: '20px 0', lineHeight: 1.8 },
 
   // 바 차트
   barWrap:  { marginBottom: 12 },
-  barLabel: { display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#4A4870', marginBottom: 5 },
-  barTrack: { height: 6, background: '#F0EFFF', borderRadius: 3, overflow: 'hidden' },
-  barFill:  { height: '100%', borderRadius: 3, transition: 'width 0.4s ease' },
+  barLabel: { display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 5 },
+  barTrack: { height: 6, background: 'var(--surface-raised)', borderRadius: 4, overflow: 'hidden' },
+  barFill:  { height: '100%', borderRadius: 4, transition: 'width 0.4s ease' },
 
   // 자산 항목
-  assetRow:    { display: 'flex', alignItems: 'center', paddingTop: 10, paddingBottom: 10, borderBottom: '1px solid rgba(83,74,183,0.06)' },
+  assetRow:    { display: 'flex', alignItems: 'center', paddingTop: 10, paddingBottom: 10, borderBottom: '1px solid var(--border)' },
   assetIcon:   { width: 32, height: 32, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, marginRight: 10, flexShrink: 0 },
   assetInfo:   { flex: 1, minWidth: 0 },
-  assetName:   { fontSize: 13, fontWeight: 500, color: '#1A1830', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  assetDetail: { fontSize: 11, color: '#9490C0', marginTop: 1 },
-  assetValue:  { fontSize: 13, fontWeight: 600, color: '#1A1830' },
+  assetName:   { fontSize: 13, fontWeight: 500, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  assetDetail: { fontSize: 12, color: 'var(--text-muted)', marginTop: 1 },
+  assetValue:  { fontSize: 13, fontWeight: 600, color: 'var(--text)' },
   assetActions:{ display: 'flex', gap: 8, marginTop: 3, justifyContent: 'flex-end' },
-  actionBtn:   { fontSize: 11, color: '#534AB7', cursor: 'pointer' },
+  actionBtn:   { fontSize: 12, color: 'var(--text)', cursor: 'pointer' },
 
   // 스냅샷 테이블
   tableWrap: { overflowX: 'auto' as const },
   table:     { width: '100%', borderCollapse: 'collapse' as const, fontSize: 12 },
-  th:        { padding: '8px 12px', background: '#F8F7FF', color: '#9490C0', fontWeight: 600, textAlign: 'left' as const, whiteSpace: 'nowrap', borderBottom: '1px solid rgba(83,74,183,0.1)' },
-  tr:        { borderBottom: '1px solid rgba(83,74,183,0.06)' },
-  td:        { padding: '9px 12px', color: '#4A4870', fontSize: 12, whiteSpace: 'nowrap' },
+  th:        { padding: '8px 12px', background: 'var(--bg)', color: 'var(--text-muted)', fontWeight: 600, textAlign: 'left' as const, whiteSpace: 'nowrap', borderBottom: '1px solid var(--border)' },
+  tr:        { borderBottom: '1px solid var(--border)' },
+  td:        { padding: '9px 12px', color: 'var(--text-secondary)', fontSize: 12, whiteSpace: 'nowrap' },
 
   // 장기 목표 카드
-  goalCard:     { background: '#F8F7FF', borderRadius: 10, padding: '12px 14px', marginBottom: 10 },
-  goalName:     { fontSize: 13, fontWeight: 600, color: '#1A1830', marginBottom: 3 },
-  goalMeta:     { fontSize: 11, color: '#9490C0' },
-  goalPctBadge: { fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6 },
-  goalDesc:     { fontSize: 11, color: '#7B72D4', marginTop: 5, lineHeight: 1.6, whiteSpace: 'pre-wrap' as const },
+  goalCard:     { background: 'var(--bg)', borderRadius: 8, padding: '12px 14px', marginBottom: 10 },
+  goalName:     { fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 3 },
+  goalMeta:     { fontSize: 12, color: 'var(--text-muted)' },
+  goalPctBadge: { fontSize: 12, fontWeight: 600, padding: '3px 8px', borderRadius: 8 },
+  goalDesc:     { fontSize: 12, color: 'var(--text-muted)', marginTop: 5, lineHeight: 1.6, whiteSpace: 'pre-wrap' as const },
 
   // 마일스톤
-  milestoneRow:  { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid rgba(83,74,183,0.06)' },
-  milestoneBadge:{ fontSize: 13, fontWeight: 500, color: '#1A1830' },
-  milestoneMeta: { fontSize: 11, color: '#9490C0' },
+  milestoneRow:  { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid var(--border)' },
+  milestoneBadge:{ fontSize: 13, fontWeight: 500, color: 'var(--text)' },
+  milestoneMeta: { fontSize: 12, color: 'var(--text-muted)' },
 
   // AI 리포트
-  reportWrap:    { maxHeight: 480, overflowY: 'auto' as const, borderRadius: 10, background: '#F8F7FF', padding: '16px' },
-  reportContent: { fontSize: 13, lineHeight: 1.9, color: '#4A4870', whiteSpace: 'pre-wrap' as const, fontFamily: 'inherit', margin: 0 },
+  reportWrap:    { maxHeight: 480, overflowY: 'auto' as const, borderRadius: 8, background: 'var(--bg)', padding: '16px' },
+  reportContent: { fontSize: 13, lineHeight: 1.9, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' as const, fontFamily: 'inherit', margin: 0 },
 
   // 모달
-  overlay:     { position: 'fixed' as const, inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
-  modal:       { background: '#fff', borderRadius: 16, padding: '24px', width: 440, boxShadow: '0 8px 32px rgba(0,0,0,0.12)' },
+  overlay:     { position: 'fixed' as const, inset: 0, background: 'var(--overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
+  modal:       { background: 'var(--surface)', borderRadius: 12, padding: '24px', width: 440, boxShadow: 'var(--shadow)' },
   modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  modalTitle:  { fontSize: 15, fontWeight: 600, color: '#1A1830' },
-  modalClose:  { fontSize: 20, color: '#9490C0', cursor: 'pointer', lineHeight: 1 },
-  sectionLabel:{ fontSize: 11, fontWeight: 700, color: '#534AB7', letterSpacing: '0.05em', marginBottom: 10, marginTop: 4 },
+  modalTitle:  { fontSize: 16, fontWeight: 600, color: 'var(--text)' },
+  modalClose:  { fontSize: 20, color: 'var(--text-muted)', cursor: 'pointer', lineHeight: 1 },
+  sectionLabel:{ fontSize: 12, fontWeight: 600, color: 'var(--text)', letterSpacing: '0.05em', marginBottom: 10, marginTop: 4 },
   twoColForm:  { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 },
   field:       { marginBottom: 14 },
   field2:      { marginBottom: 12 },
-  label:       { display: 'block', fontSize: 12, color: '#4A4870', marginBottom: 5, fontWeight: 500 },
-  input:       { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', fontSize: 13, color: '#1A1830', outline: 'none', boxSizing: 'border-box' as const, background: '#FAFAFE' },
-  select:      { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', fontSize: 13, color: '#1A1830', outline: 'none', boxSizing: 'border-box' as const, background: '#FAFAFE' },
-  amountPreview:{ fontSize: 11, color: '#534AB7', marginTop: 3, fontWeight: 600 },
-  formError:   { fontSize: 12, color: '#E53E3E', marginBottom: 12, background: '#FEE8E8', padding: '8px 12px', borderRadius: 6 },
+  label:       { display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 5, fontWeight: 500 },
+  input:       { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: 13, color: 'var(--text)', boxSizing: 'border-box' as const, background: 'var(--surface)' },
+  select:      { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: 13, color: 'var(--text)', boxSizing: 'border-box' as const, background: 'var(--surface)' },
+  amountPreview:{ fontSize: 12, color: 'var(--text)', marginTop: 3, fontWeight: 600 },
+  formError:   { fontSize: 12, color: 'var(--danger)', marginBottom: 12, background: 'color-mix(in srgb, var(--danger) 12%, transparent)', padding: '8px 12px', borderRadius: 8 },
   modalFooter: { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 },
-  typeBtn:     { flex: 1, padding: '9px 0', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', background: '#fff', color: '#4A4870', cursor: 'pointer', fontSize: 12 },
-  typeBtnActive:{ background: '#EEEDFE', color: '#534AB7', borderColor: '#534AB7', fontWeight: 600 },
+  typeBtn:     { flex: 1, padding: '9px 0', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 12 },
+  typeBtnActive:{ background: 'var(--surface-raised)', color: 'var(--text)', borderColor: 'var(--text)', fontWeight: 600 },
 };

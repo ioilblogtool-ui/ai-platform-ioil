@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { getActivity } from '@/lib/api';
 import Card, { EmptyState } from '@/components/Card';
+import Icon from '@/components/Icon';
 
 type ActivityItem = {
   id: string;
@@ -17,36 +18,36 @@ type ActivityItem = {
 
 const ACTION_META: Record<string, { icon: string; label: string; color: string }> = {
   // content
-  content_created:       { icon: '◈', label: '콘텐츠 생성',       color: '#c8a96e' },
-  created:               { icon: '◈', label: '생성',              color: '#c8a96e' },
-  status_changed:        { icon: '→', label: '상태 변경',          color: '#60a5fa' },
-  updated:               { icon: '✎', label: '정보 수정',          color: '#8b8fa8' },
+  content_created:       { icon: 'layers', label: '콘텐츠 생성',       color: 'var(--text)' },
+  created:               { icon: 'layers', label: '생성',              color: 'var(--text)' },
+  status_changed:        { icon: 'arrow-right', label: '상태 변경',          color: 'var(--info)' },
+  updated:               { icon: 'pencil', label: '정보 수정',          color: 'var(--text-secondary)' },
   // document generated — description으로 세분화
-  document_generated:    { icon: '⚡', label: '문서 생성',          color: '#c8a96e' },
-  plan_generated:        { icon: '⚡', label: 'Plan 생성',         color: '#60a5fa' },
-  design_generated:      { icon: '⚡', label: 'Design 생성',       color: '#a78bfa' },
-  dev_request_generated: { icon: '⚡', label: 'Dev Request 생성',  color: '#fb923c' },
+  document_generated:    { icon: 'zap', label: '문서 생성',          color: 'var(--text)' },
+  plan_generated:        { icon: 'zap', label: 'Plan 생성',         color: 'var(--info)' },
+  design_generated:      { icon: 'zap', label: 'Design 생성',       color: 'var(--text-secondary)' },
+  dev_request_generated: { icon: 'zap', label: 'Dev Request 생성',  color: 'var(--warning)' },
   // document approved
-  document_approved:     { icon: '✓', label: '문서 승인',          color: '#4ade80' },
-  document_updated:      { icon: '✎', label: '문서 수정',          color: '#8b8fa8' },
+  document_approved:     { icon: 'check', label: '문서 승인',          color: 'var(--success)' },
+  document_updated:      { icon: 'pencil', label: '문서 수정',          color: 'var(--text-secondary)' },
   // ideas
-  idea_generated:        { icon: '💡', label: '아이디어 생성',      color: '#c8a96e' },
-  ideas_generated:       { icon: '💡', label: '아이디어 생성',      color: '#c8a96e' },
+  idea_generated:        { icon: 'idea', label: '아이디어 생성',      color: 'var(--text)' },
+  ideas_generated:       { icon: 'idea', label: '아이디어 생성',      color: 'var(--text)' },
   // git / deploy
-  git_linked:            { icon: '⎇', label: 'Git 연결',          color: '#fbbf24' },
-  deployed:              { icon: '↗', label: '배포',              color: '#4ade80' },
+  git_linked:            { icon: 'branch', label: 'Git 연결',          color: 'var(--warning)' },
+  deployed:              { icon: 'external', label: '배포',              color: 'var(--success)' },
   // job
-  job_failed:            { icon: '✕', label: '생성 실패',          color: '#f87171' },
+  job_failed:            { icon: 'x', label: '생성 실패',          color: 'var(--danger)' },
 };
 
 function getActionMeta(action: string, description?: string) {
   // document_generated는 description으로 세분화
   if (action === 'document_generated' && description) {
-    if (description.includes('plan'))        return { icon: '⚡', label: 'Plan 생성',        color: '#60a5fa' };
-    if (description.includes('design'))      return { icon: '⚡', label: 'Design 생성',      color: '#a78bfa' };
-    if (description.includes('dev_request')) return { icon: '⚡', label: 'Dev Request 생성', color: '#fb923c' };
+    if (description.includes('plan'))        return { icon: 'zap', label: 'Plan 생성',        color: 'var(--info)' };
+    if (description.includes('design'))      return { icon: 'zap', label: 'Design 생성',      color: 'var(--text-secondary)' };
+    if (description.includes('dev_request')) return { icon: 'zap', label: 'Dev Request 생성', color: 'var(--warning)' };
   }
-  return ACTION_META[action] || { icon: '●', label: action, color: '#5a5870' };
+  return ACTION_META[action] || { icon: 'dot', label: action, color: 'var(--text-muted)' };
 }
 
 function formatRelative(dateStr: string): string {
@@ -112,16 +113,16 @@ export default function ContentActivityPage() {
   }
 
   return (
-    <div style={{ padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
       {loading && activities.length === 0 ? (
-        <Card><EmptyState icon="◎" text="로딩 중..." /></Card>
+        <Card><EmptyState icon="clock" text="로딩 중..." /></Card>
       ) : activities.length === 0 ? (
-        <Card><EmptyState icon="◎" text="아직 활동 기록이 없습니다." /></Card>
+        <Card><EmptyState icon="clock" text="아직 활동 기록이 없습니다." /></Card>
       ) : (
         <div style={{ position: 'relative' }}>
           {/* Timeline line */}
-          <div style={{ position: 'absolute', left: 19, top: 32, bottom: 0, width: 1, background: 'rgba(255,255,255,0.04)', zIndex: 0 }} />
+          <div style={{ position: 'absolute', left: 19, top: 32, bottom: 0, width: 1, background: 'var(--surface-raised)', zIndex: 0 }} />
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
             {Object.entries(grouped).map(([date, items]) => (
@@ -129,7 +130,7 @@ export default function ContentActivityPage() {
                 {/* Date separator */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '16px 0 10px', position: 'relative', zIndex: 1 }}>
                   <div style={{ width: 38, flexShrink: 0 }} />
-                  <div style={{ fontSize: 10, color: '#3a3850', letterSpacing: '0.06em', textTransform: 'uppercase', background: '#080809', padding: '2px 8px' }}>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', background: 'var(--bg)', padding: '2px 8px' }}>
                     {date}
                   </div>
                 </div>
@@ -144,29 +145,29 @@ export default function ContentActivityPage() {
                         width: 38, height: 38, flexShrink: 0,
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         borderRadius: '50%',
-                        background: `${meta.color}10`,
-                        border: `1px solid ${meta.color}25`,
+                        background: `color-mix(in srgb, ${meta.color} 10%, transparent)`,
+                        border: `1px solid color-mix(in srgb, ${meta.color} 15%, transparent)`,
                         fontSize: 13, color: meta.color,
                       }}>
-                        {meta.icon}
+                        <Icon name={meta.icon} />
                       </div>
 
                       {/* Content */}
                       <div style={{ flex: 1, paddingTop: 8, minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-                          <span style={{ fontSize: 13, color: '#c8c6c0', fontWeight: 500 }}>{meta.label}</span>
+                          <span style={{ fontSize: 13, color: 'var(--text)', fontWeight: 500 }}>{meta.label}</span>
                           {detail && (
-                            <span style={{ fontSize: 11, color: '#5a5870', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 6, padding: '1px 8px' }}>
+                            <span style={{ fontSize: 12, color: 'var(--text-muted)', background: 'var(--surface-raised)', border: '1px solid var(--border)', borderRadius: 8, padding: '1px 8px' }}>
                               {detail}
                             </span>
                           )}
-                          <span style={{ fontSize: 11, color: '#3a3850', marginLeft: 'auto' }}>{formatRelative(act.created_at)}</span>
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 'auto' }}>{formatRelative(act.created_at)}</span>
                         </div>
                         {act.actor && (
-                          <div style={{ fontSize: 11, color: '#3a3850', marginTop: 3 }}>{act.actor}</div>
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>{act.actor}</div>
                         )}
                         {act.metadata?.notes && (
-                          <div style={{ fontSize: 12, color: '#5a5870', marginTop: 6, padding: '6px 10px', background: 'rgba(255,255,255,0.02)', borderRadius: 6, borderLeft: '2px solid rgba(255,255,255,0.05)' }}>
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 6, padding: '6px 10px', background: 'var(--surface)', borderRadius: 8, borderLeft: '2px solid var(--border)' }}>
                             {act.metadata.notes}
                           </div>
                         )}
@@ -183,7 +184,7 @@ export default function ContentActivityPage() {
               <button
                 onClick={() => loadData(page + PAGE_SIZE)}
                 disabled={loading}
-                style={{ fontSize: 12, color: '#5a5870', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 8, padding: '7px 18px', cursor: 'pointer' }}
+                style={{ fontSize: 12, color: 'var(--text-muted)', background: 'var(--surface-raised)', border: '1px solid var(--border)', borderRadius: 8, padding: '7px 18px', cursor: 'pointer' }}
               >
                 {loading ? '로딩 중...' : '더 보기'}
               </button>

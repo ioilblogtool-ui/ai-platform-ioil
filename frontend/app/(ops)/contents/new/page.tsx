@@ -6,13 +6,14 @@ import { createContent, generateIdeas, checkSimilarity } from '@/lib/api';
 import PageHeader from '@/components/PageHeader';
 import Card, { CardTitle } from '@/components/Card';
 import Button from '@/components/Button';
+import Icon from '@/components/Icon';
 
-const STEPS = ['Basic Info', 'Idea Input', 'AI Generate', 'Select Result'];
+const STEPS = ['기본 정보', '아이디어 입력', 'AI 생성', '결과 선택'];
 const CATEGORIES = ['연봉/임금', '투자/ETF', '부동산', '세금/절세', '노후/연금', '육아/교육', '보험', '자동차', '생활비', '기타'];
 const PRIORITIES = [
-  { value: 2, label: '높음', color: '#f87171' },
-  { value: 1, label: '보통', color: '#fbbf24' },
-  { value: 0, label: '낮음', color: '#4ade80' },
+  { value: 2, label: '높음', color: 'var(--danger)' },
+  { value: 1, label: '보통', color: 'var(--warning)' },
+  { value: 0, label: '낮음', color: 'var(--success)' },
 ];
 
 type SimilarityResult = {
@@ -106,8 +107,8 @@ export default function NewContentPage() {
   return (
     <>
       <PageHeader
-        title="New Content"
-        breadcrumbs={[{ label: 'Contents', href: '/contents' }]}
+        title="새 콘텐츠"
+        breadcrumbs={[{ label: '콘텐츠', href: '/contents' }]}
       />
 
       <main style={{ flex: 1, overflow: 'auto', padding: '28px' }}>
@@ -121,18 +122,17 @@ export default function NewContentPage() {
                   <div style={{
                     width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontSize: 11, fontWeight: 600,
-                    background: i < step ? '#4ade8020' : i === step ? 'linear-gradient(135deg, #c8a96e, #a8823e)' : '#1e1e24',
-                    color: i < step ? '#4ade80' : i === step ? '#1a1208' : '#3a3850',
-                    border: i < step ? '1px solid #4ade8040' : i === step ? 'none' : '1px solid #2a2a30',
-                    boxShadow: i === step ? '0 0 12px #c8a96e40' : 'none',
+                    fontSize: 12, fontWeight: 600,
+                    background: i < step ? 'color-mix(in srgb, var(--success) 13%, transparent)' : i === step ? 'var(--action)' : 'var(--surface-raised)',
+                    color: i < step ? 'var(--success)' : i === step ? 'var(--on-action)' : 'var(--text-muted)',
+                    border: i < step ? '1px solid color-mix(in srgb, var(--success) 35%, transparent)' : i === step ? 'none' : '1px solid var(--border)',
                   }}>
-                    {i < step ? '✓' : i + 1}
+                    {i < step ? <Icon name="check" /> : i + 1}
                   </div>
-                  <span style={{ fontSize: 10, color: i === step ? '#c8a96e' : i < step ? '#4ade80' : '#3a3850', whiteSpace: 'nowrap' }}>{s}</span>
+                  <span style={{ fontSize: 12, color: i === step ? 'var(--text)' : i < step ? 'var(--success)' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>{s}</span>
                 </div>
                 {i < STEPS.length - 1 && (
-                  <div style={{ flex: 1, height: 1, margin: '0 8px', marginBottom: 20, background: i < step ? '#4ade8030' : '#1e1e24' }} />
+                  <div style={{ flex: 1, height: 1, margin: '0 8px', marginBottom: 20, background: i < step ? 'color-mix(in srgb, var(--success) 16%, transparent)' : 'var(--surface-raised)' }} />
                 )}
               </div>
             ))}
@@ -155,11 +155,11 @@ export default function NewContentPage() {
                       {(['report', 'calculator'] as const).map(t => (
                         <button key={t} onClick={() => set('content_type', t)} style={{
                           flex: 1, padding: '8px', borderRadius: 8, cursor: 'pointer',
-                          border: form.content_type === t ? '1px solid #c8a96e' : '1px solid rgba(255,255,255,0.08)',
-                          background: form.content_type === t ? 'rgba(200,169,110,0.1)' : 'rgba(255,255,255,0.02)',
-                          color: form.content_type === t ? '#c8a96e' : '#5a5870',
+                          border: form.content_type === t ? '1px solid var(--text)' : '1px solid var(--border)',
+                          background: form.content_type === t ? 'var(--surface-raised)' : 'var(--surface)',
+                          color: form.content_type === t ? 'var(--text)' : 'var(--text-muted)',
                           fontSize: 12, fontWeight: form.content_type === t ? 500 : 400,
-                        }}>{t}</button>
+                        }}>{t === 'report' ? '리포트' : '계산기'}</button>
                       ))}
                     </div>
                   </Field>
@@ -168,10 +168,10 @@ export default function NewContentPage() {
                     <div style={{ display: 'flex', gap: 6 }}>
                       {PRIORITIES.map(p => (
                         <button key={p.value} onClick={() => set('priority', p.value)} style={{
-                          flex: 1, padding: '7px 4px', borderRadius: 7, cursor: 'pointer', fontSize: 11,
-                          border: form.priority === p.value ? `1px solid ${p.color}60` : '1px solid rgba(255,255,255,0.06)',
-                          background: form.priority === p.value ? `${p.color}15` : 'rgba(255,255,255,0.02)',
-                          color: form.priority === p.value ? p.color : '#5a5870',
+                          flex: 1, padding: '7px 4px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
+                          border: form.priority === p.value ? '1px solid var(--text)' : '1px solid var(--border)',
+                          background: form.priority === p.value ? 'var(--surface-raised)' : 'var(--surface)',
+                          color: form.priority === p.value ? 'var(--text)' : 'var(--text-muted)',
                         }}>{p.label}</button>
                       ))}
                     </div>
@@ -193,11 +193,11 @@ export default function NewContentPage() {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                  <Field label="Target Repo">
+                  <Field label="대상 저장소">
                     <input value={form.target_repo} onChange={e => set('target_repo', e.target.value)}
                       placeholder="예: blog-tool" style={inputStyle} />
                   </Field>
-                  <Field label="Target Path">
+                  <Field label="대상 경로">
                     <input value={form.target_path} onChange={e => set('target_path', e.target.value)}
                       placeholder="예: /reports/etf" style={inputStyle} />
                   </Field>
@@ -218,13 +218,12 @@ export default function NewContentPage() {
                   >
                     {checking ? (
                       <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{ width: 10, height: 10, border: '2px solid #1a1208', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />
+                        <span style={{ width: 10, height: 10, border: '2px solid var(--border)', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />
                         검사 중...
                       </span>
-                    ) : '다음 →'}
+                    ) : <>다음 <Icon name="arrow-right" /></>}
                   </Button>
                 </div>
-                <style dangerouslySetInnerHTML={{ __html: '@keyframes spin{to{transform:rotate(360deg)}}' }} />
               </div>
             </Card>
           )}
@@ -233,7 +232,7 @@ export default function NewContentPage() {
           {step === 1 && (
             <Card>
               <CardTitle>아이디어 입력</CardTitle>
-              <div style={{ marginTop: 4, fontSize: 12, color: '#3a3850' }}>콘텐츠 아이디어를 자유롭게 입력하세요. AI가 이를 구체화합니다.</div>
+              <div style={{ marginTop: 4, fontSize: 12, color: 'var(--text-muted)' }}>콘텐츠 아이디어를 자유롭게 입력하세요. AI가 이를 구체화합니다.</div>
               <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
 
                 <Field label="아이디어 원문 *">
@@ -244,7 +243,7 @@ export default function NewContentPage() {
                     rows={8}
                     style={{ ...inputStyle, resize: 'vertical', lineHeight: 1.6 }}
                   />
-                  <div style={{ fontSize: 10, color: form.raw_idea.length > 10 ? '#4ade8080' : '#3a3850', textAlign: 'right', marginTop: 4 }}>
+                  <div style={{ fontSize: 12, color: form.raw_idea.length > 10 ? 'var(--success)' : 'var(--text-muted)', textAlign: 'right', marginTop: 4 }}>
                     {form.raw_idea.length}자
                   </div>
                 </Field>
@@ -255,13 +254,13 @@ export default function NewContentPage() {
                 </Field>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-                  <Button variant="ghost" onClick={() => setStep(0)}>← 이전</Button>
+                  <Button variant="ghost" onClick={() => setStep(0)}><Icon name="arrow-left" /> 이전</Button>
                   <div style={{ display: 'flex', gap: 8 }}>
                     <Button variant="secondary" onClick={handleCreate} disabled={!step2Valid || saving} style={{ opacity: step2Valid ? 1 : 0.4 }}>
                       {saving ? '저장 중...' : '저장만 하기'}
                     </Button>
                     <Button variant="primary" onClick={async () => { await handleCreate(); }} disabled={!step2Valid || saving} style={{ opacity: step2Valid ? 1 : 0.4 }}>
-                      {saving ? '저장 중...' : 'AI 생성하기 →'}
+                      {saving ? '저장 중...' : <>AI 생성하기 <Icon name="arrow-right" /></>}
                     </Button>
                   </div>
                 </div>
@@ -273,18 +272,18 @@ export default function NewContentPage() {
           {step === 2 && (
             <Card>
               <CardTitle>AI 아이디어 생성</CardTitle>
-              <div style={{ marginTop: 4, fontSize: 12, color: '#3a3850' }}>Claude가 입력된 아이디어를 분석하고 구체적인 콘텐츠 기획안을 생성합니다.</div>
+              <div style={{ marginTop: 4, fontSize: 12, color: 'var(--text-muted)' }}>Claude가 입력된 아이디어를 분석하고 구체적인 콘텐츠 기획안을 생성합니다.</div>
 
-              <div style={{ margin: '28px 0', padding: '20px', borderRadius: 10, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                <div style={{ fontSize: 11, color: '#3a3850', marginBottom: 8 }}>입력된 아이디어</div>
-                <div style={{ fontSize: 13, color: '#9a98a8', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{form.raw_idea}</div>
+              <div style={{ margin: '28px 0', padding: '20px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>입력된 아이디어</div>
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{form.raw_idea}</div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px', borderRadius: 10, background: 'rgba(200,169,110,0.05)', border: '1px solid rgba(200,169,110,0.12)' }}>
-                <div style={{ width: 32, height: 32, borderRadius: 8, background: 'linear-gradient(135deg, #c8a96e, #8b6a30)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: '#1a1208', fontWeight: 700, flexShrink: 0, boxShadow: '0 0 12px #c8a96e30' }}>⬡</div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px', borderRadius: 8, background: 'var(--surface-raised)', border: '1px solid var(--border)' }}>
+                <div style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--action)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: 'var(--on-action)', fontWeight: 600, flexShrink: 0 }}><Icon name="layers" /></div>
                 <div>
-                  <div style={{ fontSize: 12, color: '#c8a96e', fontWeight: 500 }}>Claude Sonnet</div>
-                  <div style={{ fontSize: 11, color: '#5a5870' }}>아이디어 확장 및 구조화</div>
+                  <div style={{ fontSize: 12, color: 'var(--text)', fontWeight: 500 }}>Claude Sonnet</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>아이디어 확장 및 구조화</div>
                 </div>
               </div>
 
@@ -295,10 +294,10 @@ export default function NewContentPage() {
                 <Button variant="primary" onClick={handleGenerate} disabled={generating}>
                   {generating ? (
                     <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ width: 12, height: 12, border: '2px solid #1a1208', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />
+                      <span style={{ width: 12, height: 12, border: '2px solid var(--border)', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />
                       생성 중...
                     </span>
-                  ) : '⚡ Generate Ideas'}
+                  ) : <><Icon name="zap" /> 아이디어 생성</>}
                 </Button>
               </div>
             </Card>
@@ -308,30 +307,30 @@ export default function NewContentPage() {
           {step === 3 && generatedIdea && (
             <Card>
               <CardTitle>생성 결과</CardTitle>
-              <div style={{ marginTop: 4, fontSize: 12, color: '#3a3850' }}>Claude가 생성한 콘텐츠 기획안입니다.</div>
+              <div style={{ marginTop: 4, fontSize: 12, color: 'var(--text-muted)' }}>Claude가 생성한 콘텐츠 기획안입니다.</div>
 
               <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div style={{ padding: '14px', borderRadius: 10, background: 'rgba(200,169,110,0.05)', border: '1px solid rgba(200,169,110,0.12)' }}>
-                  <div style={{ fontSize: 10, color: '#c8a96e', marginBottom: 6, letterSpacing: '0.05em', textTransform: 'uppercase' }}>Summary</div>
-                  <div style={{ fontSize: 13, color: '#c8c6c0', lineHeight: 1.6 }}>{generatedIdea.result_summary}</div>
+                <div style={{ padding: '14px', borderRadius: 8, background: 'var(--surface-raised)', border: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: 12, color: 'var(--text)', marginBottom: 6 }}>요약</div>
+                  <div style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.6 }}>{generatedIdea.result_summary}</div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                   {generatedIdea.suggested_titles?.length > 0 && (
-                    <div style={{ padding: '14px', borderRadius: 10, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                      <div style={{ fontSize: 10, color: '#60a5fa', marginBottom: 8, letterSpacing: '0.05em', textTransform: 'uppercase' }}>Suggested Titles</div>
+                    <div style={{ padding: '14px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                      <div style={{ fontSize: 12, color: 'var(--info)', marginBottom: 8 }}>추천 제목</div>
                       {generatedIdea.suggested_titles.map((t: string, i: number) => (
-                        <div key={i} style={{ fontSize: 12, color: '#9a98a8', padding: '4px 0', borderBottom: '1px solid rgba(255,255,255,0.04)', lineHeight: 1.4 }}>{t}</div>
+                        <div key={i} style={{ fontSize: 12, color: 'var(--text-secondary)', padding: '4px 0', borderBottom: '1px solid var(--border)', lineHeight: 1.4 }}>{t}</div>
                       ))}
                     </div>
                   )}
 
                   {generatedIdea.suggested_outline?.length > 0 && (
-                    <div style={{ padding: '14px', borderRadius: 10, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-                      <div style={{ fontSize: 10, color: '#a78bfa', marginBottom: 8, letterSpacing: '0.05em', textTransform: 'uppercase' }}>Outline</div>
+                    <div style={{ padding: '14px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                      <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 8 }}>목차</div>
                       {generatedIdea.suggested_outline.map((s: string, i: number) => (
-                        <div key={i} style={{ fontSize: 12, color: '#9a98a8', padding: '4px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-                          <span style={{ color: '#3a3850', marginRight: 6 }}>{i + 1}.</span>{s}
+                        <div key={i} style={{ fontSize: 12, color: 'var(--text-secondary)', padding: '4px 0', borderBottom: '1px solid var(--border)' }}>
+                          <span style={{ color: 'var(--text-muted)', marginRight: 6 }}>{i + 1}.</span>{s}
                         </div>
                       ))}
                     </div>
@@ -340,23 +339,23 @@ export default function NewContentPage() {
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   {generatedIdea.seo_keywords?.map((k: string) => (
-                    <span key={k} style={{ fontSize: 11, color: '#4ade80', background: '#4ade8015', border: '1px solid #4ade8030', borderRadius: 20, padding: '3px 10px' }}>{k}</span>
+                    <span key={k} style={{ fontSize: 12, color: 'var(--success)', background: 'color-mix(in srgb, var(--success) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--success) 35%, transparent)', borderRadius: 999, padding: '3px 10px' }}>{k}</span>
                   ))}
                   {generatedIdea.score && (
-                    <span style={{ marginLeft: 'auto', fontSize: 13, fontFamily: 'monospace', color: '#c8a96e', fontWeight: 700 }}>
-                      Score: {generatedIdea.score}/100
+                    <span style={{ marginLeft: 'auto', fontSize: 13, fontFamily: 'var(--font-mono)', color: 'var(--text)', fontWeight: 600 }}>
+                      점수: {generatedIdea.score}/100
                     </span>
                   )}
                 </div>
 
                 {generatedIdea.strengths && (
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                    <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(74,222,128,0.05)', border: '1px solid rgba(74,222,128,0.1)', fontSize: 12, color: '#9a98a8' }}>
-                      <span style={{ color: '#4ade80', fontSize: 10, display: 'block', marginBottom: 4 }}>Strengths</span>
+                    <div style={{ padding: '10px 14px', borderRadius: 8, background: 'color-mix(in srgb, var(--success) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--success) 35%, transparent)', fontSize: 12, color: 'var(--text-secondary)' }}>
+                      <span style={{ color: 'var(--success)', fontSize: 12, display: 'block', marginBottom: 4 }}>강점</span>
                       {generatedIdea.strengths}
                     </div>
-                    <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(248,113,113,0.05)', border: '1px solid rgba(248,113,113,0.1)', fontSize: 12, color: '#9a98a8' }}>
-                      <span style={{ color: '#f87171', fontSize: 10, display: 'block', marginBottom: 4 }}>Weaknesses</span>
+                    <div style={{ padding: '10px 14px', borderRadius: 8, background: 'color-mix(in srgb, var(--danger) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--danger) 35%, transparent)', fontSize: 12, color: 'var(--text-secondary)' }}>
+                      <span style={{ color: 'var(--danger)', fontSize: 12, display: 'block', marginBottom: 4 }}>약점</span>
                       {generatedIdea.weaknesses}
                     </div>
                   </div>
@@ -364,9 +363,9 @@ export default function NewContentPage() {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 24 }}>
-                <Button variant="ghost" onClick={() => setStep(2)}>← 재생성</Button>
+                <Button variant="ghost" onClick={() => setStep(2)}><Icon name="arrow-left" /> 재생성</Button>
                 <Button variant="primary" onClick={handleDone}>
-                  콘텐츠 상세로 이동 →
+                  콘텐츠 상세로 이동 <Icon name="arrow-right" />
                 </Button>
               </div>
             </Card>
@@ -380,43 +379,43 @@ export default function NewContentPage() {
 // ── 유사도 경고/차단 배너 ────────────────────────────────────────────
 function SimilarityBanner({ result, onForce }: { result: SimilarityResult; onForce: () => void }) {
   const isBlock = result.level === 'block';
-  const color   = isBlock ? '#f87171' : '#fbbf24';
-  const bg      = isBlock ? 'rgba(248,113,113,0.06)' : 'rgba(251,191,36,0.06)';
-  const border  = isBlock ? 'rgba(248,113,113,0.2)' : 'rgba(251,191,36,0.2)';
-  const icon    = isBlock ? '🚫' : '⚠️';
+  const color   = isBlock ? 'var(--danger)' : 'var(--warning)';
+  const bg      = isBlock ? 'color-mix(in srgb, var(--danger) 10%, transparent)' : 'color-mix(in srgb, var(--warning) 10%, transparent)';
+  const border  = isBlock ? 'color-mix(in srgb, var(--danger) 35%, transparent)' : 'color-mix(in srgb, var(--warning) 35%, transparent)';
+  const icon    = isBlock ? '' : '';
 
   return (
-    <div style={{ padding: '16px', borderRadius: 10, background: bg, border: `1px solid ${border}` }}>
+    <div style={{ padding: '16px', borderRadius: 8, background: bg, border: `1px solid ${border}` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <span style={{ fontSize: 16 }}>{icon}</span>
+        <span style={{ fontSize: 16 }}><Icon name={icon} /></span>
         <span style={{ fontSize: 13, color, fontWeight: 600 }}>
           {isBlock ? '유사한 콘텐츠가 이미 있습니다' : '비슷한 콘텐츠가 존재합니다'}
         </span>
-        <span style={{ fontSize: 11, color, background: `${color}20`, border: `1px solid ${color}40`, borderRadius: 12, padding: '2px 8px', marginLeft: 4, fontFamily: 'monospace' }}>
+        <span style={{ fontSize: 12, color, background: `color-mix(in srgb, ${color} 13%, transparent)`, border: `1px solid color-mix(in srgb, ${color} 25%, transparent)`, borderRadius: 12, padding: '2px 8px', marginLeft: 4, fontFamily: 'var(--font-mono)' }}>
           유사도 {result.score}%
         </span>
       </div>
 
       {result.reason && (
-        <div style={{ fontSize: 12, color: '#9a98a8', marginBottom: 10, lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 10, lineHeight: 1.5 }}>
           {result.reason}
         </div>
       )}
 
       {result.similar_item && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', marginBottom: 12 }}>
-          <span style={{ fontSize: 10, color: '#5a5870', background: 'rgba(255,255,255,0.05)', borderRadius: 4, padding: '2px 6px' }}>
-            {result.similar_item.content_type}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 8, background: 'var(--surface-raised)', border: '1px solid var(--border)', marginBottom: 12 }}>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)', background: 'var(--surface-raised)', borderRadius: 4, padding: '2px 6px' }}>
+            {result.similar_item.content_type === 'report' ? '리포트' : '계산기'}
           </span>
-          <span style={{ fontSize: 13, color: '#c8c6c0', flex: 1 }}>{result.similar_item.title}</span>
-          <span style={{ fontSize: 10, color: '#5a5870' }}>{result.similar_item.status}</span>
+          <span style={{ fontSize: 13, color: 'var(--text)', flex: 1 }}>{result.similar_item.title}</span>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{result.similar_item.status}</span>
           <a
             href={`/contents/${result.similar_item.id}/overview`}
             target="_blank"
             rel="noreferrer"
-            style={{ fontSize: 11, color: '#60a5fa', textDecoration: 'none' }}
+            style={{ fontSize: 12, color: 'var(--info)', textDecoration: 'none' }}
           >
-            보기 ↗
+            보기 <Icon name="external" />
           </a>
         </div>
       )}
@@ -424,14 +423,14 @@ function SimilarityBanner({ result, onForce }: { result: SimilarityResult; onFor
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         {!isBlock && (
           <button onClick={onForce} style={{
-            fontSize: 11, color: '#fbbf24',
-            background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.2)',
-            borderRadius: 7, padding: '5px 14px', cursor: 'pointer',
+            fontSize: 12, color: 'var(--warning)',
+            background: 'color-mix(in srgb, var(--warning) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 35%, transparent)',
+            borderRadius: 8, padding: '5px 14px', cursor: 'pointer',
           }}>
             그래도 계속 진행
           </button>
         )}
-        <span style={{ fontSize: 11, color: '#5a5870', display: 'flex', alignItems: 'center' }}>
+        <span style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', alignItems: 'center' }}>
           {isBlock ? '제목을 수정해주세요' : '제목을 수정하거나 계속 진행하세요'}
         </span>
       </div>
@@ -442,7 +441,7 @@ function SimilarityBanner({ result, onForce }: { result: SimilarityResult; onFor
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <label style={{ fontSize: 11, color: '#5a5870', letterSpacing: '0.04em' }}>{label}</label>
+      <label style={{ fontSize: 12, color: 'var(--text-muted)' }}>{label}</label>
       {children}
     </div>
   );
@@ -450,7 +449,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 const inputStyle: React.CSSProperties = {
   width: '100%', padding: '9px 12px',
-  background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
-  borderRadius: 8, color: '#e2e0db', fontSize: 13, outline: 'none',
+  background: 'var(--surface-raised)', border: '1px solid var(--border-strong)',
+  borderRadius: 8, color: 'var(--text)', fontSize: 13, 
   fontFamily: 'inherit',
 };

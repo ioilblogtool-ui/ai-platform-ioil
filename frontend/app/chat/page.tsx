@@ -8,6 +8,11 @@ import {
   getTasks, createTask, updateTask, deleteTask,
 } from '@/lib/api';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import Brand from '@/components/Brand';
+import Icon from '@/components/Icon';
+import { SwitchService } from '@/components/ServiceNav';
+import { clickable } from '@/lib/clickable';
 
 type Message = { id?: string; role: 'user' | 'assistant'; content: string; tokens_used?: number };
 type Conversation = { id: string; title: string; agent_type: string; created_at: string };
@@ -16,15 +21,15 @@ type Task = { id: string; title: string; description?: string; status: 'todo' | 
 type Tab = 'chat' | 'board';
 
 const PRIORITY = [
-  { value: 2, label: '높음', color: '#e05c5c' },
-  { value: 1, label: '보통', color: '#c8a96e' },
-  { value: 0, label: '낮음', color: '#5c9e6e' },
+  { value: 2, label: '높음', color: 'var(--text)' },
+  { value: 1, label: '보통', color: 'var(--text-secondary)' },
+  { value: 0, label: '낮음', color: 'var(--text-muted)' },
 ];
 const STATUS_NEXT: Record<string, Task['status']> = { todo: 'in_progress', in_progress: 'done', done: 'todo' };
 const COLUMNS: { key: Task['status']; label: string }[] = [
-  { key: 'todo', label: 'TODO' },
-  { key: 'in_progress', label: 'IN PROGRESS' },
-  { key: 'done', label: 'DONE' },
+  { key: 'todo', label: '할 일' },
+  { key: 'in_progress', label: '진행 중' },
+  { key: 'done', label: '완료' },
 ];
 
 export default function Dashboard() {
@@ -185,28 +190,22 @@ export default function Dashboard() {
   const fmtTokens = (n: number) => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : `${n}`;
 
   return (
-    <div style={{ display: 'flex', height: '100vh', background: '#0e0e0f', color: '#e8e6e1', fontFamily: 'system-ui, sans-serif', fontSize: 14 }}>
+    <div style={{ display: 'flex', height: '100vh', background: 'var(--bg)', color: 'var(--text)', fontFamily: 'var(--font-sans)', fontSize: 14 }}>
 
       {/* 사이드바 */}
-      <div style={{ width: 240, background: '#161618', borderRight: '1px solid rgba(255,255,255,0.07)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <aside style={{ width: 240, flexShrink: 0, background: 'var(--bg)', borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
 
-        {/* 로고 */}
-        <div style={{ padding: '20px 16px 12px', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ fontSize: 18, fontWeight: 500, color: '#c8a96e' }}>AI Platform</div>
-            <button onClick={() => router.push('/dashboard')} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 5, color: '#555350', fontSize: 10, padding: '3px 7px', cursor: 'pointer' }}>← Ops</button>
+        <div style={{ padding: '20px 22px 12px' }}>
+          <Brand />
+          <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, lineHeight: '20px', color: 'var(--text-secondary)' }}>
+            <Icon name="chat" /> AI 채팅
           </div>
-          <div style={{ fontSize: 11, color: '#555350', marginTop: 2 }}>{user?.email}</div>
         </div>
 
         {/* 탭 */}
         <div style={{ display: 'flex', padding: '10px 12px 0', gap: 6 }}>
           {(['chat', 'board'] as Tab[]).map(t => (
-            <button key={t} onClick={() => setTab(t)} style={{
-              flex: 1, padding: '6px 0', borderRadius: 7, border: 'none', fontSize: 12, cursor: 'pointer',
-              background: tab === t ? '#c8a96e' : '#1e1e21',
-              color: tab === t ? '#1a1208' : '#8a8784', fontWeight: tab === t ? 600 : 400,
-            }}>
+            <button key={t} onClick={() => setTab(t)} aria-pressed={tab === t} className={`ui-btn ui-btn-sm ${tab === t ? '' : 'ui-btn-ghost'}`} style={{ flex: 1 }}>
               {t === 'chat' ? '채팅' : '보드'}
             </button>
           ))}
@@ -215,21 +214,17 @@ export default function Dashboard() {
         {/* 새 대화 버튼 (채팅 탭일 때만) */}
         {tab === 'chat' && (
           <div style={{ padding: '10px 12px 6px' }}>
-            <button onClick={newChat} style={sideBtn('#c8a96e', '#1a1208')}>+ 새 대화</button>
+            <button onClick={newChat} className="ui-btn" style={{ width: '100%' }}><Icon name="plus" /> 새 대화</button>
           </div>
         )}
 
         {/* 프로젝트 섹션 */}
         <div style={{ padding: tab === 'chat' ? '0 12px 8px' : '10px 12px 8px' }}>
-          <div style={{ fontSize: 10, color: '#555350', letterSpacing: '.07em', textTransform: 'uppercase', padding: '4px 4px 6px' }}>프로젝트</div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '4px 4px 6px' }}>프로젝트</div>
           {projects.map(p => (
-            <div key={p.id} onClick={() => selectProject(p.id)} style={{
-              padding: '7px 10px', borderRadius: 7, cursor: 'pointer', fontSize: 12,
-              background: activeProjectId === p.id ? '#1e1e21' : 'transparent',
-              color: activeProjectId === p.id ? '#e8e6e1' : '#8a8784', marginBottom: 2,
-            }}>
-              {p.name}
-            </div>
+            <button key={p.id} onClick={() => selectProject(p.id)} className="ui-nav" aria-current={activeProjectId === p.id ? 'page' : undefined} title={p.name}>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
+            </button>
           ))}
           {showNewProject ? (
             <div style={{ display: 'flex', gap: 4, marginTop: 4 }}>
@@ -239,32 +234,26 @@ export default function Dashboard() {
                 onKeyDown={e => e.key === 'Enter' && handleNewProject()}
                 placeholder="프로젝트명"
                 autoFocus
-                style={{ flex: 1, background: '#1e1e21', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, color: '#e8e6e1', fontSize: 12, padding: '5px 8px', outline: 'none' }}
+                style={{ flex: 1, background: 'var(--surface-raised)', border: '1px solid var(--border-strong)', borderRadius: 8, color: 'var(--text)', fontSize: 12, padding: '5px 8px',  }}
               />
-              <button onClick={handleNewProject} style={{ background: '#c8a96e', border: 'none', borderRadius: 6, color: '#1a1208', fontSize: 12, padding: '5px 8px', cursor: 'pointer' }}>+</button>
+              <button onClick={handleNewProject} className="ui-btn ui-btn-sm ui-btn-icon ui-btn-primary" aria-label="프로젝트 추가"><Icon name="plus" /></button>
             </div>
           ) : (
-            <div onClick={() => setShowNewProject(true)} style={{ fontSize: 12, color: '#555350', cursor: 'pointer', padding: '4px 10px' }}>+ 새 프로젝트</div>
+            <button onClick={() => setShowNewProject(true)} className="ui-nav"><Icon name="plus" /> 새 프로젝트</button>
           )}
         </div>
 
         {/* 대화 목록 (채팅 탭) */}
         {tab === 'chat' && (
           <div style={{ flex: 1, overflow: 'auto', padding: '0 12px' }}>
-            <div style={{ fontSize: 10, color: '#555350', letterSpacing: '.07em', textTransform: 'uppercase', padding: '4px 4px 6px' }}>대화 기록</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '4px 4px 6px' }}>대화</div>
             {conversations.map(c => (
-              <div key={c.id} style={{
-                display: 'flex', alignItems: 'center', gap: 4,
-                padding: '6px 8px', borderRadius: 7, cursor: 'pointer',
-                background: activeConvId === c.id ? '#1e1e21' : 'transparent', marginBottom: 2,
-              }}>
-                <div onClick={() => openConversation(c.id)} style={{ flex: 1, fontSize: 12, color: activeConvId === c.id ? '#e8e6e1' : '#8a8784', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {c.title}
-                </div>
-                {convTokens[c.id] > 0 && (
-                  <span style={{ fontSize: 10, color: '#555350', flexShrink: 0 }}>{fmtTokens(convTokens[c.id])}</span>
-                )}
-                <span onClick={() => handleDeleteConv(c.id)} style={{ fontSize: 10, color: '#555350', cursor: 'pointer', flexShrink: 0 }}>✕</span>
+              <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                <button onClick={() => openConversation(c.id)} className="ui-nav" aria-current={activeConvId === c.id ? 'page' : undefined} title={c.title} style={{ minWidth: 0 }}>
+                  <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.title}</span>
+                  {convTokens[c.id] > 0 && <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-muted)' }}>{fmtTokens(convTokens[c.id])}</span>}
+                </button>
+                <button onClick={() => handleDeleteConv(c.id)} className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon" aria-label={`${c.title} 삭제`} title="대화 삭제"><Icon name="x" size={14} /></button>
               </div>
             ))}
           </div>
@@ -273,83 +262,79 @@ export default function Dashboard() {
         {tab === 'board' && <div style={{ flex: 1 }} />}
 
         {/* 하단: 토큰 + 로그아웃 */}
-        <div style={{ padding: '10px 16px 14px', borderTop: '1px solid rgba(255,255,255,0.07)' }}>
-          <div style={{ fontSize: 11, color: '#555350', marginBottom: 8, display: 'flex', justifyContent: 'space-between' }}>
+        <div style={{ padding: '12px 12px 16px' }}>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '0 10px 8px', display: 'flex', justifyContent: 'space-between' }}>
             <span>총 토큰</span>
-            <span style={{ color: '#c8a96e', fontFamily: 'monospace' }}>{fmtTokens(totalTokens)}</span>
+            <span style={{ color: 'var(--text)', fontFamily: 'var(--font-mono)' }}>{fmtTokens(totalTokens)}</span>
           </div>
-          <button onClick={handleLogout} style={{ background: 'none', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 7, color: '#555350', fontSize: 12, padding: '6px 12px', cursor: 'pointer', width: '100%' }}>
-            로그아웃
-          </button>
+          <Link href="/dashboard" className="ui-nav"><Icon name="grid" /> Content Ops</Link>
+          <SwitchService />
+          <button onClick={handleLogout} className="ui-nav" title={user?.email}><Icon name="logout" /> 로그아웃</button>
         </div>
-      </div>
+      </aside>
 
       {/* 메인 영역 */}
       {tab === 'chat' ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           {/* 상단바 */}
-          <div style={{ padding: '14px 24px', borderBottom: '1px solid rgba(255,255,255,0.07)', background: '#161618', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 15, fontWeight: 500 }}>
+          <div style={{ height: 56, flex: 'none', padding: '0 32px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 16, fontWeight: 500 }}>
               {activeConvId ? conversations.find(c => c.id === activeConvId)?.title || '대화' : '새 대화'}
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {activeConvId && convTokens[activeConvId] > 0 && (
-                <span style={{ fontSize: 11, color: '#8a8784' }}>
-                  이 대화 {fmtTokens(convTokens[activeConvId])} tok
+                <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                  이 대화 {fmtTokens(convTokens[activeConvId])} 토큰
                 </span>
               )}
-              <span style={{ fontSize: 11, color: '#c8a96e', background: '#1e1e21', border: '1px solid rgba(200,169,110,0.2)', borderRadius: 20, padding: '3px 10px', fontFamily: 'monospace' }}>
-                claude-sonnet-4-6
-              </span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>claude-sonnet-4-6</span>
             </div>
           </div>
 
           {/* 메시지 */}
-          <div style={{ flex: 1, overflow: 'auto', padding: '24px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ flex: 1, overflow: 'auto' }}>
+            <div style={{ boxSizing: 'border-box', minHeight: '100%', width: '100%', maxWidth: 800, margin: '0 auto', padding: 32, display: 'flex', flexDirection: 'column', gap: 24 }}>
             {messages.length === 0 && (
-              <div style={{ margin: 'auto', textAlign: 'center', color: '#555350' }}>
-                <div style={{ fontSize: 36, marginBottom: 12, opacity: .3 }}>◈</div>
-                <div style={{ fontSize: 16, color: '#8a8784', marginBottom: 6 }}>무엇을 도와드릴까요?</div>
+              <div style={{ margin: 'auto', textAlign: 'center', color: 'var(--text-muted)' }}>
+                <div style={{ marginBottom: 12 }}><Icon name="chat" size={20} /></div>
+                <div style={{ fontSize: 16, color: 'var(--text-secondary)', marginBottom: 6 }}>무엇을 도와드릴까요?</div>
                 <div style={{ fontSize: 13 }}>아래에 메시지를 입력해보세요</div>
               </div>
             )}
             {messages.map((m, i) => (
               <div key={i} style={{ display: 'flex', flexDirection: 'column', alignItems: m.role === 'user' ? 'flex-end' : 'flex-start', gap: 4 }}>
-                <div style={{ display: 'flex', gap: 10, justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
-                  {m.role === 'assistant' && (
-                    <div style={{ width: 28, height: 28, borderRadius: 7, background: '#1e1e21', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: '#8a8784', flexShrink: 0 }}>C</div>
-                  )}
-                  <div style={{
-                    maxWidth: '72%', padding: '11px 15px', borderRadius: m.role === 'user' ? '12px 4px 12px 12px' : '4px 12px 12px 12px',
-                    background: m.role === 'user' ? '#1e1e21' : '#161618',
-                    border: `1px solid ${m.role === 'user' ? 'rgba(255,255,255,0.1)' : 'rgba(255,255,255,0.07)'}`,
-                    fontSize: 13.5, lineHeight: 1.65, color: '#e8e6e1', whiteSpace: 'pre-wrap',
+                <div style={{ width: '100%', display: 'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
+                                    <div style={{
+                    ...(m.role === 'user'
+                      ? { maxWidth: '80%', padding: '12px 16px', borderRadius: 12, background: 'var(--surface-raised)' }
+                      : { width: '100%' }),
+                    fontSize: 14, lineHeight: '24px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
                   }}>
                     {m.content}
                   </div>
                 </div>
                 {m.role === 'assistant' && m.tokens_used && m.tokens_used > 0 && (
-                  <div style={{ fontSize: 10, color: '#555350', paddingLeft: 38 }}>{m.tokens_used.toLocaleString()} tokens</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', paddingLeft: 0 }}>{m.tokens_used.toLocaleString()} 토큰</div>
                 )}
               </div>
             ))}
             {loading && (
               <div style={{ display: 'flex', gap: 10 }}>
-                <div style={{ width: 28, height: 28, borderRadius: 7, background: '#1e1e21', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, color: '#8a8784' }}>C</div>
-                <div style={{ padding: '14px 16px', background: '#161618', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '4px 12px 12px 12px', display: 'flex', gap: 4 }}>
+                                <div role="status" aria-label="답변 작성 중" style={{ padding: '8px 0', display: 'flex', gap: 4 }}>
                   {[0, 1, 2].map(i => (
-                    <div key={i} style={{ width: 5, height: 5, borderRadius: '50%', background: '#555350', animation: `blink 1.2s ${i * 0.2}s infinite` }} />
+                    <div key={i} style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--text-muted)', animation: `blink 1.2s ${i * 0.2}s infinite` }} />
                   ))}
                 </div>
               </div>
             )}
             <div ref={messagesEndRef} />
+            </div>
           </div>
 
           {/* 입력창 */}
-          <div style={{ padding: '14px 24px 18px', borderTop: '1px solid rgba(255,255,255,0.07)', background: '#161618' }}>
+          <div style={{ boxSizing: 'border-box', width: '100%', maxWidth: 800, margin: '0 auto', padding: '0 32px 24px' }}>
             {needsProject && (
-              <div role="status" style={{ fontSize: 12, color: '#c8a96e', marginBottom: 8 }}>
+              <div role="status" style={{ fontSize: 12, color: 'var(--text)', marginBottom: 8 }}>
                 왼쪽에서 프로젝트를 선택하거나 새로 만든 뒤 대화를 시작하세요.
               </div>
             )}
@@ -358,78 +343,74 @@ export default function Dashboard() {
                 value={input}
                 onChange={e => setInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-                placeholder="메시지 입력... (Enter 전송, Shift+Enter 줄바꿈)"
+                placeholder="메시지를 입력하세요" aria-label="메시지"
                 rows={1}
                 style={{
-                  flex: 1, background: '#1e1e21', border: '1px solid rgba(255,255,255,0.07)',
-                  borderRadius: 10, color: '#e8e6e1', fontSize: 13.5, padding: '11px 14px',
-                  resize: 'none', outline: 'none', fontFamily: 'inherit', lineHeight: 1.5,
+                  flex: 1, background: 'var(--surface-raised)', border: '1px solid var(--border-strong)',
+                  borderRadius: 8, color: 'var(--text)', fontSize: 14, padding: '11px 14px',
+                  resize: 'none', fontFamily: 'inherit', lineHeight: 1.5,
                   minHeight: 44, maxHeight: 120,
                 }}
               />
-              <button onClick={handleSend} disabled={loading || !input.trim() || needsProject} style={{
-                width: 44, height: 44, borderRadius: 10, border: 'none',
-                background: loading || !input.trim() || needsProject ? '#2a2a2e' : '#c8a96e',
-                color: loading || !input.trim() || needsProject ? '#555350' : '#1a1208',
-                fontSize: 18, cursor: loading || !input.trim() || needsProject ? 'not-allowed' : 'pointer', flexShrink: 0,
-              }}>↑</button>
+              <button onClick={handleSend} disabled={loading || !input.trim() || needsProject} className="ui-btn ui-btn-primary ui-btn-lg">보내기</button>
             </div>
+            <div style={{ marginTop: 8, fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)' }}>Enter로 보내고 Shift+Enter로 줄을 바꿉니다.</div>
           </div>
         </div>
       ) : (
         /* 칸반 보드 */
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div style={{ padding: '14px 24px', borderBottom: '1px solid rgba(255,255,255,0.07)', background: '#161618', display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontSize: 15, fontWeight: 500 }}>
+          <div style={{ height: 56, flex: 'none', padding: '0 32px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ fontSize: 16, fontWeight: 500 }}>
               {activeProjectId ? projects.find(p => p.id === activeProjectId)?.name : '프로젝트 보드'}
             </span>
             {activeProjectId && (
-              <span style={{ fontSize: 11, color: '#555350' }}>
-                {tasks.length}개 태스크
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                {tasks.length}개 할 일
               </span>
             )}
           </div>
 
           {!activeProjectId ? (
-            <div style={{ margin: 'auto', textAlign: 'center', color: '#555350' }}>
-              <div style={{ fontSize: 32, marginBottom: 12, opacity: .3 }}>▦</div>
-              <div style={{ fontSize: 14, color: '#8a8784' }}>왼쪽에서 프로젝트를 선택하세요</div>
+            <div style={{ margin: 'auto', textAlign: 'center', color: 'var(--text-muted)' }}>
+              <div style={{ marginBottom: 12 }}><Icon name="grid" size={20} /></div>
+              <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>왼쪽에서 프로젝트를 선택하세요</div>
             </div>
           ) : (
             <div style={{ flex: 1, overflow: 'auto', padding: 24, display: 'flex', gap: 16, alignItems: 'flex-start' }}>
               {COLUMNS.map(col => {
                 const colTasks = tasks.filter(t => t.status === col.key);
                 return (
-                  <div key={col.key} style={{ width: 280, flexShrink: 0, background: '#161618', borderRadius: 10, border: '1px solid rgba(255,255,255,0.07)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                  <div key={col.key} style={{ width: 280, flexShrink: 0, background: 'var(--surface)', borderRadius: 8, border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     {/* 컬럼 헤더 */}
-                    <div style={{ padding: '12px 14px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.08em', color: '#8a8784' }}>{col.label}</span>
-                      <span style={{ fontSize: 11, color: '#555350', background: '#1e1e21', borderRadius: 10, padding: '2px 8px' }}>{colTasks.length}</span>
+                    <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{col.label}</span>
+                      <span style={{ fontSize: 12, color: 'var(--text-muted)', background: 'var(--surface-raised)', borderRadius: 8, padding: '2px 8px' }}>{colTasks.length}</span>
                     </div>
 
-                    {/* 태스크 카드 */}
+                    {/* 할 일 카드 */}
                     <div style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 8, minHeight: 60 }}>
                       {colTasks.map(task => {
                         const pri = PRIORITY.find(p => p.value === task.priority) || PRIORITY[1];
                         return (
-                          <div key={task.id} style={{ background: '#1e1e21', borderRadius: 8, padding: '10px 12px', border: '1px solid rgba(255,255,255,0.06)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          <div key={task.id} style={{ background: 'var(--surface-raised)', borderRadius: 8, padding: '10px 12px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
                             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 }}>
-                              <span style={{ fontSize: 13, color: '#e8e6e1', lineHeight: 1.4, flex: 1 }}>{task.title}</span>
-                              <button onClick={() => handleDeleteTask(task.id)} style={{ background: 'none', border: 'none', color: '#555350', cursor: 'pointer', fontSize: 11, flexShrink: 0, padding: 0, lineHeight: 1 }}>✕</button>
+                              <span style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.4, flex: 1 }}>{task.title}</span>
+                              <button onClick={() => handleDeleteTask(task.id)} aria-label="할 일 삭제" title="할 일 삭제" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 12, flexShrink: 0, padding: 0, lineHeight: 1 }}><Icon name="x" /></button>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                               <button onClick={() => handlePriorityTask(task)} style={{
-                                background: 'none', border: `1px solid ${pri.color}33`, borderRadius: 10,
-                                color: pri.color, fontSize: 10, cursor: 'pointer', padding: '2px 8px',
+                                background: 'none', border: `1px solid color-mix(in srgb, ${pri.color} 20%, transparent)`, borderRadius: 8,
+                                color: pri.color, fontSize: 12, cursor: 'pointer', padding: '2px 8px',
                               }}>
                                 {pri.label}
                               </button>
                               {col.key !== 'done' && (
                                 <button onClick={() => handleMoveTask(task)} style={{
-                                  background: 'none', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6,
-                                  color: '#8a8784', fontSize: 11, cursor: 'pointer', padding: '3px 8px',
+                                  background: 'none', border: '1px solid var(--border)', borderRadius: 8,
+                                  color: 'var(--text-secondary)', fontSize: 12, cursor: 'pointer', padding: '3px 8px',
                                 }}>
-                                  {col.key === 'todo' ? '시작 →' : '완료 →'}
+                                  {col.key === 'todo' ? <>시작 <Icon name="arrow-right" /></> : <>완료 <Icon name="arrow-right" /></>}
                                 </button>
                               )}
                             </div>
@@ -437,25 +418,25 @@ export default function Dashboard() {
                         );
                       })}
 
-                      {/* 태스크 추가 */}
+                      {/* 할 일 추가 */}
                       {addingCol === col.key ? (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                           <input
                             value={newTaskTitle}
                             onChange={e => setNewTaskTitle(e.target.value)}
                             onKeyDown={e => { if (e.key === 'Enter') handleAddTask(col.key); if (e.key === 'Escape') { setAddingCol(null); setNewTaskTitle(''); } }}
-                            placeholder="태스크 이름 (Enter 추가)"
+                            placeholder="할 일 이름 (Enter 추가)"
                             autoFocus
-                            style={{ background: '#2a2a2e', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 7, color: '#e8e6e1', fontSize: 12, padding: '8px 10px', outline: 'none', fontFamily: 'inherit' }}
+                            style={{ background: 'var(--surface-raised)', border: '1px solid var(--border-strong)', borderRadius: 8, color: 'var(--text)', fontSize: 12, padding: '8px 10px', fontFamily: 'inherit' }}
                           />
                           <div style={{ display: 'flex', gap: 6 }}>
-                            <button onClick={() => handleAddTask(col.key)} style={{ flex: 1, background: '#c8a96e', border: 'none', borderRadius: 6, color: '#1a1208', fontSize: 12, padding: '6px', cursor: 'pointer', fontWeight: 500 }}>추가</button>
-                            <button onClick={() => { setAddingCol(null); setNewTaskTitle(''); }} style={{ flex: 1, background: '#2a2a2e', border: 'none', borderRadius: 6, color: '#8a8784', fontSize: 12, padding: '6px', cursor: 'pointer' }}>취소</button>
+                            <button onClick={() => handleAddTask(col.key)} style={{ flex: 1, background: 'var(--action)', border: 'none', borderRadius: 8, color: 'var(--on-action)', fontSize: 12, padding: '6px', cursor: 'pointer', fontWeight: 500 }}>추가</button>
+                            <button onClick={() => { setAddingCol(null); setNewTaskTitle(''); }} style={{ flex: 1, background: 'var(--surface-raised)', border: 'none', borderRadius: 8, color: 'var(--text-secondary)', fontSize: 12, padding: '6px', cursor: 'pointer' }}>취소</button>
                           </div>
                         </div>
                       ) : (
-                        <button onClick={() => { setAddingCol(col.key); setNewTaskTitle(''); }} style={{ background: 'none', border: '1px dashed rgba(255,255,255,0.1)', borderRadius: 7, color: '#555350', fontSize: 12, padding: '8px', cursor: 'pointer', width: '100%' }}>
-                          + 태스크 추가
+                        <button onClick={() => { setAddingCol(col.key); setNewTaskTitle(''); }} style={{ background: 'none', border: '1px dashed var(--border)', borderRadius: 8, color: 'var(--text-muted)', fontSize: 12, padding: '8px', cursor: 'pointer', width: '100%' }}>
+                          + 할 일 추가
                         </button>
                       )}
                     </div>
@@ -469,13 +450,7 @@ export default function Dashboard() {
 
       <style>{`
         @keyframes blink { 0%,80%,100%{opacity:.2} 40%{opacity:1} }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        ::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
       `}</style>
     </div>
   );
-}
-
-function sideBtn(bg: string, color: string): React.CSSProperties {
-  return { background: bg, border: 'none', borderRadius: 8, color, fontSize: 13, fontWeight: 500, padding: '8px 14px', cursor: 'pointer', width: '100%' };
 }

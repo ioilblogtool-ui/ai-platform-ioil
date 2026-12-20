@@ -5,10 +5,11 @@ import { useParams } from 'next/navigation';
 import { getContent, getDocuments, generateDesign, updateDocument, approveDocument, getJobs, getTemplates, createDocument } from '@/lib/api';
 import Card from '@/components/Card';
 import Button from '@/components/Button';
-import { DocStatusBadge } from '@/components/StatusBadge';
+import { DocStatusBadge, StatusText } from '@/components/StatusBadge';
 import MarkdownPreview from '@/components/MarkdownPreview';
 import { SkeletonEditor } from '@/components/Skeleton';
 import { useJobPoller } from '@/hooks/useJobPoller';
+import Icon from '@/components/Icon';
 
 export default function ContentDesignPage() {
   const params = useParams();
@@ -128,13 +129,13 @@ export default function ContentDesignPage() {
   const isApproved = doc?.status === 'approved';
 
   return (
-    <div style={{ padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16, height: '100%' }}>
+    <div style={{ padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16, height: '100%' }}>
 
       {/* Reference Plan */}
       {planDoc && (
-        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(96,165,250,0.05)', border: '1px solid rgba(96,165,250,0.15)', fontSize: 12, color: '#60a5fa', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>≡</span>
-          <span>기반 Plan: {planDoc.file_path?.split('/').pop()}</span>
+        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'color-mix(in srgb, var(--info) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--info) 35%, transparent)', fontSize: 12, color: 'var(--info)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span><Icon name="file" /></span>
+          <span>기반 기획: {planDoc.file_path?.split('/').pop()}</span>
           <DocStatusBadge value={planDoc.status} size="sm" />
         </div>
       )}
@@ -145,28 +146,28 @@ export default function ContentDesignPage() {
           <div style={{ flex: 1 }}>
             {doc ? (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 12, color: '#9a98a8', fontFamily: 'monospace' }}>{doc.file_path || 'docs/design/...'}</span>
+                <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>{doc.file_path || 'docs/design/...'}</span>
                 <DocStatusBadge value={doc.status} />
-                {dirty && <span style={{ fontSize: 10, color: '#fbbf24' }}>● 미저장</span>}
+                {dirty && <StatusText label="저장 안 됨" color="var(--warning)" />}
               </div>
             ) : generating ? (
-              <span style={{ fontSize: 12, color: '#a78bfa', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: '#a78bfa', display: 'inline-block', animation: 'pulse 1.2s ease-in-out infinite' }} />
+              <span style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--text-secondary)', display: 'inline-block', animation: 'pulse 1.2s ease-in-out infinite' }} />
                 AI가 Design을 생성 중입니다
               </span>
             ) : (
-              <span style={{ fontSize: 12, color: '#3a3850' }}>Design 문서가 없습니다</span>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>Design 문서가 없습니다</span>
             )}
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             {!generating && (
-              <div style={{ display: 'flex', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, overflow: 'hidden' }}>
+              <div style={{ display: 'flex', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
                 {(['edit', 'split', 'preview'] as const).map(m => (
                   <button key={m} onClick={() => setMode(m)} style={{
-                    padding: '4px 10px', fontSize: 11, border: 'none', cursor: 'pointer',
-                    background: mode === m ? 'rgba(200,169,110,0.15)' : 'transparent',
-                    color: mode === m ? '#c8a96e' : '#5a5870',
-                    borderRight: m !== 'preview' ? '1px solid rgba(255,255,255,0.08)' : 'none',
+                    padding: '4px 10px', fontSize: 12, border: 'none', cursor: 'pointer',
+                    background: mode === m ? 'var(--surface-raised)' : 'transparent',
+                    color: mode === m ? 'var(--text)' : 'var(--text-muted)',
+                    borderRight: m !== 'preview' ? '1px solid var(--border)' : 'none',
                   }}>
                     {m === 'edit' ? '편집' : m === 'split' ? '분할' : '미리보기'}
                   </button>
@@ -175,18 +176,15 @@ export default function ContentDesignPage() {
             )}
             <Button variant="secondary" size="sm" onClick={handleGenerate} disabled={generating}>
               {generating ? (
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ width: 10, height: 10, border: '2px solid #9a98a8', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />
-                  생성 중...
-                </span>
-              ) : doc ? '↺ Regenerate' : '⚡ Generate Design'}
+                <><Icon name="refresh" /> 생성 중</>
+              ) : doc ? <><Icon name="refresh" /> 다시 생성</> : <><Icon name="zap" /> 설계 생성</>}
             </Button>
             {!generating && <>
               <Button variant="secondary" size="sm" onClick={handleSave} disabled={saving || (!dirty && !!doc) || !editorContent.trim()}>
                 {saving ? '저장 중...' : '저장'}
               </Button>
               <Button variant={isApproved ? 'ghost' : 'primary'} size="sm" onClick={handleApprove} disabled={isApproved || !editorContent.trim()}>
-                {isApproved ? '✓ Approved' : 'Approve →'}
+                {isApproved ? <><Icon name="check" /> 승인됨</> : <>승인 <Icon name="arrow-right" /></>}
               </Button>
             </>}
           </div>
@@ -196,34 +194,32 @@ export default function ContentDesignPage() {
       {/* 생성 중 배너 */}
       {generating && (
         <div style={{
-          padding: '12px 16px', borderRadius: 10,
-          background: 'rgba(167,139,250,0.06)', border: '1px solid rgba(167,139,250,0.2)',
+          padding: '12px 16px', borderRadius: 8,
+          background: 'var(--surface-raised)', border: '1px solid var(--border-strong)',
           display: 'flex', alignItems: 'center', gap: 12, fontSize: 12,
         }}>
-          <span style={{ width: 12, height: 12, border: '2px solid #a78bfa', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite', flexShrink: 0 }} />
-          <span style={{ color: '#a78bfa' }}>Design 문서를 생성 중입니다...</span>
-          <span style={{ color: '#5a5870', marginLeft: 4 }}>다른 탭으로 이동해도 됩니다. 완료되면 자동으로 표시됩니다.</span>
-          <style dangerouslySetInnerHTML={{ __html: '@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}' }} />
+          <span style={{ width: 12, height: 12, border: '2px solid var(--border-strong)', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite', flexShrink: 0 }} />
+          <span style={{ color: 'var(--text-secondary)' }}>Design 문서를 생성 중입니다...</span>
+          <span style={{ color: 'var(--text-muted)', marginLeft: 4 }}>다른 탭으로 이동해도 됩니다. 완료되면 자동으로 표시됩니다.</span>
         </div>
       )}
 
       {/* Editor / Preview */}
       <div style={{ flex: 1, display: 'flex', gap: 16, minHeight: 0 }}>
         {initialLoading || generating ? (
-          <div style={{ flex: 1, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 12, overflow: 'hidden' }}>
+          <div style={{ flex: 1, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
             <SkeletonEditor />
           </div>
         ) : mode !== 'preview' && <textarea
           value={editorContent}
           onChange={e => { setEditorContent(e.target.value); setDirty(true); }}
-          placeholder='⚡ Generate Design 버튼으로 AI 설계 문서를 생성하세요.'
+          placeholder='설계 생성 버튼으로 AI 설계 문서를 생성하세요.'
           style={{
             flex: 1, resize: 'none',
-            background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)',
+            background: 'var(--surface)', border: '1px solid var(--border-strong)',
             borderRadius: 12, padding: '18px 20px',
-            color: '#c8c6c0', fontSize: 13, lineHeight: 1.7,
-            fontFamily: '"SF Mono", "Fira Code", monospace',
-            outline: 'none',
+            color: 'var(--text)', fontSize: 13, lineHeight: 1.7,
+            fontFamily: 'var(--font-mono)',
           }}
         />}
 
@@ -232,8 +228,8 @@ export default function ContentDesignPage() {
             flex: mode === 'preview' ? 1 : undefined,
             width: mode === 'split' ? '50%' : undefined,
             flexShrink: 0,
-            background: 'rgba(255,255,255,0.015)',
-            border: '1px solid rgba(255,255,255,0.06)',
+            background: 'var(--surface)',
+            border: '1px solid var(--border)',
             borderRadius: 12, padding: '20px 24px',
             overflow: 'auto',
           }}>
@@ -243,8 +239,8 @@ export default function ContentDesignPage() {
       </div>
 
       {isApproved && (
-        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(167,139,250,0.06)', border: '1px solid rgba(167,139,250,0.15)', fontSize: 12, color: '#a78bfa', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>✓</span> Design 승인 완료 — 콘텐츠 상태가 <strong>Designed</strong>로 변경되었습니다.
+        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'var(--surface-raised)', border: '1px solid var(--border-strong)', fontSize: 12, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span><Icon name="check" /></span> 설계 승인 완료 — 콘텐츠 상태가 <strong>설계 완료</strong>로 변경되었습니다.
         </div>
       )}
     </div>

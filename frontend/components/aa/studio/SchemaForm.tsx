@@ -10,8 +10,8 @@ export type InspectorEdits = {
 };
 
 export const fieldStyle: React.CSSProperties = {
-  boxSizing: 'border-box', width: '100%', padding: '7px 9px', borderRadius: 7,
-  border: '1px solid rgba(255,255,255,0.15)', background: '#141417', color: '#e8e6e1', font: 'inherit',
+  boxSizing: 'border-box', width: '100%', padding: '7px 9px', borderRadius: 8,
+  border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text)', font: 'inherit',
 };
 
 type FieldProps = {
@@ -56,7 +56,7 @@ export function InspectorField({ label, value, placeholder, multiline, rows, cho
           {choices.map((choice) => <option key={choice} value={choice}>{choice}</option>)}
         </select>
       ) : multiline ? <textarea {...props} rows={rows ?? 5} /> : <input {...props} />}
-      {error && <span id={`${id}-error`} style={{ color: '#ff9b9d', fontSize: 12 }} role="alert">{error}</span>}
+      {error && <span id={`${id}-error`} style={{ color: 'var(--danger)', fontSize: 12 }} role="alert">{error}</span>}
     </div>
   );
 }

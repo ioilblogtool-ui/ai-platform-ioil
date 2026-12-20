@@ -8,14 +8,15 @@ import Button from '@/components/Button';
 import { DocStatusBadge } from '@/components/StatusBadge';
 import { SkeletonEditor } from '@/components/Skeleton';
 import { useJobPoller } from '@/hooks/useJobPoller';
+import Icon from '@/components/Icon';
 
 type TargetModel = 'claude' | 'gpt' | 'gemini' | 'codex';
 type PromptStyle = 'implement' | 'modify' | 'refactor';
 
 const MODEL_OPTIONS: { value: TargetModel; label: string; color: string }[] = [
-  { value: 'claude', label: 'Claude Code', color: '#c8a96e' },
-  { value: 'gpt',    label: 'GPT',         color: '#4ade80' },
-  { value: 'codex',  label: 'Codex',       color: '#60a5fa' },
+  { value: 'claude', label: 'Claude Code', color: 'var(--text)' },
+  { value: 'gpt',    label: 'GPT',         color: 'var(--success)' },
+  { value: 'codex',  label: 'Codex',       color: 'var(--info)' },
 ];
 const STYLE_OPTIONS: { value: PromptStyle; label: string }[] = [
   { value: 'implement', label: '신규 구현' },
@@ -128,13 +129,13 @@ export default function ContentDevRequestPage() {
   }
 
   return (
-    <div style={{ padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16, height: '100%' }}>
+    <div style={{ padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16, height: '100%' }}>
 
       {/* Design reference */}
       {designDoc && (
-        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(167,139,250,0.05)', border: '1px solid rgba(167,139,250,0.15)', fontSize: 12, color: '#a78bfa', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>▦</span>
-          <span>기반 Design: {designDoc.file_path?.split('/').pop()}</span>
+        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'var(--surface-raised)', border: '1px solid var(--border-strong)', fontSize: 12, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span><Icon name="grid" /></span>
+          <span>기반 설계: {designDoc.file_path?.split('/').pop()}</span>
           <DocStatusBadge value={designDoc.status} size="sm" />
         </div>
       )}
@@ -144,14 +145,14 @@ export default function ContentDevRequestPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
           {/* Target Model */}
           <div>
-            <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Target Model</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>사용할 모델</div>
             <div style={{ display: 'flex', gap: 6 }}>
               {MODEL_OPTIONS.map(m => (
                 <button key={m.value} onClick={() => setTargetModel(m.value)} disabled={generating} style={{
-                  padding: '5px 12px', borderRadius: 7, cursor: generating ? 'not-allowed' : 'pointer', fontSize: 11,
-                  border: targetModel === m.value ? `1px solid ${m.color}50` : '1px solid rgba(255,255,255,0.07)',
-                  background: targetModel === m.value ? `${m.color}12` : 'rgba(255,255,255,0.02)',
-                  color: targetModel === m.value ? m.color : '#5a5870',
+                  padding: '5px 12px', borderRadius: 8, cursor: generating ? 'not-allowed' : 'pointer', fontSize: 12,
+                  border: targetModel === m.value ? `1px solid color-mix(in srgb, ${m.color} 31%, transparent)` : '1px solid var(--border)',
+                  background: targetModel === m.value ? `color-mix(in srgb, ${m.color} 10%, transparent)` : 'var(--surface)',
+                  color: targetModel === m.value ? m.color : 'var(--text-muted)',
                   fontWeight: targetModel === m.value ? 500 : 400,
                 }}>{m.label}</button>
               ))}
@@ -160,14 +161,14 @@ export default function ContentDevRequestPage() {
 
           {/* Prompt Style */}
           <div>
-            <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Prompt Style</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>프롬프트 방식</div>
             <div style={{ display: 'flex', gap: 6 }}>
               {STYLE_OPTIONS.map(s => (
                 <button key={s.value} onClick={() => setPromptStyle(s.value)} disabled={generating} style={{
-                  padding: '5px 12px', borderRadius: 7, cursor: generating ? 'not-allowed' : 'pointer', fontSize: 11,
-                  border: promptStyle === s.value ? '1px solid rgba(251,146,60,0.4)' : '1px solid rgba(255,255,255,0.07)',
-                  background: promptStyle === s.value ? 'rgba(251,146,60,0.1)' : 'rgba(255,255,255,0.02)',
-                  color: promptStyle === s.value ? '#fb923c' : '#5a5870',
+                  padding: '5px 12px', borderRadius: 8, cursor: generating ? 'not-allowed' : 'pointer', fontSize: 12,
+                  border: promptStyle === s.value ? '1px solid color-mix(in srgb, var(--warning) 35%, transparent)' : '1px solid var(--border)',
+                  background: promptStyle === s.value ? 'color-mix(in srgb, var(--warning) 10%, transparent)' : 'var(--surface)',
+                  color: promptStyle === s.value ? 'var(--warning)' : 'var(--text-muted)',
                 }}>{s.label}</button>
               ))}
             </div>
@@ -176,18 +177,15 @@ export default function ContentDevRequestPage() {
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
             <Button variant="secondary" size="sm" onClick={handleGenerate} disabled={generating}>
               {generating ? (
-                <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <span style={{ width: 10, height: 10, border: '2px solid #9a98a8', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite' }} />
-                  생성 중...
-                </span>
-              ) : doc ? '↺ Regenerate' : '⚡ Generate Dev Request'}
+                <><Icon name="refresh" /> 생성 중</>
+              ) : doc ? <><Icon name="refresh" /> 다시 생성</> : <><Icon name="zap" /> 개발 요청 생성</>}
             </Button>
             {!generating && <>
               <Button variant="secondary" size="sm" onClick={handleSave} disabled={saving || (!dirty && !!doc) || !editorContent.trim()}>
                 {saving ? '저장 중...' : '저장'}
               </Button>
               <Button variant="secondary" size="sm" onClick={handleCopy} disabled={!editorContent.trim()}>
-                {copied ? '✓ Copied!' : '⎘ Copy'}
+                {copied ? <><Icon name="check" /> 복사됨</> : <><Icon name="copy" /> 복사</>}
               </Button>
             </>}
           </div>
@@ -197,43 +195,41 @@ export default function ContentDevRequestPage() {
       {/* 생성 중 배너 */}
       {generating && (
         <div style={{
-          padding: '12px 16px', borderRadius: 10,
-          background: 'rgba(251,146,60,0.06)', border: '1px solid rgba(251,146,60,0.2)',
+          padding: '12px 16px', borderRadius: 8,
+          background: 'color-mix(in srgb, var(--warning) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 35%, transparent)',
           display: 'flex', alignItems: 'center', gap: 12, fontSize: 12,
         }}>
-          <span style={{ width: 12, height: 12, border: '2px solid #fb923c', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite', flexShrink: 0 }} />
-          <span style={{ color: '#fb923c' }}>Dev Request를 생성 중입니다...</span>
-          <span style={{ color: '#5a5870', marginLeft: 4 }}>다른 탭으로 이동해도 됩니다. 완료되면 자동으로 표시됩니다.</span>
-          <style dangerouslySetInnerHTML={{ __html: '@keyframes spin{to{transform:rotate(360deg)}}' }} />
+          <span style={{ width: 12, height: 12, border: '2px solid var(--warning)', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.8s linear infinite', flexShrink: 0 }} />
+          <span style={{ color: 'var(--warning)' }}>Dev Request를 생성 중입니다...</span>
+          <span style={{ color: 'var(--text-muted)', marginLeft: 4 }}>다른 탭으로 이동해도 됩니다. 완료되면 자동으로 표시됩니다.</span>
         </div>
       )}
 
       {/* Editor */}
       <div style={{ flex: 1, minHeight: 0 }}>
         {initialLoading || generating ? (
-          <div style={{ height: '100%', minHeight: 480, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 12, overflow: 'hidden' }}>
+          <div style={{ height: '100%', minHeight: 480, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
             <SkeletonEditor />
           </div>
         ) : (
           <textarea
             value={editorContent}
             onChange={e => { setEditorContent(e.target.value); setDirty(true); }}
-            placeholder={'⚡ Generate Dev Request 버튼으로 개발 요청서를 생성하세요.\n\n# 개발 요청서\n\n## 목표\n\n## 참고 문서\n\n## 구현 요구사항\n\n## 수정 대상 파일\n\n## 완료 기준'}
+            placeholder={'개발 요청 생성 버튼으로 개발 요청서를 생성하세요.\n\n# 개발 요청서\n\n## 목표\n\n## 참고 문서\n\n## 구현 요구사항\n\n## 수정 대상 파일\n\n## 완료 기준'}
             style={{
               width: '100%', height: '100%', minHeight: 480, resize: 'none',
-              background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)',
+              background: 'var(--surface)', border: '1px solid var(--border-strong)',
               borderRadius: 12, padding: '18px 20px',
-              color: '#c8c6c0', fontSize: 13, lineHeight: 1.7,
-              fontFamily: '"SF Mono", "Fira Code", monospace',
-              outline: 'none',
+              color: 'var(--text)', fontSize: 13, lineHeight: 1.7,
+              fontFamily: 'var(--font-mono)',
             }}
           />
         )}
       </div>
 
       {doc && !generating && (
-        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'rgba(251,146,60,0.06)', border: '1px solid rgba(251,146,60,0.15)', fontSize: 12, color: '#fb923c', display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span>◎</span> Dev Request 저장 완료 — 콘텐츠 상태를 <strong>Ready Dev</strong>로 변경할 수 있습니다.
+        <div style={{ padding: '10px 14px', borderRadius: 8, background: 'color-mix(in srgb, var(--warning) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 35%, transparent)', fontSize: 12, color: 'var(--warning)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span><Icon name="clock" /></span> Dev Request 저장 완료 — 콘텐츠 상태를 <strong>개발 대기</strong>로 변경할 수 있습니다.
         </div>
       )}
     </div>

@@ -29,10 +29,10 @@ export function relationLayer(type: RelationType | string | undefined): Relation
 
 /** 선 스타일 (범례와 같은 값) */
 export const LAYER_STYLE: Record<RelationLayer, { color: string; dash?: string; width: number }> = {
-  api: { color: 'rgba(255,255,255,0.35)', width: 1.25 },
-  metrics: { color: '#3ecf8e', dash: '2 4', width: 1.5 },
-  telemetry: { color: '#a78bfa', dash: '7 4', width: 1.5 },
-  deploy: { color: '#f59e0b', width: 2.5 },
+  api: { color: 'var(--text-muted)', width: 1.25 },
+  metrics: { color: 'var(--success)', dash: '2 4', width: 1.5 },
+  telemetry: { color: 'var(--text-secondary)', dash: '7 4', width: 1.5 },
+  deploy: { color: 'var(--warning)', width: 2.5 },
 };
 
 const isOps = (c: Component | undefined) => c?.layer === 'ops';

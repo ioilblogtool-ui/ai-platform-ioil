@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { localDateString } from '@/lib/date';
 import { getModuleRecords, createModuleRecord, deleteModuleRecord, generateMyAiReport, getMyAiReports, getMyAiReport, ModuleRecord, AiReport } from '@/lib/api';
+import Icon from '@/components/Icon';
+import { clickable } from '@/lib/clickable';
 
 const ASSET_TYPES = ['주식', 'ETF', '펀드', '채권', '기타'];
 const emptyForm = () => ({ name: '', asset_type: '주식', qty: '', avg_price: '', cur_price: '', recorded_at: localDateString() });
@@ -10,7 +12,7 @@ const emptyForm = () => ({ name: '', asset_type: '주식', qty: '', avg_price: '
 function pct(avg: number, cur: number) {
   if (!avg) return null;
   const v = ((cur - avg) / avg) * 100;
-  return { value: v, label: `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`, color: v >= 0 ? '#1D9E75' : '#E53E3E' };
+  return { value: v, label: `${v >= 0 ? '+' : ''}${v.toFixed(2)}%`, color: v >= 0 ? 'var(--success)' : 'var(--danger)' };
 }
 
 export default function PortfolioPage() {
@@ -66,14 +68,14 @@ export default function PortfolioPage() {
   }
 
   if (loading) return <div style={s.center}>불러오는 중...</div>;
-  if (error)   return <div style={s.center} onClick={load}>⚠ {error} — 다시 시도</div>;
+  if (error)   return <div style={s.center} {...clickable(load)}><Icon name="alert" /> {error} — 다시 시도</div>;
 
   return (
     <div>
       <div style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 투자 포트폴리오</div>
-          <div style={s.title}>📈 투자 포트폴리오</div>
+          <div style={s.title}><Icon name="trend-up" /> 투자 포트폴리오</div>
           <div style={s.sub}>종목 {records.length}개 · 주간 AI 분석</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -100,20 +102,20 @@ export default function PortfolioPage() {
       <div style={s.twoCol}>
         {/* 종목 리스트 */}
         <div style={s.card}>
-          <div style={s.cardTitle}>보유 종목<span style={s.cardAction} onClick={() => { setForm(emptyForm()); setFormError(''); setModalOpen(true); }}>+ 추가</span></div>
+          <div style={s.cardTitle}>보유 종목<span style={s.cardAction} {...clickable(() => { setForm(emptyForm()); setFormError(''); setModalOpen(true); })}>+ 추가</span></div>
           {records.length === 0 ? <div style={s.empty}>보유 종목을 추가해보세요.</div> : records.map(rec => {
             const d = rec.data;
             const p = pct(Number(d.avg_price), Number(d.cur_price));
             return (
               <div key={rec.id} style={s.row}>
-                <div style={s.rowIcon}>📈</div>
+                <div style={s.rowIcon}><Icon name="trend-up" /></div>
                 <div style={s.rowInfo}>
                   <div style={s.rowTitle}>{d.name}</div>
                   <div style={s.rowMeta}>{d.asset_type} · {d.qty}주 · 평균 {Number(d.avg_price).toLocaleString()}원</div>
                 </div>
                 <div style={{ textAlign: 'right' as const }}>
                   {p && <div style={{ fontSize: 12, fontWeight: 600, color: p.color }}>{p.label}</div>}
-                  <div style={s.rowActions}><span style={s.delBtn} onClick={() => { if(confirm('삭제?')) deleteModuleRecord(rec.id).then(load); }}>×</span></div>
+                  <div style={s.rowActions}><span style={s.delBtn} {...clickable(() => { if(confirm('삭제?')) deleteModuleRecord(rec.id).then(load); })}>×</span></div>
                 </div>
               </div>
             );
@@ -123,14 +125,14 @@ export default function PortfolioPage() {
         {/* AI 리포트 */}
         <div style={s.card}>
           <div style={s.cardTitle}>AI 주간 분석{report && <span style={s.reportDate}>{new Date(report.generated_at).toLocaleDateString('ko-KR')}</span>}</div>
-          {reportContent ? <div style={s.reportPreview}>{reportContent}</div> : <div style={s.emptyReport}><div style={s.emptyIcon}>📈</div><div style={s.emptyText}>종목 추가 후 AI 분석을 생성해보세요.</div></div>}
+          {reportContent ? <div style={s.reportPreview}>{reportContent}</div> : <div style={s.emptyReport}><div style={s.emptyIcon}><Icon name="trend-up" /></div><div style={s.emptyText}>종목 추가 후 AI 분석을 생성해보세요.</div></div>}
         </div>
       </div>
 
       {modalOpen && (
         <div style={s.overlay} onClick={e => { if (e.target === e.currentTarget) setModalOpen(false); }}>
           <div style={s.modal}>
-            <div style={s.modalHeader}><span style={s.modalTitle}>종목 추가</span><span style={s.modalClose} onClick={() => setModalOpen(false)}>×</span></div>
+            <div style={s.modalHeader}><span style={s.modalTitle}>종목 추가</span><span style={s.modalClose} {...clickable(() => setModalOpen(false))}>×</span></div>
             <div style={s.field}><label style={s.label}>종목명 *</label><input style={s.input} placeholder="예: 삼성전자, KODEX 200" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} /></div>
             <div style={s.twoField}>
               <div><label style={s.label}>유형</label><select style={s.input} value={form.asset_type} onChange={e => setForm(f => ({ ...f, asset_type: e.target.value }))}>{ASSET_TYPES.map(t => <option key={t}>{t}</option>)}</select></div>
@@ -150,44 +152,44 @@ export default function PortfolioPage() {
 }
 
 const s: Record<string, React.CSSProperties> = {
-  center: { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: '#9490C0', fontSize: 14, cursor: 'pointer' },
+  center: { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: 'var(--text-muted)', fontSize: 14, cursor: 'pointer' },
   pageHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 },
-  breadcrumb: { fontSize: 12, color: '#9490C0', marginBottom: 4 },
-  title: { fontSize: 18, fontWeight: 600, color: '#1A1830' },
-  sub: { fontSize: 12, color: '#9490C0', marginTop: 2 },
-  btnPrimary: { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: '#534AB7', color: '#fff', cursor: 'pointer' },
-  btnSecondary: { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', background: '#fff', color: '#534AB7', cursor: 'pointer' },
+  breadcrumb: { fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 },
+  title: { fontSize: 20, fontWeight: 600, color: 'var(--text)' },
+  sub: { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
+  btnPrimary: { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: 'var(--action)', color: 'var(--on-action)', cursor: 'pointer' },
+  btnSecondary: { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer' },
   threeCol: { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, marginBottom: 16 },
-  statCard: { background: '#fff', borderRadius: 12, padding: '14px 16px', border: '1px solid rgba(83,74,183,0.08)' },
-  statLabel: { fontSize: 11, color: '#9490C0', marginBottom: 5 },
-  statValue: { fontSize: 18, fontWeight: 600, color: '#1A1830' },
-  statSub: { fontSize: 11, color: '#9490C0', marginTop: 3 },
+  statCard: { background: 'var(--surface)', borderRadius: 12, padding: '14px 16px', border: '1px solid var(--border)' },
+  statLabel: { fontSize: 12, color: 'var(--text-muted)', marginBottom: 5 },
+  statValue: { fontSize: 20, fontWeight: 600, color: 'var(--text)' },
+  statSub: { fontSize: 12, color: 'var(--text-muted)', marginTop: 3 },
   twoCol: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 },
-  card: { background: '#fff', border: '1px solid rgba(83,74,183,0.08)', borderRadius: 14, padding: '16px' },
-  cardTitle: { fontSize: 13, fontWeight: 600, color: '#4A4870', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  cardAction: { fontSize: 11, color: '#534AB7', cursor: 'pointer', fontWeight: 400 },
-  empty: { fontSize: 13, color: '#9490C0', textAlign: 'center' as const, padding: '20px 0' },
+  card: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px' },
+  cardTitle: { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  cardAction: { fontSize: 12, color: 'var(--text)', cursor: 'pointer', fontWeight: 400 },
+  empty: { fontSize: 13, color: 'var(--text-muted)', textAlign: 'center' as const, padding: '20px 0' },
   emptyReport: { textAlign: 'center' as const, padding: '24px 0' },
-  emptyIcon: { fontSize: 28, marginBottom: 8 },
-  emptyText: { fontSize: 12, color: '#9490C0' },
-  row: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid rgba(83,74,183,0.06)' },
-  rowIcon: { width: 30, height: 30, borderRadius: 8, background: '#E1F5EE', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, flexShrink: 0 },
+  emptyIcon: { fontSize: 24, marginBottom: 8 },
+  emptyText: { fontSize: 12, color: 'var(--text-muted)' },
+  row: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--border)' },
+  rowIcon: { width: 30, height: 30, borderRadius: 8, background: 'color-mix(in srgb, var(--success) 12%, transparent)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13, flexShrink: 0 },
   rowInfo: { flex: 1, minWidth: 0 },
-  rowTitle: { fontSize: 13, fontWeight: 500, color: '#1A1830', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  rowMeta: { fontSize: 11, color: '#9490C0', marginTop: 2 },
+  rowTitle: { fontSize: 13, fontWeight: 500, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  rowMeta: { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
   rowActions: { marginTop: 3 },
-  delBtn: { fontSize: 15, color: '#C0BDDA', cursor: 'pointer' },
-  reportDate: { fontSize: 11, color: '#9490C0', fontWeight: 400 },
-  reportPreview: { background: '#F8F7FF', borderRadius: 10, padding: '14px', fontSize: 13, lineHeight: 1.85, color: '#4A4870', whiteSpace: 'pre-wrap' as const },
-  overlay: { position: 'fixed' as const, inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
-  modal: { background: '#fff', borderRadius: 16, padding: '24px', width: 420, boxShadow: '0 8px 32px rgba(0,0,0,0.12)' },
+  delBtn: { fontSize: 16, color: 'var(--text-muted)', cursor: 'pointer' },
+  reportDate: { fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 },
+  reportPreview: { background: 'var(--bg)', borderRadius: 8, padding: '14px', fontSize: 13, lineHeight: 1.85, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' as const },
+  overlay: { position: 'fixed' as const, inset: 0, background: 'var(--overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
+  modal: { background: 'var(--surface)', borderRadius: 12, padding: '24px', width: 420, boxShadow: 'var(--shadow)' },
   modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  modalTitle: { fontSize: 15, fontWeight: 600, color: '#1A1830' },
-  modalClose: { fontSize: 18, color: '#9490C0', cursor: 'pointer', lineHeight: 1 },
+  modalTitle: { fontSize: 16, fontWeight: 600, color: 'var(--text)' },
+  modalClose: { fontSize: 20, color: 'var(--text-muted)', cursor: 'pointer', lineHeight: 1 },
   twoField: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 },
   field: { marginBottom: 14 },
-  label: { display: 'block', fontSize: 12, color: '#4A4870', marginBottom: 6, fontWeight: 500 },
-  input: { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', fontSize: 13, color: '#1A1830', outline: 'none', boxSizing: 'border-box' as const, background: '#FAFAFE' },
-  formError: { fontSize: 12, color: '#E53E3E', marginBottom: 12, background: '#FEE8E8', padding: '8px 12px', borderRadius: 6 },
+  label: { display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 500 },
+  input: { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: 13, color: 'var(--text)', boxSizing: 'border-box' as const, background: 'var(--surface)' },
+  formError: { fontSize: 12, color: 'var(--danger)', marginBottom: 12, background: 'color-mix(in srgb, var(--danger) 12%, transparent)', padding: '8px 12px', borderRadius: 8 },
   modalFooter: { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 },
 };

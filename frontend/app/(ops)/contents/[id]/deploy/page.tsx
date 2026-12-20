@@ -6,28 +6,29 @@ import { getDeployments, createDeployment, updateDeployment, markDeploymentSucce
 import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
 import { DeployStatusDot } from '@/components/StatusBadge';
+import Icon from '@/components/Icon';
 
 type Platform = 'cloudflare' | 'vercel' | 'railway' | 'other';
 type Environment = 'prod' | 'staging' | 'dev';
 type DeployStatus = 'pending' | 'success' | 'failed';
 
 const PLATFORM_META: Record<Platform, { label: string; color: string }> = {
-  cloudflare: { label: 'Cloudflare', color: '#f97316' },
-  vercel:     { label: 'Vercel',     color: '#e2e0db' },
-  railway:    { label: 'Railway',    color: '#a78bfa' },
-  other:      { label: 'Other',      color: '#8b8fa8' },
+  cloudflare: { label: 'Cloudflare', color: 'var(--warning)' },
+  vercel:     { label: 'Vercel',     color: 'var(--text)' },
+  railway:    { label: 'Railway',    color: 'var(--text-secondary)' },
+  other:      { label: '기타',      color: 'var(--text-secondary)' },
 };
 
 const ENV_META: Record<Environment, { label: string; color: string }> = {
-  prod:    { label: 'Production', color: '#4ade80' },
-  staging: { label: 'Staging',   color: '#fbbf24' },
-  dev:     { label: 'Dev',       color: '#60a5fa' },
+  prod:    { label: '운영', color: 'var(--success)' },
+  staging: { label: '스테이징',   color: 'var(--warning)' },
+  dev:     { label: '개발',       color: 'var(--info)' },
 };
 
 const STATUS_META: Record<DeployStatus, { label: string; color: string }> = {
-  pending: { label: 'Pending', color: '#fbbf24' },
-  success: { label: 'Success', color: '#4ade80' },
-  failed:  { label: 'Failed',  color: '#f87171' },
+  pending: { label: '대기', color: 'var(--warning)' },
+  success: { label: '성공', color: 'var(--success)' },
+  failed:  { label: '실패',  color: 'var(--danger)' },
 };
 
 const EMPTY_FORM = {
@@ -107,15 +108,15 @@ export default function ContentDeployPage() {
   const latestSuccess = deployments.find(d => d.status === 'success');
 
   return (
-    <div style={{ padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
       {/* Live deployment banner */}
       {latestSuccess?.deploy_url && (
-        <div style={{ padding: '10px 16px', borderRadius: 10, background: 'rgba(74,222,128,0.06)', border: '1px solid rgba(74,222,128,0.2)', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#4ade80', boxShadow: '0 0 8px #4ade8080', flexShrink: 0 }} />
-          <span style={{ fontSize: 12, color: '#4ade80', flex: 1 }}>배포 완료</span>
-          <a href={latestSuccess.deploy_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: '#4ade80', fontFamily: 'monospace', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {latestSuccess.deploy_url} ↗
+        <div style={{ padding: '10px 16px', borderRadius: 8, background: 'color-mix(in srgb, var(--success) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--success) 35%, transparent)', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--success)', flexShrink: 0 }} />
+          <span style={{ fontSize: 12, color: 'var(--success)', flex: 1 }}>배포 완료</span>
+          <a href={latestSuccess.deploy_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'var(--success)', fontFamily: 'var(--font-mono)', maxWidth: 320, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {latestSuccess.deploy_url} <Icon name="external" />
           </a>
         </div>
       )}
@@ -123,7 +124,7 @@ export default function ContentDeployPage() {
       {/* Header */}
       <Card style={{ padding: '14px 20px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ fontSize: 13, color: '#9a98a8' }}>배포 이력을 등록하고 추적합니다</div>
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>배포 이력을 등록하고 추적합니다</div>
           {!showForm && (
             <Button variant="secondary" size="sm" onClick={() => setShowForm(true)}>+ 배포 등록</Button>
           )}
@@ -132,24 +133,24 @@ export default function ContentDeployPage() {
 
       {/* Form */}
       {showForm && (
-        <Card accent="#4ade80">
+        <Card>
           <CardHeader>
             <CardTitle>{editingId ? '배포 수정' : '배포 등록'}</CardTitle>
-            <button onClick={cancelForm} style={{ background: 'none', border: 'none', color: '#5a5870', cursor: 'pointer', fontSize: 14 }}>✕</button>
+            <button onClick={cancelForm} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 14 }}><Icon name="x" /></button>
           </CardHeader>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {/* Platform */}
             <div>
-              <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Platform</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>플랫폼</div>
               <div style={{ display: 'flex', gap: 7 }}>
                 {(Object.keys(PLATFORM_META) as Platform[]).map(p => {
                   const m = PLATFORM_META[p];
                   return (
                     <button key={p} onClick={() => setForm(f => ({ ...f, platform: p }))} style={{
-                      padding: '5px 12px', borderRadius: 7, cursor: 'pointer', fontSize: 11,
-                      background: form.platform === p ? `${m.color}12` : 'rgba(255,255,255,0.02)',
-                      border: form.platform === p ? `1px solid ${m.color}40` : '1px solid rgba(255,255,255,0.07)',
-                      color: form.platform === p ? m.color : '#5a5870',
+                      padding: '5px 12px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
+                      background: form.platform === p ? `color-mix(in srgb, ${m.color} 10%, transparent)` : 'var(--surface)',
+                      border: form.platform === p ? `1px solid color-mix(in srgb, ${m.color} 25%, transparent)` : '1px solid var(--border)',
+                      color: form.platform === p ? m.color : 'var(--text-muted)',
                     }}>{m.label}</button>
                   );
                 })}
@@ -159,32 +160,32 @@ export default function ContentDeployPage() {
             {/* Environment + Status */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               <div>
-                <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Environment</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>환경</div>
                 <div style={{ display: 'flex', gap: 6 }}>
                   {(Object.keys(ENV_META) as Environment[]).map(e => {
                     const m = ENV_META[e];
                     return (
                       <button key={e} onClick={() => setForm(f => ({ ...f, environment: e }))} style={{
-                        padding: '4px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 11,
-                        background: form.environment === e ? `${m.color}12` : 'rgba(255,255,255,0.02)',
-                        border: form.environment === e ? `1px solid ${m.color}40` : '1px solid rgba(255,255,255,0.07)',
-                        color: form.environment === e ? m.color : '#5a5870',
+                        padding: '4px 10px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
+                        background: form.environment === e ? `color-mix(in srgb, ${m.color} 10%, transparent)` : 'var(--surface)',
+                        border: form.environment === e ? `1px solid color-mix(in srgb, ${m.color} 25%, transparent)` : '1px solid var(--border)',
+                        color: form.environment === e ? m.color : 'var(--text-muted)',
                       }}>{m.label}</button>
                     );
                   })}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Status</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>상태</div>
                 <div style={{ display: 'flex', gap: 6 }}>
                   {(Object.keys(STATUS_META) as DeployStatus[]).map(s => {
                     const m = STATUS_META[s];
                     return (
                       <button key={s} onClick={() => setForm(f => ({ ...f, status: s }))} style={{
-                        padding: '4px 10px', borderRadius: 6, cursor: 'pointer', fontSize: 11,
-                        background: form.status === s ? `${m.color}12` : 'rgba(255,255,255,0.02)',
-                        border: form.status === s ? `1px solid ${m.color}40` : '1px solid rgba(255,255,255,0.07)',
-                        color: form.status === s ? m.color : '#5a5870',
+                        padding: '4px 10px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
+                        background: form.status === s ? `color-mix(in srgb, ${m.color} 10%, transparent)` : 'var(--surface)',
+                        border: form.status === s ? `1px solid color-mix(in srgb, ${m.color} 25%, transparent)` : '1px solid var(--border)',
+                        color: form.status === s ? m.color : 'var(--text-muted)',
                       }}>{m.label}</button>
                     );
                   })}
@@ -194,11 +195,11 @@ export default function ContentDeployPage() {
 
             {/* URL + Notes */}
             <div>
-              <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Deploy URL</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>배포 주소</div>
               <input value={form.deploy_url} onChange={e => setForm(f => ({ ...f, deploy_url: e.target.value }))} placeholder="https://..." style={inputStyle} />
             </div>
             <div>
-              <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Notes</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>메모</div>
               <input value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))} placeholder="메모 (선택사항)" style={inputStyle} />
             </div>
 
@@ -214,9 +215,9 @@ export default function ContentDeployPage() {
 
       {/* Deployments List */}
       {loading ? (
-        <Card><EmptyState icon="↗" text="로딩 중..." /></Card>
+        <Card><EmptyState icon="external" text="로딩 중..." /></Card>
       ) : deployments.length === 0 ? (
-        <Card><EmptyState icon="↗" text="배포 이력이 없습니다. 배포 후 등록하세요." /></Card>
+        <Card><EmptyState icon="external" text="배포 이력이 없습니다. 배포 후 등록하세요." /></Card>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {deployments.map(dep => {
@@ -229,30 +230,27 @@ export default function ContentDeployPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' }}>
                       <DeployStatusDot value={dep.status} />
                       <span style={{ fontSize: 13, fontWeight: 500, color: pm.color }}>{pm.label}</span>
-                      <span style={{ fontSize: 11, color: em.color, background: `${em.color}12`, border: `1px solid ${em.color}30`, borderRadius: 8, padding: '2px 8px' }}>{em.label}</span>
-                      <span style={{ fontSize: 11, color: STATUS_META[dep.status as DeployStatus]?.color || '#8b8fa8' }}>
-                        {STATUS_META[dep.status as DeployStatus]?.label || dep.status}
-                      </span>
+                      <span style={{ fontSize: 12, color: em.color, background: `color-mix(in srgb, ${em.color} 10%, transparent)`, border: `1px solid color-mix(in srgb, ${em.color} 19%, transparent)`, borderRadius: 8, padding: '2px 8px' }}>{em.label}</span>
                     </div>
                     {dep.deploy_url && (
-                      <a href={dep.deploy_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: '#60a5fa', fontFamily: 'monospace', display: 'block', marginBottom: 6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {dep.deploy_url} ↗
+                      <a href={dep.deploy_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'var(--info)', fontFamily: 'var(--font-mono)', display: 'block', marginBottom: 6, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {dep.deploy_url} <Icon name="external" />
                       </a>
                     )}
                     {dep.notes && (
-                      <div style={{ fontSize: 12, color: '#5a5870', marginTop: 4 }}>{dep.notes}</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{dep.notes}</div>
                     )}
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
                     {dep.status === 'pending' && (
                       <Button variant="secondary" size="sm" onClick={() => handleMarkSuccess(dep.id)} disabled={markingSuccess === dep.id}>
-                        {markingSuccess === dep.id ? '...' : '✓ 성공'}
+                        {markingSuccess === dep.id ? '...' : <><Icon name="check" /> 성공</>}
                       </Button>
                     )}
                     <Button variant="ghost" size="sm" onClick={() => startEdit(dep)}>수정</Button>
                   </div>
                 </div>
-                <div style={{ marginTop: 10, fontSize: 10, color: '#2a2840' }}>
+                <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-muted)' }}>
                   {dep.deployed_at ? new Date(dep.deployed_at).toLocaleString('ko-KR') : new Date(dep.created_at).toLocaleString('ko-KR')}
                 </div>
               </Card>
@@ -265,6 +263,6 @@ export default function ContentDeployPage() {
 }
 
 const inputStyle: React.CSSProperties = {
-  width: '100%', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
-  borderRadius: 8, color: '#c8c6c0', fontSize: 12, padding: '8px 12px', outline: 'none', fontFamily: 'inherit',
+  width: '100%', background: 'var(--surface-raised)', border: '1px solid var(--border-strong)',
+  borderRadius: 8, color: 'var(--text)', fontSize: 12, padding: '8px 12px', fontFamily: 'inherit',
 };

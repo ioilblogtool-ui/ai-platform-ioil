@@ -18,7 +18,7 @@ test('샘플 프로젝트를 만들면 Studio에 컴포넌트가 그려지고 RE
 
   // 1. 새 프로젝트 (샘플: AI Platform Reports)
   await page.goto('/aa/projects');
-  await page.getByRole('button', { name: '＋ New Project' }).first().click();
+  await page.getByRole('button', { name: '새 프로젝트' }).first().click();
   const dialog = page.getByRole('dialog', { name: '새 프로젝트' });
   await dialog.getByTestId('aa-template-sample-reports').click();
   await dialog.getByPlaceholder('예: AI Platform Reports').fill(name);

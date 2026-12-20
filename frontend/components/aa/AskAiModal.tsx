@@ -204,21 +204,21 @@ export default function AskAiModal({ projectId, projectName, selectedComponentId
   ];
 
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 50 }}>
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'var(--overlay)', display: 'grid', placeItems: 'center', zIndex: 50 }}>
       <div role="dialog" aria-modal="true" aria-label="AI에게 물어볼 검토 자료" data-testid="aa-askai-dialog" onClick={(e) => e.stopPropagation()}
-        style={{ width: 'min(1080px, 96vw)', height: '92vh', display: 'flex', flexDirection: 'column', background: '#111114', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, color: 'rgba(255,255,255,0.9)', fontSize: 13 }}>
-        <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <b style={{ fontSize: 15 }}>내보내기 · AI 검토 자료</b>
-          <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>{projectName}</span>
-          <span data-testid="aa-askai-basis" style={{ fontSize: 12, color: '#c8a96e' }}>{preview ? `기준: ${basisLabel(preview.basis)}` : ''}</span>
+        style={{ width: 'min(1080px, 96vw)', height: '92vh', display: 'flex', flexDirection: 'column', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, color: 'var(--text)', fontSize: 13 }}>
+        <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <b style={{ fontSize: 16 }}>내보내기 · AI 검토 자료</b>
+          <span style={{ color: 'var(--text-secondary)', fontSize: 12 }}>{projectName}</span>
+          <span data-testid="aa-askai-basis" style={{ fontSize: 12, color: 'var(--text)' }}>{preview ? `기준: ${basisLabel(preview.basis)}` : ''}</span>
           <span style={{ flex: 1 }} />
           <Button variant="ghost" onClick={onClose}>닫기</Button>
         </div>
 
         <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
           {/* 설정 */}
-          <div style={{ width: 300, flexShrink: 0, borderRight: '1px solid rgba(255,255,255,0.06)', padding: '14px 16px', overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {unsaved && settings.basis === 'draft' && <div role="status" data-testid="aa-askai-unsaved" style={{ fontSize: 12, color: '#f5a524' }}>저장되지 않은 변경은 포함되지 않습니다. 먼저 저장하세요.</div>}
+          <div style={{ width: 300, flexShrink: 0, borderRight: '1px solid var(--border)', padding: '14px 16px', overflow: 'auto', display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {unsaved && settings.basis === 'draft' && <div role="status" data-testid="aa-askai-unsaved" style={{ fontSize: 12, color: 'var(--warning)' }}>저장되지 않은 변경은 포함되지 않습니다. 먼저 저장하세요.</div>}
             <Field label="기준">
               <BasisSelect projectId={projectId} value={settings.basis} allowLatest={false} testId="aa-askai-source" onChange={(v) => change({ basis: v })} />
               {settings.basis !== 'draft' && <Hint>발행 당시 설계·요구사항으로 만듭니다.</Hint>}
@@ -272,7 +272,7 @@ export default function AskAiModal({ projectId, projectName, selectedComponentId
                 </select>
                 <textarea value={settings.question} onChange={(e) => change({ question: e.target.value })} rows={5} data-testid="aa-askai-question"
                   placeholder={settings.template === 'custom' ? '질문을 입력하세요 (필수)' : '추가 질문 (선택)'} style={{ ...input, resize: 'vertical', fontFamily: 'inherit' }} />
-                <span style={{ fontSize: 11, color: questionTooLong ? '#f87171' : 'rgba(255,255,255,0.35)', alignSelf: 'flex-end' }}>{settings.question.trim().length} / {QUESTION_MAX}</span>
+                <span style={{ fontSize: 12, color: questionTooLong ? 'var(--danger)' : 'var(--text-muted)', alignSelf: 'flex-end' }}>{settings.question.trim().length} / {QUESTION_MAX}</span>
                 {needsQuestion && <Hint warn>직접 입력은 질문이 필요합니다.</Hint>}
               </Field>
             </>}
@@ -281,34 +281,34 @@ export default function AskAiModal({ projectId, projectName, selectedComponentId
 
           {/* 미리보기 */}
           <div style={{ flex: 1, minWidth: 0, overflow: 'auto', padding: '14px 20px' }}>
-            {notice && <div role="status" data-testid="aa-askai-notice" style={{ marginBottom: 10, color: '#f3c97a', fontSize: 13 }}>{notice}</div>}
-            {error && <div role="alert" data-testid="aa-askai-error" style={{ color: '#f87171' }}>{error}</div>}
-            {needsRequirement && <div style={{ color: 'rgba(255,255,255,0.5)' }}>요구사항을 고르면 미리보기가 나옵니다.</div>}
+            {notice && <div role="status" data-testid="aa-askai-notice" style={{ marginBottom: 10, color: 'var(--warning)', fontSize: 13 }}>{notice}</div>}
+            {error && <div role="alert" data-testid="aa-askai-error" style={{ color: 'var(--danger)' }}>{error}</div>}
+            {needsRequirement && <div style={{ color: 'var(--text-secondary)' }}>요구사항을 고르면 미리보기가 나옵니다.</div>}
             {scan && (
               <div role="alert" data-testid={scan.confirmable ? 'aa-askai-warning' : 'aa-askai-blocked'}
-                style={{ padding: 14, borderRadius: 8, background: scan.confirmable ? 'rgba(245,165,36,0.08)' : 'rgba(229,72,77,0.08)', border: `1px solid ${scan.confirmable ? 'rgba(245,165,36,0.35)' : 'rgba(229,72,77,0.4)'}` }}>
+                style={{ padding: 14, borderRadius: 8, background: scan.confirmable ? 'color-mix(in srgb, var(--warning) 10%, transparent)' : 'color-mix(in srgb, var(--danger) 10%, transparent)', border: `1px solid ${scan.confirmable ? 'color-mix(in srgb, var(--warning) 35%, transparent)' : 'color-mix(in srgb, var(--danger) 35%, transparent)'}` }}>
                 <div style={{ fontWeight: 600, marginBottom: 8 }}>{scan.confirmable ? '내보낼 내용에 확인이 필요한 값이 있습니다' : '키·토큰으로 보이는 값이 있어 내보낼 수 없습니다'}</div>
-                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.7 }}>
+                <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, lineHeight: 1.7 }}>
                   {scan.issues.slice(0, 20).map((issue, i) => <li key={i}>{ruleLabel(issue.rule)} · {issue.path} · {issue.sample}</li>)}
                 </ul>
                 {scan.confirmable
                   ? <div style={{ marginTop: 12, display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>외부 AI에 보내도 되는 값인지 확인하세요. 확인은 10분 동안, 지금 내용 그대로일 때만 유효합니다.</span>
+                      <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>외부 AI에 보내도 되는 값인지 확인하세요. 확인은 10분 동안, 지금 내용 그대로일 때만 유효합니다.</span>
                       <span style={{ flex: 1 }} />
                       <Button variant="primary" disabled={busy} onClick={() => void load(settings, scan.scanId)} data-testid="aa-askai-ack">확인하고 계속</Button>
                     </div>
-                  : <div style={{ marginTop: 10, fontSize: 12, color: 'rgba(255,255,255,0.6)' }}>해당 값을 설계·요구사항에서 지운 뒤 다시 여세요.</div>}
+                  : <div style={{ marginTop: 10, fontSize: 12, color: 'var(--text-secondary)' }}>해당 값을 설계·요구사항에서 지운 뒤 다시 여세요.</div>}
               </div>
             )}
             {preview && (
               <>
-                <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 6, fontSize: 12, color: 'rgba(255,255,255,0.5)' }}>
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 6, fontSize: 12, color: 'var(--text-secondary)' }}>
                   {preview.scopeLabel && <span data-testid="aa-askai-scope-label">범위: {preview.scopeLabel}</span>}
                   {preview.counts && <span>컴포넌트 {preview.counts.components} · 관계 {preview.counts.relations}</span>}
-                  {preview.omitted && preview.omitted.components > 0 && <span style={{ color: '#f5a524' }}>범위 밖 {preview.omitted.components}개 제외</span>}
+                  {preview.omitted && preview.omitted.components > 0 && <span style={{ color: 'var(--warning)' }}>범위 밖 {preview.omitted.components}개 제외</span>}
                   <span style={{ flex: 1 }} />
                   {settings.format === 'ai-md' && (
-                    <button onClick={() => setRaw((v) => !v)} style={{ background: 'none', border: 'none', color: '#c8a96e', cursor: 'pointer', fontSize: 12 }}>{raw ? '렌더링해서 보기' : '원문 보기'}</button>
+                    <button onClick={() => setRaw((v) => !v)} style={{ background: 'none', border: 'none', color: 'var(--text)', cursor: 'pointer', fontSize: 12 }}>{raw ? '렌더링해서 보기' : '원문 보기'}</button>
                   )}
                 </div>
                 <div data-testid="aa-askai-preview">
@@ -318,12 +318,12 @@ export default function AskAiModal({ projectId, projectName, selectedComponentId
                 </div>
               </>
             )}
-            {busy && !preview && !scan && <div style={{ color: 'rgba(255,255,255,0.5)' }}>검토 자료를 만드는 중…</div>}
+            {busy && !preview && !scan && <div style={{ color: 'var(--text-secondary)' }}>검토 자료를 만드는 중…</div>}
           </div>
         </div>
 
-        <div style={{ padding: '12px 20px', borderTop: '1px solid rgba(255,255,255,0.07)', display: 'flex', gap: 8, alignItems: 'center' }}>
-          {preview && <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }}>{preview.filename} · 약 {preview.approxTokens.toLocaleString()} 토큰</span>}
+        <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border)', display: 'flex', gap: 8, alignItems: 'center' }}>
+          {preview && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{preview.filename} · 약 {preview.approxTokens.toLocaleString()} 토큰</span>}
           <span style={{ flex: 1 }} />
           <Button disabled={!preview || busy} onClick={() => void output('download')} data-testid="aa-askai-download">다운로드</Button>
           <Button variant="primary" disabled={!preview || busy} onClick={() => void output('copy')} data-testid="aa-askai-copy">복사</Button>
@@ -334,11 +334,11 @@ export default function AskAiModal({ projectId, projectName, selectedComponentId
 }
 
 const radio: CSSProperties = { display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' };
-const input: CSSProperties = { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, color: 'rgba(255,255,255,0.9)', padding: '6px 8px', fontSize: 12.5 };
+const input: CSSProperties = { background: 'var(--surface-raised)', border: '1px solid var(--border-strong)', borderRadius: 8, color: 'var(--text)', padding: '6px 8px', fontSize: 13 };
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.45)' }}>{label}</span>{children}</div>;
+  return <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{label}</span>{children}</div>;
 }
 function Hint({ children, warn }: { children: React.ReactNode; warn?: boolean }) {
-  return <span style={{ fontSize: 11.5, lineHeight: 1.5, color: warn ? '#f5a524' : 'rgba(255,255,255,0.38)' }}>{children}</span>;
+  return <span style={{ fontSize: 12, lineHeight: 1.5, color: warn ? 'var(--warning)' : 'var(--text-muted)' }}>{children}</span>;
 }

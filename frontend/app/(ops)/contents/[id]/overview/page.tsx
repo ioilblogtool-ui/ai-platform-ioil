@@ -5,18 +5,20 @@ import { useRouter, useParams } from 'next/navigation';
 import { getContent, transitionContent, getContentIdeas, getActivity } from '@/lib/api';
 import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
-import { CONTENT_STATUS } from '@/components/StatusBadge';
+import { CONTENT_STATUS, DeployStatusDot, StatusText } from '@/components/StatusBadge';
 import { DocStatusBadge } from '@/components/StatusBadge';
+import Icon from '@/components/Icon';
+import { clickable } from '@/lib/clickable';
 
 type ContentStatus = 'idea' | 'planned' | 'designed' | 'ready_dev' | 'in_dev' | 'deployed' | 'archived';
 
 const NEXT_ACTIONS: Record<ContentStatus, { label: string; icon: string; href: string; color: string }[]> = {
-  idea:      [{ label: 'Generate Plan',       icon: '⚡', href: 'plan',        color: '#60a5fa' }],
-  planned:   [{ label: 'Generate Design',     icon: '⚡', href: 'design',      color: '#a78bfa' }],
-  designed:  [{ label: 'Generate Dev Request',icon: '⚡', href: 'dev-request', color: '#fb923c' }],
-  ready_dev: [{ label: 'Link Git Branch',     icon: '⎇',  href: 'git',         color: '#fbbf24' }],
-  in_dev:    [{ label: 'Register Deployment', icon: '↗',  href: 'deploy',      color: '#4ade80' }],
-  deployed:  [{ label: 'View Deployment',     icon: '↗',  href: 'deploy',      color: '#4ade80' }],
+  idea:      [{ label: '기획 생성',       icon: 'zap', href: 'plan',        color: 'var(--info)' }],
+  planned:   [{ label: '설계 생성',     icon: 'zap', href: 'design',      color: 'var(--text-secondary)' }],
+  designed:  [{ label: '개발 요청 생성',icon: 'zap', href: 'dev-request', color: 'var(--warning)' }],
+  ready_dev: [{ label: 'Git 브랜치 연결',     icon: 'branch',  href: 'git',         color: 'var(--warning)' }],
+  in_dev:    [{ label: '배포 등록', icon: 'external',  href: 'deploy',      color: 'var(--success)' }],
+  deployed:  [{ label: '배포 보기',     icon: 'external',  href: 'deploy',      color: 'var(--success)' }],
   archived:  [],
 };
 
@@ -63,7 +65,7 @@ export default function ContentOverviewPage() {
   }
 
   if (loading) return <LoadingState />;
-  if (!content) return <div style={{ padding: 40, color: '#3a3850' }}>콘텐츠를 찾을 수 없습니다.</div>;
+  if (!content) return <div style={{ padding: 40, color: 'var(--text-muted)' }}>콘텐츠를 찾을 수 없습니다.</div>;
 
   // notes 파싱
   const notesLines = (content.notes || '').split('\n');
@@ -82,7 +84,7 @@ export default function ContentOverviewPage() {
   const meta = CONTENT_STATUS[status];
 
   return (
-    <div style={{ padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <div style={{ padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
       {/* Info + Next Action Row */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: 16 }}>
@@ -92,23 +94,23 @@ export default function ContentOverviewPage() {
           <CardHeader><CardTitle>기본 정보</CardTitle></CardHeader>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             {[
-              { label: 'Title',    value: content.title },
-              { label: 'Type',     value: content.content_type },
-              { label: 'Category', value: content.category },
-              { label: 'Keyword',  value: content.seo_keyword || '—' },
-              { label: 'Repo',     value: content.target_repo || '—' },
-              { label: 'Path',     value: content.target_path || '—' },
+              { label: '제목',    value: content.title },
+              { label: '유형',     value: content.content_type === 'report' ? '리포트' : '계산기' },
+              { label: '카테고리', value: content.category },
+              { label: '키워드',  value: content.seo_keyword || '—' },
+              { label: '저장소',     value: content.target_repo || '—' },
+              { label: '경로',     value: content.target_path || '—' },
             ].map(f => (
               <div key={f.label}>
-                <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 4, letterSpacing: '0.05em', textTransform: 'uppercase' }}>{f.label}</div>
-                <div style={{ fontSize: 13, color: '#c8c6c0' }}>{f.value}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>{f.label}</div>
+                <div style={{ fontSize: 13, color: 'var(--text)' }}>{f.value}</div>
               </div>
             ))}
           </div>
           {content.raw_idea && (
-            <div style={{ marginTop: 16, padding: '12px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Idea</div>
-              <div style={{ fontSize: 12, color: '#9a98a8', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{content.raw_idea}</div>
+            <div style={{ marginTop: 16, padding: '12px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>아이디어</div>
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{content.raw_idea}</div>
             </div>
           )}
         </Card>
@@ -116,21 +118,16 @@ export default function ContentOverviewPage() {
         {/* Next Actions */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <Card style={{ flex: 1 }}>
-            <CardHeader><CardTitle>Next Actions</CardTitle></CardHeader>
+            <CardHeader><CardTitle>다음 할 일</CardTitle></CardHeader>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {nextActions.map(a => (
-                <button key={a.href} onClick={() => router.push(`/contents/${id}/${a.href}`)} style={{
-                  display: 'flex', alignItems: 'center', gap: 10,
-                  padding: '10px 12px', borderRadius: 8, cursor: 'pointer',
-                  background: `${a.color}0d`, border: `1px solid ${a.color}30`,
-                  color: a.color, fontSize: 13, fontWeight: 500, textAlign: 'left',
-                }}>
-                  <span style={{ fontSize: 15 }}>{a.icon}</span>
+                <button key={a.href} onClick={() => router.push(`/contents/${id}/${a.href}`)} className="ui-btn" style={{ justifyContent: 'flex-start' }}>
+                  <Icon name={a.icon} />
                   {a.label}
                 </button>
               ))}
               {nextActions.length === 0 && (
-                <div style={{ fontSize: 12, color: '#3a3850', textAlign: 'center', padding: '12px 0' }}>모든 단계 완료</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', padding: '12px 0' }}>모든 단계 완료</div>
               )}
             </div>
           </Card>
@@ -142,11 +139,8 @@ export default function ContentOverviewPage() {
               {(CONTENT_STATUS[status] ? Object.keys(CONTENT_STATUS) : []).filter(s => s !== status).slice(0, 4).map(s => {
                 const sm = CONTENT_STATUS[s as ContentStatus];
                 return (
-                  <button key={s} onClick={() => handleTransition(s as ContentStatus)} disabled={transitioning} style={{
-                    fontSize: 11, color: sm.color, background: sm.bg, border: `1px solid ${sm.border}`,
-                    borderRadius: 6, padding: '5px 10px', cursor: 'pointer', textAlign: 'left',
-                  }}>
-                    → {sm.label}
+                  <button key={s} onClick={() => handleTransition(s as ContentStatus)} disabled={transitioning} className="ui-nav">
+                    <StatusText label={sm.label} color={sm.color} />
                   </button>
                 );
               })}
@@ -157,34 +151,34 @@ export default function ContentOverviewPage() {
 
       {/* Document Status */}
       <Card>
-        <CardHeader><CardTitle>Document Status</CardTitle></CardHeader>
+        <CardHeader><CardTitle>문서 상태</CardTitle></CardHeader>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
           {[
-            { type: 'plan', label: 'Plan', icon: '≡', href: 'plan', doc: planDoc, color: '#60a5fa' },
-            { type: 'design', label: 'Design', icon: '▦', href: 'design', doc: designDoc, color: '#a78bfa' },
-            { type: 'dev_request', label: 'Dev Request', icon: '◎', href: 'dev-request', doc: devReqDoc, color: '#fb923c' },
+            { type: 'plan', label: '기획', icon: 'file', href: 'plan', doc: planDoc, color: 'var(--info)' },
+            { type: 'design', label: '설계', icon: 'grid', href: 'design', doc: designDoc, color: 'var(--text-secondary)' },
+            { type: 'dev_request', label: '개발 요청', icon: 'clock', href: 'dev-request', doc: devReqDoc, color: 'var(--warning)' },
           ].map(item => (
-            <div key={item.type} onClick={() => router.push(`/contents/${id}/${item.href}`)} style={{
-              padding: '14px', borderRadius: 10, cursor: 'pointer',
-              background: item.doc ? `${item.color}08` : 'rgba(255,255,255,0.015)',
-              border: `1px solid ${item.doc ? item.color + '25' : 'rgba(255,255,255,0.05)'}`,
+            <div key={item.type} {...clickable(() => router.push(`/contents/${id}/${item.href}`))} style={{
+              padding: '14px', borderRadius: 8, cursor: 'pointer',
+              background: item.doc ? 'var(--surface-raised)' : 'transparent',
+              border: '1px solid var(--border)',
               transition: 'all 0.15s',
             }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                  <span style={{ fontSize: 14, color: item.doc ? item.color : '#3a3850' }}>{item.icon}</span>
-                  <span style={{ fontSize: 12, fontWeight: 500, color: item.doc ? '#c8c6c0' : '#5a5870' }}>{item.label}</span>
+                  <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}><Icon name={item.icon} /></span>
+                  <span style={{ fontSize: 12, fontWeight: 500, color: item.doc ? 'var(--text)' : 'var(--text-muted)' }}>{item.label}</span>
                 </div>
                 {item.doc ? <DocStatusBadge value={item.doc.status} size="sm" /> : (
-                  <span style={{ fontSize: 10, color: '#3a3850' }}>없음</span>
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>없음</span>
                 )}
               </div>
               {item.doc ? (
-                <div style={{ fontSize: 11, color: '#5a5870', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {item.doc.file_path?.split('/').pop() || `${item.type}.md`}
                 </div>
               ) : (
-                <div style={{ fontSize: 11, color: item.color, opacity: 0.7 }}>+ Generate {item.label}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{item.label} 만들기</div>
               )}
             </div>
           ))}
@@ -201,23 +195,23 @@ export default function ContentOverviewPage() {
             {autoScores && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
                 {[
-                  { key: 'search',        label: '검색량',    color: '#60a5fa' },
-                  { key: 'revenue',       label: '수익성',    color: '#4ade80' },
-                  { key: 'internal_link', label: '내부링크',  color: '#a78bfa' },
-                  { key: 'difficulty',    label: '난이도역',  color: '#fb923c' },
+                  { key: 'search',        label: '검색량',    color: 'var(--info)' },
+                  { key: 'revenue',       label: '수익성',    color: 'var(--success)' },
+                  { key: 'internal_link', label: '내부링크',  color: 'var(--text-secondary)' },
+                  { key: 'difficulty',    label: '난이도',  color: 'var(--warning)' },
                 ].map(s => {
                   const val = autoScores[s.key] ?? 0;
                   return (
-                    <div key={s.key} style={{ padding: '10px 12px', borderRadius: 8, background: `${s.color}08`, border: `1px solid ${s.color}20` }}>
-                      <div style={{ fontSize: 10, color: '#5a5870', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{s.label}</div>
+                    <div key={s.key} style={{ padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border)' }}>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>{s.label}</div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                         {[1,2,3,4,5].map(dot => (
                           <div key={dot} style={{
                             width: 8, height: 8, borderRadius: '50%',
-                            background: dot <= Math.round(val / 20) ? s.color : 'rgba(255,255,255,0.08)',
+                            background: dot <= Math.round(val / 20) ? 'var(--text-secondary)' : 'var(--surface-raised)',
                           }} />
                         ))}
-                        <span style={{ fontSize: 10, color: s.color, marginLeft: 4 }}>{val}</span>
+                        <span style={{ fontSize: 12, color: 'var(--text)', marginLeft: 4 }}>{val}</span>
                       </div>
                     </div>
                   );
@@ -227,9 +221,9 @@ export default function ContentOverviewPage() {
 
             {/* Idea summary */}
             {topIdea?.result_summary && (
-              <div style={{ padding: '12px', borderRadius: 8, background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-                <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>아이디어 요약</div>
-                <div style={{ fontSize: 12, color: '#9a98a8', lineHeight: 1.6 }}>{topIdea.result_summary}</div>
+              <div style={{ padding: '12px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)' }}>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>아이디어 요약</div>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6 }}>{topIdea.result_summary}</div>
               </div>
             )}
 
@@ -237,20 +231,20 @@ export default function ContentOverviewPage() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               {topIdea?.seo_keywords?.length > 0 && (
                 <div>
-                  <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>SEO 키워드</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>SEO 키워드</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
                     {topIdea.seo_keywords.map((kw: string, i: number) => (
-                      <span key={i} style={{ fontSize: 10, color: '#60a5fa', background: '#60a5fa12', border: '1px solid #60a5fa25', borderRadius: 4, padding: '2px 7px' }}>{kw}</span>
+                      <span key={i} style={{ fontSize: 12, color: 'var(--info)', background: 'color-mix(in srgb, var(--info) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--info) 35%, transparent)', borderRadius: 4, padding: '2px 7px' }}>{kw}</span>
                     ))}
                   </div>
                 </div>
               )}
               {topIdea?.suggested_titles?.length > 0 && (
                 <div>
-                  <div style={{ fontSize: 10, color: '#3a3850', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.05em' }}>추천 제목</div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>추천 제목</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                     {topIdea.suggested_titles.slice(0, 3).map((t: string, i: number) => (
-                      <div key={i} style={{ fontSize: 11, color: '#7a78a8', lineHeight: 1.4 }}>• {t}</div>
+                      <div key={i} style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.4 }}>• {t}</div>
                     ))}
                   </div>
                 </div>
@@ -261,13 +255,13 @@ export default function ContentOverviewPage() {
             {(affiliateHint || seriesExpansion) && (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {affiliateHint && (
-                  <div style={{ fontSize: 11, color: '#c8a96e', background: '#c8a96e12', border: '1px solid #c8a96e30', borderRadius: 6, padding: '4px 10px' }}>
-                    💰 {affiliateHint}
+                  <div style={{ fontSize: 12, color: 'var(--text)', background: 'var(--surface-raised)', border: '1px solid var(--border)', borderRadius: 8, padding: '4px 10px' }}>
+                    <Icon name="wallet" /> {affiliateHint}
                   </div>
                 )}
                 {seriesExpansion && (
-                  <div style={{ fontSize: 11, color: '#a78bfa', background: '#a78bfa12', border: '1px solid #a78bfa30', borderRadius: 6, padding: '4px 10px' }}>
-                    📚 {seriesExpansion}
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', background: 'var(--surface-raised)', border: '1px solid var(--border-strong)', borderRadius: 8, padding: '4px 10px' }}>
+                    <Icon name="book" /> {seriesExpansion}
                   </div>
                 )}
               </div>
@@ -281,46 +275,42 @@ export default function ContentOverviewPage() {
         <Card>
           <CardHeader>
             <CardTitle>Git</CardTitle>
-            <button onClick={() => router.push(`/contents/${id}/git`)} style={{ fontSize: 11, color: '#5a5870', background: 'none', border: 'none', cursor: 'pointer' }}>→</button>
+            <button onClick={() => router.push(`/contents/${id}/git`)} style={{ fontSize: 12, color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}><Icon name="arrow-right" /></button>
           </CardHeader>
           {gitChange ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {[
-                { label: 'Branch', value: gitChange.branch_name },
+                { label: '브랜치', value: gitChange.branch_name },
                 { label: 'PR',     value: gitChange.pr_url },
-                { label: 'Status', value: gitChange.merge_status },
+                { label: '상태', value: gitChange.merge_status },
               ].map(f => f.value && (
                 <div key={f.label} style={{ display: 'flex', gap: 10 }}>
-                  <span style={{ fontSize: 10, color: '#3a3850', width: 44, flexShrink: 0, textTransform: 'uppercase', letterSpacing: '0.04em', paddingTop: 2 }}>{f.label}</span>
-                  <span style={{ fontSize: 12, color: '#9a98a8', fontFamily: f.label === 'Branch' ? 'monospace' : 'inherit', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.value}</span>
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)', width: 44, flexShrink: 0, paddingTop: 2 }}>{f.label}</span>
+                  <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: f.label === '브랜치' ? 'var(--font-mono)' : 'inherit', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.value}</span>
                 </div>
               ))}
             </div>
-          ) : <EmptyState icon="⎇" text="Git 정보 없음" />}
+          ) : <EmptyState icon="branch" text="Git 정보 없음" />}
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Deployment</CardTitle>
-            <button onClick={() => router.push(`/contents/${id}/deploy`)} style={{ fontSize: 11, color: '#5a5870', background: 'none', border: 'none', cursor: 'pointer' }}>→</button>
+            <CardTitle>배포</CardTitle>
+            <button onClick={() => router.push(`/contents/${id}/deploy`)} style={{ fontSize: 12, color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer' }}><Icon name="arrow-right" /></button>
           </CardHeader>
           {deployment ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{
-                  width: 8, height: 8, borderRadius: '50%',
-                  background: deployment.status === 'success' ? '#4ade80' : deployment.status === 'failed' ? '#f87171' : '#fbbf24',
-                  boxShadow: deployment.status === 'success' ? '0 0 6px #4ade8080' : 'none',
-                }} />
-                <span style={{ fontSize: 12, color: '#9a98a8' }}>{deployment.platform} / {deployment.environment}</span>
+                <DeployStatusDot value={deployment.status} />
+                <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{deployment.platform} / {deployment.environment}</span>
               </div>
               {deployment.deploy_url && (
-                <div style={{ fontSize: 11, color: '#5a5870', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {deployment.deploy_url}
                 </div>
               )}
             </div>
-          ) : <EmptyState icon="↗" text="배포 정보 없음" />}
+          ) : <EmptyState icon="external" text="배포 정보 없음" />}
         </Card>
       </div>
     </div>
@@ -330,7 +320,7 @@ export default function ContentOverviewPage() {
 function LoadingState() {
   return (
     <div style={{ padding: 40, display: 'flex', justifyContent: 'center', alignItems: 'center', height: 200 }}>
-      <div style={{ fontSize: 12, color: '#3a3850' }}>Loading...</div>
+      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>불러오는 중</div>
     </div>
   );
 }

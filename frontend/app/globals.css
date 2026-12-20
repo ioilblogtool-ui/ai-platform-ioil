@@ -31,6 +31,9 @@
   --danger: #f87171;
   --on-danger: #17181b;
   --info: #60a5fa;
+  --gain: #f87171;
+  --loss: #60a5fa;
+  --overlay: rgba(0, 0, 0, 0.6);
   --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
 }
 
@@ -59,7 +62,28 @@
   --danger: #b92c2c;
   --on-danger: #ffffff;
   --info: #1f5bb5;
+  --gain: #b92c2c;
+  --loss: #1f5bb5;
+  --overlay: rgba(23, 24, 27, 0.45);
   --shadow: 0 8px 24px rgba(23, 24, 27, 0.12);
+}
+
+/* 서비스 색은 서비스 이름 앞 표시와 현재 메뉴에만 쓴다 */
+[data-service="ops"] { --accent: var(--accent-ops); }
+[data-service="my"] { --accent: var(--accent-my); }
+[data-service="aa"] { --accent: var(--accent-aa); }
+[data-service="casebook"] { --accent: var(--accent-casebook); }
+
+/* AA 캔버스 전용: 컴포넌트 분류(아이콘에만), 신뢰 구역, 리뷰 심각도 */
+[data-service="aa"] {
+  --aa-application: #c8a96e;
+  --aa-data: #4f9cf9;
+  --aa-networking: #a78bfa;
+  --aa-general: #989da7;
+  --aa-deployment: #5ec4b6;
+  --aa-aws: #ffb547;
+  --aa-kubernetes: #82aaff;
+  --aa-operations: #3ecf8e;
 }
 
 :root {
@@ -68,6 +92,8 @@
 }
 
 body { margin: 0; }
+/* 옮기기 전부터 여백 초기화를 쓰던 화면. :where라 ui-* 클래스보다 약하다 */
+:where([data-reset]) :where(*) { box-sizing: border-box; margin: 0; padding: 0; }
 body:has([data-theme]) { background: var(--bg); }
 
 [data-theme] {
@@ -78,6 +104,21 @@ body:has([data-theme]) { background: var(--bg); }
   word-break: keep-all;
 }
 
+:where([data-theme]) ::placeholder { color: var(--text-muted); opacity: 1; }
+:where([data-theme]) :where(button, input, select, textarea) { font-family: inherit; }
+:where([data-theme]) :where(a) { color: inherit; }
+:where([data-theme]) ::-webkit-scrollbar { width: 8px; height: 8px; }
+:where([data-theme]) ::-webkit-scrollbar-track { background: transparent; }
+:where([data-theme]) ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+/* 모든 누를 수 있는 요소의 키보드 포커스 */
+:where([data-theme]) :where(button, a, input, select, textarea, summary, [role="button"], [tabindex="0"]):focus-visible {
+  outline: 2px solid var(--text); outline-offset: 1px;
+}
+:where([data-theme]) :where(button, [role="button"]):where(:not([class*="ui-"])):hover:not(:disabled) { filter: brightness(1.12); }
+[data-theme="light"] :where(button, [role="button"]):where(:not([class*="ui-"])):hover:not(:disabled) { filter: brightness(0.97); }
+:where([data-theme]) :where(button):disabled { cursor: not-allowed; }
+
 /* ── 버튼: ui-btn + ui-btn-primary | (기본: 보조) | ui-btn-ghost | ui-btn-danger ── */
 .ui-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -87,6 +128,10 @@ body:has([data-theme]) { background: var(--bg); }
   font: 500 13px/20px var(--font-sans); white-space: nowrap; text-decoration: none; cursor: pointer;
   transition: background-color 120ms, border-color 120ms, color 120ms;
 }
+.ui-btn-sm { height: 32px; padding: 0 10px; }
+.ui-btn-lg { height: 44px; padding: 0 20px; font-size: 14px; }
+.ui-btn-icon { width: 36px; padding: 0; }
+.ui-btn-icon.ui-btn-sm { width: 32px; }
 .ui-btn:hover { background: var(--surface-raised); }
 .ui-btn:active { background: var(--surface-pressed); }
 .ui-btn-primary { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 600; }
@@ -126,12 +171,79 @@ body:has([data-theme]) { background: var(--bg); }
 .ui-card-link:hover { background: var(--surface-raised); border-color: var(--border-strong); }
 .ui-card-link:active { background: var(--surface-pressed); }
 
+/* ── 메뉴: 세로(사이드바·레일)와 가로(상단 탭) ── */
+.ui-nav {
+  display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; height: 36px; padding: 0 10px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary);
+  font: 400 13px/20px var(--font-sans); white-space: nowrap; text-align: left; text-decoration: none; cursor: pointer;
+  transition: background-color 120ms, color 120ms;
+}
+.ui-nav:hover { background: var(--surface-raised); color: var(--text); }
+.ui-nav[aria-current="page"] { background: var(--surface-raised); color: var(--text); font-weight: 600; }
+.ui-nav[aria-current="page"] svg { color: var(--accent); }
+.ui-nav-icon { justify-content: center; width: 40px; height: 40px; padding: 0; }
+
+.ui-tab {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; box-sizing: border-box; height: 100%; min-height: 40px; padding: 0 12px;
+  border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-secondary);
+  font: 400 13px/20px var(--font-sans); white-space: nowrap; text-decoration: none; cursor: pointer;
+  transition: color 120ms, border-color 120ms;
+}
+.ui-tab:hover { color: var(--text); }
+.ui-tab[aria-current="page"] { color: var(--text); font-weight: 600; border-bottom-color: var(--accent, var(--text)); }
+
+/* ── 단계별 개수 칸 ── */
+.ui-stage {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px;
+  border: 0; background: transparent; color: var(--text); cursor: pointer; transition: background-color 120ms;
+}
+.ui-stage:hover { background: var(--surface-raised); }
+.ui-stage[aria-pressed="true"] { background: var(--surface-pressed); box-shadow: inset 0 0 0 2px var(--text); }
+.ui-stage:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+
+/* ── 누를 수 있는 목록 행 ── */
+.ui-row { cursor: pointer; transition: background-color 120ms; }
+.ui-row:hover { background: var(--surface-raised); }
+.ui-row:active, .ui-row[aria-selected="true"] { background: var(--surface-pressed); }
+.ui-row:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+
+.ui-link {
+  display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--text-secondary);
+  font: 400 13px/20px var(--font-sans); text-decoration: none; cursor: pointer;
+}
+.ui-link:hover { color: var(--text); text-decoration: underline; }
+
+.ui-skeleton { background: var(--surface-raised); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Markdown 본문 ── */
+.md-preview { font-size: 14px; line-height: 24px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.md-preview h1 { font-size: 20px; line-height: 28px; font-weight: 600; color: var(--text); margin: 24px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.md-preview h2 { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--text); margin: 24px 0 8px; }
+.md-preview h3, .md-preview h4 { font-size: 14px; line-height: 22px; font-weight: 600; color: var(--text); margin: 16px 0 4px; }
+.md-preview > div:first-child > :first-child { margin-top: 0; }
+.md-preview p { margin: 8px 0; }
+.md-preview a { color: var(--info); text-decoration: underline; }
+.md-preview strong { color: var(--text); font-weight: 600; }
+.md-preview ul, .md-preview ol { margin: 8px 0; padding-left: 24px; }
+.md-preview li { margin: 4px 0; }
+.md-preview code { font-family: var(--font-mono); font-size: 13px; background: var(--surface-raised); color: var(--text); padding: 1px 4px; border-radius: 4px; }
+.md-preview pre { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; overflow-x: auto; margin: 12px 0; }
+.md-preview pre code { background: none; padding: 0; font-size: 13px; line-height: 20px; }
+.md-preview blockquote { border-left: 2px solid var(--border-strong); margin: 8px 0; padding: 4px 16px; color: var(--text-muted); }
+.md-preview hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+.md-preview table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 13px; line-height: 20px; }
+.md-preview th { background: var(--surface-raised); color: var(--text); font-weight: 600; padding: 8px 12px; text-align: left; border: 1px solid var(--border); }
+.md-preview td { padding: 8px 12px; border: 1px solid var(--border); vertical-align: top; }
+
 .ui-btn:focus-visible, .ui-card-link:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 .ui-spin { animation: ui-spin 800ms linear infinite; }
 @keyframes ui-spin { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-btn, .ui-input, .ui-card-link { transition: none; }
+  .ui-btn, .ui-input, .ui-card-link, .ui-nav, .ui-tab, .ui-row { transition: none; }
+  .ui-skeleton { animation: none; }
   .ui-spin { animation-duration: 3s; }
 }

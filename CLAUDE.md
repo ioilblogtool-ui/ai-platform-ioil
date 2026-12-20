@@ -40,7 +40,10 @@ ai-platform-ioil/
 │   │   ├── chat/           → /chat (기존 채팅 UI)
 │   │   └── auth/           → /auth
 │   ├── components/
-│   │   ├── Sidebar.tsx         # 좌측 네비게이션 (collapsible)
+│   │   ├── Sidebar.tsx         # 좌측 메뉴 (Content Ops·AA·Casebook 공통, 접기)
+│   │   ├── shell/              # 서비스별 레이아웃 (로그인 확인 + 메뉴)
+│   │   ├── ServiceNav.tsx      # 서비스 이름 표시, 서비스 전환
+│   │   ├── Icon.tsx            # 이름으로 쓰는 아이콘
 │   │   ├── Card.tsx            # Card, CardHeader, CardTitle, EmptyState, Divider
 │   │   ├── Button.tsx          # variant: primary|secondary|ghost|danger
 │   │   ├── PageHeader.tsx      # title + badge + breadcrumbs + actions 슬롯
@@ -149,14 +152,18 @@ ALTER TABLE generation_jobs ADD CONSTRAINT generation_jobs_status_check
 - `req.user.id` = Supabase user UUID
 
 ### UI 디자인 원칙
-기준 문서는 `docs/plan/브랜드-디자인-기획서-v1.md`. 1단계(토큰, 로고, `/portal`, `/auth`)만 적용했고 나머지 화면은 옛 스타일이 남아 있다. 새로 만들거나 크게 고치는 화면은 아래를 따른다.
+기준 문서는 `docs/plan/브랜드-디자인-기획서-v1.md`. 모든 화면이 아래를 따른다.
 - 색은 `frontend/app/globals.css`의 토큰만 쓴다 (`var(--surface)`, `var(--text)` 등). 화면 파일에 HEX를 적지 않는다
-- 토큰은 `data-theme="dark" | "light"`가 붙은 요소 안에서만 값이 있다. 테마는 경로가 정한다 (나만의 AI는 light, 나머지는 dark). 서비스 레이아웃에는 그 서비스를 옮길 때 붙인다
+- 토큰은 `data-theme="dark" | "light"`가 붙은 요소 안에서만 값이 있다. 테마는 경로가 정한다 (나만의 AI는 light, 나머지는 dark). `data-service`가 붙은 요소 안에서는 `--accent`가 그 서비스 색이다. 둘 다 서비스별 `layout.tsx`가 붙인다
 - 서비스 색(`--accent-*`)은 서비스 이름 앞 표시, 현재 메뉴, 포털 카드 표시에만 쓴다. 주요 버튼은 무채색(`ui-btn ui-btn-primary`)
 - 글라스모피즘, 그라데이션, 빛 번짐 효과를 쓰지 않는다. 글자는 12px 이상, 상태는 색과 글자를 함께 표시한다
-- 아이콘은 `lucide-react`, 로고는 `components/Brand.tsx`. 이모지와 특수문자를 아이콘으로 쓰지 않는다
+- 아이콘은 `components/Icon.tsx`(`<Icon name="check" />`, 내부는 `lucide-react`), 로고는 `components/Brand.tsx`. 이모지와 특수문자를 아이콘으로 쓰지 않는다
 - 절대 Tailwind 사용 금지. 스타일은 inline CSS로 쓰고, inline으로 안 되는 hover·focus·disabled만 `globals.css`의 `ui-*` 클래스를 쓴다 (그 요소의 배경·글자·테두리색은 inline에 적지 않는다)
 - 색 토큰 뒤에 투명도를 붙이지 않는다 (`${color}30` 불가). `color-mix()`를 쓴다
+- 누를 수 있는 `div`·`tr`에는 `lib/clickable.ts`의 `clickable()`·`clickableRow()`를 펼쳐 넣는다 (키보드로도 동작). 가능하면 `button`을 쓴다
+- 상태 표시는 `StatusBadge.tsx`의 `StatusText`(점 + 글자). 메뉴와 버튼은 한국어, 고유명사와 기술 용어는 영어
+- 차트에서 항목 구분은 무채색 농도 + 이름, 자산 증감은 `--gain`(빨강)·`--loss`(파랑)와 부호
+- 예외: AA 캔버스의 분류 색(`--aa-*`)은 아이콘에만 쓴다. Mermaid·README로 내보내는 글 안의 기호는 바꾸지 않는다
 - 모바일 대응 없음, 데스크톱 전용
 
 ### Content [id] 탭 레이아웃

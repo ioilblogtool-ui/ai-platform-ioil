@@ -5,17 +5,19 @@ import { useRouter } from 'next/navigation';
 import { getDocuments, deleteDocument } from '@/lib/api';
 import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
-import { DocStatusBadge } from '@/components/StatusBadge';
+import { DOC_STATUS, DocStatusBadge } from '@/components/StatusBadge';
 import PageHeader from '@/components/PageHeader';
 import { SkeletonRows } from '@/components/Skeleton';
+import Icon from '@/components/Icon';
+import { clickable } from '@/lib/clickable';
 
 type DocType = 'plan' | 'design' | 'dev_request';
 type DocStatus = 'draft' | 'reviewed' | 'approved';
 
 const DOC_TYPE_META: Record<DocType, { label: string; icon: string; color: string }> = {
-  plan:        { label: 'Plan',        icon: '≡', color: '#60a5fa' },
-  design:      { label: 'Design',      icon: '▦', color: '#a78bfa' },
-  dev_request: { label: 'Dev Request', icon: '◎', color: '#fb923c' },
+  plan:        { label: '기획',        icon: 'file', color: 'var(--info)' },
+  design:      { label: '설계',      icon: 'grid', color: 'var(--text-secondary)' },
+  dev_request: { label: '개발 요청', icon: 'clock', color: 'var(--warning)' },
 };
 
 export default function DocumentsPage() {
@@ -65,20 +67,20 @@ export default function DocumentsPage() {
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <PageHeader title="Documents" badge={`${docs.length}개`} />
+      <PageHeader title="문서" badge={`${docs.length}개`} />
 
-      <div style={{ flex: 1, overflow: 'auto', padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ flex: 1, overflow: 'auto', padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {/* Stats */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
           {[
-            { label: '전체', value: stats.total, color: '#c8a96e' },
-            { label: 'Approved', value: stats.approved, color: '#4ade80' },
-            { label: 'Draft', value: stats.draft, color: '#8b8fa8' },
+            { label: '전체', value: stats.total, color: 'var(--text)' },
+            { label: '승인됨', value: stats.approved, color: 'var(--success)' },
+            { label: '초안', value: stats.draft, color: 'var(--text-secondary)' },
           ].map(s => (
-            <div key={s.label} style={{ padding: '14px 18px', borderRadius: 12, background: 'linear-gradient(135deg, rgba(255,255,255,0.025), rgba(255,255,255,0.01))', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <div style={{ fontSize: 22, fontWeight: 700, color: s.color, fontFamily: 'monospace' }}>{s.value}</div>
-              <div style={{ fontSize: 11, color: '#5a5870', marginTop: 4 }}>{s.label}</div>
+            <div key={s.label} style={{ padding: '14px 18px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: 24, fontWeight: 600, color: s.color, fontFamily: 'var(--font-mono)' }}>{s.value}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -91,28 +93,28 @@ export default function DocumentsPage() {
               const m = t !== 'all' ? DOC_TYPE_META[t] : null;
               return (
                 <button key={t} onClick={() => setTypeFilter(t)} style={{
-                  padding: '5px 12px', borderRadius: 7, cursor: 'pointer', fontSize: 11,
-                  background: typeFilter === t ? 'rgba(200,169,110,0.12)' : 'rgba(255,255,255,0.02)',
-                  border: typeFilter === t ? '1px solid rgba(200,169,110,0.3)' : '1px solid rgba(255,255,255,0.07)',
-                  color: typeFilter === t ? '#c8a96e' : '#5a5870',
+                  padding: '5px 12px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
+                  background: typeFilter === t ? 'var(--surface-raised)' : 'var(--surface)',
+                  border: typeFilter === t ? '1px solid var(--border-strong)' : '1px solid var(--border)',
+                  color: typeFilter === t ? 'var(--text)' : 'var(--text-muted)',
                 }}>
-                  {m ? `${m.icon} ${m.label}` : '전체'}
+                  {m ? m.label : '전체'}
                 </button>
               );
             })}
           </div>
 
-          <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.06)' }} />
+          <div style={{ width: 1, height: 20, background: 'var(--surface-raised)' }} />
 
           {/* Status filter */}
           <div style={{ display: 'flex', gap: 6 }}>
             {(['all', 'draft', 'reviewed', 'approved'] as const).map(s => (
               <button key={s} onClick={() => setStatusFilter(s)} style={{
-                padding: '5px 12px', borderRadius: 7, cursor: 'pointer', fontSize: 11,
-                background: statusFilter === s ? 'rgba(200,169,110,0.12)' : 'rgba(255,255,255,0.02)',
-                border: statusFilter === s ? '1px solid rgba(200,169,110,0.3)' : '1px solid rgba(255,255,255,0.07)',
-                color: statusFilter === s ? '#c8a96e' : '#5a5870',
-              }}>{s === 'all' ? '전체 상태' : s}</button>
+                padding: '5px 12px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
+                background: statusFilter === s ? 'var(--surface-raised)' : 'var(--surface)',
+                border: statusFilter === s ? '1px solid var(--border-strong)' : '1px solid var(--border)',
+                color: statusFilter === s ? 'var(--text)' : 'var(--text-muted)',
+              }}>{s === 'all' ? '전체 상태' : DOC_STATUS[s].label}</button>
             ))}
           </div>
 
@@ -122,8 +124,8 @@ export default function DocumentsPage() {
             onChange={e => setSearch(e.target.value)}
             placeholder="파일명/콘텐츠 제목 검색..."
             style={{
-              marginLeft: 'auto', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)',
-              borderRadius: 8, color: '#c8c6c0', fontSize: 12, padding: '6px 12px', outline: 'none', width: 200,
+              marginLeft: 'auto', background: 'var(--surface-raised)', border: '1px solid var(--border-strong)',
+              borderRadius: 8, color: 'var(--text)', fontSize: 12, padding: '6px 12px', width: 200,
             }}
           />
         </div>
@@ -134,49 +136,49 @@ export default function DocumentsPage() {
             <SkeletonRows rows={8} cols={6} />
           </Card>
         ) : filtered.length === 0 ? (
-          <Card><EmptyState icon="≡" text="문서가 없습니다" /></Card>
+          <Card><EmptyState icon="file" text="문서가 없습니다" /></Card>
         ) : (
           <Card style={{ padding: 0, overflow: 'hidden' }}>
             {/* Header */}
             <div style={{
               display: 'grid', gridTemplateColumns: '110px 1fr 160px 100px 120px 80px',
-              padding: '10px 18px', borderBottom: '1px solid rgba(255,255,255,0.05)',
-              fontSize: 10, color: '#3a3850', textTransform: 'uppercase', letterSpacing: '0.06em',
-              position: 'sticky', top: 0, zIndex: 1, background: '#111114',
+              padding: '10px 18px', borderBottom: '1px solid var(--border)',
+              fontSize: 12, color: 'var(--text-muted)',
+              position: 'sticky', top: 0, zIndex: 1, background: 'var(--surface)',
             }}>
-              <span>Type</span><span>File Path</span><span>Content Title</span><span>Status</span><span>Updated</span><span></span>
+              <span>유형</span><span>파일 경로</span><span>콘텐츠</span><span>상태</span><span>수정일</span><span></span>
             </div>
             {filtered.map((doc, i) => {
-              const tm = DOC_TYPE_META[doc.doc_type as DocType] || { label: doc.doc_type, icon: '●', color: '#8b8fa8' };
+              const tm = DOC_TYPE_META[doc.doc_type as DocType] || { label: doc.doc_type, icon: 'dot', color: 'var(--text-secondary)' };
               return (
                 <div key={doc.id} style={{
                   display: 'grid', gridTemplateColumns: '110px 1fr 160px 100px 120px 80px',
                   padding: '12px 18px', alignItems: 'center',
-                  borderBottom: i < filtered.length - 1 ? '1px solid rgba(255,255,255,0.03)' : 'none',
-                  background: i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.008)',
+                  borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none',
+                  background: i % 2 === 0 ? 'transparent' : 'var(--surface)',
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span style={{ fontSize: 12, color: tm.color }}>{tm.icon}</span>
-                    <span style={{ fontSize: 11, color: tm.color }}>{tm.label}</span>
+                    <span style={{ fontSize: 12, color: tm.color }}><Icon name={tm.icon} /></span>
+                    <span style={{ fontSize: 12, color: tm.color }}>{tm.label}</span>
                   </div>
                   <div
-                    onClick={() => doc.content_item_id && router.push(`/contents/${doc.content_item_id}/${doc.doc_type === 'dev_request' ? 'dev-request' : doc.doc_type}`)}
-                    style={{ fontSize: 12, color: '#c8c6c0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: doc.content_item_id ? 'pointer' : 'default', fontFamily: 'monospace', paddingRight: 12 }}
+                    {...clickable(doc.content_item_id && (() => router.push(`/contents/${doc.content_item_id}/${doc.doc_type === 'dev_request' ? 'dev-request' : doc.doc_type}`)))}
+                    style={{ fontSize: 12, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: doc.content_item_id ? 'pointer' : 'default', fontFamily: 'var(--font-mono)', paddingRight: 12 }}
                   >
                     {doc.file_path || '—'}
                   </div>
-                  <div style={{ fontSize: 11, color: '#5a5870', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingRight: 12 }}>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingRight: 12 }}>
                     {doc.content_items?.title || '—'}
                   </div>
                   <div><DocStatusBadge value={doc.status} size="sm" /></div>
-                  <div style={{ fontSize: 11, color: '#3a3850' }}>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                     {new Date(doc.updated_at || doc.created_at).toLocaleDateString('ko-KR')}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                    <button onClick={() => handleDelete(doc.id)} disabled={deleting === doc.id} style={{
-                      fontSize: 10, color: '#5a5870', background: 'none', border: 'none', cursor: 'pointer', padding: '3px 6px',
+                    <button onClick={() => handleDelete(doc.id)} disabled={deleting === doc.id} aria-label="문서 삭제" title="문서 삭제" style={{
+                      fontSize: 12, color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', padding: '3px 6px',
                     }}>
-                      {deleting === doc.id ? '...' : '✕'}
+                      {deleting === doc.id ? '...' : <Icon name="x" />}
                     </button>
                   </div>
                 </div>

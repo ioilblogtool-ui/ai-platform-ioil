@@ -17,6 +17,7 @@ import {
   type CbCase, type CbEvent, type CbImprovement, type CbRetro, type CodeLists, type TargetType,
 } from '@/lib/casebook/format';
 import { CodeSelect, CodeText, ErrorLine, Field, inputStyle, selectStyle, Pill, useCodeLists } from '@/components/casebook/ui';
+import Icon from '@/components/Icon';
 
 type Detail = { case: CbCase; events: CbEvent[]; retro: CbRetro | null; improvements: CbImprovement[] };
 
@@ -112,17 +113,17 @@ function CaseInfo({ c, lists, onPatch }: { c: CbCase; lists: CodeLists; onPatch:
             onChange={(e) => onPatch({ purchase_confirmed_at: e.target.value || null })} />
         </Field>
       </div>
-      <div style={{ display: 'flex', gap: 18, alignItems: 'center', marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.04)', flexWrap: 'wrap' }}>
-        <span style={{ fontSize: 11, color: '#5a5870' }}>로컬 원문</span>
+      <div style={{ display: 'flex', gap: 18, alignItems: 'center', marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)', flexWrap: 'wrap' }}>
+        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>로컬 원문</span>
         <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
           삭제 기한
           <input type="date" value={c.raw_delete_due_at ?? ''} style={inputStyle}
             onChange={(e) => onPatch({ raw_delete_due_at: e.target.value || null })} />
         </label>
-        {raw === 'overdue' && <Pill text="기한 지남" color="#f87171" />}
-        {raw === 'soon' && <Pill text="기한 임박" color="#fbbf24" />}
+        {raw === 'overdue' && <Pill text="기한 지남" color="var(--danger)" />}
+        {raw === 'soon' && <Pill text="기한 임박" color="var(--warning)" />}
         {c.deleted_at ? (
-          <span style={{ fontSize: 12, color: '#4ade80' }}>
+          <span style={{ fontSize: 12, color: 'var(--success)' }}>
             삭제 완료 {c.deleted_at.slice(0, 10)}{' '}
             <button onClick={() => onPatch({ deleted_at: null })} style={linkBtn}>되돌리기</button>
           </span>
@@ -141,8 +142,8 @@ function CaseInfo({ c, lists, onPatch }: { c: CbCase; lists: CodeLists; onPatch:
 function Info({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-      <span style={{ fontSize: 10.5, color: '#5a5870' }}>{label}</span>
-      <span style={{ fontSize: 12.5, color: '#e2e0db' }}>{children}</span>
+      <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{label}</span>
+      <span style={{ fontSize: 13, color: 'var(--text)' }}>{children}</span>
     </div>
   );
 }
@@ -182,17 +183,17 @@ function Timeline({ caseId, events, lists, onChange }: { caseId: string; events:
   return (
     <Card style={{ padding: '16px 20px' }}>
       <CardHeader><CardTitle>단계 타임라인</CardTitle></CardHeader>
-      {events.length === 0 ? <EmptyState icon="◷" text="기록된 단계가 없습니다" /> : (
+      {events.length === 0 ? <EmptyState icon="clock" text="기록된 단계가 없습니다" /> : (
         <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {events.map((e, i) => (
-            <li key={e.id} style={{ display: 'flex', gap: 12, padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,0.04)' }}>
-              <span style={{ width: 22, color: '#c8a96e', fontSize: 11, paddingTop: 1 }}>{i + 1}</span>
+            <li key={e.id} style={{ display: 'flex', gap: 12, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+              <span style={{ width: 22, color: 'var(--text)', fontSize: 12, paddingTop: 1 }}>{i + 1}</span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 12.5, color: '#e2e0db' }}>
+                <div style={{ fontSize: 13, color: 'var(--text)' }}>
                   <CodeText lists={lists} listKey="step" code={e.step_code} />
-                  {e.result_code && <span style={{ marginLeft: 8 }}><Pill text={lists.result.find(r => r.code === e.result_code)?.label ?? e.result_code} color="#60a5fa" /></span>}
+                  {e.result_code && <span style={{ marginLeft: 8 }}><Pill text={lists.result.find(r => r.code === e.result_code)?.label ?? e.result_code} color="var(--info)" /></span>}
                 </div>
-                <div style={{ fontSize: 11, color: '#5a5870', marginTop: 3 }}>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
                   {formatDateTime(e.occurred_at)} · {formatMinutes(e.minutes)}
                   {e.tool_version && ` · 도구 ${e.tool_version}`}{e.pattern_version && ` · 패턴 ${e.pattern_version}`}
                 </div>
@@ -222,14 +223,14 @@ function StepMinutes({ events, lists }: { events: CbEvent[]; lists: CodeLists })
   const max = Math.max(1, ...rows.map(r => r.minutes));
   return (
     <Card style={{ padding: '16px 20px' }}>
-      <CardHeader><CardTitle>단계별 시간</CardTitle><span style={{ fontSize: 11, color: '#9a98a8' }}>합계 {formatMinutes(total)}</span></CardHeader>
-      {rows.length === 0 ? <div style={{ fontSize: 12, color: '#5a5870' }}>—</div> : rows.map(r => (
+      <CardHeader><CardTitle>단계별 시간</CardTitle><span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>합계 {formatMinutes(total)}</span></CardHeader>
+      {rows.length === 0 ? <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>—</div> : rows.map(r => (
         <div key={r.code} style={{ display: 'grid', gridTemplateColumns: '1fr 2fr 70px', gap: 8, alignItems: 'center', padding: '4px 0' }}>
           <span style={{ fontSize: 12 }}><CodeText lists={lists} listKey="step" code={r.code} /></span>
-          <span style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.04)', overflow: 'hidden' }}>
-            <span style={{ display: 'block', height: '100%', width: `${(r.minutes / max) * 100}%`, background: '#c8a96e' }} />
+          <span style={{ height: 6, borderRadius: 4, background: 'var(--surface-raised)', overflow: 'hidden' }}>
+            <span style={{ display: 'block', height: '100%', width: `${(r.minutes / max) * 100}%`, background: 'var(--action)' }} />
           </span>
-          <span style={{ fontSize: 11, color: '#9a98a8', textAlign: 'right' }}>{formatMinutes(r.minutes)}</span>
+          <span style={{ fontSize: 12, color: 'var(--text-secondary)', textAlign: 'right' }}>{formatMinutes(r.minutes)}</span>
         </div>
       ))}
     </Card>
@@ -263,7 +264,7 @@ function Retro({ caseId, retro, onSaved }: { caseId: string; retro: CbRetro | nu
 
   return (
     <Card style={{ padding: '16px 20px' }}>
-      <CardHeader><CardTitle>회고 3줄</CardTitle><span style={{ fontSize: 10.5, color: '#5a5870' }}>방법에 대한 메모만 · {NOTE_MAX}자</span></CardHeader>
+      <CardHeader><CardTitle>회고 3줄</CardTitle><span style={{ fontSize: 12, color: 'var(--text-muted)' }}>방법에 대한 메모만 · {NOTE_MAX}자</span></CardHeader>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {RETRO_FIELDS.map(f => (
           <Field key={f.key} label={f.label}>
@@ -275,7 +276,7 @@ function Retro({ caseId, retro, onSaved }: { caseId: string; retro: CbRetro | nu
       <ErrorLine message={error ?? (problems[0] as string | undefined) ?? null} />
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
         <Button size="sm" variant="primary" disabled={problems.length > 0} onClick={save}>저장</Button>
-        {saved && <span style={{ fontSize: 11, color: '#4ade80' }}>저장됨</span>}
+        {saved && <span style={{ fontSize: 12, color: 'var(--success)' }}>저장됨</span>}
       </div>
     </Card>
   );
@@ -299,16 +300,16 @@ function Improvements({ caseId, items, onChange }: { caseId: string; items: CbIm
 
   return (
     <Card style={{ padding: '16px 20px' }}>
-      <CardHeader><CardTitle>연결된 개선 항목</CardTitle><Link href="/casebook/improvements" style={{ fontSize: 11, color: '#c8a96e' }}>개선 로그 →</Link></CardHeader>
-      {items.length === 0 ? <div style={{ fontSize: 12, color: '#5a5870', padding: '4px 0 10px' }}>이 케이스에서 나온 개선 항목이 없습니다.</div> : (
+      <CardHeader><CardTitle>연결된 개선 항목</CardTitle><Link href="/casebook/improvements" style={{ fontSize: 12, color: 'var(--text)' }}>개선 로그 <Icon name="arrow-right" /></Link></CardHeader>
+      {items.length === 0 ? <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '4px 0 10px' }}>이 케이스에서 나온 개선 항목이 없습니다.</div> : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 12 }}>
           {items.map(i => (
             <div key={i.id} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 12 }}>
               <Pill text={STATUS_LABEL[i.status]} color={STATUS_COLOR[i.status]} />
-              <span style={{ color: '#9a98a8', width: 64 }}>{TARGET_LABEL[i.target_type]}</span>
-              <span style={{ flex: 1, color: '#e2e0db' }}>{i.method_note}</span>
-              <span style={{ color: '#5a5870' }}>{i.applied_version ?? ''}</span>
-              <span style={{ color: '#9a98a8' }}>{metricChange(i.before_metric, i.after_metric)}</span>
+              <span style={{ color: 'var(--text-secondary)', width: 64 }}>{TARGET_LABEL[i.target_type]}</span>
+              <span style={{ flex: 1, color: 'var(--text)' }}>{i.method_note}</span>
+              <span style={{ color: 'var(--text-muted)' }}>{i.applied_version ?? ''}</span>
+              <span style={{ color: 'var(--text-secondary)' }}>{metricChange(i.before_metric, i.after_metric)}</span>
             </div>
           ))}
         </div>
@@ -329,4 +330,4 @@ function Improvements({ caseId, items, onChange }: { caseId: string; items: CbIm
   );
 }
 
-const linkBtn: React.CSSProperties = { background: 'none', border: 'none', color: '#5a5870', fontSize: 11, cursor: 'pointer', padding: 0 };
+const linkBtn: React.CSSProperties = { background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: 12, cursor: 'pointer', padding: 0 };

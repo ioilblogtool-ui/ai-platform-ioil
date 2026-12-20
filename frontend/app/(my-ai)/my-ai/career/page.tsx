@@ -3,17 +3,19 @@
 import { useEffect, useState } from 'react';
 import { localDateString } from '@/lib/date';
 import { getModuleRecords, createModuleRecord, deleteModuleRecord, generateMyAiReport, getMyAiReports, getMyAiReport, ModuleRecord, AiReport } from '@/lib/api';
+import Icon from '@/components/Icon';
+import { clickable } from '@/lib/clickable';
 
 const REC_TYPES = ['목표', '스킬 습득', '성과', '교육·자격증', '네트워킹', '기타'];
 const emptyForm = () => ({ record_type: '목표', title: '', detail: '', salary: '', recorded_at: localDateString() });
 
 const TYPE_COLORS: Record<string, { color: string; bg: string }> = {
-  '목표':      { color: '#534AB7', bg: '#EEEDFE' },
-  '스킬 습득': { color: '#1D9E75', bg: '#E1F5EE' },
-  '성과':      { color: '#854F0B', bg: '#FAEEDA' },
-  '교육·자격증':{ color: '#185FA5', bg: '#E6F1FB' },
-  '네트워킹':  { color: '#3B6D11', bg: '#EAF3DE' },
-  '기타':      { color: '#9490C0', bg: '#F4F3FF' },
+  '목표':      { color: 'var(--text)', bg: 'var(--surface-raised)' },
+  '스킬 습득': { color: 'var(--success)', bg: 'color-mix(in srgb, var(--success) 12%, transparent)' },
+  '성과':      { color: 'var(--warning)', bg: 'color-mix(in srgb, var(--warning) 12%, transparent)' },
+  '교육·자격증':{ color: 'var(--info)', bg: 'color-mix(in srgb, var(--info) 12%, transparent)' },
+  '네트워킹':  { color: 'var(--success)', bg: 'color-mix(in srgb, var(--success) 12%, transparent)' },
+  '기타':      { color: 'var(--text-muted)', bg: 'var(--surface-raised)' },
 };
 
 export default function CareerPage() {
@@ -65,14 +67,14 @@ export default function CareerPage() {
   }
 
   if (loading) return <div style={s.center}>불러오는 중...</div>;
-  if (error)   return <div style={s.center} onClick={load}>⚠ {error} — 다시 시도</div>;
+  if (error)   return <div style={s.center} {...clickable(load)}><Icon name="alert" /> {error} — 다시 시도</div>;
 
   return (
     <div>
       <div style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 커리어</div>
-          <div style={s.title}>💼 커리어</div>
+          <div style={s.title}><Icon name="briefcase" /> 커리어</div>
           <div style={s.sub}>기록 {records.length}개 · 월간 AI 리포트</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
@@ -83,11 +85,11 @@ export default function CareerPage() {
 
       {/* 유형 필터 */}
       <div style={s.filterRow}>
-        <div style={{ ...s.filterChip, ...(filter === '' ? s.filterActive : {}) }} onClick={() => setFilter('')}>전체 ({records.length})</div>
+        <div style={{ ...s.filterChip, ...(filter === '' ? s.filterActive : {}) }} {...clickable(() => setFilter(''))}>전체 ({records.length})</div>
         {REC_TYPES.map(t => {
           const cnt = records.filter(r => r.record_type === t).length;
           if (!cnt && filter !== t) return null;
-          return <div key={t} style={{ ...s.filterChip, ...(filter === t ? s.filterActive : {}) }} onClick={() => setFilter(p => p === t ? '' : t)}>{t} ({cnt})</div>;
+          return <div key={t} style={{ ...s.filterChip, ...(filter === t ? s.filterActive : {}) }} {...clickable(() => setFilter(p => p === t ? '' : t))}>{t} ({cnt})</div>;
         })}
       </div>
 
@@ -108,7 +110,7 @@ export default function CareerPage() {
                   </div>
                   {rec.data.detail && <div style={s.rowDetail}>{rec.data.detail}</div>}
                 </div>
-                <span style={s.delBtn} onClick={() => { if(confirm('삭제?')) deleteModuleRecord(rec.id).then(load); }}>×</span>
+                <span style={s.delBtn} {...clickable(() => { if(confirm('삭제?')) deleteModuleRecord(rec.id).then(load); })}>×</span>
               </div>
             );
           })}
@@ -117,17 +119,17 @@ export default function CareerPage() {
         {/* AI 리포트 */}
         <div style={s.card}>
           <div style={s.cardTitle}>AI 월간 리포트{report && <span style={s.reportDate}>{new Date(report.generated_at).toLocaleDateString('ko-KR')}</span>}</div>
-          {reportContent ? <div style={s.reportPreview}>{reportContent}</div> : <div style={s.emptyReport}><div style={s.emptyIcon}>💼</div><div style={s.emptyText}>기록을 추가한 뒤 AI 리포트를 생성해보세요.</div></div>}
+          {reportContent ? <div style={s.reportPreview}>{reportContent}</div> : <div style={s.emptyReport}><div style={s.emptyIcon}><Icon name="briefcase" /></div><div style={s.emptyText}>기록을 추가한 뒤 AI 리포트를 생성해보세요.</div></div>}
         </div>
       </div>
 
       {modalOpen && (
         <div style={s.overlay} onClick={e => { if (e.target === e.currentTarget) setModalOpen(false); }}>
           <div style={s.modal}>
-            <div style={s.modalHeader}><span style={s.modalTitle}>커리어 기록 추가</span><span style={s.modalClose} onClick={() => setModalOpen(false)}>×</span></div>
+            <div style={s.modalHeader}><span style={s.modalTitle}>커리어 기록 추가</span><span style={s.modalClose} {...clickable(() => setModalOpen(false))}>×</span></div>
             <div style={s.field}>
               <label style={s.label}>유형</label>
-              <div style={s.typeGrid}>{REC_TYPES.map(t => { const tc = TYPE_COLORS[t]; return <div key={t} style={{ ...s.typeChip, ...(form.record_type === t ? { background: tc.bg, borderColor: tc.color, color: tc.color, fontWeight: 600 } : {}) }} onClick={() => setForm(f => ({ ...f, record_type: t }))}>{t}</div>; })}</div>
+              <div style={s.typeGrid}>{REC_TYPES.map(t => { const tc = TYPE_COLORS[t]; return <div key={t} style={{ ...s.typeChip, ...(form.record_type === t ? { background: tc.bg, borderColor: tc.color, color: tc.color, fontWeight: 600 } : {}) }} {...clickable(() => setForm(f => ({ ...f, record_type: t })))}>{t}</div>; })}</div>
             </div>
             <div style={s.field}><label style={s.label}>내용 *</label><input style={s.input} placeholder="예: Next.js 마스터, 팀장 승진 목표, AWS SAA 취득" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} /></div>
             <div style={s.field}><label style={s.label}>상세 내용</label><textarea style={{ ...s.input, height: 64, resize: 'vertical' as const }} placeholder="구체적인 계획이나 결과를 기록하세요" value={form.detail} onChange={e => setForm(f => ({ ...f, detail: e.target.value }))} /></div>
@@ -145,43 +147,43 @@ export default function CareerPage() {
 }
 
 const s: Record<string, React.CSSProperties> = {
-  center: { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: '#9490C0', fontSize: 14, cursor: 'pointer' },
+  center: { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: 'var(--text-muted)', fontSize: 14, cursor: 'pointer' },
   pageHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 },
-  breadcrumb: { fontSize: 12, color: '#9490C0', marginBottom: 4 },
-  title: { fontSize: 18, fontWeight: 600, color: '#1A1830' },
-  sub: { fontSize: 12, color: '#9490C0', marginTop: 2 },
-  btnPrimary: { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: '#534AB7', color: '#fff', cursor: 'pointer' },
-  btnSecondary: { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', background: '#fff', color: '#534AB7', cursor: 'pointer' },
+  breadcrumb: { fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 },
+  title: { fontSize: 20, fontWeight: 600, color: 'var(--text)' },
+  sub: { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
+  btnPrimary: { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: 'var(--action)', color: 'var(--on-action)', cursor: 'pointer' },
+  btnSecondary: { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer' },
   filterRow: { display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' as const },
-  filterChip: { fontSize: 12, padding: '5px 12px', borderRadius: 16, border: '1px solid rgba(83,74,183,0.12)', color: '#4A4870', cursor: 'pointer', background: '#fff' },
-  filterActive: { background: '#EEEDFE', borderColor: '#534AB7', color: '#534AB7', fontWeight: 600 },
+  filterChip: { fontSize: 12, padding: '5px 12px', borderRadius: 12, border: '1px solid var(--border)', color: 'var(--text-secondary)', cursor: 'pointer', background: 'var(--surface)' },
+  filterActive: { background: 'var(--surface-raised)', borderColor: 'var(--text)', color: 'var(--text)', fontWeight: 600 },
   twoCol: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 },
-  card: { background: '#fff', border: '1px solid rgba(83,74,183,0.08)', borderRadius: 14, padding: '16px' },
-  cardTitle: { fontSize: 13, fontWeight: 600, color: '#4A4870', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  empty: { fontSize: 13, color: '#9490C0', textAlign: 'center' as const, padding: '20px 0' },
+  card: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px' },
+  cardTitle: { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  empty: { fontSize: 13, color: 'var(--text-muted)', textAlign: 'center' as const, padding: '20px 0' },
   emptyReport: { textAlign: 'center' as const, padding: '24px 0' },
-  emptyIcon: { fontSize: 28, marginBottom: 8 },
-  emptyText: { fontSize: 12, color: '#9490C0' },
-  row: { display: 'flex', alignItems: 'flex-start', gap: 8, padding: '10px 0', borderBottom: '1px solid rgba(83,74,183,0.06)' },
+  emptyIcon: { fontSize: 24, marginBottom: 8 },
+  emptyText: { fontSize: 12, color: 'var(--text-muted)' },
+  row: { display: 'flex', alignItems: 'flex-start', gap: 8, padding: '10px 0', borderBottom: '1px solid var(--border)' },
   rowInfo: { flex: 1, minWidth: 0 },
-  rowTitle: { fontSize: 13, fontWeight: 500, color: '#1A1830', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-  rowMeta: { display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: '#9490C0', marginTop: 3, flexWrap: 'wrap' as const },
-  typeBadge: { fontSize: 10, padding: '1px 5px', borderRadius: 4, fontWeight: 600 },
-  rowDetail: { fontSize: 11, color: '#9490C0', marginTop: 3, lineHeight: 1.5 },
-  delBtn: { fontSize: 15, color: '#C0BDDA', cursor: 'pointer', flexShrink: 0 },
-  reportDate: { fontSize: 11, color: '#9490C0', fontWeight: 400 },
-  reportPreview: { background: '#F8F7FF', borderRadius: 10, padding: '14px', fontSize: 13, lineHeight: 1.85, color: '#4A4870', whiteSpace: 'pre-wrap' as const },
-  overlay: { position: 'fixed' as const, inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
-  modal: { background: '#fff', borderRadius: 16, padding: '24px', width: 440, boxShadow: '0 8px 32px rgba(0,0,0,0.12)', maxHeight: '90vh', overflowY: 'auto' as const },
+  rowTitle: { fontSize: 13, fontWeight: 500, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  rowMeta: { display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-muted)', marginTop: 3, flexWrap: 'wrap' as const },
+  typeBadge: { fontSize: 12, padding: '1px 5px', borderRadius: 4, fontWeight: 600 },
+  rowDetail: { fontSize: 12, color: 'var(--text-muted)', marginTop: 3, lineHeight: 1.5 },
+  delBtn: { fontSize: 16, color: 'var(--text-muted)', cursor: 'pointer', flexShrink: 0 },
+  reportDate: { fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 },
+  reportPreview: { background: 'var(--bg)', borderRadius: 8, padding: '14px', fontSize: 13, lineHeight: 1.85, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' as const },
+  overlay: { position: 'fixed' as const, inset: 0, background: 'var(--overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
+  modal: { background: 'var(--surface)', borderRadius: 12, padding: '24px', width: 440, boxShadow: 'var(--shadow)', maxHeight: '90vh', overflowY: 'auto' as const },
   modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  modalTitle: { fontSize: 15, fontWeight: 600, color: '#1A1830' },
-  modalClose: { fontSize: 18, color: '#9490C0', cursor: 'pointer', lineHeight: 1 },
+  modalTitle: { fontSize: 16, fontWeight: 600, color: 'var(--text)' },
+  modalClose: { fontSize: 20, color: 'var(--text-muted)', cursor: 'pointer', lineHeight: 1 },
   typeGrid: { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 7 },
-  typeChip: { padding: '7px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.15)', fontSize: 11, color: '#4A4870', cursor: 'pointer', textAlign: 'center' as const, background: '#F8F7FF' },
+  typeChip: { padding: '7px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer', textAlign: 'center' as const, background: 'var(--bg)' },
   twoField: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 },
   field: { marginBottom: 14 },
-  label: { display: 'block', fontSize: 12, color: '#4A4870', marginBottom: 6, fontWeight: 500 },
-  input: { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', fontSize: 13, color: '#1A1830', outline: 'none', boxSizing: 'border-box' as const, background: '#FAFAFE' },
-  formError: { fontSize: 12, color: '#E53E3E', marginBottom: 12, background: '#FEE8E8', padding: '8px 12px', borderRadius: 6 },
+  label: { display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 500 },
+  input: { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: 13, color: 'var(--text)', boxSizing: 'border-box' as const, background: 'var(--surface)' },
+  formError: { fontSize: 12, color: 'var(--danger)', marginBottom: 12, background: 'color-mix(in srgb, var(--danger) 12%, transparent)', padding: '8px 12px', borderRadius: 8 },
   modalFooter: { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 },
 };

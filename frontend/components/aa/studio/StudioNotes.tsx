@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type FormEvent, type Re
 import MarkdownPreview from '@/components/MarkdownPreview';
 import { aaApi } from '@/lib/aa/architecture-api';
 import type { ArchitectureNote, NoteKind, NoteSummary, NoteTargetType } from '@/lib/aa/aa-client';
+import Icon from '@/components/Icon';
 
 const NotesContext = createContext<{ projectId: string; summary: NoteSummary | null; refresh: () => void } | null>(null);
 
@@ -28,9 +29,9 @@ export function useComponentNoteCounts(componentId: string | undefined) {
 }
 
 const labels: Record<NoteKind, string> = { memo: '메모', question: '질문', todo: '할 일', decision: '결정', ai_answer: 'AI 답변 메모' };
-const section = { display: 'grid', gap: 8, marginTop: 16, borderTop: '1px solid #303036', paddingTop: 12 };
-const field = { boxSizing: 'border-box' as const, width: '100%', color: '#e8e6e1', background: '#141417', border: '1px solid #43434b', borderRadius: 5, padding: 6, font: 'inherit' };
-const button = { color: '#e8e6e1', background: '#25252a', border: '1px solid #43434b', borderRadius: 5, padding: '5px 8px', cursor: 'pointer' };
+const section = { display: 'grid', gap: 8, marginTop: 16, borderTop: '1px solid var(--border)', paddingTop: 12 };
+const field = { boxSizing: 'border-box' as const, width: '100%', color: 'var(--text)', background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 4, padding: 6, font: 'inherit' };
+const button = { color: 'var(--text)', background: 'var(--surface-raised)', border: '1px solid var(--border)', borderRadius: 4, padding: '5px 8px', cursor: 'pointer' };
 
 export function StudioNotes({ targetType, targetRef, q }: { targetType: NoteTargetType; targetRef: string; q?: string }) {
   const context = useContext(NotesContext);
@@ -60,7 +61,7 @@ function StageNotes() {
         {stages.map(([stage, label]) => {
           const counts = context?.summary?.byStage[stage];
           return <button key={stage} type="button" aria-pressed={stage === active}
-            style={stage === active ? { ...button, borderColor: '#c8a96e' } : button} onClick={() => setActive(stage)}>
+            style={stage === active ? { ...button, borderColor: 'var(--text)' } : button} onClick={() => setActive(stage)}>
             {label}{counts ? ` · 질문 ${counts.openQuestions} · 할 일 ${counts.openTodos}` : ''}
           </button>;
         })}
@@ -167,7 +168,7 @@ function NoteList({ projectId, targetType, targetRef, targetVersionId, q, refres
         <strong>노트{total ? ' (' + total + ')' : ''}</strong>
         {!editing && <button type="button" style={button} disabled={busy || loading} onClick={() => open('new')}>+ 노트</button>}
       </div>
-      {error && <div role="alert" style={{ color: '#ff9b9d' }}>{error}</div>}
+      {error && <div role="alert" style={{ color: 'var(--danger)' }}>{error}</div>}
       {editing && <form onSubmit={save} style={{ display: 'grid', gap: 6 }}
         onKeyDown={(event) => {
           event.stopPropagation();
@@ -195,8 +196,8 @@ function NoteList({ projectId, targetType, targetRef, targetVersionId, q, refres
       </form>}
       {loading && <span role="status">노트 불러오는 중…</span>}
       {!loading && !error && !notes.length && <span>아직 노트가 없습니다.</span>}
-      {notes.map((note) => <article key={note.id} style={{ borderTop: '1px solid #303036', paddingTop: 8, overflowWrap: 'anywhere' }}>
-        <strong>{note.pinned && '📌 '}{note.title || labels[note.kind]}</strong>
+      {notes.map((note) => <article key={note.id} style={{ borderTop: '1px solid var(--border)', paddingTop: 8, overflowWrap: 'anywhere' }}>
+        <strong>{note.pinned && <><Icon name="pin" /> </>}{note.title || labels[note.kind]}</strong>
         <div>{labels[note.kind]}{note.status ? (note.status === 'open' ? ' · 열림' : ' · 완료') : ''}{note.targetMissing && ' · 대상 없음'}</div>
         {note.bodyMd && <MarkdownPreview content={note.bodyMd} />}
         {note.source && <small>출처 {note.source}</small>}

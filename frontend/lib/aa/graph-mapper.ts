@@ -106,7 +106,7 @@ export function toFlow(
         nodes.push({
           ...base, type: 'container', data: { ...data, ...(trust ? { trust } : {}), tier: typeof c.properties?.tier === 'string' ? c.properties.tier : undefined },
           width: n.width, height: n.height,
-          style: { width: n.width, height: n.height, padding: 0, background: 'transparent', borderStyle: 'none', borderRadius: 10, boxShadow: 'none' },
+          style: { width: n.width, height: n.height, padding: 0, background: 'transparent', borderStyle: 'none', borderRadius: 8, boxShadow: 'none' },
         });
       } else {
         nodes.push({ ...base, type: 'component', data });
@@ -116,7 +116,7 @@ export function toFlow(
         ...base, type: 'group', data: { label: n.label ?? '' },
         width: n.width, height: n.height,
         // React Flow 기본 .react-flow__node-group 스타일(패딩·테두리·배경)을 끄고 GroupNode가 그린다
-        style: { width: n.width, height: n.height, padding: 0, background: 'transparent', borderStyle: 'none', borderRadius: 10, boxShadow: 'none' },
+        style: { width: n.width, height: n.height, padding: 0, background: 'transparent', borderStyle: 'none', borderRadius: 8, boxShadow: 'none' },
       });
     } else if (n.kind === 'note') {
       nodes.push({ ...base, type: 'note', data: { text: n.text ?? '' } });

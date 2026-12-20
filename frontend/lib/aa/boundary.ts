@@ -97,4 +97,4 @@ export function resolveBaseView(model: ArchitectureModel, chosen: string | null 
 }
 
 export const BOUNDARY_LABEL: Record<BoundaryKind, string> = { confirmed: '경계 통과', inferred: '경계 통과(추론)', possible: '경계 통과 가능' };
-export const DATA_CLASS_COLOR: Partial<Record<DataClass, string>> = { personal: '#f5a524', sensitive: '#e5484d' };
+export const DATA_CLASS_COLOR: Partial<Record<DataClass, string>> = { personal: 'var(--warning)', sensitive: 'var(--danger)' };

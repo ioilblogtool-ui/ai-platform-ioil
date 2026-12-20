@@ -15,7 +15,7 @@ test('포털 → Content Ops 대시보드', async ({ page }) => {
   await page.goto('/portal');
   await page.getByText('Content Ops', { exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard/);
-  await expect(page.getByText('Dashboard', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: '대시보드' })).toBeVisible();
 });
 
 test('포털 → AA Workbench 프로젝트 목록', async ({ page }) => {
@@ -23,7 +23,7 @@ test('포털 → AA Workbench 프로젝트 목록', async ({ page }) => {
   await page.getByText('AA Workbench', { exact: true }).click();
   await expect(page).toHaveURL(/\/aa/);
   await page.goto('/aa/projects');
-  await expect(page.getByText('Architecture Projects')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '프로젝트', exact: true })).toBeVisible();
 });
 
 test('로그인하지 않으면 /auth로 보낸다', async ({ browser }) => {

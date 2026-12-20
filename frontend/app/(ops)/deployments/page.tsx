@@ -8,25 +8,27 @@ import Button from '@/components/Button';
 import { DeployStatusDot } from '@/components/StatusBadge';
 import PageHeader from '@/components/PageHeader';
 import { SkeletonRows } from '@/components/Skeleton';
+import Icon from '@/components/Icon';
+import { clickable } from '@/lib/clickable';
 
 type Platform = 'cloudflare' | 'vercel' | 'railway' | 'other';
 type Environment = 'prod' | 'staging' | 'dev';
 type DeployStatus = 'pending' | 'success' | 'failed';
 
 const PLATFORM_META: Record<string, { label: string; color: string }> = {
-  cloudflare: { label: 'Cloudflare', color: '#f97316' },
-  vercel:     { label: 'Vercel',     color: '#e2e0db' },
-  railway:    { label: 'Railway',    color: '#a78bfa' },
-  other:      { label: 'Other',      color: '#8b8fa8' },
+  cloudflare: { label: 'Cloudflare', color: 'var(--warning)' },
+  vercel:     { label: 'Vercel',     color: 'var(--text)' },
+  railway:    { label: 'Railway',    color: 'var(--text-secondary)' },
+  other:      { label: '기타',      color: 'var(--text-secondary)' },
 };
 
 const ENV_META: Record<string, { label: string; color: string }> = {
-  prod:    { label: 'Production', color: '#4ade80' },
-  staging: { label: 'Staging',   color: '#fbbf24' },
-  dev:     { label: 'Dev',       color: '#60a5fa' },
+  prod:    { label: '운영', color: 'var(--success)' },
+  staging: { label: '스테이징',   color: 'var(--warning)' },
+  dev:     { label: '개발',       color: 'var(--info)' },
 };
 
-const STATUS_LABEL: Record<string, string> = { pending: 'Pending', success: 'Success', failed: 'Failed' };
+const STATUS_LABEL: Record<string, string> = { pending: '대기', success: '성공', failed: '실패' };
 
 export default function DeploymentsPage() {
   const router = useRouter();
@@ -72,21 +74,21 @@ export default function DeploymentsPage() {
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <PageHeader title="Deployments" badge={`${stats.total}개`} />
+      <PageHeader title="배포" badge={`${stats.total}개`} />
 
-      <div style={{ flex: 1, overflow: 'auto', padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ flex: 1, overflow: 'auto', padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {/* Stats row */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
           {[
-            { label: '전체', value: stats.total, color: '#c8a96e' },
-            { label: 'Success', value: stats.success, color: '#4ade80' },
-            { label: 'Pending', value: stats.pending, color: '#fbbf24' },
-            { label: 'Failed', value: stats.failed, color: '#f87171' },
+            { label: '전체', value: stats.total, color: 'var(--text)' },
+            { label: '성공', value: stats.success, color: 'var(--success)' },
+            { label: '대기', value: stats.pending, color: 'var(--warning)' },
+            { label: '실패', value: stats.failed, color: 'var(--danger)' },
           ].map(s => (
-            <div key={s.label} style={{ padding: '14px 18px', borderRadius: 12, background: 'linear-gradient(135deg, rgba(255,255,255,0.025), rgba(255,255,255,0.01))', border: '1px solid rgba(255,255,255,0.06)' }}>
-              <div style={{ fontSize: 22, fontWeight: 700, color: s.color, fontFamily: 'monospace' }}>{s.value}</div>
-              <div style={{ fontSize: 11, color: '#5a5870', marginTop: 4 }}>{s.label}</div>
+            <div key={s.label} style={{ padding: '14px 18px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: 24, fontWeight: 600, color: s.color, fontFamily: 'var(--font-mono)' }}>{s.value}</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{s.label}</div>
             </div>
           ))}
         </div>
@@ -97,9 +99,9 @@ export default function DeploymentsPage() {
             {Object.entries(byPlatform).map(([platform, count]) => {
               const m = PLATFORM_META[platform] || PLATFORM_META.other;
               return (
-                <div key={platform} style={{ padding: '6px 14px', borderRadius: 8, background: `${m.color}08`, border: `1px solid ${m.color}25`, fontSize: 12 }}>
+                <div key={platform} style={{ padding: '6px 14px', borderRadius: 8, background: `color-mix(in srgb, ${m.color} 10%, transparent)`, border: `1px solid color-mix(in srgb, ${m.color} 15%, transparent)`, fontSize: 12 }}>
                   <span style={{ color: m.color }}>{m.label}</span>
-                  <span style={{ color: '#5a5870', marginLeft: 8 }}>{count}</span>
+                  <span style={{ color: 'var(--text-muted)', marginLeft: 8 }}>{count}</span>
                 </div>
               );
             })}
@@ -110,14 +112,14 @@ export default function DeploymentsPage() {
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {(['all', 'success', 'pending', 'failed'] as const).map(f => (
             <button key={f} onClick={() => setStatusFilter(f)} style={{
-              padding: '5px 12px', borderRadius: 7, cursor: 'pointer', fontSize: 11,
-              background: statusFilter === f ? 'rgba(200,169,110,0.12)' : 'rgba(255,255,255,0.02)',
-              border: statusFilter === f ? '1px solid rgba(200,169,110,0.3)' : '1px solid rgba(255,255,255,0.07)',
-              color: statusFilter === f ? '#c8a96e' : '#5a5870',
+              padding: '5px 12px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
+              background: statusFilter === f ? 'var(--surface-raised)' : 'var(--surface)',
+              border: statusFilter === f ? '1px solid var(--border-strong)' : '1px solid var(--border)',
+              color: statusFilter === f ? 'var(--text)' : 'var(--text-muted)',
             }}>{f === 'all' ? '전체' : STATUS_LABEL[f]}</button>
           ))}
           <div style={{ marginLeft: 'auto' }}>
-            <Button variant="ghost" size="sm" onClick={loadDeployments}>↺ 새로고침</Button>
+            <Button variant="ghost" size="sm" onClick={loadDeployments}><Icon name="refresh" /> 새로고침</Button>
           </div>
         </div>
 
@@ -127,52 +129,49 @@ export default function DeploymentsPage() {
             <SkeletonRows rows={7} cols={6} />
           </Card>
         ) : deployments.length === 0 ? (
-          <Card><EmptyState icon="↗" text="배포 이력이 없습니다" /></Card>
+          <Card><EmptyState icon="external" text="배포 이력이 없습니다" /></Card>
         ) : (
           <Card style={{ padding: 0, overflow: 'hidden' }}>
             <div style={{
-              display: 'grid', gridTemplateColumns: '36px 120px 100px 100px 1fr 160px 80px',
-              padding: '10px 18px', borderBottom: '1px solid rgba(255,255,255,0.05)',
-              fontSize: 10, color: '#3a3850', textTransform: 'uppercase', letterSpacing: '0.06em',
+              display: 'grid', gridTemplateColumns: '120px 100px 100px 1fr 200px 96px',
+              padding: '10px 18px', borderBottom: '1px solid var(--border)',
+              fontSize: 12, color: 'var(--text-muted)',
             }}>
-              <span></span><span>Platform</span><span>Env</span><span>Status</span><span>URL</span><span>Content</span><span></span>
+              <span>플랫폼</span><span>환경</span><span>상태</span><span>URL</span><span>콘텐츠</span><span></span>
             </div>
             {deployments.map((dep, i) => {
               const pm = PLATFORM_META[dep.platform] || PLATFORM_META.other;
               const em = ENV_META[dep.environment] || ENV_META.prod;
               return (
                 <div key={dep.id} style={{
-                  display: 'grid', gridTemplateColumns: '36px 120px 100px 100px 1fr 160px 80px',
+                  display: 'grid', gridTemplateColumns: '120px 100px 100px 1fr 200px 96px',
                   padding: '12px 18px', alignItems: 'center',
-                  borderBottom: i < deployments.length - 1 ? '1px solid rgba(255,255,255,0.03)' : 'none',
-                  background: i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.008)',
+                  borderBottom: i < deployments.length - 1 ? '1px solid var(--border)' : 'none',
+                  background: i % 2 === 0 ? 'transparent' : 'var(--surface)',
                 }}>
-                  <div><DeployStatusDot value={dep.status} /></div>
                   <div style={{ fontSize: 12, color: pm.color, fontWeight: 500 }}>{pm.label}</div>
-                  <div style={{ fontSize: 11, color: em.color, background: `${em.color}10`, border: `1px solid ${em.color}25`, borderRadius: 6, padding: '2px 8px', display: 'inline-block', width: 'fit-content' }}>{em.label}</div>
-                  <div style={{ fontSize: 11, color: dep.status === 'success' ? '#4ade80' : dep.status === 'failed' ? '#f87171' : '#fbbf24' }}>
-                    {STATUS_LABEL[dep.status] || dep.status}
-                  </div>
+                  <div style={{ fontSize: 12, color: em.color, background: `color-mix(in srgb, ${em.color} 10%, transparent)`, border: `1px solid color-mix(in srgb, ${em.color} 15%, transparent)`, borderRadius: 8, padding: '2px 8px', display: 'inline-block', width: 'fit-content' }}>{em.label}</div>
+                  <div><DeployStatusDot value={dep.status} /></div>
                   <div style={{ paddingRight: 12 }}>
                     {dep.deploy_url ? (
-                      <a href={dep.deploy_url} target="_blank" rel="noreferrer" style={{ fontSize: 11, color: '#60a5fa', fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
+                      <a href={dep.deploy_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'var(--info)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
                         {dep.deploy_url}
                       </a>
-                    ) : <span style={{ fontSize: 11, color: '#3a3850' }}>—</span>}
+                    ) : <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>—</span>}
                   </div>
                   <div
-                    onClick={() => dep.content_item_id && router.push(`/contents/${dep.content_item_id}/deploy`)}
-                    style={{ fontSize: 11, color: '#6a6880', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: dep.content_item_id ? 'pointer' : 'default' }}
+                    {...clickable(() => dep.content_item_id && router.push(`/contents/${dep.content_item_id}/deploy`))}
+                    style={{ fontSize: 12, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: dep.content_item_id ? 'pointer' : 'default' }}
                   >
                     {dep.content_items?.title || dep.content_item_id?.slice(0, 8) || '—'}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                     {dep.status === 'pending' && (
                       <button onClick={() => handleMarkSuccess(dep.id)} disabled={markingSuccess === dep.id} style={{
-                        fontSize: 10, color: '#4ade80', background: 'rgba(74,222,128,0.08)', border: '1px solid rgba(74,222,128,0.2)',
-                        borderRadius: 6, padding: '3px 8px', cursor: 'pointer',
+                        fontSize: 12, color: 'var(--success)', background: 'color-mix(in srgb, var(--success) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--success) 35%, transparent)',
+                        borderRadius: 8, padding: '3px 8px', cursor: 'pointer',
                       }}>
-                        {markingSuccess === dep.id ? '...' : '✓ 성공'}
+                        {markingSuccess === dep.id ? '...' : <><Icon name="check" /> 성공</>}
                       </button>
                     )}
                   </div>

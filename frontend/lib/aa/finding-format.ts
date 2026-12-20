@@ -9,7 +9,7 @@ export const AREA_LABEL: Record<FindingArea, string> = {
   operations: '운영', cost: '비용', quality: '품질',
 };
 export const SEVERITY_LABEL: Record<FindingSeverity, string> = { high: '높음', medium: '중간', low: '낮음' };
-export const SEVERITY_COLOR: Record<FindingSeverity, string> = { high: '#f87171', medium: '#f5a524', low: '#60a5fa' };
+export const SEVERITY_COLOR: Record<FindingSeverity, string> = { high: 'var(--danger)', medium: 'var(--warning)', low: 'var(--info)' };
 export const STATUS_LABEL: Record<FindingStatus, string> = {
   open: '열림', accepted: '수용', rejected: '제외', in_validation: '검증 중', resolved: '해결',
 };

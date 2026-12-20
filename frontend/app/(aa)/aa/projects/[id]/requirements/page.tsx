@@ -13,6 +13,7 @@ import type {
   ArchitectureModel, Requirement, RequirementCategory, RequirementKind, RequirementMeasurement, RequirementPriority, RequirementStatus,
 } from '@/lib/aa/architecture-types';
 import { computeTrace, GAP_LABEL, MEASUREMENT_FIELDS } from '@/lib/aa/trace';
+import Icon from '@/components/Icon';
 
 const categories: Record<RequirementCategory, string> = {
   availability: '가용성', performance: '성능', scalability: '확장성', security: '보안',
@@ -22,20 +23,20 @@ const priorities: Record<RequirementPriority, string> = { must: '필수', should
 const statuses: Record<RequirementStatus, string> = { active: '사용 중', deprecated: '사용 중단' };
 const pageSize = 50;
 const input: CSSProperties = {
-  width: '100%', color: '#e2e0db', background: '#131316', border: '1px solid #ffffff20',
-  padding: '8px 10px', borderRadius: 7, font: 'inherit', boxSizing: 'border-box',
+  width: '100%', color: 'var(--text)', background: 'var(--surface)', border: '1px solid var(--border-strong)',
+  padding: '8px 10px', borderRadius: 8, font: 'inherit', boxSizing: 'border-box',
 };
-const labelStyle: CSSProperties = { display: 'grid', gap: 6, fontSize: 13, color: '#c8c6c0' };
+const labelStyle: CSSProperties = { display: 'grid', gap: 6, fontSize: 13, color: 'var(--text)' };
 const rowStyle: CSSProperties = { display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8 };
-const cell: CSSProperties = { padding: '12px 14px', textAlign: 'left', borderBottom: '1px solid #ffffff0d' };
+const cell: CSSProperties = { padding: '12px 14px', textAlign: 'left', borderBottom: '1px solid var(--border)' };
 
 /** Sprint 8 (REQ-06): NFR 측정 기준 — 흐름을 고르면 엔드포인트를 채운다. 끊긴 흐름은 "흐름 없음"으로 두고 해제·재선택 */
 function MeasurementFields({ value, onChange, model }: { value: RequirementMeasurement; onChange: (v: RequirementMeasurement) => void; model: ArchitectureModel | null }) {
   const flows = Object.values(model?.flows ?? {});
   const missing = value.flowId && !model?.flows?.[value.flowId];
   return (
-    <fieldset style={{ border: '1px solid #ffffff14', borderRadius: 8, padding: 12, display: 'grid', gap: 10 }} data-testid="aa-measurement">
-      <legend style={{ fontSize: 13, color: '#c8a96e', padding: '0 6px' }}>측정 기준 (REQ-06)</legend>
+    <fieldset style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 12, display: 'grid', gap: 10 }} data-testid="aa-measurement">
+      <legend style={{ fontSize: 13, color: 'var(--text)', padding: '0 6px' }}>측정 기준 (REQ-06)</legend>
       <label style={labelStyle}>대상 흐름
         <select value={value.flowId ?? ''} style={input} data-testid="aa-measurement-flow" onChange={(e) => {
           const flow = model?.flows?.[e.target.value];
@@ -44,11 +45,11 @@ function MeasurementFields({ value, onChange, model }: { value: RequirementMeasu
           onChange(next);
         }}>
           <option value="">지정 안 함</option>
-          {missing && <option value={value.flowId}>⚠ 흐름 없음 ({value.flowId})</option>}
+          {missing && <option value={value.flowId}><Icon name="alert" /> 흐름 없음 ({value.flowId})</option>}
           {flows.map((fl) => <option key={fl.id} value={fl.id}>{fl.name}{fl.endpoint ? ` · ${fl.endpoint.method} ${fl.endpoint.path}` : ''}</option>)}
         </select>
       </label>
-      {missing && <span role="status" style={{ color: '#f5a524', fontSize: 12.5 }}>측정 대상 흐름이 지금 설계에 없습니다(삭제·복원). 나머지 조건은 그대로 두었습니다 — 다른 흐름을 고르거나 "지정 안 함"으로 연결을 해제하세요.</span>}
+      {missing && <span role="status" style={{ color: 'var(--warning)', fontSize: 13 }}>측정 대상 흐름이 지금 설계에 없습니다(삭제·복원). 나머지 조건은 그대로 두었습니다 — 다른 흐름을 고르거나 "지정 안 함"으로 연결을 해제하세요.</span>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
         {MEASUREMENT_FIELDS.map((fd) => (
           <label key={fd.key} style={labelStyle}>{fd.label}
@@ -227,8 +228,8 @@ function ProjectRequirements({ id }: { id: string }) {
         </div>}
       />
       <main style={{ padding: '24px 28px', display: 'grid', gap: 16, maxWidth: 1280 }}>
-        {notice && <div role="status" style={{ color: '#4ade80' }}>{notice}</div>}
-        {actionError && <div role="alert" style={{ color: '#f87171' }}>{actionError}</div>}
+        {notice && <div role="status" style={{ color: 'var(--success)' }}>{notice}</div>}
+        {actionError && <div role="alert" style={{ color: 'var(--danger)' }}>{actionError}</div>}
         {editor !== undefined && <RequirementForm key={editor?.id ?? 'new'} item={editor} busy={busy} onSubmit={save}
           model={model} measurement={measurement} onMeasurement={setMeasurement}
           onCancel={() => { setEditor(undefined); setActionError(''); }} />}
@@ -262,9 +263,9 @@ function ProjectRequirements({ id }: { id: string }) {
           </select>
         </label>
         <Card style={{ padding: 0, overflowX: 'auto' }}>
-          {listError && <div role="alert" style={{ ...rowStyle, padding: 14, color: '#f87171' }}>{listError}<Button onClick={reload}>다시 시도</Button></div>}
+          {listError && <div role="alert" style={{ ...rowStyle, padding: 14, color: 'var(--danger)' }}>{listError}<Button onClick={reload}>다시 시도</Button></div>}
           {!listError && !list && <div role="status" style={{ padding: 14 }}>불러오는 중…</div>}
-          {list?.data.length === 0 && <EmptyState icon="▦" text="등록된 요구사항이 없습니다." />}
+          {list?.data.length === 0 && <EmptyState icon="grid" text="등록된 요구사항이 없습니다." />}
           {!!list?.data.length && (
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead><tr>{['코드', '요구사항', '분류', '우선순위', '상태', '추적', '작업'].map((heading) => <th key={heading} scope="col" style={cell}>{heading}</th>)}</tr></thead>
@@ -272,8 +273,8 @@ function ProjectRequirements({ id }: { id: string }) {
                 <tr key={item.id}>
                   <td style={{ ...cell, whiteSpace: 'nowrap' }}>{item.code}</td>
                   <td style={cell}>
-                    <a href={`${detail}/requirements/${item.id}`} style={{ color: '#e2e0db', fontWeight: 700, textDecoration: 'none' }} data-testid="aa-requirement-trace-link">{item.title}</a>
-                    {item.target && <div style={{ color: '#9a98a8', marginTop: 3 }}>{item.target}</div>}
+                    <a href={`${detail}/requirements/${item.id}`} style={{ color: 'var(--text)', fontWeight: 600, textDecoration: 'none' }} data-testid="aa-requirement-trace-link">{item.title}</a>
+                    {item.target && <div style={{ color: 'var(--text-secondary)', marginTop: 3 }}>{item.target}</div>}
                   </td>
                   <td style={cell}>{item.category ? categories[item.category] : '—'}</td>
                   <td style={cell}>{priorities[item.priority]}</td>
@@ -306,13 +307,13 @@ function ProjectRequirements({ id }: { id: string }) {
 
 /** Sprint 8 (TRC-02): 빈칸 수 배지 — 누르면 Trace */
 function TraceBadge({ item, model, href }: { item: Requirement; model: ArchitectureModel | null; href: string }) {
-  if (!model) return <span style={{ color: '#9a98a8' }}>…</span>;
+  if (!model) return <span style={{ color: 'var(--text-secondary)' }}>…</span>;
   const { gaps } = computeTrace(item, model);
   return (
     <a href={href} title={gaps.map((g) => GAP_LABEL[g]).join(', ') || '빈칸 없음'} data-testid="aa-trace-badge" data-gaps={gaps.length}
-      style={{ fontSize: 12, padding: '2px 8px', borderRadius: 10, textDecoration: 'none', whiteSpace: 'nowrap',
-        color: gaps.length ? '#f5a524' : '#4ade80', border: `1px solid ${gaps.length ? 'rgba(245,165,36,0.4)' : 'rgba(74,222,128,0.35)'}` }}>
-      {gaps.length ? `⚠ 빈칸 ${gaps.length}` : '✓ 연결됨'}
+      style={{ fontSize: 12, padding: '2px 8px', borderRadius: 8, textDecoration: 'none', whiteSpace: 'nowrap',
+        color: gaps.length ? 'var(--warning)' : 'var(--success)', border: `1px solid ${gaps.length ? 'color-mix(in srgb, var(--warning) 35%, transparent)' : 'color-mix(in srgb, var(--success) 35%, transparent)'}` }}>
+      {gaps.length ? `빈칸 ${gaps.length}` : <><Icon name="check" /> 연결됨</>}
     </a>
   );
 }

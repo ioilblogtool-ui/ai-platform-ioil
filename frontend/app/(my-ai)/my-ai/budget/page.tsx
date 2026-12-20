@@ -9,12 +9,15 @@ import {
   generateMyAiReport, getMyAiReports, getMyAiReport,
   BudgetRecord, BudgetFixedItem, MonthSummary, AiReport,
 } from '@/lib/api';
+import Icon from '@/components/Icon';
+import { clickable } from '@/lib/clickable';
 
 // ─── 상수 ────────────────────────────────────────────────────────────────────
 
 const INCOME_CATS = ['월급', '부업·프리랜서', '투자수익', '이자', '기타'];
 const MONTH_LABELS = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
-const PALETTE = ['#534AB7','#1D9E75','#E53E3E','#EF9F27','#378ADD','#6B7ADB','#D4A017','#9490C0','#48BB78','#F687B3'];
+// 항목 구분은 무채색 농도로 한다. 옆 범례에 이름과 금액이 함께 나온다
+const PALETTE = [100, 78, 60, 46, 35, 27, 21, 16, 12, 9].map(p => `color-mix(in srgb, var(--text) ${p}%, var(--surface))`);
 
 type TabId = 'monthly' | 'yearly' | 'fixed';
 
@@ -34,8 +37,8 @@ function diffPct(cur: number, prev: number): number | null {
 function pctBadge(pct: number | null, inverse = false) {
   if (pct === null) return null;
   const isUp  = pct > 0;
-  const color = (isUp && !inverse) || (!isUp && inverse) ? '#E53E3E' : '#1D9E75';
-  return <span style={{ fontSize: 11, color, fontWeight: 600, marginLeft: 4 }}>{isUp ? '▲' : '▼'}{Math.abs(pct)}%</span>;
+  const color = (isUp && !inverse) || (!isUp && inverse) ? 'var(--danger)' : 'var(--success)';
+  return <span style={{ fontSize: 12, color, fontWeight: 600, marginLeft: 4 }}>{isUp ? <Icon name="caret-up" /> : <Icon name="caret-down" />}{Math.abs(pct)}%</span>;
 }
 
 /* 실제 레코드 카테고리 기반 그룹 (고정비 카테고리 포함) */
@@ -64,7 +67,7 @@ function DonutChart({ groups, total }: { groups: { cat: string; sum: number }[];
   const CX = 90, CY = 90, R = 72, IR = 46;
 
   if (groups.length === 0 || total === 0)
-    return <div style={{ height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#C0BDDA', fontSize: 13 }}>지출 없음</div>;
+    return <div style={{ height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: 13 }}>지출 없음</div>;
 
   let angle = -Math.PI / 2;
   const slices = groups.slice(0, 8).map((g, i) => {
@@ -104,14 +107,14 @@ function DonutChart({ groups, total }: { groups: { cat: string; sum: number }[];
       {/* 가운데 텍스트 */}
       {hovered ? (
         <>
-          <text x={CX} y={CY - 8} textAnchor="middle" fontSize={9} fill="#9490C0">{hovered.cat}</text>
-          <text x={CX} y={CY + 7}  textAnchor="middle" fontSize={13} fontWeight="700" fill="#1A1830">{fmt(hovered.sum)}</text>
-          <text x={CX} y={CY + 20} textAnchor="middle" fontSize={10} fill="#9490C0">{(hovered.pct * 100).toFixed(1)}%</text>
+          <text x={CX} y={CY - 8} textAnchor="middle" fontSize={9} fill="var(--text-muted)">{hovered.cat}</text>
+          <text x={CX} y={CY + 7}  textAnchor="middle" fontSize={13} fontWeight="700" fill="var(--text)">{fmt(hovered.sum)}</text>
+          <text x={CX} y={CY + 20} textAnchor="middle" fontSize={10} fill="var(--text-muted)">{(hovered.pct * 100).toFixed(1)}%</text>
         </>
       ) : (
         <>
-          <text x={CX} y={CY - 6} textAnchor="middle" fontSize={9} fill="#9490C0">총 지출</text>
-          <text x={CX} y={CY + 10} textAnchor="middle" fontSize={14} fontWeight="700" fill="#1A1830">{fmt(total)}</text>
+          <text x={CX} y={CY - 6} textAnchor="middle" fontSize={9} fill="var(--text-muted)">총 지출</text>
+          <text x={CX} y={CY + 10} textAnchor="middle" fontSize={14} fontWeight="700" fill="var(--text)">{fmt(total)}</text>
         </>
       )}
     </svg>
@@ -128,7 +131,7 @@ function YearBarChart({ months }: { months: MonthSummary[] }) {
   return (
     <svg width="100%" viewBox={`0 0 ${W} ${H + 24}`} style={{ display: 'block' }}>
       {[0.25, 0.5, 0.75, 1].map(p => (
-        <line key={p} x1={PX} x2={W - PX} y1={H - p * H} y2={H - p * H} stroke="rgba(83,74,183,0.08)" strokeWidth={1} />
+        <line key={p} x1={PX} x2={W - PX} y1={H - p * H} y2={H - p * H} stroke="var(--border)" strokeWidth={1} />
       ))}
       {months.map((m, i) => {
         const cx = PX + groupW * i + groupW / 2;
@@ -136,9 +139,9 @@ function YearBarChart({ months }: { months: MonthSummary[] }) {
         const expH = (m.expense / maxVal) * H;
         return (
           <g key={i}>
-            {m.income  > 0 && <rect x={cx - bw - 1} y={H - incH} width={bw} height={incH} fill="#1D9E75" rx={2} opacity={0.85} />}
-            {m.expense > 0 && <rect x={cx + 1}      y={H - expH} width={bw} height={expH} fill="#E53E3E" rx={2} opacity={0.85} />}
-            <text x={cx} y={H + 16} textAnchor="middle" fontSize={9} fill="#9490C0">{i + 1}</text>
+            {m.income  > 0 && <rect x={cx - bw - 1} y={H - incH} width={bw} height={incH} fill="var(--success)" rx={2} opacity={0.85} />}
+            {m.expense > 0 && <rect x={cx + 1}      y={H - expH} width={bw} height={expH} fill="var(--danger)" rx={2} opacity={0.85} />}
+            <text x={cx} y={H + 16} textAnchor="middle" fontSize={9} fill="var(--text-muted)">{i + 1}</text>
           </g>
         );
       })}
@@ -148,7 +151,7 @@ function YearBarChart({ months }: { months: MonthSummary[] }) {
             const cx = PX + groupW * i + groupW / 2;
             return `${cx},${H - (Math.max(m.balance, 0) / maxVal) * H}`;
           }).join(' ')}
-          fill="none" stroke="#534AB7" strokeWidth={1.5} strokeDasharray="4,2" opacity={0.55} />
+          fill="none" stroke="var(--text)" strokeWidth={1.5} strokeDasharray="4,2" opacity={0.55} />
       )}
     </svg>
   );
@@ -157,7 +160,7 @@ function YearBarChart({ months }: { months: MonthSummary[] }) {
 // ─── Markdown Viewer ──────────────────────────────────────────────────────────
 
 function MdView({ content }: { content: string }) {
-  if (!content) return <div style={{ color: '#C0BDDA', fontSize: 13, padding: '20px 0', textAlign: 'center' as const }}>내용이 없습니다.</div>;
+  if (!content) return <div style={{ color: 'var(--text-muted)', fontSize: 13, padding: '20px 0', textAlign: 'center' as const }}>내용이 없습니다.</div>;
 
   const bold = (t: string): React.ReactNode[] =>
     t.split(/(\*\*[^*]+\*\*)/g).map((p, i) =>
@@ -171,24 +174,24 @@ function MdView({ content }: { content: string }) {
   while (i < lines.length) {
     const line = lines[i];
     if (/^---+$/.test(line.trim())) {
-      nodes.push(<hr key={i} style={{ border: 'none', borderTop: '1px solid rgba(83,74,183,0.1)', margin: '14px 0' }} />);
+      nodes.push(<hr key={i} style={{ border: 'none', borderTop: '1px solid var(--border)', margin: '14px 0' }} />);
       i++; continue;
     }
     if (line.startsWith('# ')) {
-      nodes.push(<div key={i} style={{ fontSize: 16, fontWeight: 700, color: '#1A1830', margin: '0 0 10px', lineHeight: 1.4 }}>{bold(line.slice(2))}</div>);
+      nodes.push(<div key={i} style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)', margin: '0 0 10px', lineHeight: 1.4 }}>{bold(line.slice(2))}</div>);
       i++; continue;
     }
     if (line.startsWith('## ')) {
-      nodes.push(<div key={i} style={{ fontSize: 13, fontWeight: 700, color: '#534AB7', margin: '16px 0 6px', lineHeight: 1.4 }}>{bold(line.slice(3))}</div>);
+      nodes.push(<div key={i} style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', margin: '16px 0 6px', lineHeight: 1.4 }}>{bold(line.slice(3))}</div>);
       i++; continue;
     }
     if (line.startsWith('### ')) {
-      nodes.push(<div key={i} style={{ fontSize: 12, fontWeight: 700, color: '#4A4870', margin: '12px 0 4px' }}>{bold(line.slice(4))}</div>);
+      nodes.push(<div key={i} style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', margin: '12px 0 4px' }}>{bold(line.slice(4))}</div>);
       i++; continue;
     }
     if (line.startsWith('> ')) {
       nodes.push(
-        <div key={i} style={{ borderLeft: '3px solid #534AB7', paddingLeft: 10, margin: '6px 0', color: '#7B72D4', fontSize: 12, lineHeight: 1.65 }}>
+        <div key={i} style={{ borderLeft: '3px solid var(--text)', paddingLeft: 10, margin: '6px 0', color: 'var(--text-muted)', fontSize: 12, lineHeight: 1.65 }}>
           {bold(line.slice(2))}
         </div>
       );
@@ -197,8 +200,8 @@ function MdView({ content }: { content: string }) {
     if (line.startsWith('- [ ] ') || line.startsWith('- [x] ')) {
       const done = line.startsWith('- [x] ');
       nodes.push(
-        <div key={i} style={{ display: 'flex', gap: 7, margin: '3px 0', fontSize: 12, color: '#4A4870' }}>
-          <span style={{ color: done ? '#1D9E75' : '#9490C0', flexShrink: 0 }}>{done ? '✅' : '☐'}</span>
+        <div key={i} style={{ display: 'flex', gap: 7, margin: '3px 0', fontSize: 12, color: 'var(--text-secondary)' }}>
+          <span style={{ color: done ? 'var(--success)' : 'var(--text-muted)', flexShrink: 0 }}>{done ? <Icon name="check" /> : <Icon name="square" />}</span>
           <span style={{ textDecoration: done ? 'line-through' : 'none', opacity: done ? 0.6 : 1, lineHeight: 1.6 }}>{bold(line.slice(6))}</span>
         </div>
       );
@@ -206,8 +209,8 @@ function MdView({ content }: { content: string }) {
     }
     if (line.startsWith('- ')) {
       nodes.push(
-        <div key={i} style={{ display: 'flex', gap: 7, margin: '3px 0', fontSize: 12, color: '#4A4870', lineHeight: 1.65 }}>
-          <span style={{ color: '#534AB7', flexShrink: 0 }}>•</span>
+        <div key={i} style={{ display: 'flex', gap: 7, margin: '3px 0', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.65 }}>
+          <span style={{ color: 'var(--text)', flexShrink: 0 }}>•</span>
           <span>{bold(line.slice(2))}</span>
         </div>
       );
@@ -219,11 +222,11 @@ function MdView({ content }: { content: string }) {
       const parsed = rows.filter(r => !/^[\s|:-]+$/.test(r)).map(r => r.split('|').filter((_, j) => j > 0 && j < r.split('|').length - 1).map(c => c.trim()));
       nodes.push(
         <div key={`t${i}`} style={{ overflowX: 'auto', margin: '8px 0' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
             {parsed.map((row, ri) => (
-              <tr key={ri} style={{ background: ri === 0 ? '#F4F3FF' : ri % 2 === 0 ? '#FAFAFE' : '#fff' }}>
+              <tr key={ri} style={{ background: ri === 0 ? 'var(--surface-raised)' : ri % 2 === 0 ? 'var(--surface)' : 'var(--surface)' }}>
                 {row.map((cell, ci) => (
-                  <td key={ci} style={{ padding: '5px 8px', border: '1px solid rgba(83,74,183,0.1)', color: ri === 0 ? '#534AB7' : '#4A4870', fontWeight: ri === 0 ? 700 : 400 }}>
+                  <td key={ci} style={{ padding: '5px 8px', border: '1px solid var(--border)', color: ri === 0 ? 'var(--text)' : 'var(--text-secondary)', fontWeight: ri === 0 ? 700 : 400 }}>
                     {bold(cell)}
                   </td>
                 ))}
@@ -237,7 +240,7 @@ function MdView({ content }: { content: string }) {
     if (line.trim() === '') {
       nodes.push(<div key={i} style={{ height: 6 }} />);
     } else {
-      nodes.push(<div key={i} style={{ fontSize: 12, color: '#4A4870', lineHeight: 1.75, marginBottom: 2 }}>{bold(line)}</div>);
+      nodes.push(<div key={i} style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.75, marginBottom: 2 }}>{bold(line)}</div>);
     }
     i++;
   }
@@ -248,7 +251,7 @@ function MdView({ content }: { content: string }) {
 
 function SavingsDonut({ rate, income, expense }: { rate: number; income: number; expense: number }) {
   const CX = 54, CY = 54, R = 44, IR = 28;
-  const color  = rate >= 20 ? '#1D9E75' : rate >= 0 ? '#EF9F27' : '#E53E3E';
+  const color  = rate >= 20 ? 'var(--success)' : rate >= 0 ? 'var(--warning)' : 'var(--danger)';
   const saving = Math.max(0, income - expense);
   const pct    = income > 0 ? Math.min(saving / income, 1) : 0;
 
@@ -271,21 +274,21 @@ function SavingsDonut({ rate, income, expense }: { rate: number; income: number;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <svg width={108} height={108} style={{ flexShrink: 0 }}>
-        <path d={arc(start, start + 2 * Math.PI - 0.001)} fill="#F0EFFF" />
+        <path d={arc(start, start + 2 * Math.PI - 0.001)} fill="var(--surface-raised)" />
         {pct > 0.005 && <path d={arc(start, end)} fill={color} opacity={0.9} />}
         <text x={CX} y={CY - 5} textAnchor="middle" fontSize={14} fontWeight="700" fill={color}>{rate.toFixed(1)}%</text>
-        <text x={CX} y={CY + 9} textAnchor="middle" fontSize={9} fill="#9490C0">저축률</text>
+        <text x={CX} y={CY + 9} textAnchor="middle" fontSize={9} fill="var(--text-muted)">저축률</text>
       </svg>
       <div style={{ flex: 1 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
-          <span style={{ color: '#9490C0' }}>저축</span>
-          <span style={{ color, fontWeight: 700 }}>{fmt(saving)}</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+          <span style={{ color: 'var(--text-muted)' }}>저축</span>
+          <span style={{ color, fontWeight: 600 }}>{fmt(saving)}</span>
         </div>
-        <div style={{ height: 4, background: '#F0EFFF', borderRadius: 2, overflow: 'hidden', marginBottom: 6 }}>
+        <div style={{ height: 4, background: 'var(--surface-raised)', borderRadius: 2, overflow: 'hidden', marginBottom: 6 }}>
           <div style={{ height: '100%', width: `${pct * 100}%`, background: color, borderRadius: 2, transition: 'width 0.4s ease' }} />
         </div>
-        <div style={{ fontSize: 10, color: '#9490C0' }}>
-          {rate >= 30 ? '🟢 우수 (30% 이상)' : rate >= 20 ? '🟡 양호 (권장 20%)' : rate >= 0 ? '🟠 개선 필요' : '🔴 적자'}
+        <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+          {rate >= 30 ? '우수 (30% 이상)' : rate >= 20 ? '양호 (권장 20%)' : rate >= 0 ? '개선 필요' : '적자'}
         </div>
       </div>
     </div>
@@ -512,14 +515,14 @@ export default function BudgetPage() {
       <div style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 가계부</div>
-          <div style={s.title}>📊 가계부</div>
+          <div style={s.title}><Icon name="chart" /> 가계부</div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' as const }}>
           {tab === 'monthly' && <>
             <div style={s.monthNav}>
-              <span style={s.monthBtn} onClick={prevMonth}>‹</span>
+              <span style={s.monthBtn} {...clickable(prevMonth)}>‹</span>
               <span style={s.monthLabel}>{year}.{String(month).padStart(2, '0')}</span>
-              <span style={{ ...s.monthBtn, opacity: isCurrentMonth ? 0.3 : 1 }} onClick={nextMonth}>›</span>
+              <span style={{ ...s.monthBtn, opacity: isCurrentMonth ? 0.3 : 1 }} {...clickable(nextMonth)}>›</span>
             </div>
             <button style={s.btnSecondary} onClick={() => { setRecForm(emptyRec()); setRecFormErr(''); setRecModal(true); }}>+ 내역 추가</button>
             <button style={{ ...s.btnSecondary, opacity: applying ? 0.7 : 1 }} onClick={handleApplyFixed} disabled={applying}>{applying ? '적용 중...' : '고정비 적용'}</button>
@@ -531,48 +534,48 @@ export default function BudgetPage() {
       {/* ── 탭 바 */}
       <div style={s.tabBar}>
         {([['monthly','월별'], ['yearly','연간 요약'], ['fixed','고정비 관리']] as [TabId, string][]).map(([id, label]) => (
-          <div key={id} style={{ ...s.tabItem, ...(tab === id ? s.tabActive : {}) }} onClick={() => setTab(id)}>{label}</div>
+          <div key={id} style={{ ...s.tabItem, ...(tab === id ? s.tabActive : {}) }} {...clickable(() => setTab(id))}>{label}</div>
         ))}
       </div>
 
       {/* ══ 탭: 월별 ══ */}
       {tab === 'monthly' && (
         loading ? <div style={s.center}>불러오는 중...</div>
-        : error   ? <div style={s.center} onClick={loadMonthly} role="button">⚠ {error} — 다시 시도</div>
+        : error   ? <div style={s.center} onClick={loadMonthly} role="button"><Icon name="alert" /> {error} — 다시 시도</div>
         : <>
           {/* 4 stat 카드 */}
           <div style={s.fourCol}>
-            <div style={{ ...s.statCard, borderTop: '3px solid #1D9E75' }}>
+            <div style={s.statCard}>
               <div style={s.statLabel}>총 수입</div>
-              <div style={{ ...s.statValue, color: '#1D9E75' }}>+{fmt(summary.income)}</div>
+              <div style={{ ...s.statValue, color: 'var(--success)' }}>+{fmt(summary.income)}</div>
               <div style={s.statMeta}>
                 <span style={s.statSub}>{records.filter(r => r.record_type === 'income').length}건</span>
                 {compare && <>{pctBadge(diffPct(summary.income, compare.prev.income))}<span style={s.cmpLabel}>전월</span></>}
               </div>
             </div>
-            <div style={{ ...s.statCard, borderTop: '3px solid #E53E3E' }}>
+            <div style={s.statCard}>
               <div style={s.statLabel}>총 지출</div>
-              <div style={{ ...s.statValue, color: '#E53E3E' }}>-{fmt(summary.expense)}</div>
+              <div style={{ ...s.statValue, color: 'var(--danger)' }}>-{fmt(summary.expense)}</div>
               <div style={s.statMeta}>
                 <span style={s.statSub}>{records.filter(r => r.record_type === 'expense').length}건</span>
                 {compare && <>{pctBadge(diffPct(summary.expense, compare.prev.expense), true)}<span style={s.cmpLabel}>전월</span></>}
               </div>
             </div>
-            <div style={{ ...s.statCard, borderTop: `3px solid ${summary.balance >= 0 ? '#534AB7' : '#E53E3E'}` }}>
+            <div style={s.statCard}>
               <div style={s.statLabel}>잔액</div>
-              <div style={{ ...s.statValue, color: summary.balance >= 0 ? '#534AB7' : '#E53E3E' }}>
+              <div style={{ ...s.statValue, color: summary.balance >= 0 ? 'var(--text)' : 'var(--danger)' }}>
                 {summary.balance >= 0 ? '+' : ''}{fmt(summary.balance)}
               </div>
               <div style={s.statMeta}>
                 <span style={s.statSub}>{summary.balance >= 0 ? '흑자' : '적자'}</span>
-                {compare && <><span style={s.cmpLabel}>작년 동월 잔액</span><span style={{ fontSize: 11, color: '#9490C0' }}>{fmt(compare.lastYear.balance)}</span></>}
+                {compare && <><span style={s.cmpLabel}>작년 동월 잔액</span><span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{fmt(compare.lastYear.balance)}</span></>}
               </div>
             </div>
-            <div style={{ ...s.statCard, borderTop: `3px solid ${savingsRate >= 20 ? '#1D9E75' : savingsRate >= 0 ? '#EF9F27' : '#E53E3E'}` }}>
+            <div style={s.statCard}>
               <div style={s.statLabel}>저축률</div>
               {summary.income > 0
                 ? <SavingsDonut rate={savingsRate} income={summary.income} expense={summary.expense} />
-                : <div style={{ fontSize: 20, fontWeight: 700, color: '#9490C0', marginTop: 4 }}>—</div>
+                : <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--text-muted)', marginTop: 4 }}>—</div>
               }
             </div>
           </div>
@@ -595,13 +598,13 @@ export default function BudgetPage() {
                       return (
                         <div key={g.cat} style={{ marginBottom: 8 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-                            <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, color: '#4A4870' }}>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-secondary)' }}>
                               <span style={{ width: 8, height: 8, borderRadius: '50%', background: PALETTE[i % PALETTE.length], flexShrink: 0, display: 'inline-block' }} />
                               {g.cat}
                             </span>
-                            <span style={{ fontSize: 11, color: '#9490C0' }}>{pct.toFixed(1)}% · {fmt(g.sum)}</span>
+                            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{pct.toFixed(1)}% · {fmt(g.sum)}</span>
                           </div>
-                          <div style={{ height: 4, background: '#F0EFFF', borderRadius: 2, overflow: 'hidden' }}>
+                          <div style={{ height: 4, background: 'var(--surface-raised)', borderRadius: 2, overflow: 'hidden' }}>
                             <div style={{ height: '100%', width: `${pct}%`, background: PALETTE[i % PALETTE.length], borderRadius: 2 }} />
                           </div>
                         </div>
@@ -625,9 +628,9 @@ export default function BudgetPage() {
                 </div>
                 <div style={{ display: 'flex', gap: 6 }}>
                   {allReports.length > 0 && (
-                    <span style={s.linkBtn} onClick={() => setShowReportList(v => !v)}>{showReportList ? '닫기' : `목록 (${allReports.length})`}</span>
+                    <span style={s.linkBtn} {...clickable(() => setShowReportList(v => !v))}>{showReportList ? '닫기' : `목록 (${allReports.length})`}</span>
                   )}
-                  <button style={{ ...s.btnPrimary, fontSize: 11, padding: '4px 10px', opacity: generating ? 0.7 : 1 }} onClick={handleGenerate} disabled={generating}>
+                  <button style={{ ...s.btnPrimary, fontSize: 12, padding: '4px 10px', opacity: generating ? 0.7 : 1 }} onClick={handleGenerate} disabled={generating}>
                     {generating ? '생성 중...' : '생성'}
                   </button>
                 </div>
@@ -640,12 +643,12 @@ export default function BudgetPage() {
                     const d  = new Date(rpt.generated_at);
                     const isMon = d.getFullYear() === year && d.getMonth() + 1 === month;
                     return (
-                      <div key={rpt.id} style={{ ...s.rptItem, ...(selectedReport?.id === rpt.id ? s.rptItemActive : {}) }} onClick={() => selectReport(rpt)}>
+                      <div key={rpt.id} style={{ ...s.rptItem, ...(selectedReport?.id === rpt.id ? s.rptItemActive : {}) }} {...clickable(() => selectReport(rpt))}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span style={{ fontSize: 12, fontWeight: 600, color: '#4A4870' }}>{d.getFullYear()}년 {d.getMonth() + 1}월</span>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{d.getFullYear()}년 {d.getMonth() + 1}월</span>
                           {isMon && <span style={s.monthBadgeOn}>이달</span>}
                         </div>
-                        <span style={{ fontSize: 10, color: '#9490C0' }}>{d.toLocaleDateString('ko-KR')}</span>
+                        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{d.toLocaleDateString('ko-KR')}</span>
                       </div>
                     );
                   })}
@@ -659,7 +662,7 @@ export default function BudgetPage() {
                 <div style={s.rptBody}><MdView content={reportContent} /></div>
               ) : (
                 <div style={s.emptyReport}>
-                  <div style={s.emptyIcon}>📊</div>
+                  <div style={s.emptyIcon}><Icon name="chart" /></div>
                   <div style={s.emptyText}>{year}년 {month}월 리포트가 없습니다</div>
                   <div style={s.emptySub}>내역 입력 후 AI 리포트를 생성해보세요.</div>
                 </div>
@@ -670,10 +673,10 @@ export default function BudgetPage() {
           {/* 내역 목록 */}
           <div style={s.card}>
             <div style={s.cardTitle}>
-              수입·지출 내역 <span style={{ color: '#9490C0', fontWeight: 400, fontSize: 12 }}>{records.length}건</span>
+              수입·지출 내역 <span style={{ color: 'var(--text-muted)', fontWeight: 400, fontSize: 12 }}>{records.length}건</span>
               <div style={{ display: 'flex', gap: 6 }}>
                 {(['all','income','expense'] as const).map(t => (
-                  <span key={t} style={{ ...s.typeTab, ...(typeFilter === t ? s.typeTabActive : {}) }} onClick={() => setTypeFilter(t)}>
+                  <span key={t} style={{ ...s.typeTab, ...(typeFilter === t ? s.typeTabActive : {}) }} {...clickable(() => setTypeFilter(t))}>
                     {t === 'all' ? '전체' : t === 'income' ? '수입' : '지출'}
                   </span>
                 ))}
@@ -689,10 +692,10 @@ export default function BudgetPage() {
                     <div style={s.recTitle}>{rec.memo || (rec as any).category || '—'}</div>
                     <div style={s.recMeta}>{(rec as any).category && `${(rec as any).category} · `}{rec.recorded_at}</div>
                   </div>
-                  <div style={{ ...s.recAmount, color: rec.record_type === 'income' ? '#1D9E75' : '#E53E3E' }}>
+                  <div style={{ ...s.recAmount, color: rec.record_type === 'income' ? 'var(--success)' : 'var(--danger)' }}>
                     {rec.record_type === 'income' ? '+' : '-'}{fmtFull(Number(rec.amount))}
                   </div>
-                  <span style={s.deleteBtn} onClick={() => handleDelete(rec.id)}>×</span>
+                  <span style={s.deleteBtn} {...clickable(() => handleDelete(rec.id))}>×</span>
                 </div>
               ))
             }
@@ -705,35 +708,35 @@ export default function BudgetPage() {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
             <div style={s.monthNav}>
-              <span style={s.monthBtn} onClick={() => setYearlyYear(y => y - 1)}>‹</span>
+              <span style={s.monthBtn} {...clickable(() => setYearlyYear(y => y - 1))}>‹</span>
               <span style={{ ...s.monthLabel, minWidth: 44 }}>{yearlyYear}년</span>
               <span style={{ ...s.monthBtn, opacity: yearlyYear >= now.getFullYear() ? 0.3 : 1 }}
-                onClick={() => { if (yearlyYear < now.getFullYear()) setYearlyYear(y => y + 1); }}>›</span>
+                {...clickable(() => { if (yearlyYear < now.getFullYear()) setYearlyYear(y => y + 1); })}>›</span>
             </div>
           </div>
           {yearlyLoading ? <div style={s.center}>불러오는 중...</div> : !yearlyData ? null : (
             <>
               <div style={s.fourCol}>
-                <div style={{ ...s.statCard, borderTop: '3px solid #1D9E75' }}>
+                <div style={s.statCard}>
                   <div style={s.statLabel}>연간 총 수입</div>
-                  <div style={{ ...s.statValue, color: '#1D9E75' }}>+{fmt(yearlyData.total.income)}</div>
+                  <div style={{ ...s.statValue, color: 'var(--success)' }}>+{fmt(yearlyData.total.income)}</div>
                   <div style={s.statSub}>{fmtFull(yearlyData.total.income)}</div>
                 </div>
-                <div style={{ ...s.statCard, borderTop: '3px solid #E53E3E' }}>
+                <div style={s.statCard}>
                   <div style={s.statLabel}>연간 총 지출</div>
-                  <div style={{ ...s.statValue, color: '#E53E3E' }}>-{fmt(yearlyData.total.expense)}</div>
+                  <div style={{ ...s.statValue, color: 'var(--danger)' }}>-{fmt(yearlyData.total.expense)}</div>
                   <div style={s.statSub}>{fmtFull(yearlyData.total.expense)}</div>
                 </div>
-                <div style={{ ...s.statCard, borderTop: `3px solid ${yearlyData.total.balance >= 0 ? '#534AB7' : '#E53E3E'}` }}>
+                <div style={s.statCard}>
                   <div style={s.statLabel}>연간 잔액</div>
-                  <div style={{ ...s.statValue, color: yearlyData.total.balance >= 0 ? '#534AB7' : '#E53E3E' }}>
+                  <div style={{ ...s.statValue, color: yearlyData.total.balance >= 0 ? 'var(--text)' : 'var(--danger)' }}>
                     {yearlyData.total.balance >= 0 ? '+' : ''}{fmt(yearlyData.total.balance)}
                   </div>
                   <div style={s.statSub}>{yearlyData.total.balance >= 0 ? '흑자' : '적자'}</div>
                 </div>
-                <div style={{ ...s.statCard, borderTop: '3px solid #EF9F27' }}>
+                <div style={s.statCard}>
                   <div style={s.statLabel}>연간 평균 저축률</div>
-                  <div style={{ ...s.statValue, color: '#EF9F27' }}>
+                  <div style={{ ...s.statValue, color: 'var(--warning)' }}>
                     {yearlyData.total.income > 0 ? `${((yearlyData.total.balance / yearlyData.total.income) * 100).toFixed(1)}%` : '—'}
                   </div>
                   <div style={s.statSub}>{yearlyData.months.filter(m => m.income > 0).length}개월 데이터</div>
@@ -744,8 +747,8 @@ export default function BudgetPage() {
                 <div style={s.cardTitle}>
                   월별 수입·지출
                   <div style={{ display: 'flex', gap: 14 }}>
-                    {[['#1D9E75','수입'],['#E53E3E','지출'],['#534AB7','잔액']].map(([c, l]) => (
-                      <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#9490C0' }}>
+                    {[['var(--success)','수입'],['var(--danger)','지출'],['var(--text)','잔액']].map(([c, l]) => (
+                      <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--text-muted)' }}>
                         <span style={{ width: 10, height: l === '잔액' ? 2 : 10, background: c, borderRadius: l === '잔액' ? 1 : 2, display: 'inline-block', opacity: l === '잔액' ? 0.6 : 1 }} />{l}
                       </span>
                     ))}
@@ -761,7 +764,7 @@ export default function BudgetPage() {
                     <thead>
                       <tr>
                         {['월','수입','지출','잔액','저축률'].map((h, i) => (
-                          <th key={h} style={{ ...s.th, color: ['','#1D9E75','#E53E3E','#534AB7','#EF9F27'][i] || s.th.color }}>{h}</th>
+                          <th key={h} style={{ ...s.th, color: ['','var(--success)','var(--danger)','var(--text)','var(--warning)'][i] || s.th.color }}>{h}</th>
                         ))}
                       </tr>
                     </thead>
@@ -772,18 +775,18 @@ export default function BudgetPage() {
                         return (
                           <tr key={i} style={{ opacity: has ? 1 : 0.35 }}>
                             <td style={s.td}>{MONTH_LABELS[i]}</td>
-                            <td style={{ ...s.td, color: '#1D9E75' }}>{m.income > 0 ? '+' + fmt(m.income) : '-'}</td>
-                            <td style={{ ...s.td, color: '#E53E3E' }}>{m.expense > 0 ? '-' + fmt(m.expense) : '-'}</td>
-                            <td style={{ ...s.td, color: m.balance >= 0 ? '#534AB7' : '#E53E3E', fontWeight: 600 }}>{has ? (m.balance >= 0 ? '+' : '') + fmt(m.balance) : '-'}</td>
-                            <td style={{ ...s.td, color: sv >= 20 ? '#1D9E75' : sv < 0 ? '#E53E3E' : '#9490C0' }}>{has ? `${sv}%` : '-'}</td>
+                            <td style={{ ...s.td, color: 'var(--success)' }}>{m.income > 0 ? '+' + fmt(m.income) : '-'}</td>
+                            <td style={{ ...s.td, color: 'var(--danger)' }}>{m.expense > 0 ? '-' + fmt(m.expense) : '-'}</td>
+                            <td style={{ ...s.td, color: m.balance >= 0 ? 'var(--text)' : 'var(--danger)', fontWeight: 600 }}>{has ? (m.balance >= 0 ? '+' : '') + fmt(m.balance) : '-'}</td>
+                            <td style={{ ...s.td, color: sv >= 20 ? 'var(--success)' : sv < 0 ? 'var(--danger)' : 'var(--text-muted)' }}>{has ? `${sv}%` : '-'}</td>
                           </tr>
                         );
                       })}
-                      <tr style={{ borderTop: '2px solid rgba(83,74,183,0.12)', fontWeight: 700 }}>
+                      <tr style={{ borderTop: '2px solid var(--border)', fontWeight: 600 }}>
                         <td style={s.td}>합계</td>
-                        <td style={{ ...s.td, color: '#1D9E75' }}>+{fmt(yearlyData.total.income)}</td>
-                        <td style={{ ...s.td, color: '#E53E3E' }}>-{fmt(yearlyData.total.expense)}</td>
-                        <td style={{ ...s.td, color: yearlyData.total.balance >= 0 ? '#534AB7' : '#E53E3E' }}>{yearlyData.total.balance >= 0 ? '+' : ''}{fmt(yearlyData.total.balance)}</td>
+                        <td style={{ ...s.td, color: 'var(--success)' }}>+{fmt(yearlyData.total.income)}</td>
+                        <td style={{ ...s.td, color: 'var(--danger)' }}>-{fmt(yearlyData.total.expense)}</td>
+                        <td style={{ ...s.td, color: yearlyData.total.balance >= 0 ? 'var(--text)' : 'var(--danger)' }}>{yearlyData.total.balance >= 0 ? '+' : ''}{fmt(yearlyData.total.balance)}</td>
                         <td style={s.td}>{yearlyData.total.income > 0 ? `${Math.round((yearlyData.total.balance / yearlyData.total.income) * 100)}%` : '-'}</td>
                       </tr>
                     </tbody>
@@ -799,9 +802,9 @@ export default function BudgetPage() {
       {tab === 'fixed' && (
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <div style={{ fontSize: 13, color: '#4A4870' }}>
-              활성 고정비 합계: <strong style={{ color: '#E53E3E' }}>-{fmtFull(fixedTotal)}</strong>
-              <span style={{ fontSize: 11, color: '#9490C0', marginLeft: 8 }}>(매월 자동 반복 항목)</span>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+              활성 고정비 합계: <strong style={{ color: 'var(--danger)' }}>-{fmtFull(fixedTotal)}</strong>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>(매월 자동 반복 항목)</span>
             </div>
             <button style={s.btnPrimary} onClick={() => { setEditItem(null); setFixedForm(EMPTY_FIXED); setFixedFormErr(''); setFixedModal(true); }}>+ 고정비 추가</button>
           </div>
@@ -809,16 +812,16 @@ export default function BudgetPage() {
           {fixedLoading ? <div style={s.center}>불러오는 중...</div>
           : fixedItems.length === 0 ? (
             <div style={{ ...s.card, textAlign: 'center' as const, padding: 40 }}>
-              <div style={{ fontSize: 28, marginBottom: 10 }}>📌</div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: '#4A4870', marginBottom: 6 }}>등록된 고정비가 없습니다</div>
-              <div style={{ fontSize: 12, color: '#9490C0', marginBottom: 16 }}>매월 반복되는 보험료, 대출, 통신비 등을 등록하면<br />월별 탭에서 한 번에 적용할 수 있습니다.</div>
+              <div style={{ fontSize: 24, marginBottom: 10 }}><Icon name="pin" /></div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>등록된 고정비가 없습니다</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>매월 반복되는 보험료, 대출, 통신비 등을 등록하면<br />월별 탭에서 한 번에 적용할 수 있습니다.</div>
               <button style={s.btnPrimary} onClick={() => { setEditItem(null); setFixedForm(EMPTY_FIXED); setFixedFormErr(''); setFixedModal(true); }}>첫 고정비 추가</button>
             </div>
           ) : Object.entries(fixedByCategory).map(([cat, items]) => (
             <div key={cat} style={{ ...s.card, marginBottom: 10 }}>
               <div style={s.cardTitle}>
                 {cat}
-                <span style={{ fontSize: 11, color: '#9490C0', fontWeight: 400 }}>
+                <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 }}>
                   {fmtFull(items.filter(i => i.is_active && i.record_type === 'expense').reduce((s, i) => s + Number(i.amount), 0))}
                 </span>
               </div>
@@ -834,13 +837,13 @@ export default function BudgetPage() {
                     </div>
                     {item.subcategory && <div style={s.recMeta}>{item.subcategory}</div>}
                   </div>
-                  <div style={{ ...s.recAmount, color: item.record_type === 'income' ? '#1D9E75' : '#E53E3E', flexShrink: 0 }}>
+                  <div style={{ ...s.recAmount, color: item.record_type === 'income' ? 'var(--success)' : 'var(--danger)', flexShrink: 0 }}>
                     {item.record_type === 'income' ? '+' : '-'}{fmtFull(Number(item.amount))}
                   </div>
                   <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-                    <span style={s.iconBtn} onClick={() => handleFixedToggle(item)} title={item.is_active ? '비활성화' : '활성화'}>{item.is_active ? '●' : '○'}</span>
-                    <span style={s.iconBtn} onClick={() => openEditFixed(item)}>✎</span>
-                    <span style={{ ...s.iconBtn, color: '#E53E3E' }} onClick={() => handleFixedDelete(item.id)}>×</span>
+                    <span style={s.iconBtn} {...clickable(() => handleFixedToggle(item))} title={item.is_active ? '비활성화' : '활성화'}>{item.is_active ? '켜짐' : '꺼짐'}</span>
+                    <span style={s.iconBtn} {...clickable(() => openEditFixed(item))}><Icon name="pencil" /></span>
+                    <span style={{ ...s.iconBtn, color: 'var(--danger)' }} {...clickable(() => handleFixedDelete(item.id))}>×</span>
                   </div>
                 </div>
               ))}
@@ -855,12 +858,12 @@ export default function BudgetPage() {
           <div style={s.modal}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>내역 추가</span>
-              <span style={s.modalClose} onClick={() => setRecModal(false)}>×</span>
+              <span style={s.modalClose} {...clickable(() => setRecModal(false))}>×</span>
             </div>
             <div style={s.field}>
               <div style={s.toggleRow}>
-                <div style={{ ...s.toggleBtn, ...(recForm.record_type === 'expense' ? s.toggleExpense : s.toggleOff) }} onClick={() => setRecForm(f => ({ ...f, record_type: 'expense', category: '' }))}>지출</div>
-                <div style={{ ...s.toggleBtn, ...(recForm.record_type === 'income'  ? s.toggleIncome  : s.toggleOff) }} onClick={() => setRecForm(f => ({ ...f, record_type: 'income',  category: '' }))}>수입</div>
+                <div style={{ ...s.toggleBtn, ...(recForm.record_type === 'expense' ? s.toggleExpense : s.toggleOff) }} {...clickable(() => setRecForm(f => ({ ...f, record_type: 'expense', category: '' })))}>지출</div>
+                <div style={{ ...s.toggleBtn, ...(recForm.record_type === 'income'  ? s.toggleIncome  : s.toggleOff) }} {...clickable(() => setRecForm(f => ({ ...f, record_type: 'income',  category: '' })))}>수입</div>
               </div>
             </div>
             <div style={s.field}>
@@ -873,7 +876,7 @@ export default function BudgetPage() {
                   : INCOME_CATS
                 ).map(cat => (
                   <div key={cat} style={{ ...s.catChip, ...(recForm.category === cat ? s.catChipActive : {}) }}
-                    onClick={() => setRecForm(f => ({ ...f, category: f.category === cat ? '' : cat }))}>
+                    {...clickable(() => setRecForm(f => ({ ...f, category: f.category === cat ? '' : cat })))}>
                     {cat}
                   </div>
                 ))}
@@ -912,12 +915,12 @@ export default function BudgetPage() {
           <div style={s.modal}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>{editItem ? '고정비 수정' : '고정비 추가'}</span>
-              <span style={s.modalClose} onClick={() => { setFixedModal(false); setEditItem(null); }}>×</span>
+              <span style={s.modalClose} {...clickable(() => { setFixedModal(false); setEditItem(null); })}>×</span>
             </div>
             <div style={s.field}>
               <div style={s.toggleRow}>
-                <div style={{ ...s.toggleBtn, ...(fixedForm.record_type === 'expense' ? s.toggleExpense : s.toggleOff) }} onClick={() => setFixedForm(f => ({ ...f, record_type: 'expense' }))}>지출</div>
-                <div style={{ ...s.toggleBtn, ...(fixedForm.record_type === 'income'  ? s.toggleIncome  : s.toggleOff) }} onClick={() => setFixedForm(f => ({ ...f, record_type: 'income'  }))}>수입</div>
+                <div style={{ ...s.toggleBtn, ...(fixedForm.record_type === 'expense' ? s.toggleExpense : s.toggleOff) }} {...clickable(() => setFixedForm(f => ({ ...f, record_type: 'expense' })))}>지출</div>
+                <div style={{ ...s.toggleBtn, ...(fixedForm.record_type === 'income'  ? s.toggleIncome  : s.toggleOff) }} {...clickable(() => setFixedForm(f => ({ ...f, record_type: 'income'  })))}>수입</div>
               </div>
             </div>
             <div style={s.field}>
@@ -930,7 +933,7 @@ export default function BudgetPage() {
                   : INCOME_CATS
                 ).map(cat => (
                   <div key={cat} style={{ ...s.catChip, ...(fixedForm.category === cat ? s.catChipActive : {}) }}
-                    onClick={() => setFixedForm(f => ({ ...f, category: f.category === cat ? '' : cat }))}>
+                    {...clickable(() => setFixedForm(f => ({ ...f, category: f.category === cat ? '' : cat })))}>
                     {cat}
                   </div>
                 ))}
@@ -974,74 +977,74 @@ export default function BudgetPage() {
 // ─── 스타일 ───────────────────────────────────────────────────────────────────
 
 const s: Record<string, React.CSSProperties> = {
-  center:        { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: '#9490C0', fontSize: 14, cursor: 'pointer' },
+  center:        { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 200, color: 'var(--text-muted)', fontSize: 14, cursor: 'pointer' },
   pageHeader:    { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 },
-  breadcrumb:    { fontSize: 12, color: '#9490C0', marginBottom: 4 },
-  title:         { fontSize: 18, fontWeight: 600, color: '#1A1830' },
-  btnPrimary:    { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: '#534AB7', color: '#fff', cursor: 'pointer', whiteSpace: 'nowrap' },
-  btnSecondary:  { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', background: '#fff', color: '#534AB7', cursor: 'pointer', whiteSpace: 'nowrap' },
-  monthNav:      { display: 'flex', alignItems: 'center', gap: 8, background: '#fff', border: '1px solid rgba(83,74,183,0.15)', borderRadius: 8, padding: '5px 10px' },
-  monthBtn:      { fontSize: 16, color: '#534AB7', cursor: 'pointer', lineHeight: 1, userSelect: 'none' },
-  monthLabel:    { fontSize: 13, fontWeight: 600, color: '#1A1830', minWidth: 52, textAlign: 'center' },
-  tabBar:        { display: 'flex', marginBottom: 20, borderBottom: '2px solid rgba(83,74,183,0.1)' },
-  tabItem:       { fontSize: 13, padding: '9px 18px', cursor: 'pointer', color: '#9490C0', borderBottom: '2px solid transparent', marginBottom: -2, fontWeight: 500 },
-  tabActive:     { color: '#534AB7', borderBottomColor: '#534AB7', fontWeight: 700 },
+  breadcrumb:    { fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 },
+  title:         { fontSize: 20, fontWeight: 600, color: 'var(--text)' },
+  btnPrimary:    { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: 'var(--action)', color: 'var(--on-action)', cursor: 'pointer', whiteSpace: 'nowrap' },
+  btnSecondary:  { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer', whiteSpace: 'nowrap' },
+  monthNav:      { display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 10px' },
+  monthBtn:      { fontSize: 16, color: 'var(--text)', cursor: 'pointer', lineHeight: 1, userSelect: 'none' },
+  monthLabel:    { fontSize: 13, fontWeight: 600, color: 'var(--text)', minWidth: 52, textAlign: 'center' },
+  tabBar:        { display: 'flex', marginBottom: 20, borderBottom: '2px solid var(--border)' },
+  tabItem:       { fontSize: 13, padding: '9px 18px', cursor: 'pointer', color: 'var(--text-muted)', borderBottom: '2px solid transparent', marginBottom: -2, fontWeight: 500 },
+  tabActive:     { color: 'var(--text)', borderBottomColor: 'var(--text)', fontWeight: 600 },
   fourCol:       { display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12, marginBottom: 16 },
-  statCard:      { background: '#fff', borderRadius: 12, padding: '14px 16px', border: '1px solid rgba(83,74,183,0.08)' },
-  statLabel:     { fontSize: 11, color: '#9490C0', marginBottom: 6 },
-  statValue:     { fontSize: 20, fontWeight: 700, marginBottom: 4 },
-  statSub:       { fontSize: 11, color: '#9490C0' },
+  statCard:      { background: 'var(--surface)', borderRadius: 12, padding: '14px 16px', border: '1px solid var(--border)' },
+  statLabel:     { fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 },
+  statValue:     { fontSize: 20, fontWeight: 600, marginBottom: 4 },
+  statSub:       { fontSize: 12, color: 'var(--text-muted)' },
   statMeta:      { display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', marginTop: 2 },
-  cmpLabel:      { fontSize: 10, color: '#C0BDDA', marginLeft: 2 },
+  cmpLabel:      { fontSize: 12, color: 'var(--text-muted)', marginLeft: 2 },
   twoCol:        { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 },
-  card:          { background: '#fff', border: '1px solid rgba(83,74,183,0.08)', borderRadius: 14, padding: '16px', marginBottom: 14 },
-  cardTitle:     { fontSize: 13, fontWeight: 600, color: '#4A4870', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  empty:         { fontSize: 13, color: '#9490C0', textAlign: 'center', padding: '16px 0' },
+  card:          { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px', marginBottom: 14 },
+  cardTitle:     { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  empty:         { fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: '16px 0' },
   emptyReport:   { textAlign: 'center', padding: '20px 0' },
-  emptyIcon:     { fontSize: 28, marginBottom: 8 },
-  emptyText:     { fontSize: 13, fontWeight: 500, color: '#4A4870', marginBottom: 4 },
-  emptySub:      { fontSize: 11, color: '#9490C0' },
-  monthBadgeOn:  { fontSize: 10, padding: '2px 7px', borderRadius: 8, background: '#E1F5EE', color: '#0F6E56', fontWeight: 600 },
-  monthBadgeOff: { fontSize: 10, padding: '2px 7px', borderRadius: 8, background: '#F4F3FF', color: '#9490C0', fontWeight: 600 },
-  linkBtn:       { fontSize: 11, color: '#534AB7', cursor: 'pointer', textDecoration: 'underline' },
-  rptList:       { maxHeight: 180, overflowY: 'auto', border: '1px solid rgba(83,74,183,0.1)', borderRadius: 8, marginBottom: 10 },
-  rptItem:       { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', cursor: 'pointer', borderBottom: '1px solid rgba(83,74,183,0.06)' },
-  rptItemActive: { background: '#EEEDFE' },
-  rptBody:       { background: '#F8F7FF', borderRadius: 10, padding: '14px', maxHeight: 340, overflowY: 'auto' },
-  typeTab:       { fontSize: 11, padding: '3px 9px', borderRadius: 10, cursor: 'pointer', color: '#9490C0', border: '1px solid transparent' },
-  typeTabActive: { color: '#534AB7', background: '#EEEDFE', fontWeight: 600 },
-  recRow:        { display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderBottom: '1px solid rgba(83,74,183,0.06)' },
-  recType:       { fontSize: 10, padding: '2px 6px', borderRadius: 4, fontWeight: 600, flexShrink: 0 },
-  incomeType:    { color: '#0F6E56', background: '#E1F5EE' },
-  expenseType:   { color: '#A32D2D', background: '#FEE8E8' },
+  emptyIcon:     { fontSize: 24, marginBottom: 8 },
+  emptyText:     { fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 4 },
+  emptySub:      { fontSize: 12, color: 'var(--text-muted)' },
+  monthBadgeOn:  { fontSize: 12, padding: '2px 7px', borderRadius: 8, background: 'color-mix(in srgb, var(--success) 12%, transparent)', color: 'var(--success)', fontWeight: 600 },
+  monthBadgeOff: { fontSize: 12, padding: '2px 7px', borderRadius: 8, background: 'var(--surface-raised)', color: 'var(--text-muted)', fontWeight: 600 },
+  linkBtn:       { fontSize: 12, color: 'var(--text)', cursor: 'pointer', textDecoration: 'underline' },
+  rptList:       { maxHeight: 180, overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 8, marginBottom: 10 },
+  rptItem:       { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' },
+  rptItemActive: { background: 'var(--surface-raised)' },
+  rptBody:       { background: 'var(--bg)', borderRadius: 8, padding: '14px', maxHeight: 340, overflowY: 'auto' },
+  typeTab:       { fontSize: 12, padding: '3px 9px', borderRadius: 8, cursor: 'pointer', color: 'var(--text-muted)', border: '1px solid transparent' },
+  typeTabActive: { color: 'var(--text)', background: 'var(--surface-raised)', fontWeight: 600 },
+  recRow:        { display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderBottom: '1px solid var(--border)' },
+  recType:       { fontSize: 12, padding: '2px 6px', borderRadius: 4, fontWeight: 600, flexShrink: 0 },
+  incomeType:    { color: 'var(--success)', background: 'color-mix(in srgb, var(--success) 12%, transparent)' },
+  expenseType:   { color: 'var(--danger)', background: 'color-mix(in srgb, var(--danger) 12%, transparent)' },
   recInfo:       { flex: 1, minWidth: 0 },
-  recTitle:      { fontSize: 13, fontWeight: 500, color: '#1A1830', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 },
-  recMeta:       { fontSize: 11, color: '#9490C0', marginTop: 1 },
+  recTitle:      { fontSize: 13, fontWeight: 500, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 },
+  recMeta:       { fontSize: 12, color: 'var(--text-muted)', marginTop: 1 },
   recAmount:     { fontSize: 13, fontWeight: 600, textAlign: 'right' },
-  deleteBtn:     { fontSize: 16, color: '#C0BDDA', cursor: 'pointer', flexShrink: 0, padding: '2px 4px' },
-  personBadge:   { fontSize: 10, padding: '1px 6px', borderRadius: 8, background: '#F0EFFF', color: '#534AB7', fontWeight: 600 },
-  iconBtn:       { fontSize: 14, color: '#9490C0', cursor: 'pointer', padding: '2px 5px', borderRadius: 4 },
-  overlay:       { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
-  modal:         { background: '#fff', borderRadius: 16, padding: '24px', width: 460, boxShadow: '0 8px 32px rgba(0,0,0,0.12)', maxHeight: '90vh', overflowY: 'auto' },
+  deleteBtn:     { fontSize: 16, color: 'var(--text-muted)', cursor: 'pointer', flexShrink: 0, padding: '2px 4px' },
+  personBadge:   { fontSize: 12, padding: '1px 6px', borderRadius: 8, background: 'var(--surface-raised)', color: 'var(--text)', fontWeight: 600 },
+  iconBtn:       { fontSize: 14, color: 'var(--text-muted)', cursor: 'pointer', padding: '2px 5px', borderRadius: 4 },
+  overlay:       { position: 'fixed', inset: 0, background: 'var(--overlay)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 },
+  modal:         { background: 'var(--surface)', borderRadius: 12, padding: '24px', width: 460, boxShadow: 'var(--shadow)', maxHeight: '90vh', overflowY: 'auto' },
   modalHeader:   { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
-  modalTitle:    { fontSize: 15, fontWeight: 600, color: '#1A1830' },
-  modalClose:    { fontSize: 18, color: '#9490C0', cursor: 'pointer', lineHeight: 1 },
+  modalTitle:    { fontSize: 16, fontWeight: 600, color: 'var(--text)' },
+  modalClose:    { fontSize: 20, color: 'var(--text-muted)', cursor: 'pointer', lineHeight: 1 },
   field:         { marginBottom: 14 },
-  label:         { display: 'block', fontSize: 12, color: '#4A4870', marginBottom: 6, fontWeight: 500 },
-  input:         { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid rgba(83,74,183,0.2)', fontSize: 13, color: '#1A1830', outline: 'none', boxSizing: 'border-box', background: '#FAFAFE' },
-  amountPreview: { fontSize: 11, color: '#534AB7', marginTop: 4, fontWeight: 500 },
+  label:         { display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 500 },
+  input:         { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: 13, color: 'var(--text)', boxSizing: 'border-box', background: 'var(--surface)' },
+  amountPreview: { fontSize: 12, color: 'var(--text)', marginTop: 4, fontWeight: 500 },
   toggleRow:     { display: 'flex', gap: 8 },
   toggleBtn:     { flex: 1, padding: '10px', borderRadius: 8, textAlign: 'center', fontSize: 13, fontWeight: 600, cursor: 'pointer', border: '1.5px solid transparent' },
-  toggleIncome:  { background: '#E1F5EE', color: '#0F6E56', borderColor: '#1D9E75' },
-  toggleExpense: { background: '#FEE8E8', color: '#A32D2D', borderColor: '#E53E3E' },
-  toggleOff:     { background: '#F4F3FF', color: '#9490C0', borderColor: 'rgba(83,74,183,0.15)' },
+  toggleIncome:  { background: 'color-mix(in srgb, var(--success) 12%, transparent)', color: 'var(--success)', borderColor: 'var(--success)' },
+  toggleExpense: { background: 'color-mix(in srgb, var(--danger) 12%, transparent)', color: 'var(--danger)', borderColor: 'var(--danger)' },
+  toggleOff:     { background: 'var(--surface-raised)', color: 'var(--text-muted)', borderColor: 'var(--border)' },
   catGrid:       { display: 'flex', flexWrap: 'wrap', gap: 6 },
-  catChip:       { padding: '5px 11px', borderRadius: 16, fontSize: 12, border: '1px solid rgba(83,74,183,0.15)', color: '#4A4870', cursor: 'pointer', background: '#F8F7FF' },
-  catChipActive: { background: '#EEEDFE', borderColor: '#534AB7', color: '#534AB7', fontWeight: 600 },
+  catChip:       { padding: '5px 11px', borderRadius: 12, fontSize: 12, border: '1px solid var(--border)', color: 'var(--text-secondary)', cursor: 'pointer', background: 'var(--bg)' },
+  catChipActive: { background: 'var(--surface-raised)', borderColor: 'var(--text)', color: 'var(--text)', fontWeight: 600 },
   twoFieldRow:   { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 },
-  formError:     { fontSize: 12, color: '#E53E3E', marginBottom: 12, background: '#FEE8E8', padding: '8px 12px', borderRadius: 6 },
+  formError:     { fontSize: 12, color: 'var(--danger)', marginBottom: 12, background: 'color-mix(in srgb, var(--danger) 12%, transparent)', padding: '8px 12px', borderRadius: 8 },
   modalFooter:   { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 },
   table:         { width: '100%', borderCollapse: 'collapse', fontSize: 13 },
-  th:            { padding: '8px 12px', textAlign: 'left', fontSize: 11, color: '#9490C0', fontWeight: 600, borderBottom: '1px solid rgba(83,74,183,0.1)' },
-  td:            { padding: '9px 12px', color: '#4A4870', borderBottom: '1px solid rgba(83,74,183,0.05)' },
+  th:            { padding: '8px 12px', textAlign: 'left', fontSize: 12, color: 'var(--text-muted)', fontWeight: 600, borderBottom: '1px solid var(--border)' },
+  td:            { padding: '9px 12px', color: 'var(--text-secondary)', borderBottom: '1px solid var(--border)' },
 };

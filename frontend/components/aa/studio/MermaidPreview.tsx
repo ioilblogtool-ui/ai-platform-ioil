@@ -5,6 +5,7 @@
 // securityLevel 'strict' + htmlLabels 끔, 결과 SVG는 <img> data URL로 표시 → SVG 안의 스크립트·링크가 실행될 수 없다.
 // 렌더 실패는 원문과 함께 보여준다(구조화 정보 패널은 부모가 따로 보여준다).
 import { useEffect, useId, useState } from 'react';
+import Icon from '@/components/Icon';
 
 let loader: Promise<typeof import('mermaid').default> | null = null;
 function loadMermaid() {
@@ -44,12 +45,12 @@ export default function MermaidPreview({ source, label, fallbackSource }: { sour
   if (state.error) {
     return (
       <div data-testid="aa-flow-preview-error" role="alert" style={{ display: 'grid', gap: 8 }}>
-        <div style={{ color: '#f5a524', fontSize: 12.5 }}>⚠ {label}을 그리지 못했습니다: {state.error}</div>
-        <pre style={{ margin: 0, padding: 10, borderRadius: 8, background: '#0e0e11', color: 'rgba(255,255,255,0.7)', fontSize: 11.5, overflow: 'auto', maxHeight: 360 }}>{fallbackSource ?? source}</pre>
+        <div style={{ color: 'var(--warning)', fontSize: 13 }}><Icon name="alert" /> {label}을 그리지 못했습니다: {state.error}</div>
+        <pre style={{ margin: 0, padding: 10, borderRadius: 8, background: 'var(--surface)', color: 'var(--text-secondary)', fontSize: 12, overflow: 'auto', maxHeight: 360 }}>{fallbackSource ?? source}</pre>
       </div>
     );
   }
-  if (!state.src) return <div style={{ color: 'rgba(255,255,255,0.45)', fontSize: 12.5 }}>{state.loading ? '다이어그램을 그리는 중…' : ''}</div>;
+  if (!state.src) return <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>{state.loading ? '다이어그램을 그리는 중…' : ''}</div>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={state.src} alt={label} data-testid="aa-flow-preview" style={{ maxWidth: '100%', height: 'auto', display: 'block', background: '#0e0e11', borderRadius: 8 }} />;
+  return <img src={state.src} alt={label} data-testid="aa-flow-preview" style={{ maxWidth: '100%', height: 'auto', display: 'block', background: 'var(--surface)', borderRadius: 8 }} />;
 }

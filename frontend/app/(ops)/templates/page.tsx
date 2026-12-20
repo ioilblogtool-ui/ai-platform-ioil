@@ -5,19 +5,21 @@ import { getTemplates, createTemplate, updateTemplate, deleteTemplate } from '@/
 import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
 import PageHeader from '@/components/PageHeader';
+import Icon from '@/components/Icon';
+import { clickable } from '@/lib/clickable';
 
 type DocType = 'plan' | 'design' | 'dev_request';
 type ContentType = 'calculator' | 'report';
 
 const DOC_TYPE_META: Record<DocType, { label: string; icon: string; color: string }> = {
-  plan:        { label: 'Plan',        icon: '≡', color: '#60a5fa' },
-  design:      { label: 'Design',      icon: '▦', color: '#a78bfa' },
-  dev_request: { label: 'Dev Request', icon: '◎', color: '#fb923c' },
+  plan:        { label: '기획',        icon: 'file', color: 'var(--info)' },
+  design:      { label: '설계',      icon: 'grid', color: 'var(--text-secondary)' },
+  dev_request: { label: '개발 요청', icon: 'clock', color: 'var(--warning)' },
 };
 
 const CONTENT_TYPE_META: Record<ContentType, { label: string }> = {
-  calculator: { label: 'Calculator' },
-  report:     { label: 'Report' },
+  calculator: { label: '계산기' },
+  report:     { label: '리포트' },
 };
 
 const EMPTY_FORM = { name: '', doc_type: 'plan' as DocType, content_type: '' as ContentType | '', content: '', is_default: false };
@@ -108,41 +110,41 @@ export default function TemplatesPage() {
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <PageHeader
-        title="Templates"
+        title="템플릿"
         badge={`${templates.length}개`}
         actions={<Button variant="primary" size="sm" onClick={() => { resetForm(); setShowForm(true); }}>+ 템플릿 추가</Button>}
       />
 
       <div style={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
         {/* Left: List */}
-        <div style={{ flex: selected ? '0 0 400px' : 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRight: selected ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
+        <div style={{ flex: selected ? '0 0 400px' : 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRight: selected ? '1px solid var(--border)' : 'none' }}>
 
           {/* Filters */}
-          <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', gap: 7, alignItems: 'center' }}>
+          <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--border)', display: 'flex', gap: 7, alignItems: 'center' }}>
             {(['all', 'plan', 'design', 'dev_request'] as const).map(t => {
               const m = t !== 'all' ? DOC_TYPE_META[t] : null;
               return (
                 <button key={t} onClick={() => setDocTypeFilter(t)} style={{
-                  padding: '5px 12px', borderRadius: 7, cursor: 'pointer', fontSize: 11,
-                  background: docTypeFilter === t ? (m ? `${m.color}12` : 'rgba(200,169,110,0.12)') : 'rgba(255,255,255,0.02)',
-                  border: docTypeFilter === t ? `1px solid ${m ? m.color : '#c8a96e'}40` : '1px solid rgba(255,255,255,0.07)',
-                  color: docTypeFilter === t ? (m?.color || '#c8a96e') : '#5a5870',
-                }}>{m ? `${m.icon} ${m.label}` : '전체'}</button>
+                  padding: '5px 12px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
+                  background: docTypeFilter === t ? (m ? `color-mix(in srgb, ${m.color} 10%, transparent)` : 'var(--surface-raised)') : 'var(--surface)',
+                  border: docTypeFilter === t ? `1px solid color-mix(in srgb, ${m ? m.color : 'var(--text)'} 25%, transparent)` : '1px solid var(--border)',
+                  color: docTypeFilter === t ? (m?.color || 'var(--text)') : 'var(--text-muted)',
+                }}>{m ? m.label : '전체'}</button>
               );
             })}
           </div>
 
           {/* Form */}
           {showForm && (
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.05)', background: 'rgba(200,169,110,0.03)' }}>
+            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', background: 'var(--surface-raised)' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                   <div>
-                    <div style={labelStyle}>Name *</div>
+                    <div style={labelStyle}>이름 *</div>
                     <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="템플릿 이름" style={inputSm} />
                   </div>
                   <div>
-                    <div style={labelStyle}>Content Type</div>
+                    <div style={labelStyle}>콘텐츠 유형</div>
                     <select value={form.content_type} onChange={e => setForm(f => ({ ...f, content_type: e.target.value as any }))} style={{ ...inputSm, cursor: 'pointer' }}>
                       <option value="">공통 (모든 타입)</option>
                       {(Object.keys(CONTENT_TYPE_META) as ContentType[]).map(ct => (
@@ -152,29 +154,29 @@ export default function TemplatesPage() {
                   </div>
                 </div>
                 <div>
-                  <div style={labelStyle}>Doc Type</div>
+                  <div style={labelStyle}>문서 유형</div>
                   <div style={{ display: 'flex', gap: 7 }}>
                     {(Object.keys(DOC_TYPE_META) as DocType[]).map(dt => {
                       const m = DOC_TYPE_META[dt];
                       return (
                         <button key={dt} onClick={() => setForm(f => ({ ...f, doc_type: dt }))} style={{
-                          padding: '4px 12px', borderRadius: 6, cursor: 'pointer', fontSize: 11,
-                          background: form.doc_type === dt ? `${m.color}12` : 'rgba(255,255,255,0.02)',
-                          border: form.doc_type === dt ? `1px solid ${m.color}40` : '1px solid rgba(255,255,255,0.07)',
-                          color: form.doc_type === dt ? m.color : '#5a5870',
-                        }}>{m.icon} {m.label}</button>
+                          padding: '4px 12px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
+                          background: form.doc_type === dt ? `color-mix(in srgb, ${m.color} 10%, transparent)` : 'var(--surface)',
+                          border: form.doc_type === dt ? `1px solid color-mix(in srgb, ${m.color} 25%, transparent)` : '1px solid var(--border)',
+                          color: form.doc_type === dt ? m.color : 'var(--text-muted)',
+                        }}><Icon name={m.icon} /> {m.label}</button>
                       );
                     })}
                   </div>
                 </div>
                 <div>
-                  <div style={labelStyle}>Content (Markdown) *</div>
+                  <div style={labelStyle}>내용 (Markdown) *</div>
                   <textarea value={form.content} onChange={e => setForm(f => ({ ...f, content: e.target.value }))} rows={8}
                     placeholder={`# 템플릿 제목\n\n## 섹션 1\n\n## 섹션 2\n\n## 완료 기준`}
-                    style={{ ...inputSm, resize: 'vertical', fontFamily: '"SF Mono", monospace', lineHeight: 1.6 }} />
+                    style={{ ...inputSm, resize: 'vertical', fontFamily: 'var(--font-mono)', lineHeight: 1.6 }} />
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 12, color: '#9a98a8' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer', fontSize: 12, color: 'var(--text-secondary)' }}>
                     <input type="checkbox" checked={form.is_default} onChange={e => setForm(f => ({ ...f, is_default: e.target.checked }))} />
                     기본 템플릿으로 설정
                   </label>
@@ -192,38 +194,38 @@ export default function TemplatesPage() {
           {/* List */}
           <div style={{ flex: 1, overflow: 'auto', padding: '12px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
             {loading ? (
-              <EmptyState icon="▣" text="로딩 중..." />
+              <EmptyState icon="template" text="로딩 중..." />
             ) : displayTemplates.length === 0 ? (
-              <EmptyState icon="▣" text="템플릿이 없습니다" />
+              <EmptyState icon="template" text="템플릿이 없습니다" />
             ) : (
               displayTemplates.map(tpl => {
-                const dm = DOC_TYPE_META[tpl.doc_type as DocType] || { label: tpl.doc_type, icon: '●', color: '#8b8fa8' };
+                const dm = DOC_TYPE_META[tpl.doc_type as DocType] || { label: tpl.doc_type, icon: 'dot', color: 'var(--text-secondary)' };
                 const isSelected = selected?.id === tpl.id;
                 return (
-                  <div key={tpl.id} onClick={() => setSelected(isSelected ? null : tpl)} style={{
-                    padding: '12px 14px', borderRadius: 10, cursor: 'pointer',
-                    background: isSelected ? 'rgba(200,169,110,0.07)' : 'linear-gradient(135deg, rgba(255,255,255,0.02), rgba(255,255,255,0.008))',
-                    border: isSelected ? '1px solid rgba(200,169,110,0.25)' : '1px solid rgba(255,255,255,0.05)',
+                  <div key={tpl.id} {...clickable(() => setSelected(isSelected ? null : tpl))} style={{
+                    padding: '12px 14px', borderRadius: 8, cursor: 'pointer',
+                    background: isSelected ? 'var(--surface-raised)' : 'var(--surface)',
+                    border: isSelected ? '1px solid var(--border)' : '1px solid var(--border)',
                     transition: 'all 0.15s',
                   }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontSize: 12, color: dm.color }}>{dm.icon}</span>
-                        <span style={{ fontSize: 13, fontWeight: 500, color: '#c8c6c0' }}>{tpl.name}</span>
+                        <span style={{ fontSize: 12, color: dm.color }}><Icon name={dm.icon} /></span>
+                        <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)' }}>{tpl.name}</span>
                         {tpl.is_default && (
-                          <span style={{ fontSize: 10, color: '#c8a96e', background: 'rgba(200,169,110,0.1)', border: '1px solid rgba(200,169,110,0.2)', borderRadius: 6, padding: '1px 7px' }}>Default</span>
+                          <span style={{ fontSize: 12, color: 'var(--text)', background: 'var(--surface-raised)', border: '1px solid var(--border)', borderRadius: 8, padding: '1px 7px' }}>기본</span>
                         )}
                       </div>
                       <div style={{ display: 'flex', gap: 5 }}>
-                        <span style={{ fontSize: 10, color: dm.color, background: `${dm.color}10`, border: `1px solid ${dm.color}25`, borderRadius: 6, padding: '1px 7px' }}>{dm.label}</span>
+                        <span style={{ fontSize: 12, color: dm.color, background: `color-mix(in srgb, ${dm.color} 10%, transparent)`, border: `1px solid color-mix(in srgb, ${dm.color} 15%, transparent)`, borderRadius: 8, padding: '1px 7px' }}>{dm.label}</span>
                         {tpl.content_type && (
-                          <span style={{ fontSize: 10, color: '#5a5870', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 6, padding: '1px 7px' }}>
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)', background: 'var(--surface-raised)', border: '1px solid var(--border)', borderRadius: 8, padding: '1px 7px' }}>
                             {tpl.content_type}
                           </span>
                         )}
                       </div>
                     </div>
-                    <div style={{ fontSize: 11, color: '#5a5870', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {tpl.content?.slice(0, 80)}
                     </div>
                   </div>
@@ -236,34 +238,34 @@ export default function TemplatesPage() {
         {/* Right: Detail */}
         {selected && (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: '#e2e0db', display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 8 }}>
                   {selected.name}
-                  {selected.is_default && <span style={{ fontSize: 10, color: '#c8a96e', background: 'rgba(200,169,110,0.1)', border: '1px solid rgba(200,169,110,0.2)', borderRadius: 6, padding: '2px 8px' }}>Default</span>}
+                  {selected.is_default && <span style={{ fontSize: 12, color: 'var(--text)', background: 'var(--surface-raised)', border: '1px solid var(--border)', borderRadius: 8, padding: '2px 8px' }}>기본</span>}
                 </div>
-                <div style={{ fontSize: 11, color: '#5a5870', marginTop: 3 }}>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
                   {DOC_TYPE_META[selected.doc_type as DocType]?.label || selected.doc_type}
                   {selected.content_type && ` · ${selected.content_type}`}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <Button variant="secondary" size="sm" onClick={() => handleCopy(selected.content)}>
-                  {copied ? '✓ Copied' : '⎘ Copy'}
+                  {copied ? <><Icon name="check" /> 복사됨</> : <><Icon name="copy" /> 복사</>}
                 </Button>
                 {!selected.is_default && (
                   <Button variant="ghost" size="sm" onClick={() => handleSetDefault(selected.id)}>Default로 설정</Button>
                 )}
                 <Button variant="ghost" size="sm" onClick={() => startEdit(selected)}>수정</Button>
                 <Button variant="danger" size="sm" onClick={() => handleDelete(selected.id)}>삭제</Button>
-                <button onClick={() => setSelected(null)} style={{ background: 'none', border: 'none', color: '#5a5870', cursor: 'pointer', fontSize: 16 }}>✕</button>
+                <button onClick={() => setSelected(null)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 16 }}><Icon name="x" /></button>
               </div>
             </div>
             <div style={{ flex: 1, overflow: 'auto', padding: '20px' }}>
               <pre style={{
-                fontSize: 12, color: '#c8c6c0', fontFamily: '"SF Mono", "Fira Code", monospace',
-                lineHeight: 1.7, whiteSpace: 'pre-wrap', background: 'rgba(255,255,255,0.02)',
-                border: '1px solid rgba(255,255,255,0.06)', borderRadius: 10, padding: '18px 20px',
+                fontSize: 12, color: 'var(--text)', fontFamily: 'var(--font-mono)',
+                lineHeight: 1.7, whiteSpace: 'pre-wrap', background: 'var(--surface)',
+                border: '1px solid var(--border)', borderRadius: 8, padding: '18px 20px',
               }}>
                 {selected.content}
               </pre>
@@ -275,8 +277,8 @@ export default function TemplatesPage() {
   );
 }
 
-const labelStyle: React.CSSProperties = { fontSize: 10, color: '#3a3850', marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.05em' };
+const labelStyle: React.CSSProperties = { fontSize: 12, color: 'var(--text-muted)', marginBottom: 5 };
 const inputSm: React.CSSProperties = {
-  width: '100%', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)',
-  borderRadius: 7, color: '#c8c6c0', fontSize: 12, padding: '7px 10px', outline: 'none', fontFamily: 'inherit',
+  width: '100%', background: 'var(--surface-raised)', border: '1px solid var(--border-strong)',
+  borderRadius: 8, color: 'var(--text)', fontSize: 12, padding: '7px 10px', fontFamily: 'inherit',
 };

@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ArchitectureModel } from '@/lib/aa/architecture-types';
 import { DATA_CLASS_COLOR } from '@/lib/aa/boundary';
+import Icon from '@/components/Icon';
 
 type Prefs = { show: boolean; baseViewId: string | null };
 const KEY = (projectId: string) => `aa:boundary:${projectId}`;
@@ -38,7 +39,7 @@ export default function BoundaryBar({ model, viewId, baseViewId, prefs }: {
   const isLogical = view?.kind === 'logical';
   const chip = (color: string, text: string) => <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 14, height: 2, background: color }} />{text}</span>;
   return (
-    <div data-testid="aa-boundary-bar" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 14px', fontSize: 11.5, color: 'rgba(255,255,255,0.55)', borderBottom: '1px solid rgba(255,255,255,0.05)', flexWrap: 'wrap' }}>
+    <div data-testid="aa-boundary-bar" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 14px', fontSize: 12, color: 'var(--text-secondary)', borderBottom: '1px solid var(--border)', flexWrap: 'wrap' }}>
       <label style={{ display: 'flex', gap: 5, alignItems: 'center', cursor: 'pointer' }}>
         <input type="checkbox" checked={prefs.show} onChange={(e) => prefs.update({ show: e.target.checked })} data-testid="aa-boundary-toggle" />
         경계·데이터 표시
@@ -47,7 +48,7 @@ export default function BoundaryBar({ model, viewId, baseViewId, prefs }: {
         deps.length ? (
           <label style={{ display: 'flex', gap: 5, alignItems: 'center' }}>경계 기준
             <select aria-label="경계 기준 배치안" data-testid="aa-boundary-base" value={baseViewId ?? ''} onChange={(e) => prefs.update({ baseViewId: e.target.value })}
-              style={{ background: '#141417', color: '#e8e6e1', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 5, padding: '2px 6px', fontSize: 11.5 }}>
+              style={{ background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--border-strong)', borderRadius: 4, padding: '2px 6px', fontSize: 12 }}>
               {deps.map((v) => <option key={v.id} value={v.id}>{v.variant}</option>)}
             </select>
           </label>
@@ -56,11 +57,11 @@ export default function BoundaryBar({ model, viewId, baseViewId, prefs }: {
       {prefs.show && (
         <span style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }} data-testid="aa-boundary-legend">
           {isLogical
-            ? <><span>🛡 경계 통과(추론 — 점선)</span><span>🛡? 경계 통과 가능</span></>
-            : <span>🛡 경계 통과(확정)</span>}
+            ? <><span><Icon name="shield" /> 경계 통과(추론 — 점선)</span><span><Icon name="shield" />? 경계 통과 가능</span></>
+            : <span><Icon name="shield" /> 경계 통과(확정)</span>}
           {chip(DATA_CLASS_COLOR.personal!, 'personal')}
           {chip(DATA_CLASS_COLOR.sensitive!, 'sensitive')}
-          <span title="구역(dep.zone)의 trust 등급이 다를 때만 경계입니다. 구역을 모르면 표시하지 않습니다.">ⓘ trust 등급이 다를 때만</span>
+          <span title="구역(dep.zone)의 trust 등급이 다를 때만 경계입니다. 구역을 모르면 표시하지 않습니다."><Icon name="info" /> trust 등급이 다를 때만</span>
         </span>
       )}
     </div>

@@ -6,6 +6,7 @@ import { useState, type CSSProperties } from 'react';
 import { eksPlacements, deploymentViewSummary, MAX_DEPLOYMENT_VIEWS, VARIANT_MAX, fallbackReferrers } from '@/lib/aa/model-ops';
 import { useStudio } from '@/lib/aa/studio-store';
 import type { InspectorEdits } from './SchemaForm';
+import Icon from '@/components/Icon';
 
 const infraEnabled = process.env.NEXT_PUBLIC_AA_INFRA_VIEWS !== 'false';
 
@@ -18,7 +19,7 @@ const kinds: { kind: ManagedKind; label: string }[] = [
 
 type Mode = null | 'menu' | 'new' | 'dup' | 'rename' | 'delete';
 
-export default function ViewTabs({ edits }: { edits: InspectorEdits }) {
+export default function ViewTabs({ edits, right }: { edits: InspectorEdits; right?: React.ReactNode }) {
   const s = useStudio();
   const [emptyKind, setEmptyKind] = useState<ManagedKind | null>(null);
   const [lastViews, setLastViews] = useState<Partial<Record<ManagedKind, string>>>({});
@@ -66,19 +67,20 @@ export default function ViewTabs({ edits }: { edits: InspectorEdits }) {
   const fallbackRefs = summary && s.model ? fallbackReferrers(s.model, s.viewId) : [];
 
   return (
-    <div style={{ flexShrink: 0, padding: '6px 12px', borderBottom: '1px solid rgba(255,255,255,0.07)', background: '#09090b', position: 'relative' }}
+    <div style={{ flexShrink: 0, padding: '0 16px', borderBottom: '1px solid var(--border)', background: 'var(--bg)', position: 'relative' }}
       data-testid="aa-view-tabs">
-      <div aria-label="View 종류" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-        <button style={tab(s.panel === 'canvas' && current?.kind === 'logical')} onClick={() => showView('view_logical')} data-testid="aa-view-tab-logical">Logical</button>
+      <div aria-label="View 종류" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center' }}>
+        <button {...tab(s.panel === 'canvas' && current?.kind === 'logical')} onClick={() => showView('view_logical')} data-testid="aa-view-tab-logical">Logical</button>
         {kinds.map(({ kind, label }) => (
-          <button key={kind} style={tab(activeKind === kind)} aria-pressed={activeKind === kind}
+          <button key={kind} {...tab(activeKind === kind)} aria-pressed={activeKind === kind}
             disabled={locked} onClick={() => showKind(kind)} data-testid={`aa-view-tab-${kind}`}>{label}</button>
         ))}
-        <button style={tab(s.panel === 'flows')} onClick={() => { edits.flush(); close(); s.openFlows(); }} data-testid="aa-view-tab-flows">API Flow</button>
+        <button {...tab(s.panel === 'flows')} onClick={() => { edits.flush(); close(); s.openFlows(); }} data-testid="aa-view-tab-flows">API Flow</button>
+        {right && <div style={{ marginLeft: 'auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', padding: '4px 0' }}>{right}</div>}
       </div>
 
       {activeKind && !emptyKind && current && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 6 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 0', borderTop: '1px solid var(--border)' }}>
           <label style={hint}>
             {menuLabel}{' '}
             <select aria-label={menuLabel} value={current.id} style={item} onChange={(event) => showView(event.target.value)}>
@@ -87,7 +89,7 @@ export default function ViewTabs({ edits }: { edits: InspectorEdits }) {
           </label>
           <button style={item} disabled={locked || deps.length >= limit} onClick={() => open('new')} data-testid="aa-view-add">+ 새 {menuLabel}</button>
           <button style={item} disabled={locked} aria-label={`${menuLabel} 관리`} aria-expanded={mode === 'menu'}
-            onClick={() => { if (mode) close(); else open('menu'); }} data-testid="aa-view-menu">⋯</button>
+            onClick={() => { if (mode) close(); else open('menu'); }} data-testid="aa-view-menu"><Icon name="more" /></button>
           {activeKind === 'kubernetes' && (
             <>
               <select aria-label="K8s 클러스터" value={current.clusterRef ?? ''} disabled={locked} style={item}
@@ -96,7 +98,7 @@ export default function ViewTabs({ edits }: { edits: InspectorEdits }) {
                 {clusters.filter((p) => !model.views.some((v) => v.id !== current.id && v.clusterRef === p.componentId))
                   .map((p) => <option key={p.componentId} value={p.componentId}>{p.variant} · {p.name}</option>)}
               </select>
-              {cluster && <button style={tab(false)} onClick={() => { edits.flush(); close(); s.focusNode(cluster.viewId, cluster.nodeId); }}>◂ {cluster.name}</button>}
+              {cluster && <button style={item} onClick={() => { edits.flush(); close(); s.focusNode(cluster.viewId, cluster.nodeId); }}><Icon name="chevron-left" /> {cluster.name}</button>}
             </>
           )}
         </div>
@@ -104,12 +106,12 @@ export default function ViewTabs({ edits }: { edits: InspectorEdits }) {
 
       {mode && (
         <div role="dialog" aria-label="배치안 메뉴" data-testid="aa-view-menu-panel" onKeyDown={(e) => { if (e.key === 'Escape') close(); e.stopPropagation(); }}
-          style={{ position: 'absolute', top: '100%', left: 12, zIndex: 40, width: 320, padding: 12, borderRadius: 10, background: '#141418', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 12px 30px rgba(0,0,0,0.5)', display: 'grid', gap: 8, fontSize: 12.5 }}>
+          style={{ position: 'absolute', top: '100%', left: 12, zIndex: 40, width: 320, padding: 12, borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow)', display: 'grid', gap: 8, fontSize: 13 }}>
           {mode === 'menu' && <>
             <b>{menuLabel} ({deps.length}/{limit})</b>
             {infraKind !== 'kubernetes' && <button style={item} disabled={!inMenuView || deps.length >= limit} onClick={() => open('dup', `${current?.variant ?? ''} 복제`.slice(0, VARIANT_MAX))} data-testid="aa-view-duplicate">지금 배치안 복제</button>}
             <button style={item} disabled={!inMenuView} onClick={() => open('rename', current?.variant ?? '')} data-testid="aa-view-rename">이름 바꾸기</button>
-            <button style={{ ...item, color: '#ff9b9d' }} disabled={!inMenuView} onClick={() => open('delete')} data-testid="aa-view-delete">이 {menuLabel} 삭제</button>
+            <button style={{ ...item, color: 'var(--danger)' }} disabled={!inMenuView} onClick={() => open('delete')} data-testid="aa-view-delete">이 {menuLabel} 삭제</button>
             {!inMenuView && deps.length > 0 && <span style={hint}>먼저 관리할 {menuLabel} 탭을 여세요.</span>}
           </>}
           {(mode === 'new' || mode === 'dup' || mode === 'rename') && <>
@@ -118,10 +120,10 @@ export default function ViewTabs({ edits }: { edits: InspectorEdits }) {
               onKeyDown={(e) => { if (e.key === 'Enter') submit(); }} placeholder="예: 대안 · VM×2 + LB" style={input} />
             {mode === 'dup' && <span style={hint}>{infraKind === 'aws' ? '복제한 EKS는 클러스터 미지정 상태로 시작합니다.' : '복제본에서도 Logical 컴포넌트와의 구현 연결이 유지됩니다.'}</span>}
             {mode === 'new' && !infraKind && <span style={hint}>배포 전략은 템플릿으로 시작합니다. 아무것도 선택하지 않으면 오른쪽에서 편집합니다.</span>}
-            {error && <span role="alert" style={{ color: '#ff9b9d' }}>{error}</span>}
+            {error && <span role="alert" style={{ color: 'var(--danger)' }}>{error}</span>}
             <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
               <button style={item} onClick={close}>취소</button>
-              <button style={{ ...item, background: '#c8a96e', color: '#16130c', borderColor: '#c8a96e' }} onClick={submit} data-testid="aa-view-submit">확인</button>
+              <button style={{ ...item, background: 'var(--action)', color: 'var(--on-action)', borderColor: 'var(--text)' }} onClick={submit} data-testid="aa-view-submit">확인</button>
             </div>
           </>}
           {mode === 'delete' && summary && <>
@@ -132,7 +134,7 @@ export default function ViewTabs({ edits }: { edits: InspectorEdits }) {
             <span style={hint}>삭제는 자동 저장됩니다. 이미 발행한 버전의 구성은 유지됩니다.</span>
             <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
               <button style={item} onClick={close} data-testid="aa-view-delete-cancel">취소</button>
-              <button style={{ ...item, color: '#ff9b9d', borderColor: 'rgba(248,113,113,0.4)' }} onClick={() => { s.removeDeploymentView(s.viewId); close(); }} data-testid="aa-view-delete-confirm">삭제</button>
+              <button style={{ ...item, color: 'var(--danger)', borderColor: 'color-mix(in srgb, var(--danger) 35%, transparent)' }} onClick={() => { s.removeDeploymentView(s.viewId); close(); }} data-testid="aa-view-delete-confirm">삭제</button>
             </div>
           </>}
         </div>
@@ -141,11 +143,7 @@ export default function ViewTabs({ edits }: { edits: InspectorEdits }) {
   );
 }
 
-const tab = (active: boolean): CSSProperties => ({
-  padding: '5px 11px', borderRadius: 7, fontSize: 12, cursor: 'pointer', whiteSpace: 'nowrap', maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis',
-  borderStyle: 'solid', borderWidth: 1, borderColor: active ? 'rgba(200,169,110,0.6)' : 'rgba(255,255,255,0.1)',
-  background: active ? 'rgba(200,169,110,0.12)' : 'transparent', color: active ? '#e9d6b0' : 'rgba(255,255,255,0.75)',
-});
-const item: CSSProperties = { textAlign: 'left', padding: '6px 10px', borderRadius: 7, fontSize: 12.5, cursor: 'pointer', border: '1px solid rgba(255,255,255,0.12)', background: 'rgba(255,255,255,0.04)', color: '#e2e0db' };
-const input: CSSProperties = { boxSizing: 'border-box', width: '100%', padding: '7px 9px', borderRadius: 7, border: '1px solid rgba(255,255,255,0.15)', background: '#101013', color: '#e8e6e1', font: 'inherit' };
-const hint: CSSProperties = { fontSize: 11.5, color: 'rgba(255,255,255,0.45)', lineHeight: 1.5 };
+const tab = (active: boolean) => ({ className: 'ui-tab', 'aria-current': active ? 'page' as const : undefined });
+const item: CSSProperties = { textAlign: 'left', padding: '6px 10px', borderRadius: 8, fontSize: 13, cursor: 'pointer', border: '1px solid var(--border)', background: 'var(--surface-raised)', color: 'var(--text)' };
+const input: CSSProperties = { boxSizing: 'border-box', width: '100%', padding: '7px 9px', borderRadius: 8, border: '1px solid var(--border-strong)', background: 'var(--surface)', color: 'var(--text)', font: 'inherit' };
+const hint: CSSProperties = { fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 };

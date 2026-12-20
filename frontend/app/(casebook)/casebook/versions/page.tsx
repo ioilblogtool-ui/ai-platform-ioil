@@ -60,7 +60,7 @@ export default function VersionsPage() {
         </div>
         <ErrorLine message={error} />
         <Card style={{ padding: 0, overflow: 'hidden' }}>
-          {!loading && versions.length === 0 ? <EmptyState icon="◇" text="버전 기록이 없습니다" /> : (
+          {!loading && versions.length === 0 ? <EmptyState icon="layers" text="버전 기록이 없습니다" /> : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead><tr>{['출시일', '대상', '버전', '변경 메모', '반영된 개선', ''].map(h => <th key={h} style={thStyle}>{h}</th>)}</tr></thead>
               <tbody>
@@ -68,7 +68,7 @@ export default function VersionsPage() {
                   <tr key={v.id}>
                     <td style={tdStyle}>{v.released_at}</td>
                     <td style={tdStyle}>{TARGET_LABEL[v.target_type]}</td>
-                    <td style={{ ...tdStyle, color: '#c8a96e' }}>{v.version}</td>
+                    <td style={{ ...tdStyle, color: 'var(--text)' }}>{v.version}</td>
                     <td style={{ ...tdStyle, maxWidth: 420 }}>{v.change_note ?? '—'}</td>
                     <td style={tdStyle}>{linked(v)}</td>
                     <td style={tdStyle}><Button size="sm" variant="ghost" onClick={() => remove(v.id)}>삭제</Button></td>

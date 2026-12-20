@@ -10,6 +10,8 @@ import NewProjectModal from '@/components/aa/NewProjectModal';
 import ReadmeExportModal from '@/components/aa/ReadmeExportModal';
 import { listAaProjects, AaApiError } from '@/lib/aa/architecture-api';
 import type { AaProjectSummary } from '@/lib/aa/architecture-types';
+import Icon from '@/components/Icon';
+import { clickableRow } from '@/lib/clickable';
 
 function ago(iso: string | null): string {
   if (!iso) return '—';
@@ -46,35 +48,35 @@ export default function AaProjectsPage() {
     return () => clearTimeout(t);
   }, [q]);
 
-  const th: React.CSSProperties = { textAlign: 'left', color: '#5a5870', fontWeight: 500, fontSize: 11.5, padding: '10px 14px', borderBottom: '1px solid rgba(255,255,255,0.05)' };
-  const td: React.CSSProperties = { padding: '12px 14px', borderBottom: '1px solid rgba(255,255,255,0.04)', fontSize: 13 };
+  const th: React.CSSProperties = { textAlign: 'left', color: 'var(--text-muted)', fontWeight: 500, fontSize: 12, padding: '10px 14px', borderBottom: '1px solid var(--border)' };
+  const td: React.CSSProperties = { padding: '12px 14px', borderBottom: '1px solid var(--border)', fontSize: 13 };
 
   return (
     <>
       <PageHeader
-        title="Architecture Projects"
+        title="프로젝트"
         breadcrumbs={[{ label: 'AA Workbench' }]}
-        actions={<Button variant="primary" onClick={() => setShowNew(true)}>＋ New Project</Button>}
+        actions={<Button variant="primary" onClick={() => setShowNew(true)}>새 프로젝트</Button>}
       />
       <div style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 220px))', gap: 12 }}>
-          <Card><div style={{ fontSize: 12, color: '#7a7888' }}>프로젝트</div><div style={{ fontSize: 24, fontWeight: 650, marginTop: 6 }}>{projects?.length ?? '–'}</div></Card>
-          <Card><div style={{ fontSize: 12, color: '#7a7888' }}>Published 버전</div><div style={{ fontSize: 24, fontWeight: 650, marginTop: 6, color: '#5a5870' }}>Phase 2</div></Card>
-          <Card><div style={{ fontSize: 12, color: '#7a7888' }}>Open Findings</div><div style={{ fontSize: 24, fontWeight: 650, marginTop: 6, color: '#5a5870' }}>Phase 3</div></Card>
+          <Card><div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>프로젝트</div><div style={{ fontSize: 24, fontWeight: 650, marginTop: 6 }}>{projects?.length ?? '–'}</div></Card>
+          <Card><div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Published 버전</div><div style={{ fontSize: 24, fontWeight: 650, marginTop: 6, color: 'var(--text-muted)' }}>Phase 2</div></Card>
+          <Card><div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>열린 지적</div><div style={{ fontSize: 24, fontWeight: 650, marginTop: 6, color: 'var(--text-muted)' }}>Phase 3</div></Card>
         </div>
 
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 프로젝트 검색" aria-label="프로젝트 검색" style={{
-          width: 280, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8,
-          padding: '8px 11px', color: 'rgba(255,255,255,0.9)', fontSize: 13, outline: 'none',
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="프로젝트 검색" aria-label="프로젝트 검색" style={{
+          width: 280, background: 'var(--surface-raised)', border: '1px solid var(--border-strong)', borderRadius: 8,
+          padding: '8px 11px', color: 'var(--text)', fontSize: 13, 
         }} />
 
         <Card style={{ padding: 0, overflow: 'visible' }}>
-          {error && <div role="alert" style={{ padding: 16, color: '#f87171', fontSize: 13 }}>{error}</div>}
-          {!error && projects === null && <div style={{ padding: 16, color: '#5a5870', fontSize: 13 }}>불러오는 중…</div>}
+          {error && <div role="alert" style={{ padding: 16, color: 'var(--danger)', fontSize: 13 }}>{error}</div>}
+          {!error && projects === null && <div style={{ padding: 16, color: 'var(--text-muted)', fontSize: 13 }}>불러오는 중…</div>}
           {!error && projects?.length === 0 && (
             <div style={{ padding: '12px 0 20px', textAlign: 'center' }}>
-              <EmptyState icon="▦" text={q ? '검색 결과가 없습니다' : '첫 아키텍처 프로젝트를 만들어 보세요'} />
-              {!q && <Button variant="primary" onClick={() => setShowNew(true)}>＋ New Project</Button>}
+              <EmptyState icon="grid" text={q ? '검색 결과가 없습니다' : '첫 아키텍처 프로젝트를 만들어 보세요'} />
+              {!q && <Button variant="primary" onClick={() => setShowNew(true)}>새 프로젝트</Button>}
             </div>
           )}
           {!error && !!projects?.length && (
@@ -82,24 +84,24 @@ export default function AaProjectsPage() {
               <thead><tr><th style={th}>이름</th><th style={th}>Draft</th><th style={th}>Draft 수정</th><th style={th}>만든 날</th><th style={{ ...th, width: 44 }} aria-label="메뉴" /></tr></thead>
               <tbody>
                 {projects.map((p) => (
-                  <tr key={p.id} onClick={() => router.push(`/aa/projects/${p.id}`)} style={{ cursor: 'pointer' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.03)')}
+                  <tr key={p.id} {...clickableRow(() => router.push(`/aa/projects/${p.id}`))} style={{ cursor: 'pointer' }}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--text-muted)')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}>
                     <td style={td}>
                       <div style={{ fontWeight: 600 }}>{p.name}</div>
-                      {p.description && <div style={{ fontSize: 11.5, color: '#5a5870', marginTop: 2 }}>{p.description}</div>}
+                      {p.description && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{p.description}</div>}
                     </td>
-                    <td style={{ ...td, color: '#9a98a8' }}>rev {p.draftRevision ?? '–'}</td>
-                    <td style={{ ...td, color: '#9a98a8' }}>{ago(p.draftUpdatedAt)}</td>
-                    <td style={{ ...td, color: '#5a5870' }}>{new Date(p.createdAt).toLocaleDateString('ko-KR')}</td>
+                    <td style={{ ...td, color: 'var(--text-secondary)' }}>rev {p.draftRevision ?? '–'}</td>
+                    <td style={{ ...td, color: 'var(--text-secondary)' }}>{ago(p.draftUpdatedAt)}</td>
+                    <td style={{ ...td, color: 'var(--text-muted)' }}>{new Date(p.createdAt).toLocaleDateString('ko-KR')}</td>
                     <td style={{ ...td, position: 'relative' }} onClick={(e) => e.stopPropagation()}>
                       <button aria-label={`${p.name} 메뉴`} aria-haspopup="menu" aria-expanded={menuFor === p.id} data-testid={`aa-project-menu-${p.id}`}
                         onClick={(e) => { e.stopPropagation(); setMenuFor(menuFor === p.id ? null : p.id); }}
-                        style={{ background: 'none', border: 'none', color: '#9a98a8', cursor: 'pointer', fontSize: 16, padding: '2px 8px', borderRadius: 6 }}>⋯</button>
+                        style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 16, padding: '2px 8px', borderRadius: 8 }}><Icon name="more" /></button>
                       {menuFor === p.id && (
-                        <div role="menu" style={{ position: 'absolute', right: 12, top: 40, zIndex: 10, minWidth: 180, padding: 4, borderRadius: 8, background: '#16161a', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 10px 30px rgba(0,0,0,0.5)' }}>
+                        <div role="menu" style={{ position: 'absolute', right: 12, top: 40, zIndex: 10, minWidth: 180, padding: 4, borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow)' }}>
                           <button role="menuitem" data-testid="aa-menu-readme" onClick={() => { setMenuFor(null); setExporting(p); }}
-                            style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: 6, background: 'none', border: 'none', color: 'rgba(255,255,255,0.9)', cursor: 'pointer', fontSize: 13 }}>
+                            style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: 8, background: 'none', border: 'none', color: 'var(--text)', cursor: 'pointer', fontSize: 13 }}>
                             README.md 내보내기
                           </button>
                         </div>

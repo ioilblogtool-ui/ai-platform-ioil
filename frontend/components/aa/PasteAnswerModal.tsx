@@ -108,23 +108,23 @@ export default function PasteAnswerModal({ projectId, reviewId, answers = [], on
   }
 
   return (
-    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'grid', placeItems: 'center', zIndex: 50 }}>
+    <div onClick={onClose} style={{ position: 'fixed', inset: 0, background: 'var(--overlay)', display: 'grid', placeItems: 'center', zIndex: 50 }}>
       <div role="dialog" aria-modal="true" aria-label="AI 답변 붙여넣기" data-testid="aa-paste-dialog" onClick={(e) => e.stopPropagation()}
-        style={{ width: 'min(820px, 96vw)', maxHeight: '92vh', display: 'flex', flexDirection: 'column', background: '#111114', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 12, color: 'rgba(255,255,255,0.9)', fontSize: 13 }}>
-        <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.07)', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <b style={{ fontSize: 15 }}>{adding ? '이 리뷰에 답변 추가' : 'AI 답변 붙여넣기'}</b>
+        style={{ width: 'min(820px, 96vw)', maxHeight: '92vh', display: 'flex', flexDirection: 'column', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, color: 'var(--text)', fontSize: 13 }}>
+        <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
+          <b style={{ fontSize: 16 }}>{adding ? '이 리뷰에 답변 추가' : 'AI 답변 붙여넣기'}</b>
           <span style={{ flex: 1 }} />
           <Button variant="ghost" onClick={onClose}>닫기</Button>
         </div>
 
         <div style={{ flex: 1, overflow: 'auto', padding: '14px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div role="note" data-testid="aa-paste-disclaimer" style={{ fontSize: 12, color: 'rgba(255,255,255,0.55)', padding: '8px 10px', borderRadius: 6, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div role="note" data-testid="aa-paste-disclaimer" style={{ fontSize: 12, color: 'var(--text-secondary)', padding: '8px 10px', borderRadius: 8, background: 'var(--surface-raised)', border: '1px solid var(--border)' }}>
             외부 AI 의견을 그대로 기록합니다. AI 의견이며 검증된 결과가 아닙니다. 키·토큰이 있으면 저장하지 않습니다.
           </div>
 
           {!adding && (
             <Row label="검토 자료">
-              {bundles === null ? <span style={{ color: 'rgba(255,255,255,0.4)' }}>불러오는 중…</span> : <>
+              {bundles === null ? <span style={{ color: 'var(--text-muted)' }}>불러오는 중…</span> : <>
                 <select value={bundleId} onChange={(e) => setBundleId(e.target.value)} data-testid="aa-paste-bundle" style={input}>
                   {bundles.map((b) => (
                     <option key={b.bundleId} value={b.bundleId}>
@@ -136,7 +136,7 @@ export default function PasteAnswerModal({ projectId, reviewId, answers = [], on
                 {bundles.length === 0 && <Hint>이 탭에서 복사한 검토 자료가 없습니다. 답변만 기준과 함께 저장합니다.</Hint>}
                 {!bundle && (
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                    <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)' }}>기준</span>
+                    <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>기준</span>
                     <BasisSelect projectId={projectId} value={unlinkedBasis} onChange={setUnlinkedBasis} allowLatest={false} testId="aa-paste-basis" />
                   </div>
                 )}
@@ -170,14 +170,14 @@ export default function PasteAnswerModal({ projectId, reviewId, answers = [], on
 
           <Row label="AI 답변 (Markdown)">
             <textarea value={answerMd} onChange={(e) => setAnswerMd(e.target.value)} rows={16} autoFocus data-testid="aa-paste-answer"
-              placeholder="외부 AI의 답변을 그대로 붙여 넣으세요" style={{ ...input, resize: 'vertical', fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace', fontSize: 12, lineHeight: 1.55 }} />
-            <span style={{ fontSize: 11, alignSelf: 'flex-end', color: tooLarge ? '#f87171' : 'rgba(255,255,255,0.35)' }} data-testid="aa-paste-bytes">
+              placeholder="외부 AI의 답변을 그대로 붙여 넣으세요" style={{ ...input, resize: 'vertical', fontFamily: 'var(--font-mono)', fontSize: 12, lineHeight: 1.55 }} />
+            <span style={{ fontSize: 12, alignSelf: 'flex-end', color: tooLarge ? 'var(--danger)' : 'var(--text-muted)' }} data-testid="aa-paste-bytes">
               {Math.ceil(bytes / 1024).toLocaleString()} KB / 256 KB
             </span>
           </Row>
 
           {(error || issues.length > 0) && (
-            <div role="alert" data-testid="aa-paste-error" style={{ padding: 12, borderRadius: 8, background: 'rgba(229,72,77,0.08)', border: '1px solid rgba(229,72,77,0.4)', fontSize: 12.5 }}>
+            <div role="alert" data-testid="aa-paste-error" style={{ padding: 12, borderRadius: 8, background: 'color-mix(in srgb, var(--danger) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--danger) 35%, transparent)', fontSize: 13 }}>
               <div>{error}</div>
               {issues.length > 0 && (
                 <ul style={{ margin: '8px 0 0', paddingLeft: 18, lineHeight: 1.7 }}>
@@ -188,8 +188,8 @@ export default function PasteAnswerModal({ projectId, reviewId, answers = [], on
           )}
         </div>
 
-        <div style={{ padding: '12px 20px', borderTop: '1px solid rgba(255,255,255,0.07)', display: 'flex', gap: 8, alignItems: 'center' }}>
-          <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>
+        <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border)', display: 'flex', gap: 8, alignItems: 'center' }}>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
             {adding ? '같은 리뷰에 기록됩니다' : bundle ? `기준: 번들 ${basisLabel(bundle.basis)}` : unlinkedBasis === 'draft' ? '기준: 저장 시점의 Draft (번들 미연결)' : '기준: 고른 버전 (번들 미연결)'}
           </span>
           <span style={{ flex: 1 }} />
@@ -201,11 +201,11 @@ export default function PasteAnswerModal({ projectId, reviewId, answers = [], on
   );
 }
 
-const input: CSSProperties = { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 6, color: 'rgba(255,255,255,0.9)', padding: '6px 8px', fontSize: 12.5 };
+const input: CSSProperties = { background: 'var(--surface-raised)', border: '1px solid var(--border-strong)', borderRadius: 8, color: 'var(--text)', padding: '6px 8px', fontSize: 13 };
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.45)' }}>{label}</span>{children}</div>;
+  return <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{label}</span>{children}</div>;
 }
 function Hint({ children, warn }: { children: React.ReactNode; warn?: boolean }) {
-  return <span style={{ fontSize: 11.5, lineHeight: 1.5, color: warn ? '#f5a524' : 'rgba(255,255,255,0.38)' }}>{children}</span>;
+  return <span style={{ fontSize: 12, lineHeight: 1.5, color: warn ? 'var(--warning)' : 'var(--text-muted)' }}>{children}</span>;
 }

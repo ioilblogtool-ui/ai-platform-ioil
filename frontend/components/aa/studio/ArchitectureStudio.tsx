@@ -39,6 +39,9 @@ function selectedComponentIds(model: ArchitectureModel | null, viewId: string, n
 }
 import type { InspectorEdits } from './SchemaForm';
 import { CATEGORY_COLOR, DND_MIME, OPS_UI_ENABLED, PALETTE_CATEGORY_ORDER, paletteItems, REF_MIME, type PaletteItem } from './palette-meta';
+import Link from 'next/link';
+import Icon from '@/components/Icon';
+import { ServiceBrand, SwitchService } from '@/components/ServiceNav';
 
 // React Flow가 렌더마다 새로 만들지 않도록 컴포넌트 밖에 둔다
 const nodeTypes = { component: ComponentNode, group: GroupNode, note: NoteNode, container: ContainerNode };
@@ -50,12 +53,12 @@ const CATEGORY_ORDER = PALETTE_CATEGORY_ORDER;
 const DROP_OFFSET: Record<string, { x: number; y: number }> = { component: { x: 84, y: 28 }, group: { x: 180, y: 120 }, note: { x: 100, y: 32 } };
 
 const SAVE_LABEL: Record<SaveState, { text: string; color: string }> = {
-  loading: { text: '불러오는 중', color: 'rgba(255,255,255,0.4)' },
-  saved: { text: '저장됨', color: '#3ecf8e' },
-  dirty: { text: '변경사항 있음', color: 'rgba(255,255,255,0.55)' },
-  saving: { text: '저장 중…', color: '#c8a96e' },
-  error: { text: '저장 실패', color: '#e5484d' },
-  conflict: { text: '충돌', color: '#f5a524' },
+  loading: { text: '불러오는 중', color: 'var(--text-muted)' },
+  saved: { text: '저장됨', color: 'var(--success)' },
+  dirty: { text: '변경사항 있음', color: 'var(--text-secondary)' },
+  saving: { text: '저장 중…', color: 'var(--text)' },
+  error: { text: '저장 실패', color: 'var(--danger)' },
+  conflict: { text: '충돌', color: 'var(--warning)' },
 };
 
 const isEditable = (t: EventTarget | null) =>
@@ -272,10 +275,10 @@ function Studio({ projectId }: { projectId: string }) {
 
   if (s.loadError) {
     return (
-      <div style={{ height: '100vh', display: 'grid', placeItems: 'center', background: '#080809', color: 'rgba(255,255,255,0.7)' }}>
+      <div style={{ height: '100vh', display: 'grid', placeItems: 'center', background: 'var(--bg)', color: 'var(--text-secondary)' }}>
         <div style={{ textAlign: 'center' }}>
           <div role="alert" style={{ marginBottom: 12 }}>{s.loadError}</div>
-          <button onClick={() => router.push('/aa/projects')} style={btn()}>목록으로</button>
+          <button onClick={() => router.push('/aa/projects')} className="ui-btn ui-btn-sm">목록으로</button>
         </div>
       </div>
     );
@@ -284,105 +287,108 @@ function Studio({ projectId }: { projectId: string }) {
   const label = SAVE_LABEL[s.saveState];
 
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: '#080809', color: 'rgba(255,255,255,0.9)', fontFamily: 'system-ui, -apple-system, sans-serif', fontSize: 13 }}>
+    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--text)', fontFamily: 'var(--font-sans)', fontSize: 13 }}>
       {/* Toolbar */}
-      <div style={{ height: 52, flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '0 12px', borderBottom: '1px solid rgba(255,255,255,0.07)', background: '#0a0a0c' }}>
-        <button onClick={() => router.push('/aa/projects')} title="프로젝트 목록" style={btn(true)}>◀</button>
-        <button onClick={() => setPaletteOpen((v) => !v)} title="팔레트 접기·펴기 ([)" style={btn(true)}>☰</button>
-        <b style={{ fontSize: 13.5 }}>{s.projectName || '…'}</b>
-        <button onClick={() => router.push(`/aa/projects/${projectId}`)} style={btn()}>
-          개요
-        </button>
-        <button onClick={() => router.push(`/aa/projects/${projectId}/requirements`)} style={btn()}>
-          요구사항
-        </button>
-        <button onClick={() => { edits.flush(); setImportNotice(null); setImportOpen(true); }} style={btn()} data-testid="aa-import-open"
-          disabled={!s.model || Boolean(s.recovery) || s.saveState === 'loading' || view?.kind !== 'logical'} title={view?.kind === 'logical' ? 'Mermaid flowchart를 붙여 넣어 노드·관계 만들기' : 'Mermaid 가져오기는 Logical View에서만'}>
-          가져오기
-        </button>
-        <button onClick={() => { edits.flush(); setModal('askai'); }} style={btn()} data-testid="aa-askai-open"
-          disabled={!s.model || s.saveState === 'loading'} title="외부 AI에 붙여넣을 검토 자료 · Mermaid 내보내기">
-          ⤓ 내보내기
-        </button>
-        <button aria-label="되돌리기" title="되돌리기 (Ctrl/⌘+Z)" style={btn()} data-testid="aa-undo"
+      <div style={{ height: 56, flexShrink: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', borderBottom: '1px solid var(--border)', background: 'var(--bg)' }}>
+        <Link href="/aa/projects" title="프로젝트 목록" style={{ color: 'inherit', textDecoration: 'none' }}><ServiceBrand name="AA Workbench" /></Link>
+        <Icon name="chevron-right" color="var(--text-muted)" />
+        <b style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.projectName || '…'}</b>
+        <button aria-label="되돌리기" title="되돌리기 (Ctrl/⌘+Z)" className="ui-btn ui-btn-ghost ui-btn-icon" data-testid="aa-undo"
           disabled={!s.past.length || s.importing || s.reloading || !!s.recovery || !!s.pendingDelete}
-          onClick={() => { edits.flush(); s.undo(); }}>↶</button>
-        <button aria-label="다시 실행" title="다시 실행 (Ctrl/⌘+Shift+Z)" style={btn()} data-testid="aa-redo"
+          onClick={() => { edits.flush(); s.undo(); }}><Icon name="undo" /></button>
+        <button aria-label="다시 실행" title="다시 실행 (Ctrl/⌘+Shift+Z)" className="ui-btn ui-btn-ghost ui-btn-icon" data-testid="aa-redo"
           disabled={!s.future.length || s.importing || s.reloading || !!s.recovery || !!s.pendingDelete}
-          onClick={() => { edits.flush(); s.redo(); }}>↷</button>
-        <button onClick={() => setModal('paste')} style={btn()} data-testid="aa-paste-open" title="외부 AI 답변을 리뷰로 저장">
-          답변 붙여넣기
-        </button>
-        <button onClick={() => router.push(`/aa/projects/${projectId}/reviews`)} style={btn()} data-testid="aa-reviews-open">
-          리뷰
-        </button>
-        <button onClick={() => router.push(`/aa/projects/${projectId}/versions`)} style={btn()} data-testid="aa-versions-open">
-          버전
-        </button>
-        {s.baseVersion && <button onClick={() => router.push(`/aa/projects/${projectId}/compare?from=${s.baseVersion!.id}&to=draft`)} style={btn()} data-testid="aa-compare-open" aria-label={`${s.baseVersion.label}과 Draft 비교`}>
-          비교
-        </button>}
-        <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.45)' }} data-testid="aa-revision">Draft · rev {s.baseRevision || '–'}{s.baseVersion ? ` · base ${s.baseVersion.label}` : ''}</span>
+          onClick={() => { edits.flush(); s.redo(); }}><Icon name="redo" /></button>
+        <span style={{ fontSize: 12, color: 'var(--text-muted)' }} data-testid="aa-revision">Draft · rev {s.baseRevision || '–'}{s.baseVersion ? ` · base ${s.baseVersion.label}` : ''}</span>
         <div style={{ flex: 1 }} />
-        {bytes > MODEL_WARN_BYTES && <span style={{ fontSize: 12, color: '#f5a524' }}>설계 크기 {Math.round(bytes / 1024)}KB (한도 1MB)</span>}
+        {bytes > MODEL_WARN_BYTES && <span style={{ fontSize: 12, color: 'var(--warning)' }}>설계 크기 {Math.round(bytes / 1024)}KB (한도 1MB)</span>}
         <span data-testid="aa-save-state" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: label.color }}>
           <span style={{ width: 8, height: 8, borderRadius: '50%', background: label.color }} />{label.text}
         </span>
-        {s.saveMessage && s.saveState !== 'conflict' && <span data-testid="aa-save-message" role={s.saveState === 'error' ? 'alert' : undefined} style={{ fontSize: 12, color: s.saveState === 'error' ? '#e5484d' : 'rgba(255,255,255,0.45)' }}>{s.saveMessage}</span>}
+        {s.saveMessage && s.saveState !== 'conflict' && <span data-testid="aa-save-message" role={s.saveState === 'error' ? 'alert' : undefined} style={{ fontSize: 12, color: s.saveState === 'error' ? 'var(--danger)' : 'var(--text-muted)' }}>{s.saveMessage}</span>}
         <button onClick={() => void openPublish()} data-testid="aa-publish-open"
           disabled={!s.model || Boolean(s.recovery) || s.saveState === 'loading' || s.saveState === 'saving' || s.saveState === 'conflict'}
-          title="저장된 Draft를 버전으로 발행 (저장 안 된 변경은 먼저 저장)" style={btn()}>
-          Publish
+          title="저장된 Draft를 버전으로 발행 (저장 안 된 변경은 먼저 저장)" className="ui-btn">
+          버전 발행
         </button>
         <button onClick={saveWithInspector} disabled={Boolean(s.recovery) || s.saveState === 'saving' || s.saveState === 'loading' || s.saveState === 'conflict'}
-          title="저장 (Ctrl+S)" style={{ ...btn(), background: '#c8a96e', color: '#16130c', fontWeight: 600, borderColor: '#c8a96e', opacity: s.saveState === 'dirty' || s.saveState === 'error' ? 1 : 0.55 }}>
+          title="저장 (Ctrl+S)" className="ui-btn ui-btn-primary">
           {s.saveState === 'error' ? '저장 재시도' : '저장'}
         </button>
-        <button onClick={() => setInspectorOpen((v) => !v)} title="Inspector 접기·펴기 (])" style={btn(true)}>◧</button>
+        <SwitchService className="ui-btn ui-btn-ghost ui-btn-icon" compact />
       </div>
-      <ViewTabs edits={edits} />
+      <ViewTabs edits={edits} right={<>
+        <button onClick={() => setPaletteOpen((v) => !v)} title="팔레트 접기·펴기 ([)" aria-label="팔레트 접기·펴기" className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"><Icon name="panel-left" /></button>
+        <button onClick={() => router.push(`/aa/projects/${projectId}`)} className="ui-btn ui-btn-ghost ui-btn-sm">
+          개요
+        </button>
+        <button onClick={() => router.push(`/aa/projects/${projectId}/requirements`)} className="ui-btn ui-btn-ghost ui-btn-sm">
+          요구사항
+        </button>
+        <button onClick={() => { edits.flush(); setImportNotice(null); setImportOpen(true); }} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-import-open"
+          disabled={!s.model || Boolean(s.recovery) || s.saveState === 'loading' || view?.kind !== 'logical'} title={view?.kind === 'logical' ? 'Mermaid flowchart를 붙여 넣어 노드·관계 만들기' : 'Mermaid 가져오기는 Logical View에서만'}>
+          가져오기
+        </button>
+        <button onClick={() => { edits.flush(); setModal('askai'); }} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-askai-open"
+          disabled={!s.model || s.saveState === 'loading'} title="외부 AI에 붙여넣을 검토 자료 · Mermaid 내보내기">
+          내보내기
+        </button>
+        <button onClick={() => setModal('paste')} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-paste-open" title="외부 AI 답변을 리뷰로 저장">
+          답변 붙여넣기
+        </button>
+        <button onClick={() => router.push(`/aa/projects/${projectId}/reviews`)} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-reviews-open">
+          리뷰
+        </button>
+        <button onClick={() => router.push(`/aa/projects/${projectId}/versions`)} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-versions-open">
+          버전
+        </button>
+        {s.baseVersion && <button onClick={() => router.push(`/aa/projects/${projectId}/compare?from=${s.baseVersion!.id}&to=draft`)} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-compare-open" aria-label={`${s.baseVersion.label}과 Draft 비교`}>
+          비교
+        </button>}
+        <button onClick={() => setInspectorOpen((v) => !v)} title="Inspector 접기·펴기 (])" aria-label="Inspector 접기·펴기" className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"><Icon name="panel-right" /></button>
+        </>} />
       {s.model && s.panel === 'canvas' && <BoundaryBar model={s.model} viewId={s.viewId} baseViewId={baseViewId} prefs={boundaryPrefs} />}
       {showOpsBar && <OpsLayerBar hidden={hiddenLayers} onToggle={toggleLayer} />}
       {highlight && s.panel === 'canvas' && s.model?.flows?.[s.highlightFlowId!] && (
-        <div role="status" data-testid="aa-flow-highlight" style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '4px 14px', fontSize: 12, color: '#e9d6b0', background: 'rgba(200,169,110,0.08)', borderBottom: '1px solid rgba(200,169,110,0.2)' }}>
+        <div role="status" data-testid="aa-flow-highlight" style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '4px 14px', fontSize: 12, color: 'var(--text)', background: 'var(--surface-raised)', borderBottom: '1px solid var(--border)' }}>
           흐름 강조: <b>{s.model.flows[s.highlightFlowId!].name}</b>
-          <span style={{ color: 'rgba(255,255,255,0.45)' }}>참여 컴포넌트와 그 사이 호출만 진하게</span>
-          <button style={btn()} onClick={s.clearFlowHighlight} data-testid="aa-flow-highlight-clear">해제</button>
+          <span style={{ color: 'var(--text-muted)' }}>참여 컴포넌트와 그 사이 호출만 진하게</span>
+          <button className="ui-btn ui-btn-sm" onClick={s.clearFlowHighlight} data-testid="aa-flow-highlight-clear">해제</button>
         </div>
       )}
 
       {s.detachedClustersOnLoad > 0 && (
-        <div role="status" style={{ padding: '6px 14px', color: '#f3c97a' }}>
+        <div role="status" style={{ padding: '6px 14px', color: 'var(--warning)' }}>
           끊긴 EKS 연결 {s.detachedClustersOnLoad}개를 해제했습니다. K8s View와 워크로드는 그대로입니다.
         </div>
       )}
       {(s.opsRepairOnLoad.fallbackCleared > 0 || s.opsRepairOnLoad.opsRemoved > 0) && (
-        <div role="status" data-testid="aa-ops-repair" style={{ padding: '6px 14px', color: '#f3c97a' }}>
+        <div role="status" data-testid="aa-ops-repair" style={{ padding: '6px 14px', color: 'var(--warning)' }}>
           {s.opsRepairOnLoad.fallbackCleared > 0 && <>없는 배치안을 가리키던 VM 복귀 대상 {s.opsRepairOnLoad.fallbackCleared}개를 비웠습니다. 복귀 정책 문구는 그대로입니다. </>}
           {s.opsRepairOnLoad.opsRemoved > 0 && <>표시 엣지가 없는 운영 설계 관계 {s.opsRepairOnLoad.opsRemoved}개를 정리했습니다.</>}
         </div>
       )}
-      {s.backupMessage && <div role="status" style={{ padding: '6px 14px', color: '#f3c97a' }}>{s.backupMessage}</div>}
+      {s.backupMessage && <div role="status" style={{ padding: '6px 14px', color: 'var(--warning)' }}>{s.backupMessage}</div>}
       {s.recovery && (
-        <div role="dialog" aria-label="미저장 편집 복구" style={{ padding: '8px 14px', color: '#f3c97a' }}>
+        <div role="dialog" aria-label="미저장 편집 복구" style={{ padding: '8px 14px', color: 'var(--warning)' }}>
           {s.recovery.value.revision < s.baseRevision ? '서버에 더 새 버전이 있습니다. ' : ''}
           브라우저에 저장되지 않은 편집이 남아 있습니다.
-          <button style={btn()} onClick={s.recover}>편집 복구</button>
-          <button style={btn()} onClick={s.discardRecovery}>복구본 삭제</button>
+          <button className="ui-btn ui-btn-sm" onClick={s.recover}>편집 복구</button>
+          <button className="ui-btn ui-btn-sm" onClick={s.discardRecovery}>복구본 삭제</button>
         </div>
       )}
       {s.saveState === 'conflict' && (
-        <div role="dialog" aria-label="저장 충돌" style={{ padding: '8px 14px', background: 'rgba(245,165,36,0.1)', borderBottom: '1px solid rgba(245,165,36,0.3)', color: '#f3c97a', fontSize: 12.5, display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div role="dialog" aria-label="저장 충돌" style={{ padding: '8px 14px', background: 'color-mix(in srgb, var(--warning) 10%, transparent)', borderBottom: '1px solid color-mix(in srgb, var(--warning) 35%, transparent)', color: 'var(--warning)', fontSize: 13, display: 'flex', alignItems: 'center', gap: 10 }}>
           서버에 더 최근 설계가 있습니다 (rev {s.conflictRevision}). 내 편집은 유지됩니다.
           {s.saveMessage && <span role="status">{s.saveMessage}</span>}
           <span style={{ flex: 1 }} />
-          <button style={btn()} disabled={s.reloading} onClick={() => {
+          <button className="ui-btn ui-btn-sm" disabled={s.reloading} onClick={() => {
             if (confirm('저장하지 않은 변경을 버리고 서버 버전을 불러올까요?')) {
               edits.clear();
               void s.reloadServer();
             }
           }}>서버 버전 불러오기</button>
-          <button style={btn()} disabled={s.reloading || !Number.isInteger(s.conflictRevision)} onClick={() => {
+          <button className="ui-btn ui-btn-sm" disabled={s.reloading || !Number.isInteger(s.conflictRevision)} onClick={() => {
             if (confirm(`서버 rev ${s.conflictRevision}을 내 편집으로 덮어쓸까요?`)) {
               edits.flush();
               void s.overwrite();
@@ -395,25 +401,23 @@ function Studio({ projectId }: { projectId: string }) {
         {s.panel === 'flows' && s.model ? <FlowPanel edits={edits} /> : <>
         {/* Palette */}
         {paletteOpen && (
-          <div style={{ width: 240, flexShrink: 0, borderRight: '1px solid rgba(255,255,255,0.07)', background: '#0a0a0c', padding: 12, overflowY: 'auto' }}>
+          <div style={{ width: 240, flexShrink: 0, borderRight: '1px solid var(--border)', background: 'var(--bg)', padding: 12, overflowY: 'auto' }}>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="검색 (postgres, redis, kafka…)" data-testid="aa-palette-search"
               onKeyDown={(e) => { if (e.key === 'Escape') setQuery(''); if (e.key === 'Enter' && items[0]) addAtCenter(items[0]); }}
-              style={{ width: '100%', boxSizing: 'border-box', padding: '7px 9px', borderRadius: 7, fontSize: 12, background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.9)', borderStyle: 'solid', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', outline: 'none' }} />
+              style={{ width: '100%', boxSizing: 'border-box', padding: '7px 9px', borderRadius: 8, fontSize: 12, background: 'var(--surface-raised)', color: 'var(--text)', borderStyle: 'solid', borderWidth: 1, borderColor: 'var(--border-strong)',  }} />
             {refs.length > 0 && (
               <div data-testid="aa-palette-refs">
-                <div style={{ margin: '12px 0 6px', fontSize: 11, color: '#c8a96e', fontWeight: 600, letterSpacing: '0.06em' }}>다른 View의 컴포넌트</div>
+                <div style={{ margin: '12px 0 6px', fontSize: 12, color: 'var(--text)', fontWeight: 600 }}>다른 View의 컴포넌트</div>
                 {refs.map((r) => (
                   <div key={r.componentId} draggable role="button" tabIndex={0} data-testid="aa-palette-ref"
                     title={r.orphan ? '어느 View에도 없음 — 놓으면 다시 보입니다' : `있는 곳: ${r.views.map((v) => v.label).join(', ')}`}
                     onDragStart={(e) => { e.dataTransfer.setData(REF_MIME, r.componentId); e.dataTransfer.effectAllowed = 'move'; }}
                     onClick={() => addRefAtCenter(r.componentId)}
                     onKeyDown={(e) => { if (e.key === 'Enter') addRefAtCenter(r.componentId); }}
-                    style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 8px', borderRadius: 7, cursor: 'grab', userSelect: 'none', fontSize: 12.5 }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}>
-                    <span style={{ color: '#c8a96e' }}>⧉</span>
+                    style={{ cursor: 'grab', userSelect: 'none' }} className="ui-nav">
+                    <Icon name="copy" />
                     <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
-                    <span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.4)' }}>{r.orphan ? '어느 View에도 없음' : r.views[0].label}</span>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{r.orphan ? '어느 View에도 없음' : r.views[0].label}</span>
                   </div>
                 ))}
               </div>
@@ -423,7 +427,7 @@ function Studio({ projectId }: { projectId: string }) {
               if (!list.length) return null;
               return (
                 <div key={cat}>
-                  <div style={{ margin: '12px 0 6px', fontSize: 11, color: 'rgba(255,255,255,0.35)', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+                  <div style={{ margin: '12px 0 6px', fontSize: 12, color: 'var(--text-muted)', fontWeight: 600 }}>
                     {s.registry?.categories.find((c) => c.key === cat)?.label ?? cat}
                   </div>
                   {list.map((it) => (
@@ -431,18 +435,16 @@ function Studio({ projectId }: { projectId: string }) {
                       onDragStart={(e) => { e.dataTransfer.setData(DND_MIME, it.type); e.dataTransfer.effectAllowed = 'move'; }}
                       onClick={() => addAtCenter(it)}
                       onKeyDown={(e) => { if (e.key === 'Enter') addAtCenter(it); }}
-                      style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '7px 8px', borderRadius: 7, cursor: 'grab', userSelect: 'none' }}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}>
-                      <span style={{ width: 22, height: 22, borderRadius: 5, display: 'grid', placeItems: 'center', fontSize: 12, color: CATEGORY_COLOR[cat], background: 'rgba(255,255,255,0.04)' }}>{it.icon}</span>
+                      style={{ cursor: 'grab', userSelect: 'none' }} className="ui-nav">
+                      <Icon name={it.icon} color={CATEGORY_COLOR[cat]} />
                       {it.label}
                     </div>
                   ))}
                 </div>
               );
             })}
-            {items.length === 0 && <div style={{ marginTop: 14, fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>“{query}”와 맞는 타입이 없습니다</div>}
-            <div style={{ marginTop: 14, fontSize: 11.5, color: 'rgba(255,255,255,0.35)', lineHeight: 1.7 }}>
+            {items.length === 0 && <div style={{ marginTop: 14, fontSize: 12, color: 'var(--text-muted)' }}>“{query}”와 맞는 타입이 없습니다</div>}
+            <div style={{ marginTop: 14, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.7 }}>
               끌어다 놓거나 클릭해서 추가 · 오른쪽 점 → 왼쪽 점으로 연결 · Boundary 위에 놓으면 그룹에 들어감<br />
               Delete 삭제 · Ctrl+D 복제 · Shift+클릭 다중 선택 · F 화면 맞춤 · Esc 선택 해제 · [ ] 패널 · Ctrl+S 저장
             </div>
@@ -450,7 +452,7 @@ function Studio({ projectId }: { projectId: string }) {
         )}
 
         {/* Canvas */}
-        <div ref={canvasRef} style={{ flex: 1, minWidth: 0, position: 'relative', ['--xy-background-color' as string]: '#080809', ['--xy-edge-stroke' as string]: 'rgba(255,255,255,0.35)', ['--xy-edge-stroke-selected' as string]: '#c8a96e' }}
+        <div ref={canvasRef} style={{ flex: 1, minWidth: 0, position: 'relative', ['--xy-background-color' as string]: 'var(--bg)', ['--xy-edge-stroke' as string]: 'var(--text-muted)', ['--xy-edge-stroke-selected' as string]: 'var(--text)' }}
           onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }} onDrop={onDrop}>
           {s.model && (
             <ReactFlow
@@ -472,12 +474,12 @@ function Studio({ projectId }: { projectId: string }) {
               fitViewOptions={{ maxZoom: 1 }}
             >
               <Background gap={16} />
-              <MiniMap pannable zoomable />
+              <MiniMap pannable zoomable nodeColor="var(--border-strong)" bgColor="var(--surface)" maskColor="var(--overlay)" />
               <Controls />
             </ReactFlow>
           )}
           {s.model && flow.nodes.length === 0 && (
-            <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', color: 'rgba(255,255,255,0.35)', fontSize: 13 }}>
+            <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', color: 'var(--text-muted)', fontSize: 13 }}>
               왼쪽 팔레트에서 컴포넌트를 끌어다 놓으세요
             </div>
           )}
@@ -510,15 +512,15 @@ function Studio({ projectId }: { projectId: string }) {
           onSaved={(r) => { setModal(null); setImportNotice(r.existing ? '이미 저장된 리뷰입니다.' : '리뷰를 저장했습니다. [리뷰]에서 볼 수 있습니다.'); }} />
       )}
       {(s.importUndo || importNotice) && (
-        <div role="status" data-testid="aa-import-toast" style={{ position: 'fixed', left: '50%', bottom: 24, transform: 'translateX(-50%)', zIndex: 30, padding: '10px 14px', borderRadius: 10, background: '#16161a', border: '1px solid rgba(200,169,110,0.4)', color: 'rgba(255,255,255,0.9)', display: 'flex', alignItems: 'center', gap: 10, fontSize: 12.5 }}>
+        <div role="status" data-testid="aa-import-toast" style={{ position: 'fixed', left: '50%', bottom: 24, transform: 'translateX(-50%)', zIndex: 30, padding: '10px 14px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border-strong)', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
           {s.importUndo
             ? <>가져오기 완료 · 새 컴포넌트 {s.importUndo.summary.newComponents} · 기존 연결 {s.importUndo.summary.reused} · 새 관계 {s.importUndo.summary.newRelations}
-                <button style={btn()} data-testid="aa-import-undo" onClick={() => {
+                <button className="ui-btn ui-btn-sm" data-testid="aa-import-undo" onClick={() => {
                   edits.flush();
                   if (s.undoImport()) setImportNotice('가져오기 전으로 되돌렸습니다.');
                 }}>가져오기 전으로 되돌리기</button>
-                <button style={btn(true)} onClick={s.dismissImportUndo}>닫기</button></>
-            : <>{importNotice}<button style={btn(true)} onClick={() => setImportNotice(null)}>닫기</button></>}
+                <button className="ui-btn ui-btn-ghost ui-btn-sm" onClick={s.dismissImportUndo}>닫기</button></>
+            : <>{importNotice}<button className="ui-btn ui-btn-ghost ui-btn-sm" onClick={() => setImportNotice(null)}>닫기</button></>}
         </div>
       )}
     </div>
@@ -531,22 +533,22 @@ function DeleteDialog() {
   const confirmDelete = useStudio((s) => s.confirmDelete);
   const cancelDelete = useStudio((s) => s.cancelDelete);
   return (
-    <div onClick={cancelDelete} style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'grid', placeItems: 'center', zIndex: 50 }}>
+    <div onClick={cancelDelete} style={{ position: 'fixed', inset: 0, background: 'var(--overlay)', display: 'grid', placeItems: 'center', zIndex: 50 }}>
       <div role="dialog" aria-modal="true" aria-labelledby="aa-del-title" data-testid="aa-delete-dialog" onClick={(e) => e.stopPropagation()}
-        style={{ width: 420, padding: 20, borderRadius: 12, background: '#121215', borderStyle: 'solid', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)', color: 'rgba(255,255,255,0.9)', fontSize: 13 }}>
+        style={{ width: 420, padding: 20, borderRadius: 12, background: 'var(--surface)', borderStyle: 'solid', borderWidth: 1, borderColor: 'var(--border)', color: 'var(--text)', fontSize: 13 }}>
         <div id="aa-del-title" style={{ fontWeight: 600, fontSize: 14 }}>컴포넌트도 삭제할까요?</div>
-        <div style={{ marginTop: 10, color: 'rgba(255,255,255,0.6)', lineHeight: 1.6 }}>
+        <div style={{ marginTop: 10, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           컴포넌트 {p.componentCount}개{p.relationCount ? `와 연결된 관계 ${p.relationCount}개도 함께 삭제됩니다.` : '가 삭제됩니다.'}<br />
-          {p.otherViewCount > 0 && <><b style={{ color: '#f5a524' }}>다른 View {p.otherViewCount}곳에서도 사라집니다.</b><br /></>}
+          {p.otherViewCount > 0 && <><b style={{ color: 'var(--warning)' }}>다른 View {p.otherViewCount}곳에서도 사라집니다.</b><br /></>}
           {p.flowCount > 0 && <>API Flow {p.flowCount}개의 참여에서 빠집니다(본문은 고쳐야 한다고 표시됩니다).<br /></>}
-          {p.flowsUnderTwo.length > 0 && <b style={{ color: '#ff9b9d' }} data-testid="aa-delete-flows-under-two">참여가 2개 미만이 되는 흐름 {p.flowsUnderTwo.length}개({p.flowsUnderTwo.join(', ')})는 함께 삭제됩니다.<br /></b>}
+          {p.flowsUnderTwo.length > 0 && <b style={{ color: 'var(--danger)' }} data-testid="aa-delete-flows-under-two">참여가 2개 미만이 되는 흐름 {p.flowsUnderTwo.length}개({p.flowsUnderTwo.join(', ')})는 함께 삭제됩니다.<br /></b>}
           {p.detachedClusters > 0 && <>K8s View {p.detachedClusters}개의 연결이 해제됩니다. 워크로드는 보존됩니다.<br /></>}
           {!p.includesEks && <>“노드만 제거”는 화면에서만 지우고 컴포넌트·관계는 남깁니다 (저장 시 경고).</>}
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 18 }}>
-          <button style={btn()} onClick={cancelDelete}>취소</button>
-          {!p.includesEks && <button style={btn()} onClick={() => confirmDelete('nodes')} data-testid="aa-delete-nodes">노드만 제거</button>}
-          <button autoFocus style={{ ...btn(), background: '#e5484d', borderColor: '#e5484d', color: '#fff', fontWeight: 600 }} onClick={() => confirmDelete('components')} data-testid="aa-delete-components">{p.flowsUnderTwo.length ? '컴포넌트·흐름 함께 삭제' : '컴포넌트 삭제'}</button>
+          <button className="ui-btn ui-btn-sm" onClick={cancelDelete}>취소</button>
+          {!p.includesEks && <button className="ui-btn ui-btn-sm" onClick={() => confirmDelete('nodes')} data-testid="aa-delete-nodes">노드만 제거</button>}
+          <button autoFocus style={{ ...btn(), background: 'var(--danger)', borderColor: 'var(--danger)', color: 'var(--text)', fontWeight: 600 }} onClick={() => confirmDelete('components')} data-testid="aa-delete-components">{p.flowsUnderTwo.length ? '컴포넌트·흐름 함께 삭제' : '컴포넌트 삭제'}</button>
         </div>
       </div>
     </div>
@@ -555,8 +557,8 @@ function DeleteDialog() {
 
 function btn(ghost = false): React.CSSProperties {
   return {
-    padding: '6px 12px', borderRadius: 7, fontSize: 12, cursor: 'pointer',
-    borderStyle: 'solid', borderWidth: 1, borderColor: ghost ? 'transparent' : 'rgba(255,255,255,0.12)',
-    background: ghost ? 'transparent' : 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.85)',
+    padding: '6px 12px', borderRadius: 8, fontSize: 12, cursor: 'pointer',
+    borderStyle: 'solid', borderWidth: 1, borderColor: ghost ? 'transparent' : 'var(--border)',
+    background: ghost ? 'transparent' : 'var(--surface-raised)', color: 'var(--text)',
   };
 }
