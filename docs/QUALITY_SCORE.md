@@ -23,8 +23,10 @@
 
 | 항목 | Pass 기준 | Fail 기준 |
 |---|---|---|
-| 스타일링 | 100% inline CSS | Tailwind 클래스 사용 |
-| 디자인 토큰 | `#080809`, `#c8a96e`, `rgba(255,255,255,0.03~0.05)` 사용 | 임의 색상 하드코딩 |
+| 스타일링 | inline CSS. hover·focus·disabled만 `globals.css`의 `ui-*` 클래스 | Tailwind 클래스 사용 |
+| 디자인 토큰 | 색은 `globals.css` 토큰만 사용 (`var(--surface)`, `var(--text)` 등) | 화면 파일에 HEX·rgba 직접 입력 |
+| 서비스 색 | `--accent`는 서비스 이름 표시·현재 메뉴·포털 카드에만, 주요 버튼은 무채색 | 버튼이나 본문에 서비스 색 사용 |
+| 글자와 상태 | 12px 이상, 상태는 점 + 글자, 아이콘은 `Icon.tsx` | 색만으로 상태 구분, 이모지를 아이콘으로 사용 |
 | 컴포넌트 재사용 | `Button`, `Card`, `PageHeader`, `StatusBadge` 사용 | 중복 버튼·카드 직접 구현 |
 | 새 페이지 | 해당 라우트 그룹 하위 (`(ops)`·`(my-ai)`·`(aa)`), `'use client'` 선언 | 루트 app/ 직접 생성 |
 | AA 화면 (예외) | `(aa)`는 독립 레이아웃(아이콘 레일, Studio 전체 화면)과 `components/aa/` 전용 컴포넌트를 쓴다. 디자인 토큰·inline CSS 규칙은 같다 | Content Ops Sidebar·탭 구조를 AA에 섞음 |
@@ -102,7 +104,7 @@
 
 ## 품질 체크
 - [ ] buildQuery() 헬퍼 사용 확인
-- [ ] inline CSS only 확인
+- [ ] inline CSS와 디자인 토큰만 사용했는지 확인 (HEX 없음)
 - [ ] requireAuth 미들웨어 적용 확인 (새 라우트는 ROUTES에 추가)
 - [ ] TypeScript 오류 없음 확인
 ```

@@ -98,9 +98,9 @@ idea → planned → designed → ready_dev → in_dev → deployed → archived
 - Plan 승인 → `planned`
 - Design 승인 → `designed`
 - Dev Request 승인 또는 수동 전환 → `ready_dev`
-- 파이프라인 스텝 클릭으로 직접 전환 가능 (layout.tsx에서 처리)
-- `deployed` → `archived`: 헤더 Archive 버튼
-- `archived` → `idea`: 헤더 Restore 버튼
+- 파이프라인 스텝 클릭으로 앞뒤 한 단계 전환 가능 (layout.tsx에서 처리)
+- `archived` 전환: `idea`·`deployed`는 헤더 보관 버튼, 모든 단계는 개요 탭의 상태 변경
+- `archived` → `idea`: 헤더 복원 버튼
 
 ### generation_jobs status
 `queued / running / done / failed / skipped`  
@@ -174,7 +174,7 @@ ALTER TABLE generation_jobs ADD CONSTRAINT generation_jobs_status_check
 ### PipelineStepperFull (PipelineStepper.tsx)
 - `onTransition?: (status: ContentStatus) => void` — 클릭 핸들러
 - `transitioning?: boolean` — 전환 중 비활성화
-- 현재 스텝 제외 모두 클릭 가능, archived는 스텝에 없고 헤더 버튼으로 처리
+- 지금 상태에서 허용된 스텝만 버튼(`frontend/lib/content-status.ts`), 나머지는 글자. archived는 스텝에 없다
 
 ### JSON 파싱 (parseJsonSafe)
 Claude API 응답이 ```json 마크다운 블록으로 감싸지는 경우 대비한 헬퍼는 `backend/lib/parseJsonSafe.js` 한 곳에 있다.
@@ -186,6 +186,7 @@ AI 응답을 insert에 그대로 펼쳐 넣지 않는다 (`content_item_id` 등�
 
 ### 콘텐츠 상태 전이 규칙
 허용 전이 표(`VALID_TRANSITIONS`)는 `backend/lib/contentStatus.js`에 있다 (`canTransition()`, `allowedTransitions()`).
+화면용 사본은 `frontend/lib/content-status.ts`이고, 두 표가 다르면 `frontend/test/content-status.test.mjs`가 실패한다. 규칙을 바꾸면 둘 다 고친다.
 
 ### AI 호출 제한 (aiRateLimit)
 Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들웨어를 붙인다.

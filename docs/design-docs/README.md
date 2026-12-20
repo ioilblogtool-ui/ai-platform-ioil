@@ -54,8 +54,8 @@ YYYY-MM-DD_{기능명}-design.md
 ## 설계 원칙 (현재 프로젝트)
 
 ### UI
-- 모든 스타일 inline CSS (`#080809` 배경, `#c8a96e` 골드 액센트)
-- 글라스모피즘: `rgba(255,255,255,0.03~0.05)` 배경, `rgba(255,255,255,0.06~0.08)` 보더
+- 스타일은 inline CSS, 색은 `frontend/app/globals.css`의 토큰만 사용 (`var(--bg)`, `var(--surface)` 등). 규칙은 `CLAUDE.md`의 "UI 디자인 원칙"
+- 글라스모피즘, 그라데이션, 빛 번짐 효과를 쓰지 않는다
 - 공통 컴포넌트 최대한 재사용 (`Button`, `Card`, `PageHeader`, `StatusBadge`)
 
 ### API
