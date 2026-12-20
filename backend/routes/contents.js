@@ -22,7 +22,7 @@ router.get('/', requireAuth, async (req, res) => {
 
   let query = supabase
     .from('content_items')
-    .select('*', { count: 'exact' })
+    .select('*, documents(doc_type)', { count: 'exact' })
     .eq('user_id', req.user.id)
     .order('updated_at', { ascending: false })
     .range(Number(offset), Number(offset) + Number(limit) - 1);

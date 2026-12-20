@@ -54,7 +54,7 @@ export default function DocumentsPage() {
   const filtered = docs.filter(d => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
-    return (d.file_path || '').toLowerCase().includes(q) || (d.content || '').toLowerCase().includes(q);
+    return (d.file_path || '').toLowerCase().includes(q) || (d.content_items?.title || '').toLowerCase().includes(q);
   });
 
   const stats = {
@@ -120,7 +120,7 @@ export default function DocumentsPage() {
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="파일명/내용 검색..."
+            placeholder="파일명/콘텐츠 제목 검색..."
             style={{
               marginLeft: 'auto', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)',
               borderRadius: 8, color: '#c8c6c0', fontSize: 12, padding: '6px 12px', outline: 'none', width: 200,
@@ -144,11 +144,10 @@ export default function DocumentsPage() {
               fontSize: 10, color: '#3a3850', textTransform: 'uppercase', letterSpacing: '0.06em',
               position: 'sticky', top: 0, zIndex: 1, background: '#111114',
             }}>
-              <span>Type</span><span>File Path</span><span>Content</span><span>Status</span><span>Updated</span><span></span>
+              <span>Type</span><span>File Path</span><span>Content Title</span><span>Status</span><span>Updated</span><span></span>
             </div>
             {filtered.map((doc, i) => {
               const tm = DOC_TYPE_META[doc.doc_type as DocType] || { label: doc.doc_type, icon: '●', color: '#8b8fa8' };
-              const preview = doc.content ? doc.content.slice(0, 80).replace(/\n/g, ' ') : '—';
               return (
                 <div key={doc.id} style={{
                   display: 'grid', gridTemplateColumns: '110px 1fr 160px 100px 120px 80px',
@@ -167,7 +166,7 @@ export default function DocumentsPage() {
                     {doc.file_path || '—'}
                   </div>
                   <div style={{ fontSize: 11, color: '#5a5870', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingRight: 12 }}>
-                    {preview}
+                    {doc.content_items?.title || '—'}
                   </div>
                   <div><DocStatusBadge value={doc.status} size="sm" /></div>
                   <div style={{ fontSize: 11, color: '#3a3850' }}>
