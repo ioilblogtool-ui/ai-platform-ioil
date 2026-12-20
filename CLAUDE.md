@@ -149,10 +149,14 @@ ALTER TABLE generation_jobs ADD CONSTRAINT generation_jobs_status_check
 - `req.user.id` = Supabase user UUID
 
 ### UI 디자인 원칙
-- 배경: `#080809` (거의 검정)
-- 골드 액센트: `#c8a96e`
-- 글라스모피즘: `rgba(255,255,255,0.03~0.05)` 배경, `rgba(255,255,255,0.06~0.08)` 보더
-- 절대 Tailwind 사용 금지 — 모든 스타일 inline CSS
+기준 문서는 `docs/plan/브랜드-디자인-기획서-v1.md`. 1단계(토큰, 로고, `/portal`, `/auth`)만 적용했고 나머지 화면은 옛 스타일이 남아 있다. 새로 만들거나 크게 고치는 화면은 아래를 따른다.
+- 색은 `frontend/app/globals.css`의 토큰만 쓴다 (`var(--surface)`, `var(--text)` 등). 화면 파일에 HEX를 적지 않는다
+- 토큰은 `data-theme="dark" | "light"`가 붙은 요소 안에서만 값이 있다. 테마는 경로가 정한다 (나만의 AI는 light, 나머지는 dark). 서비스 레이아웃에는 그 서비스를 옮길 때 붙인다
+- 서비스 색(`--accent-*`)은 서비스 이름 앞 표시, 현재 메뉴, 포털 카드 표시에만 쓴다. 주요 버튼은 무채색(`ui-btn ui-btn-primary`)
+- 글라스모피즘, 그라데이션, 빛 번짐 효과를 쓰지 않는다. 글자는 12px 이상, 상태는 색과 글자를 함께 표시한다
+- 아이콘은 `lucide-react`, 로고는 `components/Brand.tsx`. 이모지와 특수문자를 아이콘으로 쓰지 않는다
+- 절대 Tailwind 사용 금지. 스타일은 inline CSS로 쓰고, inline으로 안 되는 hover·focus·disabled만 `globals.css`의 `ui-*` 클래스를 쓴다 (그 요소의 배경·글자·테두리색은 inline에 적지 않는다)
+- 색 토큰 뒤에 투명도를 붙이지 않는다 (`${color}30` 불가). `color-mix()`를 쓴다
 - 모바일 대응 없음, 데스크톱 전용
 
 ### Content [id] 탭 레이아웃

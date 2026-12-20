@@ -4,9 +4,9 @@ import { skipReason } from './env';
 
 test.skip(!!skipReason, skipReason || '');
 
-test('포털에서 세 영역을 고를 수 있다', async ({ page }) => {
+test('포털에서 네 영역을 고를 수 있다', async ({ page }) => {
   await page.goto('/portal');
-  for (const name of ['Content Ops', '나만의 AI', 'AA Workbench']) {
+  for (const name of ['Content Ops', '나만의 AI', 'AA Workbench', 'Casebook']) {
     await expect(page.getByText(name, { exact: true })).toBeVisible();
   }
 });
