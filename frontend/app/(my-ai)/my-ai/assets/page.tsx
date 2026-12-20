@@ -392,7 +392,8 @@ export default function AssetsPage() {
       const list = reportsRes?.data ?? [];
       setReports(list);
       if (list.length > 0 && !selectedReport) {
-        await selectReport(list[0]);
+        // 리포트 본문은 따로 불러온다. 화면 전체가 기다리지 않게 한다
+        selectReport(list[0]).catch((e: any) => setError(e.message));
       }
     } catch (e: any) {
       setError(e.message);
@@ -706,7 +707,7 @@ export default function AssetsPage() {
           {
             label: '총 순자산',
             value: stats ? formatCompact(stats.current_net_worth) : '—',
-            sub: stats ? formatMoney(stats.current_net_worth) : '스냅샷을 추가하세요',
+            sub: stats ? `${formatMoney(stats.current_net_worth)} · ${stats.latest_snapshot.date} 기준` : '스냅샷을 추가하세요',
           },
           {
             label: '전월 대비',

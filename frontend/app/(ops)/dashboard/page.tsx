@@ -156,7 +156,7 @@ export default function DashboardPage() {
 
 
         {/* KPI Cards */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 12, marginBottom: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginBottom: 20 }}>
           {PIPELINE_ORDER.map((status) => {
             const meta = CONTENT_STATUS[status];
             const count = stats[status] || 0;
@@ -174,7 +174,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Pipeline + Quick Actions */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 16, marginBottom: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: 16, marginBottom: 16 }}>
 
           <Card>
             <CardHeader>
@@ -226,7 +226,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Recent Docs + Failed Jobs */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, marginBottom: 16 }}>
 
           <Card>
             <CardHeader>

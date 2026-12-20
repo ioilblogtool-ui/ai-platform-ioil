@@ -55,16 +55,11 @@ export default function AaProjectsPage() {
     <>
       <PageHeader
         title="프로젝트"
+        badge={projects && !q ? `${projects.length}개` : undefined}
         breadcrumbs={[{ label: 'AA Workbench' }]}
         actions={<Button variant="primary" onClick={() => setShowNew(true)}>새 프로젝트</Button>}
       />
       <div style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 220px))', gap: 12 }}>
-          <Card><div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>프로젝트</div><div style={{ fontSize: 24, fontWeight: 650, marginTop: 6 }}>{projects?.length ?? '–'}</div></Card>
-          <Card><div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Published 버전</div><div style={{ fontSize: 24, fontWeight: 650, marginTop: 6, color: 'var(--text-muted)' }}>Phase 2</div></Card>
-          <Card><div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>열린 지적</div><div style={{ fontSize: 24, fontWeight: 650, marginTop: 6, color: 'var(--text-muted)' }}>Phase 3</div></Card>
-        </div>
-
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="프로젝트 검색" aria-label="프로젝트 검색" style={{
           width: 280, background: 'var(--surface-raised)', border: '1px solid var(--border-strong)', borderRadius: 8,
           padding: '8px 11px', color: 'var(--text)', fontSize: 13, 
@@ -84,9 +79,7 @@ export default function AaProjectsPage() {
               <thead><tr><th style={th}>이름</th><th style={th}>Draft</th><th style={th}>Draft 수정</th><th style={th}>만든 날</th><th style={{ ...th, width: 44 }} aria-label="메뉴" /></tr></thead>
               <tbody>
                 {projects.map((p) => (
-                  <tr key={p.id} {...clickableRow(() => router.push(`/aa/projects/${p.id}`))} style={{ cursor: 'pointer' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--text-muted)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}>
+                  <tr key={p.id} {...clickableRow(() => router.push(`/aa/projects/${p.id}`))} className="ui-row">
                     <td style={td}>
                       <div style={{ fontWeight: 600 }}>{p.name}</div>
                       {p.description && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{p.description}</div>}

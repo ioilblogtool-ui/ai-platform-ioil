@@ -30,6 +30,10 @@ const ENV_META: Record<string, { label: string; color: string }> = {
 
 const STATUS_LABEL: Record<string, string> = { pending: '대기', success: '성공', failed: '실패' };
 
+// 머리글과 행이 같은 열 너비를 쓴다. 창이 이보다 좁으면 표만 가로로 스크롤한다
+const COLUMNS = 'minmax(0, 1fr) 96px 72px 80px 84px';
+const ellipsis: React.CSSProperties = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+
 export default function DeploymentsPage() {
   const router = useRouter();
   const [deployments, setDeployments] = useState<any[]>([]);
@@ -87,7 +91,7 @@ export default function DeploymentsPage() {
             { label: '실패', value: stats.failed, color: 'var(--danger)' },
           ].map(s => (
             <div key={s.label} style={{ padding: '14px 18px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 24, fontWeight: 600, color: s.color, fontFamily: 'var(--font-mono)' }}>{s.value}</div>
+              <div style={{ fontSize: 24, fontWeight: 600, color: s.value > 0 ? s.color : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{s.value}</div>
               <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{s.label}</div>
             </div>
           ))}
@@ -126,45 +130,45 @@ export default function DeploymentsPage() {
         {/* Table */}
         {loading ? (
           <Card style={{ padding: 0, overflow: 'hidden' }}>
-            <SkeletonRows rows={7} cols={6} />
+            <SkeletonRows rows={7} cols={5} />
           </Card>
         ) : deployments.length === 0 ? (
           <Card><EmptyState icon="external" text="배포 이력이 없습니다" /></Card>
         ) : (
-          <Card style={{ padding: 0, overflow: 'hidden' }}>
+          <Card style={{ padding: 0, overflowX: 'auto', flexShrink: 0 }}><div style={{ minWidth: 560 }}>
             <div style={{
-              display: 'grid', gridTemplateColumns: '120px 100px 100px 1fr 200px 96px',
+              display: 'grid', gridTemplateColumns: COLUMNS,
               padding: '10px 18px', borderBottom: '1px solid var(--border)',
               fontSize: 12, color: 'var(--text-muted)',
             }}>
-              <span>플랫폼</span><span>환경</span><span>상태</span><span>URL</span><span>콘텐츠</span><span></span>
+              <span>콘텐츠</span><span>플랫폼</span><span>환경</span><span>상태</span><span></span>
             </div>
             {deployments.map((dep, i) => {
               const pm = PLATFORM_META[dep.platform] || PLATFORM_META.other;
               const em = ENV_META[dep.environment] || ENV_META.prod;
               return (
                 <div key={dep.id} style={{
-                  display: 'grid', gridTemplateColumns: '120px 100px 100px 1fr 200px 96px',
+                  display: 'grid', gridTemplateColumns: COLUMNS,
                   padding: '12px 18px', alignItems: 'center',
                   borderBottom: i < deployments.length - 1 ? '1px solid var(--border)' : 'none',
                   background: i % 2 === 0 ? 'transparent' : 'var(--surface)',
                 }}>
+                  <div style={{ minWidth: 0, paddingRight: 12 }}>
+                    <div
+                      {...clickable(dep.content_item_id && (() => router.push(`/contents/${dep.content_item_id}/deploy`)))}
+                      style={{ ...ellipsis, fontSize: 13, color: 'var(--text)', cursor: dep.content_item_id ? 'pointer' : 'default' }}
+                    >
+                      {dep.content_items?.title || dep.content_item_id?.slice(0, 8) || '—'}
+                    </div>
+                    {dep.deploy_url && (
+                      <a href={dep.deploy_url} target="_blank" rel="noreferrer" style={{ ...ellipsis, display: 'block', marginTop: 2, fontSize: 12, color: 'var(--info)', fontFamily: 'var(--font-mono)' }}>
+                        {dep.deploy_url}
+                      </a>
+                    )}
+                  </div>
                   <div style={{ fontSize: 12, color: pm.color, fontWeight: 500 }}>{pm.label}</div>
                   <div style={{ fontSize: 12, color: em.color, background: `color-mix(in srgb, ${em.color} 10%, transparent)`, border: `1px solid color-mix(in srgb, ${em.color} 15%, transparent)`, borderRadius: 8, padding: '2px 8px', display: 'inline-block', width: 'fit-content' }}>{em.label}</div>
                   <div><DeployStatusDot value={dep.status} /></div>
-                  <div style={{ paddingRight: 12 }}>
-                    {dep.deploy_url ? (
-                      <a href={dep.deploy_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: 'var(--info)', fontFamily: 'var(--font-mono)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
-                        {dep.deploy_url}
-                      </a>
-                    ) : <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>—</span>}
-                  </div>
-                  <div
-                    {...clickable(() => dep.content_item_id && router.push(`/contents/${dep.content_item_id}/deploy`))}
-                    style={{ fontSize: 12, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: dep.content_item_id ? 'pointer' : 'default' }}
-                  >
-                    {dep.content_items?.title || dep.content_item_id?.slice(0, 8) || '—'}
-                  </div>
                   <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                     {dep.status === 'pending' && (
                       <button onClick={() => handleMarkSuccess(dep.id)} disabled={markingSuccess === dep.id} style={{
@@ -178,7 +182,7 @@ export default function DeploymentsPage() {
                 </div>
               );
             })}
-          </Card>
+          </div></Card>
         )}
       </div>
     </div>

@@ -13,6 +13,9 @@ import { clickable } from '@/lib/clickable';
 
 type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'skipped';
 
+// 머리글과 행이 같은 열 너비를 쓴다. 창이 이보다 좁으면 표만 가로로 스크롤한다
+const COLUMNS = '88px minmax(0, 1fr) 112px 72px 136px 152px';
+
 export default function JobsPage() {
   const router = useRouter();
   const [jobs, setJobs] = useState<any[]>([]);
@@ -85,7 +88,7 @@ export default function JobsPage() {
                 border: filter === s ? `1px solid color-mix(in srgb, ${m.color} 19%, transparent)` : '1px solid var(--border)',
                 transition: 'all 0.15s',
               }}>
-                <div style={{ fontSize: 24, fontWeight: 600, color: m.color, fontFamily: 'var(--font-mono)' }}>{stats[s]}</div>
+                <div style={{ fontSize: 24, fontWeight: 600, color: stats[s] > 0 ? m.color : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{stats[s]}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{m.label}</div>
               </div>
             );
@@ -93,7 +96,7 @@ export default function JobsPage() {
         </div>
 
         {/* Controls */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div style={{ display: 'flex', gap: 6 }}>
             {(['all', 'queued', 'running', 'done', 'failed', 'skipped'] as const).map(f => (
               <button key={f} onClick={() => setFilter(f)} style={{
@@ -120,10 +123,10 @@ export default function JobsPage() {
         ) : jobs.length === 0 ? (
           <Card><EmptyState icon="clock" text="작업이 없습니다" /></Card>
         ) : (
-          <Card style={{ padding: 0, overflow: 'hidden' }}>
+          <Card style={{ padding: 0, overflowX: 'auto', flexShrink: 0 }}><div style={{ minWidth: 760 }}>
             {/* Table header */}
             <div style={{
-              display: 'grid', gridTemplateColumns: '120px 1fr 140px 80px 160px 168px',
+              display: 'grid', gridTemplateColumns: COLUMNS,
               padding: '10px 18px', borderBottom: '1px solid var(--border)',
               fontSize: 12, color: 'var(--text-muted)',
               position: 'sticky', top: 0, zIndex: 1, background: 'var(--surface)',
@@ -132,7 +135,7 @@ export default function JobsPage() {
             </div>
             {jobs.map((job, i) => (
               <div key={job.id} style={{
-                display: 'grid', gridTemplateColumns: '120px 1fr 140px 80px 160px 168px',
+                display: 'grid', gridTemplateColumns: COLUMNS,
                 padding: '12px 18px', alignItems: 'center', gap: 0,
                 borderBottom: i < jobs.length - 1 ? '1px solid var(--border)' : 'none',
                 background: i % 2 === 0 ? 'transparent' : 'var(--surface)',
@@ -158,7 +161,7 @@ export default function JobsPage() {
                 </div>
               </div>
             ))}
-          </Card>
+          </div></Card>
         )}
 
         {/* Error details for failed jobs (skipped 제외) */}
