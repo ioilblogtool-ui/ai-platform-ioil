@@ -42,8 +42,10 @@ export function useCodeLists() {
 }
 
 export function Field({ label, children, width }: { label: string; children: React.ReactNode; width?: number | string }) {
+  // 남는 폭을 채우는 칸(%)만 줄어든다. 나머지가 줄면 선택 칸이 옆 칸과 겹친다
+  const flexShrink = typeof width === 'string' && width.endsWith('%') ? 1 : 0;
   return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 4, width, minWidth: 0 }}>
+    <label style={{ display: 'flex', flexDirection: 'column', gap: 4, width, minWidth: 0, flexShrink }}>
       <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{label}</span>
       {children}
     </label>

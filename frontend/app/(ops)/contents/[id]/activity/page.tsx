@@ -5,6 +5,13 @@ import { useParams } from 'next/navigation';
 import { getActivity } from '@/lib/api';
 import Card, { EmptyState } from '@/components/Card';
 import Icon from '@/components/Icon';
+import { CONTENT_STATUS } from '@/components/StatusBadge';
+
+const DOC_LABEL: Record<string, string> = { plan: '기획', design: '설계', dev_request: '개발 요청' };
+
+function statusLabel(status: string): string {
+  return (CONTENT_STATUS as Record<string, { label: string }>)[status]?.label ?? status;
+}
 
 type ActivityItem = {
   id: string;
@@ -24,9 +31,9 @@ const ACTION_META: Record<string, { icon: string; label: string; color: string }
   updated:               { icon: 'pencil', label: '정보 수정',          color: 'var(--text-secondary)' },
   // document generated — description으로 세분화
   document_generated:    { icon: 'zap', label: '문서 생성',          color: 'var(--text)' },
-  plan_generated:        { icon: 'zap', label: 'Plan 생성',         color: 'var(--info)' },
-  design_generated:      { icon: 'zap', label: 'Design 생성',       color: 'var(--text-secondary)' },
-  dev_request_generated: { icon: 'zap', label: 'Dev Request 생성',  color: 'var(--warning)' },
+  plan_generated:        { icon: 'zap', label: '기획 생성',         color: 'var(--info)' },
+  design_generated:      { icon: 'zap', label: '설계 생성',       color: 'var(--text-secondary)' },
+  dev_request_generated: { icon: 'zap', label: '개발 요청 생성',  color: 'var(--warning)' },
   // document approved
   document_approved:     { icon: 'check', label: '문서 승인',          color: 'var(--success)' },
   document_updated:      { icon: 'pencil', label: '문서 수정',          color: 'var(--text-secondary)' },
@@ -43,9 +50,9 @@ const ACTION_META: Record<string, { icon: string; label: string; color: string }
 function getActionMeta(action: string, description?: string) {
   // document_generated는 description으로 세분화
   if (action === 'document_generated' && description) {
-    if (description.includes('plan'))        return { icon: 'zap', label: 'Plan 생성',        color: 'var(--info)' };
-    if (description.includes('design'))      return { icon: 'zap', label: 'Design 생성',      color: 'var(--text-secondary)' };
-    if (description.includes('dev_request')) return { icon: 'zap', label: 'Dev Request 생성', color: 'var(--warning)' };
+    if (description.includes('plan'))        return { icon: 'zap', label: '기획 생성',        color: 'var(--info)' };
+    if (description.includes('design'))      return { icon: 'zap', label: '설계 생성',      color: 'var(--text-secondary)' };
+    if (description.includes('dev_request')) return { icon: 'zap', label: '개발 요청 생성', color: 'var(--warning)' };
   }
   return ACTION_META[action] || { icon: 'dot', label: action, color: 'var(--text-muted)' };
 }
@@ -65,13 +72,13 @@ function formatRelative(dateStr: string): string {
 function renderMetadata(event_type: string, meta?: Record<string, any>): string | null {
   if (!meta) return null;
   if ((event_type === 'status_changed' || (meta.from && meta.to)) && meta.from && meta.to)
-    return `${meta.from} → ${meta.to}`;
+    return `${statusLabel(meta.from)} → ${statusLabel(meta.to)}`;
   if (event_type === 'document_approved' && meta.from && meta.to)
-    return `${meta.from} → ${meta.to}`;
+    return `${statusLabel(meta.from)} → ${statusLabel(meta.to)}`;
   if (event_type === 'git_linked' && meta.branch_name) return `branch: ${meta.branch_name}`;
   if (event_type === 'deployed' && meta.platform) return `${meta.platform} / ${meta.environment || 'prod'}`;
   if (meta.tokens_used) return `${meta.tokens_used.toLocaleString()} tokens`;
-  if (meta.doc_type) return `${meta.doc_type} 문서`;
+  if (meta.doc_type) return `${DOC_LABEL[meta.doc_type] ?? meta.doc_type} 문서`;
   return null;
 }
 
