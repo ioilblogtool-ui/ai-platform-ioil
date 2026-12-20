@@ -1,0 +1,137 @@
+/*
+ * 디자인 토큰과 공통 상태 스타일. 기준: docs/plan/브랜드-디자인-기획서-v1.md
+ * - 화면은 inline style을 쓰고 색은 var(--…)로만 적는다. 실제 HEX는 이 파일에만 둔다.
+ * - inline으로 쓸 수 없는 :hover / :active / :focus-visible / :disabled만 ui-* 클래스로 만든다.
+ *   inline 값이 클래스를 이기므로 ui-* 요소의 배경·글자색·테두리색은 inline에 적지 않는다.
+ */
+
+/* body에도 같은 토큰을 주어 바깥 배경과 스크롤바가 화면의 테마를 따른다 */
+[data-theme="dark"], body:has([data-theme="dark"]) {
+  color-scheme: dark;
+  --bg: #151619;
+  --surface: #1c1e22;
+  --surface-raised: #25282d;
+  --surface-pressed: #2e3238;
+  --border: #33373e;
+  --border-strong: #7b818d;
+  --text: #eceef1;
+  --text-secondary: #b0b4bd;
+  --text-muted: #989da7;
+  --input-bg: #25282d;
+  --action: #eceef1;
+  --action-hover: #ffffff;
+  --action-pressed: #cfd2d8;
+  --on-action: #17181b;
+  --accent-ops: #c8a96e;
+  --accent-my: #a99cf0;
+  --accent-aa: #6fb3c9;
+  --accent-casebook: #d98fa8;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --on-danger: #17181b;
+  --info: #60a5fa;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+[data-theme="light"], body:has([data-theme="light"]) {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-raised: #eceef1;
+  --surface-pressed: #dfe2e7;
+  --border: #dfe2e7;
+  --border-strong: #7f8590;
+  --text: #17181b;
+  --text-secondary: #4f545e;
+  --text-muted: #626772;
+  --input-bg: #ffffff;
+  --action: #17181b;
+  --action-hover: #2e3138;
+  --action-pressed: #42464f;
+  --on-action: #eceef1;
+  --accent-ops: #7a591d;
+  --accent-my: #534ab7;
+  --accent-aa: #1c647a;
+  --accent-casebook: #9b3b5c;
+  --success: #17703f;
+  --warning: #8a5200;
+  --danger: #b92c2c;
+  --on-danger: #ffffff;
+  --info: #1f5bb5;
+  --shadow: 0 8px 24px rgba(23, 24, 27, 0.12);
+}
+
+:root {
+  --font-sans: 'Pretendard Variable', Pretendard, 'Noto Sans KR', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Consolas, 'Pretendard Variable', monospace;
+}
+
+body { margin: 0; }
+body:has([data-theme]) { background: var(--bg); }
+
+[data-theme] {
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 22px;
+  word-break: keep-all;
+}
+
+/* ── 버튼: ui-btn + ui-btn-primary | (기본: 보조) | ui-btn-ghost | ui-btn-danger ── */
+.ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  box-sizing: border-box; height: 36px; padding: 0 14px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: var(--text);
+  font: 500 13px/20px var(--font-sans); white-space: nowrap; text-decoration: none; cursor: pointer;
+  transition: background-color 120ms, border-color 120ms, color 120ms;
+}
+.ui-btn:hover { background: var(--surface-raised); }
+.ui-btn:active { background: var(--surface-pressed); }
+.ui-btn-primary { background: var(--action); border-color: var(--action); color: var(--on-action); font-weight: 600; }
+.ui-btn-primary:hover { background: var(--action-hover); border-color: var(--action-hover); }
+.ui-btn-primary:active { background: var(--action-pressed); border-color: var(--action-pressed); }
+.ui-btn-ghost { background: transparent; border-color: transparent; color: var(--text-secondary); }
+.ui-btn-ghost:hover, .ui-btn-ghost:active { color: var(--text); }
+.ui-btn-danger { background: transparent; border-color: var(--danger); color: var(--danger); }
+.ui-btn-danger:hover, .ui-btn-danger:active { background: var(--danger); color: var(--on-danger); }
+.ui-btn[aria-busy="true"] { pointer-events: none; }
+.ui-btn:disabled:not([aria-busy="true"]) {
+  background: var(--surface-raised); border-color: var(--border); color: var(--text-muted); font-weight: 500; cursor: not-allowed;
+}
+
+/* ── 입력창 ── */
+.ui-input {
+  box-sizing: border-box; width: 100%; height: 36px; padding: 0 12px;
+  border: 1px solid var(--border-strong); border-radius: 8px;
+  background: var(--input-bg); color: var(--text);
+  font: 400 14px/22px var(--font-sans);
+  transition: border-color 120ms;
+}
+.ui-input::placeholder { color: var(--text-muted); opacity: 1; }
+.ui-input:hover { border-color: var(--text-muted); }
+.ui-input:focus { border-color: var(--text); outline: 1px solid var(--text); }
+.ui-input[aria-invalid="true"] { border-color: var(--danger); }
+.ui-input[aria-invalid="true"]:focus { outline-color: var(--danger); }
+.ui-input:read-only { background: transparent; border-color: var(--border); }
+.ui-input:disabled { background: var(--surface-raised); border-color: var(--border); color: var(--text-muted); cursor: not-allowed; }
+
+/* ── 전체가 링크인 카드 ── */
+.ui-card-link {
+  box-sizing: border-box; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  color: var(--text); text-decoration: none;
+  transition: background-color 120ms, border-color 120ms;
+}
+.ui-card-link:hover { background: var(--surface-raised); border-color: var(--border-strong); }
+.ui-card-link:active { background: var(--surface-pressed); }
+
+.ui-btn:focus-visible, .ui-card-link:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+.ui-spin { animation: ui-spin 800ms linear infinite; }
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-btn, .ui-input, .ui-card-link { transition: none; }
+  .ui-spin { animation-duration: 3s; }
+}
