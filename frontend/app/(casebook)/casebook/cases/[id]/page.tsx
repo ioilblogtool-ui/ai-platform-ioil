@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import PageHeader from '@/components/PageHeader';
 import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
+import { localDateString } from '@/lib/date';
 import {
   createCbEvent, createCbImprovement, deleteCbCase, deleteCbEvent, getCbCase, saveCbRetro, updateCbCase,
 } from '@/lib/api';
@@ -89,7 +90,7 @@ export default function CaseDetailPage() {
 }
 
 function CaseInfo({ c, lists, onPatch }: { c: CbCase; lists: CodeLists; onPatch: (p: Partial<CbCase>) => void }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateString();
   const raw = rawDeleteState(c, today);
   return (
     <Card style={{ padding: '16px 20px' }}>

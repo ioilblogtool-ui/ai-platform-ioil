@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { localDateString } from '@/lib/date';
 import { getModuleRecords, createModuleRecord, deleteModuleRecord, generateMyAiReport, getMyAiReports, getMyAiReport, ModuleRecord, AiReport } from '@/lib/api';
 import Icon from '@/components/Icon';
 import { clickable } from '@/lib/clickable';
 
-const EMPTY_FORM = { subject: '', goal: '', study_min: '', progress: '', memo: '', recorded_at: new Date().toISOString().slice(0, 10) };
+const emptyForm = () => ({ subject: '', goal: '', study_min: '', progress: '', memo: '', recorded_at: localDateString() });
 
 export default function LearningPage() {
   const [records, setRecords]     = useState<ModuleRecord[]>([]);
@@ -15,7 +16,7 @@ export default function LearningPage() {
   const [generating, setGenerating] = useState(false);
   const [error, setError]         = useState('');
   const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm]           = useState(EMPTY_FORM);
+  const [form, setForm]           = useState(emptyForm);
   const [saving, setSaving]       = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -71,7 +72,7 @@ export default function LearningPage() {
           <div style={s.sub}>기록 {records.length}개 · 과목 {subjects.length}개 · 주간 AI 리포트</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button style={s.btnSecondary} onClick={() => { setForm(EMPTY_FORM); setFormError(''); setModalOpen(true); }}>+ 학습 기록</button>
+          <button style={s.btnSecondary} onClick={() => { setForm(emptyForm()); setFormError(''); setModalOpen(true); }}>+ 학습 기록</button>
           <button style={{ ...s.btnPrimary, opacity: generating ? 0.7 : 1 }} onClick={handleGenerate} disabled={generating}>{generating ? '생성 중...' : 'AI 리포트 생성'}</button>
         </div>
       </div>
@@ -94,7 +95,7 @@ export default function LearningPage() {
       <div style={s.twoCol}>
         {/* 학습 기록 */}
         <div style={s.card}>
-          <div style={s.cardTitle}>학습 기록<span style={s.cardAction} {...clickable(() => { setForm(EMPTY_FORM); setFormError(''); setModalOpen(true); })}>+ 추가</span></div>
+          <div style={s.cardTitle}>학습 기록<span style={s.cardAction} {...clickable(() => { setForm(emptyForm()); setFormError(''); setModalOpen(true); })}>+ 추가</span></div>
           {records.length === 0 ? <div style={s.empty}>오늘의 학습을 기록해보세요.</div> : records.slice(0, 14).map(rec => {
             const d = rec.data;
             const hrs = Math.floor(Number(d.study_min) / 60);

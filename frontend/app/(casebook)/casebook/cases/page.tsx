@@ -7,6 +7,7 @@ import PageHeader from '@/components/PageHeader';
 import Card, { EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
 import { createCbCase, getCbCases } from '@/lib/api';
+import { localDateString } from '@/lib/date';
 import { currentMonth, formatMinutes, KIND_COLOR, KIND_LABEL, rawDeleteState, type CaseKind, type CbCase } from '@/lib/casebook/format';
 import { CodeSelect, CodeText, ErrorLine, Field, inputStyle, selectStyle, MissingCodesNotice, Pill, tdStyle, thStyle, useCodeLists } from '@/components/casebook/ui';
 import { clickableRow } from '@/lib/clickable';
@@ -44,7 +45,7 @@ export default function CasesPage() {
 
   useEffect(() => { load(); }, [load]);
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDateString();
   const totalMinutes = cases.reduce((s, c) => s + (c.total_minutes ?? 0), 0);
 
   return (

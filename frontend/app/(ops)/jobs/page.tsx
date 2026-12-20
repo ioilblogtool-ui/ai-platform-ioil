@@ -142,7 +142,7 @@ export default function JobsPage() {
                   {...clickable(() => job.content_item_id && router.push(`/contents/${job.content_item_id}/overview`))}
                   style={{ fontSize: 12, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: job.content_item_id ? 'pointer' : 'default', paddingRight: 12 }}
                 >
-                  {job.content_item?.title || job.content_item_id || '—'}
+                  {job.content_items?.title || job.content_item_id || '—'}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{JOB_TYPE_LABEL[job.job_type] || job.job_type || '—'}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{job.model || '—'}</div>

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
 import { getMyAiModules, getAssets, getBudget, getMyAiReports, generateMyAiReport, AiReport, ModuleKey } from '@/lib/api';
 import Icon from '@/components/Icon';
+import { calcNetWorth } from '@/lib/my-ai/net-worth';
 
 const MODULE_META: Record<string, { icon: string; name: string; desc: string; cycle: string; group: '자산' | '생활' }> = {
   assets:     { icon: 'wallet',    name: '자산 관리',   desc: '부동산, 주식, 현금',  cycle: '월간 리포트', group: '자산' },
@@ -80,11 +81,7 @@ export default function MyAiHomePage() {
 
       if (assetRes.status === 'fulfilled') {
         const assets: any[] = assetRes.value?.data ?? [];
-        const total = assets.reduce((s: number, a: any) => {
-          const v = Number(a.amount) || 0;
-          return a.asset_type === 'debt' ? s - v : s + v;
-        }, 0);
-        setNetAssets(total);
+        setNetAssets(calcNetWorth(assets));
       }
 
       if (budgetRes.status === 'fulfilled') {

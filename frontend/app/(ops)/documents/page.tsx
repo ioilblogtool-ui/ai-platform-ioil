@@ -56,7 +56,7 @@ export default function DocumentsPage() {
   const filtered = docs.filter(d => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
-    return (d.file_path || '').toLowerCase().includes(q) || (d.content || '').toLowerCase().includes(q);
+    return (d.file_path || '').toLowerCase().includes(q) || (d.content_items?.title || '').toLowerCase().includes(q);
   });
 
   const stats = {
@@ -122,7 +122,7 @@ export default function DocumentsPage() {
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="파일명/내용 검색..."
+            placeholder="파일명/콘텐츠 제목 검색..."
             style={{
               marginLeft: 'auto', background: 'var(--surface-raised)', border: '1px solid var(--border-strong)',
               borderRadius: 8, color: 'var(--text)', fontSize: 12, padding: '6px 12px', width: 200,
@@ -150,7 +150,6 @@ export default function DocumentsPage() {
             </div>
             {filtered.map((doc, i) => {
               const tm = DOC_TYPE_META[doc.doc_type as DocType] || { label: doc.doc_type, icon: 'dot', color: 'var(--text-secondary)' };
-              const preview = doc.content ? doc.content.slice(0, 80).replace(/\n/g, ' ') : '—';
               return (
                 <div key={doc.id} style={{
                   display: 'grid', gridTemplateColumns: '110px 1fr 160px 100px 120px 80px',
@@ -169,7 +168,7 @@ export default function DocumentsPage() {
                     {doc.file_path || '—'}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingRight: 12 }}>
-                    {preview}
+                    {doc.content_items?.title || '—'}
                   </div>
                   <div><DocStatusBadge value={doc.status} size="sm" /></div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>

@@ -3,7 +3,18 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 const { dbSkipReason, aaDb, USER_A, USER_B } = require('../helpers/aa-api');
-const { modelHash } = require('../../lib/aa/model-canon');
+const { modelHash, HASH_VERSION } = require('../../lib/aa/model-canon');
+const STORED = require('./fixtures/stored-versions');
+
+// DB가 비어 있는 CI에서도 예전 형식의 호환을 확인한다 (DB 없이 실행)
+describe('fixed fixtures of earlier sprint formats', () => {
+  for (const v of STORED) {
+    it(`${v.name}: 저장 당시 해시와 같다`, () => {
+      assert.equal(HASH_VERSION, 1);
+      assert.equal(modelHash(v.model), v.modelHash);
+    });
+  }
+});
 
 describe('stored version hashes', { skip: dbSkipReason }, () => {
   it('recomputes every stored version hash of the test users byte-for-byte', async () => {

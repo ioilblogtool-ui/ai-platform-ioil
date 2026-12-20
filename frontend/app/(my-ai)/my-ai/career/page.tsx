@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { localDateString } from '@/lib/date';
 import { getModuleRecords, createModuleRecord, deleteModuleRecord, generateMyAiReport, getMyAiReports, getMyAiReport, ModuleRecord, AiReport } from '@/lib/api';
 import Icon from '@/components/Icon';
 import { clickable } from '@/lib/clickable';
 
 const REC_TYPES = ['목표', '스킬 습득', '성과', '교육·자격증', '네트워킹', '기타'];
-const EMPTY_FORM = { record_type: '목표', title: '', detail: '', salary: '', recorded_at: new Date().toISOString().slice(0, 10) };
+const emptyForm = () => ({ record_type: '목표', title: '', detail: '', salary: '', recorded_at: localDateString() });
 
 const TYPE_COLORS: Record<string, { color: string; bg: string }> = {
   '목표':      { color: 'var(--text)', bg: 'var(--surface-raised)' },
@@ -26,7 +27,7 @@ export default function CareerPage() {
   const [error, setError]         = useState('');
   const [filter, setFilter]       = useState('');
   const [modalOpen, setModalOpen] = useState(false);
-  const [form, setForm]           = useState(EMPTY_FORM);
+  const [form, setForm]           = useState(emptyForm);
   const [saving, setSaving]       = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -77,7 +78,7 @@ export default function CareerPage() {
           <div style={s.sub}>기록 {records.length}개 · 월간 AI 리포트</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button style={s.btnSecondary} onClick={() => { setForm(EMPTY_FORM); setFormError(''); setModalOpen(true); }}>+ 기록 추가</button>
+          <button style={s.btnSecondary} onClick={() => { setForm(emptyForm()); setFormError(''); setModalOpen(true); }}>+ 기록 추가</button>
           <button style={{ ...s.btnPrimary, opacity: generating ? 0.7 : 1 }} onClick={handleGenerate} disabled={generating}>{generating ? '생성 중...' : 'AI 리포트 생성'}</button>
         </div>
       </div>

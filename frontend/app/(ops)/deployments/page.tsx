@@ -163,7 +163,7 @@ export default function DeploymentsPage() {
                     {...clickable(() => dep.content_item_id && router.push(`/contents/${dep.content_item_id}/deploy`))}
                     style={{ fontSize: 12, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: dep.content_item_id ? 'pointer' : 'default' }}
                   >
-                    {dep.content_item?.title || dep.content_item_id?.slice(0, 8) || '—'}
+                    {dep.content_items?.title || dep.content_item_id?.slice(0, 8) || '—'}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                     {dep.status === 'pending' && (
