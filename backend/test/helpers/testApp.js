@@ -25,12 +25,25 @@ function injectModule(filename, exports) {
 const supabase = createFakeSupabase();
 injectModule(require.resolve(path.join(BACKEND_DIR, 'lib/supabase.js')), supabase);
 
-// ── 가짜 Claude SDK: 테스트에서 실제 API가 불리면 실패시킨다 ──
+// ── 가짜 Claude SDK: 기본은 불리면 실패한다. 응답이 필요한 테스트는 setClaudeReply()로 정해 준다 ──
 const claudeCalls = [];
+let claudeReply = null;
+const setClaudeReply = (message) => { claudeReply = message; };
+function fakeStream(message) {
+  return {
+    finalMessage: async () => message,
+    async *[Symbol.asyncIterator]() {
+      for (const block of message.content) {
+        if (block.type === 'text') yield { type: 'content_block_delta', delta: { type: 'text_delta', text: block.text } };
+      }
+    },
+  };
+}
 class FakeAnthropic {
   constructor() {
     const fail = (kind) => (params) => {
       claudeCalls.push({ kind, params });
+      if (claudeReply && kind === 'stream') return fakeStream(claudeReply);
       throw new Error('테스트에서 Claude API를 호출하면 안 됩니다 (가짜 SDK)');
     };
     this.messages = { create: fail('create'), stream: fail('stream') };
@@ -53,6 +66,7 @@ function resetDb() {
   supabase.reset();
   for (const u of Object.values(USERS)) supabase.addUser(u.token, { id: u.id, email: u.email });
   claudeCalls.length = 0;
+  claudeReply = null;
 }
 
 const auth = (user) => ({ Authorization: `Bearer ${user.token}` });
@@ -65,4 +79,4 @@ function http(method, path) {
   return supertest(app)[method](path).timeout({ response: REQUEST_TIMEOUT_MS, deadline: REQUEST_TIMEOUT_MS });
 }
 
-module.exports = { app, ROUTES, supabase, USERS, resetDb, auth, http, claudeCalls };
+module.exports = { app, ROUTES, supabase, USERS, resetDb, auth, http, claudeCalls, setClaudeReply };

@@ -1,3 +1,4 @@
+import type { ChatModelKey } from './chat-models';
 import type { CbCase, CbEvent, CbImprovement, CbRetro, CbVersion, CodeLists } from './casebook/format';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -46,6 +47,7 @@ export async function sendMessage(params: {
   conversation_id?: string;
   project_id?: string;
   message: string;
+  model?: ChatModelKey;
 }) {
   return apiFetch('/api/chat', {
     method: 'POST',

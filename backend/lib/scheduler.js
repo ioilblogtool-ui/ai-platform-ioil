@@ -1,16 +1,15 @@
 const cron = require('node-cron');
-const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('./supabase');
 const { logActivity } = require('./activity');
 const { pickIdeaFields } = require('./ideaFields');
 const { parseJsonSafe } = require('./parseJsonSafe');
+const { askClaude } = require('./claude');
 const {
   buildAutoIdeaContext,
   buildNoveltyInstructions,
   findConflictingGeneratedIdeas,
 } = require('./contentIdeaPolicy');
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 async function runAutoGenerate(userId) {
   console.log(`[Scheduler] 자동 아이디어 생성 시작`);
@@ -98,13 +97,8 @@ ${noveltyInstructions}
 
   let parsed;
   try {
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 2048,
-      system: systemPrompt,
-      messages: [{ role: 'user', content: userPrompt }],
-    });
-    parsed = parseJsonSafe(response.content[0].text);
+    const { text } = await askClaude({ maxTokens: 8000, system: systemPrompt, prompt: userPrompt });
+    parsed = parseJsonSafe(text);
     if (!parsed) throw new Error('JSON 파싱 실패');
 
     const conflicts = findConflictingGeneratedIdeas(parsed, ideaContext.excludedIdeas);
@@ -166,12 +160,8 @@ ${noveltyInstructions}
   "score": 85
 }`;
       const ideasUser = `콘텐츠 타입: ${type}\n카테고리: ${idea.category}\nSEO 키워드: ${idea.seo_keyword}\n아이디어 원문:\n${idea.raw_idea}`;
-      const ideasRes = await anthropic.messages.create({
-        model: 'claude-sonnet-4-6', max_tokens: 1024,
-        system: ideasSystem,
-        messages: [{ role: 'user', content: ideasUser }],
-      });
-      const ideasParsed = parseJsonSafe(ideasRes.content[0].text) || {};
+      const { text } = await askClaude({ maxTokens: 8000, system: ideasSystem, prompt: ideasUser });
+      const ideasParsed = parseJsonSafe(text) || {};
       await supabase
         .from('content_ideas')
         .insert({ ...pickIdeaFields(ideasParsed), content_item_id: item.id, model: 'claude' });

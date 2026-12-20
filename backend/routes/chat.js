@@ -1,14 +1,16 @@
 const express = require('express');
-const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('../lib/supabase');
 const { requireAuth } = require('../middleware/auth');
 const { aiRateLimit } = require('../middleware/aiRateLimit');
+const { askClaude, streamClaude } = require('../lib/claude');
+const { resolveChatModel, readText } = require('../lib/claudeModels');
 
 const router = express.Router();
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 const HISTORY_LIMIT = 20;
 const MAX_MESSAGE_LENGTH = 8000;
+const MAX_REPLY_TOKENS = 16000;
+const MODEL_ERROR = { error: '선택할 수 없는 모델입니다.', code: 'INVALID_MODEL' };
 
 // 메시지 검증: 문자열이 아니거나 비었거나 너무 길면 오류 문구, 통과하면 null
 function validateMessage(message) {
@@ -40,11 +42,13 @@ async function findOwnedConversation(conversationId, userId) {
 // POST /api/chat
 // 메시지 전송 + Claude 응답 + DB 저장
 router.post('/', requireAuth, aiRateLimit, async (req, res) => {
-  const { conversation_id, message, project_id } = req.body;
+  const { conversation_id, message, project_id, model } = req.body;
   const userId = req.user.id;
 
   const messageError = validateMessage(message);
   if (messageError) return res.status(400).json({ error: messageError });
+  const chatModel = resolveChatModel(model);
+  if (!chatModel) return res.status(400).json(MODEL_ERROR);
   // conversations.project_id는 NOT NULL이다 (supabase/migrations/ baseline). 새 대화는 프로젝트가 있어야 만들 수 있다
   if (!conversation_id && !project_id) {
     return res.status(400).json({ error: '프로젝트를 선택한 뒤 대화를 시작해주세요.', code: 'PROJECT_REQUIRED' });
@@ -107,15 +111,12 @@ router.post('/', requireAuth, aiRateLimit, async (req, res) => {
       { role: 'user', content: message }
     ];
 
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 2048,
+    const { text: assistantMessage, tokensUsed } = await askClaude({
+      ...chatModel,
+      maxTokens: MAX_REPLY_TOKENS,
       system: systemPrompt,
       messages: claudeMessages,
     });
-
-    const assistantMessage = response.content[0].text;
-    const tokensUsed = response.usage.input_tokens + response.usage.output_tokens;
 
     // 5. Claude 응답 DB 저장
     await supabase.from('messages').insert({
@@ -133,6 +134,7 @@ router.post('/', requireAuth, aiRateLimit, async (req, res) => {
     });
 
   } catch (err) {
+    if (err.code === 'AI_REFUSED') return res.status(422).json({ error: err.message, code: err.code });
     console.error('Chat error:', err);
     res.status(500).json({ error: err.message || '응답 생성 중 오류가 발생했습니다.' });
   }
@@ -140,7 +142,7 @@ router.post('/', requireAuth, aiRateLimit, async (req, res) => {
 
 // POST /api/chat/stream — 스트리밍 응답
 router.post('/stream', requireAuth, aiRateLimit, async (req, res) => {
-  const { conversation_id, message } = req.body;
+  const { conversation_id, message, model } = req.body;
   const userId = req.user.id;
 
   if (!conversation_id) {
@@ -148,6 +150,8 @@ router.post('/stream', requireAuth, aiRateLimit, async (req, res) => {
   }
   const messageError = validateMessage(message);
   if (messageError) return res.status(400).json({ error: messageError });
+  const chatModel = resolveChatModel(model);
+  if (!chatModel) return res.status(400).json(MODEL_ERROR);
 
   // 스트림을 열기 전에 대화 소유권 확인
   try {
@@ -177,11 +181,7 @@ router.post('/stream', requireAuth, aiRateLimit, async (req, res) => {
     let fullResponse = '';
 
     // 스트리밍 Claude 호출
-    const stream = await anthropic.messages.stream({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 2048,
-      messages,
-    });
+    const stream = streamClaude({ ...chatModel, maxTokens: MAX_REPLY_TOKENS, messages });
 
     for await (const chunk of stream) {
       if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {
@@ -190,6 +190,8 @@ router.post('/stream', requireAuth, aiRateLimit, async (req, res) => {
         res.write(`data: ${JSON.stringify({ text })}\n\n`);
       }
     }
+
+    readText(await stream.finalMessage()); // 거절했거나 빈 답이면 저장하지 않고 오류로 처리
 
     // 완료 후 DB 저장
     await supabase.from('messages').insert([
@@ -203,7 +205,8 @@ router.post('/stream', requireAuth, aiRateLimit, async (req, res) => {
   } catch (err) {
     // 내부 오류 문구(DB/Claude API)는 서버 로그에만 남기고 클라이언트에는 일반 문구만 보낸다
     console.error('Chat stream error:', err);
-    res.write(`data: ${JSON.stringify({ error: '응답 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' })}\n\n`);
+    const error = err.code === 'AI_REFUSED' ? err.message : '응답 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
+    res.write(`data: ${JSON.stringify({ error })}\n\n`);
     res.end();
   }
 });

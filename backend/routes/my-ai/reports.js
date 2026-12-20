@@ -1,11 +1,10 @@
 const express = require('express');
-const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
 const { aiRateLimit } = require('../../middleware/aiRateLimit');
+const { askClaude } = require('../../lib/claude');
 
 const router = express.Router();
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 // GET /api/my-ai/reports?module_key=&report_type=&limit=&offset=
 router.get('/', requireAuth, async (req, res) => {
@@ -448,19 +447,12 @@ ${recs.slice(0, 40).map(r => `  [${r.recorded_at}] ${r.record_type === 'income' 
       return res.status(400).json({ error: `${module_key} 모듈의 리포트 생성은 아직 지원되지 않습니다.` });
     }
 
-    const messageParams = {
-      model: 'claude-sonnet-4-6',
-      max_tokens: 6000,
-      messages: [{ role: 'user', content: promptContent }],
-    };
-    // assets 모듈은 system 프롬프트(전문가 페르소나) 추가
-    if (module_key === 'assets' && systemPrompt) {
-      messageParams.system = systemPrompt;
-    }
-
-    const message = await anthropic.messages.create(messageParams);
-
-    const content = message.content[0].text;
+    const { text: content } = await askClaude({
+      maxTokens: 16000,
+      // assets 모듈은 system 프롬프트(전문가 페르소나) 추가
+      system: module_key === 'assets' ? systemPrompt : undefined,
+      prompt: promptContent,
+    });
 
     // assets 리포트 파일명: 2026년04월_홍길동_자산관리_AI리포트
     let title;

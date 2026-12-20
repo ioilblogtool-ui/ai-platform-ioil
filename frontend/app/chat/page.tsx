@@ -13,6 +13,7 @@ import Brand from '@/components/Brand';
 import Icon from '@/components/Icon';
 import { SwitchService } from '@/components/ServiceNav';
 import { clickable } from '@/lib/clickable';
+import { CHAT_MODELS, DEFAULT_CHAT_MODEL, loadChatModel, saveChatModel, toChatModel, type ChatModelKey } from '@/lib/chat-models';
 
 type Message = { id?: string; role: 'user' | 'assistant'; content: string; tokens_used?: number };
 type Conversation = { id: string; title: string; agent_type: string; created_at: string };
@@ -45,6 +46,7 @@ export default function Dashboard() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [model, setModel] = useState<ChatModelKey>(DEFAULT_CHAT_MODEL);
   const [showNewProject, setShowNewProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -58,7 +60,7 @@ export default function Dashboard() {
   const [totalTokens, setTotalTokens] = useState(0);
   const [convTokens, setConvTokens] = useState<Record<string, number>>({});
 
-  useEffect(() => { checkUser(); }, []);
+  useEffect(() => { checkUser(); setModel(loadChatModel()); }, []);
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   async function checkUser() {
@@ -115,6 +117,7 @@ export default function Dashboard() {
         conversation_id: activeConvId || undefined,
         project_id: activeProjectId || undefined,
         message: text,
+        model,
       });
       if (!activeConvId) {
         setActiveConvId(res.conversation_id);
@@ -287,7 +290,6 @@ export default function Dashboard() {
                   이 대화 {fmtTokens(convTokens[activeConvId])} 토큰
                 </span>
               )}
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>claude-sonnet-4-6</span>
             </div>
           </div>
 
@@ -354,7 +356,21 @@ export default function Dashboard() {
               />
               <button onClick={handleSend} disabled={loading || !input.trim() || needsProject} className="ui-btn ui-btn-primary ui-btn-lg">보내기</button>
             </div>
-            <div style={{ marginTop: 8, fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)' }}>Enter로 보내고 Shift+Enter로 줄을 바꿉니다.</div>
+            <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                모델
+                <select
+                  value={model}
+                  onChange={e => { const key = toChatModel(e.target.value); setModel(key); saveChatModel(key); }}
+                  className="ui-input"
+                  style={{ width: 'auto', height: 32, padding: '0 8px', fontSize: 12 }}
+                >
+                  {CHAT_MODELS.map(m => <option key={m.key} value={m.key}>{m.label} · {m.name}</option>)}
+                </select>
+                <span>{CHAT_MODELS.find(m => m.key === model)?.hint}</span>
+              </label>
+              <span>Enter로 보내고 Shift+Enter로 줄을 바꿉니다.</span>
+            </div>
           </div>
         </div>
       ) : (

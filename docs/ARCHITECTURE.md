@@ -17,7 +17,7 @@ Express.js API (port 4000)
 PostgreSQL (Supabase)
       │  Anthropic API
       ▼
-Claude claude-sonnet-4-6
+Claude claude-sonnet-5-5 (채팅은 선택)
 ```
 
 ---
@@ -137,7 +137,7 @@ Frontend (탭 페이지)
   → POST /api/generate/{type}  (contentItemId)
   → generate.js: createJob() → runInBackground()
       ├── generation_jobs 에 'queued' 레코드 삽입
-      ├── 비동기: Claude API 호출 (claude-sonnet-4-6)
+      ├── 비동기: Claude API 호출 (claude-sonnet-5-5)
       ├── parseJsonSafe() 로 응답 파싱
       ├── documents 테이블에 저장
       ├── logActivity() 호출

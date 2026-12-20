@@ -14,7 +14,7 @@
 | Backend | Express.js, Node.js 24 LTS (로컬 포트 4000) |
 | DB | Supabase (PostgreSQL) + RLS |
 | Auth | Supabase Auth (JWT Bearer token) |
-| AI | Anthropic Claude API (`claude-sonnet-4-6`) |
+| AI | Anthropic Claude API (기본 `claude-sonnet-5-5`, 채팅은 빠름·기본·깊게 선택) |
 | Deploy | Railway Railpack (backend) / Vercel (frontend) |
 
 `/`는 `/portal`로 이동한다. 포털에서 Content Ops, 나만의 AI, AA Workbench, Casebook을 선택한다. 개인 대시보드 라우트는 `frontend/app/(my-ai)/`, API는 `backend/routes/my-ai/`에 있다. AA Workbench(아키텍처 설계 도구)는 아래 "AA Workbench" 절을 본다. 설치 순서는 [README](README.md)를 참조한다.
@@ -187,6 +187,12 @@ AI 응답을 insert에 그대로 펼쳐 넣지 않는다 (`content_item_id` 등�
 ### 콘텐츠 상태 전이 규칙
 허용 전이 표(`VALID_TRANSITIONS`)는 `backend/lib/contentStatus.js`에 있다 (`canTransition()`, `allowedTransitions()`).
 화면용 사본은 `frontend/lib/content-status.ts`이고, 두 표가 다르면 `frontend/test/content-status.test.mjs`가 실패한다. 규칙을 바꾸면 둘 다 고친다.
+
+### Claude 모델과 호출 (lib/claude.js)
+- 모델 이름은 `backend/lib/claudeModels.js`에만 적는다. 화면용 사본은 `frontend/lib/chat-models.ts`이고, 다르면 `frontend/test/chat-models.test.mjs`가 실패한다
+- 호출은 `lib/claude.js`의 `askClaude()`(스트리밍은 `streamClaude()`)만 쓴다. 응답의 첫 블록은 생각(thinking)일 수 있으므로 `content[0]`을 바로 읽지 않는다 (`readText()`)
+- `maxTokens`는 생각에 쓰는 토큰까지 포함한 한도다
+- 채팅 요청의 `model`은 `fast`·`basic`·`deep`만 받는다. 없으면 `basic`, 다른 값은 400
 
 ### AI 호출 제한 (aiRateLimit)
 Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들웨어를 붙인다.
