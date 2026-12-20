@@ -1,11 +1,11 @@
 const express = require('express');
-const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('../lib/supabase');
 const { requireAuth } = require('../middleware/auth');
 const { aiRateLimit } = require('../middleware/aiRateLimit');
 const { logActivity } = require('../lib/activity');
 const { pickIdeaFields } = require('../lib/ideaFields');
 const { parseJsonSafe } = require('../lib/parseJsonSafe');
+const { askClaude } = require('../lib/claude');
 const { canTransition, allowedTransitions } = require('../lib/contentStatus');
 const {
   buildAutoIdeaContext,
@@ -14,7 +14,6 @@ const {
 } = require('../lib/contentIdeaPolicy');
 
 const router = express.Router();
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 // GET /api/contents
 router.get('/', requireAuth, async (req, res) => {
@@ -101,15 +100,10 @@ ${listText}
 - 76~100: 동일 주제/키워드 → 중복으로 판단`;
 
   try {
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 512,
-      messages: [{ role: 'user', content: prompt }],
-    });
+    const { text } = await askClaude({ maxTokens: 4000, prompt });
 
     let parsed = { score: 0, reason: '', most_similar_index: null, most_similar_title: null };
     try {
-      const text = response.content[0].text;
       parsed = parseJsonSafe(text) || parsed;
     } catch { /* JSON 파싱 실패 → 기본값 유지 */ }
 
@@ -365,13 +359,7 @@ ${noveltyInstructions}
 
   let parsed;
   try {
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 2048,
-      system: systemPrompt,
-      messages: [{ role: 'user', content: userPrompt }],
-    });
-    const text = response.content[0].text;
+    const { text } = await askClaude({ maxTokens: 8000, system: systemPrompt, prompt: userPrompt });
     parsed = parseJsonSafe(text);
     if (!parsed) throw new Error('JSON 파싱 실패');
 
@@ -435,12 +423,7 @@ ${noveltyInstructions}
   "score": 85
 }`;
       const ideasUser = `콘텐츠 타입: ${type}\n카테고리: ${idea.category}\nSEO 키워드: ${idea.seo_keyword}\n아이디어 원문:\n${idea.raw_idea}`;
-      const ideasRes = await anthropic.messages.create({
-        model: 'claude-sonnet-4-6', max_tokens: 1024,
-        system: ideasSystem,
-        messages: [{ role: 'user', content: ideasUser }],
-      });
-      const ideasText = ideasRes.content[0].text;
+      const { text: ideasText } = await askClaude({ maxTokens: 8000, system: ideasSystem, prompt: ideasUser });
       const ideasParsed = parseJsonSafe(ideasText) || {};
 
       const { data: ideaRow } = await supabase

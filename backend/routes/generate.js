@@ -1,14 +1,13 @@
 const express = require('express');
-const Anthropic = require('@anthropic-ai/sdk');
 const supabase = require('../lib/supabase');
 const { requireAuth } = require('../middleware/auth');
 const { aiRateLimit } = require('../middleware/aiRateLimit');
 const { logActivity } = require('../lib/activity');
 const { pickIdeaFields } = require('../lib/ideaFields');
 const { parseJsonSafe } = require('../lib/parseJsonSafe');
+const { askClaude } = require('../lib/claude');
 
 const router = express.Router();
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 // ─── 프로젝트 컨텍스트 (bigyocalc.com / blog-tool 레포) ───────────────────────
 const PROJECT_CONTEXT = `
@@ -153,15 +152,12 @@ function runInBackground(job, systemPrompt, userPrompt, onDone) {
         .eq('id', job.id);
 
       // Claude 호출
-      const response = await anthropic.messages.create({
-        model: 'claude-sonnet-4-6',
-        max_tokens: 16384,
+      const { text: result, tokensUsed: tokens_used } = await askClaude({
+        effort: 'medium',
+        maxTokens: 32000,
         system: systemPrompt,
-        messages: [{ role: 'user', content: userPrompt }],
+        prompt: userPrompt,
       });
-
-      const result = response.content[0].text;
-      const tokens_used = response.usage.input_tokens + response.usage.output_tokens;
 
       // 문서 저장 (각 라우트별 로직)
       await onDone(result, tokens_used);
@@ -290,15 +286,11 @@ router.post('/ideas', requireAuth, aiRateLimit, async (req, res) => {
     // 아이디어는 JSON 파싱이 필요해 동기 처리 유지 (짧은 응답)
     await supabase.from('generation_jobs').update({ status: 'running' }).eq('id', job.id);
 
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 2048,
+    const { text: result, tokensUsed: tokens_used } = await askClaude({
+      maxTokens: 8000,
       system: prep.systemPrompt,
-      messages: [{ role: 'user', content: prep.userPrompt }],
+      prompt: prep.userPrompt,
     });
-
-    const result = response.content[0].text;
-    const tokens_used = response.usage.input_tokens + response.usage.output_tokens;
 
     const idea = await prep.onDone(job)(result, tokens_used);
 
