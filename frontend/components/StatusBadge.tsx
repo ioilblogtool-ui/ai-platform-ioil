@@ -3,88 +3,68 @@ export type DocStatus = 'draft' | 'reviewed' | 'approved';
 export type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'skipped';
 export type DeployStatus = 'pending' | 'success' | 'failed';
 
-export const CONTENT_STATUS: Record<ContentStatus, { label: string; color: string; bg: string; border: string }> = {
-  idea:      { label: 'Idea',      color: '#8b8fa8', bg: '#8b8fa810', border: '#8b8fa830' },
-  planned:   { label: 'Planned',   color: '#60a5fa', bg: '#60a5fa10', border: '#60a5fa30' },
-  designed:  { label: 'Designed',  color: '#a78bfa', bg: '#a78bfa10', border: '#a78bfa30' },
-  ready_dev: { label: 'Ready Dev', color: '#fb923c', bg: '#fb923c10', border: '#fb923c30' },
-  in_dev:    { label: 'In Dev',    color: '#fbbf24', bg: '#fbbf2410', border: '#fbbf2430' },
-  deployed:  { label: 'Deployed',  color: '#4ade80', bg: '#4ade8010', border: '#4ade8030' },
-  archived:  { label: 'Archived',  color: '#6b7280', bg: '#6b728010', border: '#6b728030' },
+interface StatusMeta { label: string; color: string }
+
+// 색은 뜻으로만 나눈다: 시작 전 무채색, 진행 info, 완료 success, 확인 필요 warning, 실패 danger
+export const CONTENT_STATUS: Record<ContentStatus, StatusMeta> = {
+  idea:      { label: '아이디어',  color: 'var(--text-secondary)' },
+  planned:   { label: '기획 완료', color: 'var(--text-secondary)' },
+  designed:  { label: '설계 완료', color: 'var(--text-secondary)' },
+  ready_dev: { label: '개발 대기', color: 'var(--info)' },
+  in_dev:    { label: '개발 중',   color: 'var(--info)' },
+  deployed:  { label: '배포됨',    color: 'var(--success)' },
+  archived:  { label: '보관',      color: 'var(--text-muted)' },
 };
 
-export const DOC_STATUS: Record<DocStatus, { label: string; color: string; bg: string; border: string }> = {
-  draft:    { label: 'Draft',    color: '#8b8fa8', bg: '#8b8fa810', border: '#8b8fa830' },
-  reviewed: { label: 'Reviewed', color: '#fbbf24', bg: '#fbbf2410', border: '#fbbf2430' },
-  approved: { label: 'Approved', color: '#4ade80', bg: '#4ade8010', border: '#4ade8030' },
+export const DOC_STATUS: Record<DocStatus, StatusMeta> = {
+  draft:    { label: '초안',   color: 'var(--text-secondary)' },
+  reviewed: { label: '검토됨', color: 'var(--info)' },
+  approved: { label: '승인됨', color: 'var(--success)' },
 };
 
-export const JOB_STATUS: Record<JobStatus, { label: string; color: string; bg: string; border: string }> = {
-  queued:  { label: 'Queued',  color: '#8b8fa8', bg: '#8b8fa810', border: '#8b8fa830' },
-  running: { label: 'Running', color: '#fbbf24', bg: '#fbbf2410', border: '#fbbf2430' },
-  done:    { label: 'Done',    color: '#4ade80', bg: '#4ade8010', border: '#4ade8030' },
-  failed:  { label: 'Failed',  color: '#f87171', bg: '#f8717110', border: '#f8717130' },
-  skipped: { label: 'Skipped', color: '#4b5563', bg: '#4b556310', border: '#4b556330' },
+export const JOB_STATUS: Record<JobStatus, StatusMeta> = {
+  queued:  { label: '대기',    color: 'var(--text-secondary)' },
+  running: { label: '실행 중', color: 'var(--info)' },
+  done:    { label: '완료',    color: 'var(--success)' },
+  failed:  { label: '실패',    color: 'var(--danger)' },
+  skipped: { label: '건너뜀',  color: 'var(--text-muted)' },
 };
 
-export const DEPLOY_STATUS: Record<DeployStatus, { label: string; color: string; glow: string }> = {
-  pending: { label: 'Pending', color: '#fbbf24', glow: '#fbbf2480' },
-  success: { label: 'Success', color: '#4ade80', glow: '#4ade8080' },
-  failed:  { label: 'Failed',  color: '#f87171', glow: '#f8717180' },
+export const DEPLOY_STATUS: Record<DeployStatus, StatusMeta> = {
+  pending: { label: '대기', color: 'var(--warning)' },
+  success: { label: '성공', color: 'var(--success)' },
+  failed:  { label: '실패', color: 'var(--danger)' },
 };
+
+/** 상태 표시의 공통 모양: 점 + 글자 */
+export function StatusText({ label, color, pulse }: StatusMeta & { pulse?: boolean }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, lineHeight: '20px', color, whiteSpace: 'nowrap' }}>
+      <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 999, background: 'currentColor', flex: 'none', animation: pulse ? 'pulse 1.2s infinite' : undefined }} />
+      {label}
+    </span>
+  );
+}
 
 interface BadgeProps { value: string; size?: 'sm' | 'md' }
 
-export function ContentStatusBadge({ value, size = 'md' }: BadgeProps) {
-  const meta = CONTENT_STATUS[value as ContentStatus] || CONTENT_STATUS.idea;
-  const pad = size === 'sm' ? '2px 7px' : '3px 10px';
-  const fs = size === 'sm' ? 10 : 11;
-  return (
-    <span style={{
-      fontSize: fs, padding: pad, borderRadius: 10, whiteSpace: 'nowrap',
-      background: meta.bg, color: meta.color, border: `1px solid ${meta.border}`,
-    }}>
-      {meta.label}
-    </span>
-  );
+export function ContentStatusBadge({ value }: BadgeProps) {
+  return <StatusText {...(CONTENT_STATUS[value as ContentStatus] || CONTENT_STATUS.idea)} />;
 }
 
-export function DocStatusBadge({ value, size = 'md' }: BadgeProps) {
-  const meta = DOC_STATUS[value as DocStatus] || DOC_STATUS.draft;
-  const pad = size === 'sm' ? '2px 7px' : '3px 10px';
-  const fs = size === 'sm' ? 10 : 11;
-  return (
-    <span style={{
-      fontSize: fs, padding: pad, borderRadius: 10, whiteSpace: 'nowrap',
-      background: meta.bg, color: meta.color, border: `1px solid ${meta.border}`,
-    }}>
-      {meta.label}
-    </span>
-  );
+export function DocStatusBadge({ value }: BadgeProps) {
+  return <StatusText {...(DOC_STATUS[value as DocStatus] || DOC_STATUS.draft)} />;
 }
 
-export function JobStatusBadge({ value, size = 'md' }: BadgeProps) {
-  const meta = JOB_STATUS[value as JobStatus] || JOB_STATUS.queued;
-  const pad = size === 'sm' ? '2px 7px' : '3px 10px';
-  const fs = size === 'sm' ? 10 : 11;
-  return (
-    <span style={{
-      fontSize: fs, padding: pad, borderRadius: 10, whiteSpace: 'nowrap',
-      background: meta.bg, color: meta.color, border: `1px solid ${meta.border}`,
-      display: 'inline-flex', alignItems: 'center', gap: 5,
-    }}>
-      {value === 'running' && <span style={{ width: 5, height: 5, borderRadius: '50%', background: meta.color, display: 'inline-block', animation: 'pulse 1.2s infinite' }} />}
-      {meta.label}
-    </span>
-  );
+export function JobStatusBadge({ value }: BadgeProps) {
+  return <StatusText {...(JOB_STATUS[value as JobStatus] || JOB_STATUS.queued)} pulse={value === 'running'} />;
 }
 
 export function DeployStatusDot({ value }: { value: string }) {
-  const meta = DEPLOY_STATUS[value as DeployStatus] || DEPLOY_STATUS.pending;
-  return (
-    <div style={{
-      width: 7, height: 7, borderRadius: '50%', flexShrink: 0,
-      background: meta.color, boxShadow: `0 0 6px ${meta.glow}`,
-    }} />
-  );
+  return <StatusText {...(DEPLOY_STATUS[value as DeployStatus] || DEPLOY_STATUS.pending)} />;
 }
+
+/** 생성 작업 종류 (backend/routes/generate.js의 job_type) */
+export const JOB_TYPE_LABEL: Record<string, string> = {
+  idea_expand: '아이디어 생성', plan_gen: '기획 생성', design_gen: '설계 생성', dev_request_gen: '개발 요청 생성',
+};

@@ -1,22 +1,5 @@
 import React from 'react';
 
-const SHIMMER_STYLE = `
-@keyframes skeleton-shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position:  200% 0; }
-}
-.skeleton-shimmer {
-  background: linear-gradient(
-    90deg,
-    rgba(255,255,255,0.04) 25%,
-    rgba(255,255,255,0.09) 50%,
-    rgba(255,255,255,0.04) 75%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-shimmer 1.6s ease-in-out infinite;
-}
-`;
-
 interface SkeletonProps {
   width?: string | number;
   height?: string | number;
@@ -24,13 +7,12 @@ interface SkeletonProps {
   style?: React.CSSProperties;
 }
 
-/** 기본 shimmer 블록 */
-export function Skeleton({ width = '100%', height = 14, borderRadius = 6, style }: SkeletonProps) {
+/** 기본 자리 표시 블록 */
+export function Skeleton({ width = '100%', height = 14, borderRadius = 4, style }: SkeletonProps) {
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: SHIMMER_STYLE }} />
       <div
-        className="skeleton-shimmer"
+        className="ui-skeleton"
         style={{ width, height, borderRadius, flexShrink: 0, ...style }}
       />
     </>
@@ -41,9 +23,8 @@ export function Skeleton({ width = '100%', height = 14, borderRadius = 6, style 
 export function SkeletonStat() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <style dangerouslySetInnerHTML={{ __html: SHIMMER_STYLE }} />
-      <div className="skeleton-shimmer" style={{ width: 56, height: 28, borderRadius: 6 }} />
-      <div className="skeleton-shimmer" style={{ width: 80, height: 12, borderRadius: 4 }} />
+      <div className="ui-skeleton" style={{ width: 56, height: 28, borderRadius: 4 }} />
+      <div className="ui-skeleton" style={{ width: 80, height: 12, borderRadius: 4 }} />
     </div>
   );
 }
@@ -53,7 +34,6 @@ export function SkeletonRows({ rows = 6, cols = 4 }: { rows?: number; cols?: num
   const widths = ['40%', '20%', '15%', '15%', '10%'];
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: SHIMMER_STYLE }} />
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}
@@ -62,13 +42,13 @@ export function SkeletonRows({ rows = 6, cols = 4 }: { rows?: number; cols?: num
             alignItems: 'center',
             gap: 16,
             padding: '12px 20px',
-            borderBottom: '1px solid rgba(255,255,255,0.04)',
+            borderBottom: '1px solid var(--border)',
           }}
         >
           {Array.from({ length: cols }).map((_, j) => (
             <div
               key={j}
-              className="skeleton-shimmer"
+              className="ui-skeleton"
               style={{
                 flex: j === 0 ? 2 : 1,
                 height: 14,
@@ -88,14 +68,13 @@ export function SkeletonRows({ rows = 6, cols = 4 }: { rows?: number; cols?: num
 export function SkeletonCards({ count = 6 }: { count?: number }) {
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: SHIMMER_STYLE }} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
         {Array.from({ length: count }).map((_, i) => (
           <div
             key={i}
             style={{
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid rgba(255,255,255,0.06)',
+              background: 'var(--surface)',
+              border: '1px solid var(--border)',
               borderRadius: 12,
               padding: '18px 20px',
               display: 'flex',
@@ -104,9 +83,9 @@ export function SkeletonCards({ count = 6 }: { count?: number }) {
               opacity: 1 - i * 0.08,
             }}
           >
-            <div className="skeleton-shimmer" style={{ width: '60%', height: 16, borderRadius: 4 }} />
-            <div className="skeleton-shimmer" style={{ width: '90%', height: 12, borderRadius: 4 }} />
-            <div className="skeleton-shimmer" style={{ width: '40%', height: 12, borderRadius: 4 }} />
+            <div className="ui-skeleton" style={{ width: '60%', height: 16, borderRadius: 4 }} />
+            <div className="ui-skeleton" style={{ width: '90%', height: 12, borderRadius: 4 }} />
+            <div className="ui-skeleton" style={{ width: '40%', height: 12, borderRadius: 4 }} />
           </div>
         ))}
       </div>
@@ -119,12 +98,11 @@ export function SkeletonEditor() {
   const lines = [80, 60, 95, 40, 70, 55, 85, 45, 65, 75, 50, 88];
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: SHIMMER_STYLE }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '20px 24px', flex: 1 }}>
         {lines.map((w, i) => (
           <div
             key={i}
-            className="skeleton-shimmer"
+            className="ui-skeleton"
             style={{ width: `${w}%`, height: 13, borderRadius: 4, opacity: 1 - i * 0.05 }}
           />
         ))}
@@ -137,13 +115,12 @@ export function SkeletonEditor() {
 export function SkeletonTableRows({ rows = 6, cols = 5 }: { rows?: number; cols?: number }) {
   return (
     <>
-      <style dangerouslySetInnerHTML={{ __html: SHIMMER_STYLE }} />
       {Array.from({ length: rows }).map((_, i) => (
-        <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.03)' }}>
+        <tr key={i} style={{ borderBottom: '1px solid var(--border)' }}>
           {Array.from({ length: cols }).map((_, j) => (
             <td key={j} style={{ padding: '12px 14px' }}>
               <div
-                className="skeleton-shimmer"
+                className="ui-skeleton"
                 style={{
                   height: 13,
                   borderRadius: 4,
