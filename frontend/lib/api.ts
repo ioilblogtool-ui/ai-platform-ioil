@@ -36,7 +36,7 @@ async function apiFetch(path: string, options: RequestInit = {}) {
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: '요청 실패' }));
-    throw Object.assign(new Error(err.error || '요청 실패'), { code: err.code as string | undefined });
+    throw Object.assign(new Error(err.error || '요청 실패'), { code: err.code as string | undefined, status: res.status });
   }
 
   return res.json();

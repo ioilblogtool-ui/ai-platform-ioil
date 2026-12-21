@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { getSignedInUser } from '@/lib/session';
-import { createClient } from '@/lib/supabase';
+import { useRequireUser } from './useRequireUser';
 import { getMyAiModules } from '@/lib/api';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
@@ -31,19 +30,16 @@ const MODULE_NAV: { key: string; label: string; path: string }[] = [
 export default function MyAiShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const supabase = createClient();
+  const user = useRequireUser();
+  const signedIn = !!user;
+  const userName = user?.user_metadata?.name || user?.email?.split('@')[0] || '';
 
-  const [signedIn, setSignedIn] = useState(false);
-  const [userName, setUserName] = useState('');
   const [activeModules, setActiveModules] = useState<string[] | null>(null); // null = 로딩중
 
+  // 본문은 모듈 목록을 기다리지 않고 바로 불러온다
   useEffect(() => {
+    if (!signedIn) return;
     (async () => {
-      const user = await getSignedInUser();
-      if (!user) { router.push('/auth'); return; }
-      setSignedIn(true); // 본문은 모듈 목록을 기다리지 않고 바로 불러온다
-      setUserName(user.user_metadata?.name || user.email?.split('@')[0] || '');
-
       // setup 페이지는 모듈 체크 불필요
       if (pathname === '/my-ai/setup') {
         setActiveModules([]);
@@ -66,7 +62,7 @@ export default function MyAiShell({ children }: { children: React.ReactNode }) {
         setActiveModules([]);
       }
     })();
-  }, [pathname]);
+  }, [signedIn, pathname]);
 
   // 활성 모듈 기준으로 표시할 네비 구성
   const visibleModuleNav = activeModules
