@@ -5,6 +5,7 @@ import MarkdownPreview from '@/components/MarkdownPreview';
 import { StudioNotes } from './StudioNotes';
 import type { Component, PropertyDef, Relation } from '@/lib/aa/architecture-types';
 import { OPS_RELATION_LABEL, OPS_RELATION_TYPES, isOpsRelationType, type OpsRelationType } from '@/lib/aa/ops-relations';
+import { isAiSuggested } from '@/lib/aa/ai-suggestion';
 import StrategyForm from './StrategyForm';
 import { OPS_UI_ENABLED } from './palette-meta';
 import {
@@ -51,6 +52,10 @@ export default function PropertyInspector({ edits }: { edits: InspectorEdits }) 
       {s.placementWarnings.filter((w) => w.viewId === s.viewId && w.nodeId === node.id).map((w) => (
         <div key={w.message} role="status" data-testid={`aa-inspector-${w.rule.toLowerCase()}`} style={{ ...muted, color: 'var(--warning)' }}><Icon name="alert" /> {w.message}</div>
       ))}
+      {isAiSuggested(component) && <div data-testid="aa-inspector-ai" style={{ ...muted, display: 'grid', gap: 8, justifyItems: 'start', margin: '8px 0' }}>
+        <span><span style={{ color: 'var(--warning)' }}><Icon name="sparkles" size={12} /> AI 제안</span> · 원문에 없어 AI가 제안한 구성요소입니다. 필요한지 확인해 주세요.</span>
+        <button style={button} onClick={() => { edits.flush(); s.confirmSuggestion(component.id); }}><Icon name="check" size={12} /> 확인함</button>
+      </div>}
       {workloads && <button style={button} onClick={() => { edits.flush(); s.setView(workloads.id); }}>K8s 워크로드 보기 <Icon name="chevron-right" /></button>}
       {infraEnabled && component.type === 'aws.eks' && !workloads && (
         <button style={button} disabled={Boolean(s.recovery) || s.importing || s.reloading}

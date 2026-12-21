@@ -1,5 +1,8 @@
 // 자료 분석 결과 → 확인 화면의 편집 상태 → 등록 요청 (순수 함수). React·네트워크 import 없음.
 import type { ArchitectureModel, Protocol, RequirementCategory, RequirementKind, RequirementPriority } from './architecture-types';
+import { AI_SUGGESTED_TAG } from './ai-suggestion.ts';
+import { componentSize, labelSize } from './diagram-geometry.ts';
+import { relationText } from './graph-mapper.ts';
 import { layoutImport } from './import-layout.ts';
 import type { Evidence, IntakeRegistration, IntakeResult, RequirementArea } from './intake-types';
 
@@ -76,7 +79,7 @@ export function excerpt(text: string, evidence: Evidence, span = 300) {
 
 const PROTOCOLS: Protocol[] = ['HTTP', 'HTTPS', 'gRPC', 'TCP', 'AMQP', 'Kafka', 'JDBC', 'RESP', 'Other'];
 /** Studio에서 고를 수 있는 이름으로 맞춘다. 목록에 없으면 Other로 두고 원래 이름은 설명에 남긴다 */
-function relationText(label: string, protocol: string): { label?: string; protocol?: Protocol } {
+function relationFields(label: string, protocol: string): { label?: string; protocol?: Protocol } {
   const known = PROTOCOLS.find((p) => p.toLowerCase() === protocol.trim().toLowerCase());
   const text = protocol.trim() && !known ? [label, `(${protocol.trim()})`].filter(Boolean).join(' ') : label;
   return { ...(text ? { label: text.slice(0, 120) } : {}), ...(protocol.trim() ? { protocol: known ?? 'Other' } : {}) };
@@ -94,7 +97,14 @@ export function buildModel(result: IntakeResult, review: Pick<Review, 'requireme
   const id = (prefix: string, key: string) => `${prefix}_${key.toLowerCase().padStart(10, '0')}`;
   const alive = new Set(components.map((c) => c.key));
   const relations = compose.relations.filter((r) => alive.has(r.from) && alive.has(r.to));
-  const { nodes } = layoutImport({ direction: 'LR', nodes: components.map((c) => ({ id: c.key })), groups: [], edges: relations }, []);
+  const { nodes } = layoutImport({
+    direction: 'LR', groups: [],
+    nodes: components.map((c) => ({ id: c.key, size: componentSize(c.name, c.technology || c.type, c.basis === 'inferred' ? 1 : 0) })),
+    edges: relations.map((r) => {
+      const text = relationText({ ...relationFields(r.label, r.protocol), mode: r.mode });
+      return { from: r.from, to: r.to, ...(text ? { labelBox: labelSize(text) } : {}) };
+    }),
+  }, []);
 
   return {
     schemaVersion: 1,
@@ -102,21 +112,19 @@ export function buildModel(result: IntakeResult, review: Pick<Review, 'requireme
     components: Object.fromEntries(components.map((c) => [id('cmp', c.key), {
       id: id('cmp', c.key), type: c.type, layer: 'logical', name: c.name, ...(c.technology ? { technology: c.technology } : {}),
       properties: {}, requirementIds: c.requirementKeys.filter((k) => kept.has(k)), decisionIds: [],
+      ...(c.basis === 'inferred' ? { tags: [AI_SUGGESTED_TAG] } : {}),
     }])),
     relations: Object.fromEntries(relations.map((r, i) => [id('rel', `r${i + 1}`), {
       id: id('rel', `r${i + 1}`), type: 'calls', from: id('cmp', r.from), to: id('cmp', r.to), mode: r.mode, requirementIds: [],
-      ...relationText(r.label, r.protocol),
+      ...relationFields(r.label, r.protocol),
     }])),
     views: [{
       id: 'view_logical', kind: 'logical', name: 'Logical',
-      nodes: components.map((c) => ({ id: id('nd', c.key), kind: 'component', componentId: id('cmp', c.key), position: { x: Math.round(nodes[c.key].x * COLUMN_SPREAD), y: nodes[c.key].y } })),
+      nodes: components.map((c) => ({ id: id('nd', c.key), kind: 'component', componentId: id('cmp', c.key), position: { x: nodes[c.key].x, y: nodes[c.key].y } })),
       edges: relations.map((_, i) => ({ id: id('ed', `r${i + 1}`), relationId: id('rel', `r${i + 1}`) })),
     }],
   };
 }
-
-/** 관계 이름이 상자에 가리지 않게 열 사이를 넓힌다 */
-const COLUMN_SPREAD = 1.6;
 
 export type ReviewTab = 'requirements' | 'diagram' | 'notes' | 'overview';
 /** 등록 전에 고쳐야 할 것. 없으면 null */

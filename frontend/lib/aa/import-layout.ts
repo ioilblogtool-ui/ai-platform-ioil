@@ -11,9 +11,11 @@ const GROUP_MIN = 80;
 
 export type LayoutInput = {
   direction: 'TB' | 'LR';
-  nodes: { id: string; group?: string }[];
+  /** size를 주면 그 크기로 자리를 잡는다 (이름이 여러 줄인 상자) */
+  nodes: { id: string; group?: string; size?: { width: number; height: number } }[];
   groups: { id: string }[];
-  edges: { from: string; to: string }[];
+  /** labelBox를 주면 관계 이름이 들어갈 자리를 비워 둔다 */
+  edges: { from: string; to: string; labelBox?: { width: number; height: number } }[];
 };
 
 export type ExistingNode = {
@@ -66,14 +68,15 @@ export function layoutImport(input: LayoutInput, existing: ExistingNode[]): Layo
   const g = new dagre.graphlib.Graph({ compound: true, multigraph: false });
   g.setGraph({ rankdir: input.direction, nodesep: 48, ranksep: 72, marginx: 0, marginy: 0 });
   g.setDefaultEdgeLabel(() => ({}));
+  const boxOf = (node: LayoutInput['nodes'][number]) => node.size ?? NODE_SIZE.component;
   const groupIds = new Set(input.groups.map((group) => group.id));
   for (const group of input.groups) g.setNode(`g:${group.id}`, { paddingTop: GROUP_HEADER });
   for (const node of input.nodes) {
-    g.setNode(`n:${node.id}`, { ...NODE_SIZE.component });
+    g.setNode(`n:${node.id}`, { ...boxOf(node) });
     if (node.group && groupIds.has(node.group)) g.setParent(`n:${node.id}`, `g:${node.group}`);
   }
   for (const edge of input.edges) {
-    if (g.hasNode(`n:${edge.from}`) && g.hasNode(`n:${edge.to}`) && edge.from !== edge.to) g.setEdge(`n:${edge.from}`, `n:${edge.to}`);
+    if (g.hasNode(`n:${edge.from}`) && g.hasNode(`n:${edge.to}`) && edge.from !== edge.to) g.setEdge(`n:${edge.from}`, `n:${edge.to}`, edge.labelBox ? { ...edge.labelBox, labelpos: 'c' } : {});
   }
   dagre.layout(g);
 
@@ -81,7 +84,7 @@ export function layoutImport(input: LayoutInput, existing: ExistingNode[]): Layo
   const topLeft: Record<string, { x: number; y: number }> = {};
   for (const node of input.nodes) {
     const p = g.node(`n:${node.id}`);
-    topLeft[node.id] = { x: p.x - NODE_SIZE.component.width / 2, y: p.y - NODE_SIZE.component.height / 2 };
+    topLeft[node.id] = { x: p.x - boxOf(node).width / 2, y: p.y - boxOf(node).height / 2 };
   }
   const groupBox: LayoutResult['groups'] = {};
   for (const group of input.groups) {
@@ -93,8 +96,8 @@ export function layoutImport(input: LayoutInput, existing: ExistingNode[]): Layo
     }
     const xs = members.map((m) => topLeft[m.id].x), ys = members.map((m) => topLeft[m.id].y);
     const minX = Math.min(...xs) - GROUP_PADDING, minY = Math.min(...ys) - GROUP_PADDING - GROUP_HEADER;
-    const maxX = Math.max(...xs) + NODE_SIZE.component.width + GROUP_PADDING;
-    const maxY = Math.max(...ys) + NODE_SIZE.component.height + GROUP_PADDING;
+    const maxX = Math.max(...members.map((m) => topLeft[m.id].x + boxOf(m).width)) + GROUP_PADDING;
+    const maxY = Math.max(...members.map((m) => topLeft[m.id].y + boxOf(m).height)) + GROUP_PADDING;
     groupBox[group.id] = { x: minX, y: minY, width: Math.max(GROUP_MIN, maxX - minX), height: Math.max(GROUP_MIN, maxY - minY) };
   }
 

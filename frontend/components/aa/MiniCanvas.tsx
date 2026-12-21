@@ -2,7 +2,8 @@
 
 // 읽기 전용 미니 캔버스 (Overview, Mermaid 가져오기 미리보기). 모델을 바꾸지 않는다.
 // 좌표 계산은 lib/aa/overview.ts miniCanvasLayout.
-import type { MiniCanvas as Layout } from '@/lib/aa/overview';
+import { NODE_LINE, nameLines, subLines, textWidth } from '@/lib/aa/diagram-geometry';
+import type { MiniCanvas as Layout, MiniBox } from '@/lib/aa/overview';
 
 export default function MiniCanvas({ layout, height = 300, highlight, modified, label = 'Logical View 미리보기', testId = 'aa-mini-canvas' }: {
   layout: Layout;
@@ -37,7 +38,6 @@ export default function MiniCanvas({ layout, height = 300, highlight, modified, 
       {layout.lines.map((l) => (
         <g key={l.id}>
           <line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} stroke="var(--text-secondary)" strokeWidth={1.5} markerEnd="url(#aa-mini-arrow)" />
-          {l.label && <text x={(l.x1 + l.x2) / 2} y={(l.y1 + l.y2) / 2 - 6} fontSize={10} textAnchor="middle" fill="var(--text-secondary)">{l.label}</text>}
         </g>
       ))}
       {layout.boxes.filter((b) => b.kind !== 'group').map((b) => (
@@ -46,11 +46,29 @@ export default function MiniCanvas({ layout, height = 300, highlight, modified, 
             fill={b.kind === 'note' ? 'color-mix(in srgb, var(--warning) 12%, var(--surface))' : 'var(--surface)'}
             stroke={isNew(b.id) ? 'var(--success)' : isMod(b.id) ? 'var(--warning)' : b.kind === 'note' ? 'var(--warning)' : 'var(--border-strong)'}
             strokeWidth={isNew(b.id) || isMod(b.id) ? 2 : 1} data-tone={isNew(b.id) ? 'added' : isMod(b.id) ? 'modified' : undefined} />
-          <text x={b.x + 12} y={b.y + 24} fontSize={13} fontWeight={600} fill="var(--text)">{clip(b.label, 20)}</text>
-          {b.sub && <text x={b.x + 12} y={b.y + 42} fontSize={11} fill="var(--text-secondary)">{clip(b.sub, 24)}</text>}
+          <BoxText box={b} />
+        </g>
+      ))}
+      {layout.lines.map((l) => l.label && l.labelX !== undefined && l.labelY !== undefined && (
+        <g key={l.id}>
+          <rect x={l.labelX - textWidth(l.label, 10) / 2 - 4} y={l.labelY - 7} width={textWidth(l.label, 10) + 8} height={14} rx={3} fill="var(--bg)" />
+          <text x={l.labelX} y={l.labelY + 3.5} fontSize={10} textAnchor="middle" fill="var(--text-secondary)">{l.label}</text>
         </g>
       ))}
     </svg>
+  );
+}
+
+function BoxText({ box: b }: { box: MiniBox }) {
+  if (b.kind === 'note') return <text x={b.x + 12} y={b.y + 24} fontSize={13} fontWeight={600} fill="var(--text)">{clip(b.label, 20)}</text>;
+  const names = nameLines(b.label), subs = b.sub ? subLines(b.sub) : [];
+  const subTop = b.y + 11 + names.length * NODE_LINE.name + NODE_LINE.gap;
+  return (
+    <>
+      <text fontSize={13} fontWeight={600} fill="var(--text)">{names.map((line, i) => <tspan key={i} x={b.x + 12} y={b.y + 24 + i * NODE_LINE.name}>{line}{i < names.length - 1 ? ' ' : ''}</tspan>)}</text>
+      <text fontSize={12} fill="var(--text-secondary)">{subs.map((line, i) => <tspan key={i} x={b.x + 12} y={subTop + 12 + i * NODE_LINE.sub}>{line}</tspan>)}</text>
+      {b.aiSuggested && <text x={b.x + 12} y={subTop + subs.length * NODE_LINE.sub + NODE_LINE.gap + 12} fontSize={12} fill="var(--warning)">AI 제안</text>}
+    </>
   );
 }
 

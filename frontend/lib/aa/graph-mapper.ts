@@ -4,7 +4,9 @@
 import type { Edge, Node } from '@xyflow/react';
 import type { ArchitectureModel, Component, Relation, View, ViewNode } from './architecture-types';
 import type { EdgeMark } from './boundary';
-import { relationLayer, type RelationLayer } from './ops-relations.ts';
+import { isAiSuggested } from './ai-suggestion.ts';
+import { componentSize, labelSize, placeLabels, type LabelSpot, type Rect } from './diagram-geometry.ts';
+import { isOpsRelationType, OPS_RELATION_LABEL, relationLayer, type RelationLayer } from './ops-relations.ts';
 
 export type ComponentNodeData = {
   componentId: string;
@@ -16,6 +18,8 @@ export type ComponentNodeData = {
   warning?: string;
   /** Sprint 8 (VIEW-05): 이 컴포넌트가 놓인 View 수가 2 이상이면 그 수 (⧉ 표시) */
   sharedViews?: number;
+  /** 자료 분석에서 AI가 제안했고 아직 확인하지 않은 컴포넌트 */
+  aiSuggested?: boolean;
   /** Sprint 8 (FLW-06): 흐름 강조 중 참여가 아닌 노드 */
   dimmed?: boolean;
 };
@@ -42,8 +46,21 @@ export type RelationEdgeData = {
   dimmed?: boolean;
   /** Sprint 11 (OPS-02·06): 선 구분·레이어 토글 단위 */
   layer?: RelationLayer;
+  /** 선 위에 쓰는 글자와, 상자·다른 글자를 피한 자리 */
+  text?: string;
+  spot?: LabelSpot;
 };
 export type AaFlowEdge = Edge<RelationEdgeData, 'relation'>;
+
+/** 선 위에 쓰는 글자: 프로토콜·이름·timeout. 이름이 있으면 뜻이 없는 'Other'는 뺀다 */
+export function relationText(r: Pick<Relation, 'protocol' | 'label' | 'mode' | 'timeoutMs'> & { type?: string }): string {
+  const timeout = r.timeoutMs === undefined ? null : r.timeoutMs % 1000 === 0 ? `${r.timeoutMs / 1000}s` : `${r.timeoutMs}ms`;
+  const parts = isOpsRelationType(r.type)
+    ? [OPS_RELATION_LABEL[r.type as keyof typeof OPS_RELATION_LABEL], r.label]
+    : [r.protocol === 'Other' && r.label ? null : r.protocol, r.label, timeout];
+  const text = parts.filter(Boolean).join(' · ');
+  return text && r.mode === 'async' ? `${text} · async` : text;
+}
 
 export function getView(model: ArchitectureModel, viewId: string): View | undefined {
   return model.views.find((v) => v.id === viewId);
@@ -74,6 +91,21 @@ export function sortParentsFirst(nodes: ViewNode[]): ViewNode[] {
     .map((x) => x.n);
 }
 
+/** 부모를 따라 더한 절대 좌표 */
+function absoluteOf(view: View, node: ViewNode): { x: number; y: number } {
+  let { x, y } = node.position;
+  const seen = new Set([node.id]);
+  let cur = node.parentId ? view.nodes.find((n) => n.id === node.parentId) : undefined;
+  while (cur && !seen.has(cur.id)) {
+    seen.add(cur.id);
+    x += cur.position.x;
+    y += cur.position.y;
+    const parent: string | undefined = cur.parentId;
+    cur = parent ? view.nodes.find((n) => n.id === parent) : undefined;
+  }
+  return { x, y };
+}
+
 /** 한 View의 노드·엣지를 React Flow 형태로 */
 export function toFlow(
   model: ArchitectureModel, viewId: string, selectedNodeIds: Set<string> = new Set(), warnings: Map<string, string> = new Map(),
@@ -88,6 +120,8 @@ export function toFlow(
   const viewCount = new Map<string, number>();
   for (const vv of model.views) for (const cid of new Set(vv.nodes.map((n) => n.componentId).filter(Boolean) as string[])) viewCount.set(cid, (viewCount.get(cid) ?? 0) + 1);
   const nodes: AaFlowNode[] = [];
+  const boxes = new Map<string, Rect>();   // 글자 자리를 잡는 데 쓰는 절대 좌표
+  const solid: Rect[] = [];
   for (const n of sortParentsFirst(view.nodes)) {
     const base = {
       id: n.id,
@@ -98,9 +132,13 @@ export function toFlow(
     if (n.kind === 'component') {
       const c: Component | undefined = n.componentId ? model.components[n.componentId] : undefined;
       if (!c) continue;
+      const size = componentSize(c.name, c.technology || c.type, isAiSuggested(c) ? 1 : 0);
+      const box = { ...absoluteOf(view, n), w: n.width ?? size.width, h: n.height ?? size.height };
+      boxes.set(n.id, box);
+      if (!isBox(n)) solid.push(box);
       const shared = viewCount.get(c.id) ?? 0;
       const dim = highlight && !highlight.componentIds.has(c.id) ? { dimmed: true } : {};
-      const data = { componentId: c.id, name: c.name, type: c.type, technology: c.technology, ...(c.type === 'aws.rds' && c.properties?.multiAz === true ? { multiAz: true } : {}), ...(warnings.has(n.id) ? { warning: warnings.get(n.id) } : {}), ...(shared > 1 ? { sharedViews: shared } : {}), ...dim };
+      const data = { componentId: c.id, name: c.name, type: c.type, technology: c.technology, ...(c.type === 'aws.rds' && c.properties?.multiAz === true ? { multiAz: true } : {}), ...(warnings.has(n.id) ? { warning: warnings.get(n.id) } : {}), ...(shared > 1 ? { sharedViews: shared } : {}), ...(isAiSuggested(c) ? { aiSuggested: true } : {}), ...dim };
       if (isBox(n)) {
         const trust = typeof c.properties?.trust === 'string' ? (c.properties.trust as string) : undefined;
         nodes.push({
@@ -136,11 +174,17 @@ export function toFlow(
         id: e.id, source, target, type: 'relation',
         ...(hiddenLayers.has(layer) ? { hidden: true } : {}),
         sourceHandle: e.sourceHandle, targetHandle: e.targetHandle,
-        data: { relationId: r.id, protocol: r.protocol, label: r.label, mode: r.mode, relation: r, layer, ...(marks.has(r.id) ? { mark: marks.get(r.id) } : {}), ...(highlight && !highlight.relationIds.has(r.id) ? { dimmed: true } : {}) },
+        data: { relationId: r.id, protocol: r.protocol, label: r.label, mode: r.mode, relation: r, layer, ...(relationText(r) ? { text: relationText(r) } : {}), ...(marks.has(r.id) ? { mark: marks.get(r.id) } : {}), ...(highlight && !highlight.relationIds.has(r.id) ? { dimmed: true } : {}) },
       };
       return edge;
     })
     .filter((e): e is AaFlowEdge => e !== null);
+
+  const spots = placeLabels(edges.filter((e) => e.data?.text && !e.hidden).map((e) => {
+    const a = boxes.get(e.source)!, b = boxes.get(e.target)!;
+    return { id: e.id, from: { x: a.x + a.w, y: a.y + a.h / 2 }, to: { x: b.x, y: b.y + b.h / 2 }, ...labelSize(e.data!.text!) };
+  }), solid);
+  for (const e of edges) if (spots.has(e.id)) e.data!.spot = spots.get(e.id);
 
   return { nodes, edges };
 }
