@@ -3,12 +3,12 @@
 import type { ArchitectureModel, Requirement, RequirementMeasurement } from './architecture-types';
 
 export type TraceGap = 'no-component' | 'no-flow' | 'no-measurement' | 'measurement-flow-missing';
-export const GAP_LABEL: Record<TraceGap, string> = {
-  'no-component': '컴포넌트 없음',
-  'no-flow': 'Flow 없음',
-  'no-measurement': '측정 기준 없음',
-  'measurement-flow-missing': '측정 대상 흐름 없음',
-};
+/** 남은 할 일을 한 줄로: "API 흐름·측정 기준 필요". 할 일이 없으면 빈 문자열 */
+export function gapTodo(gaps: TraceGap[]): string {
+  const need = { 'no-component': '컴포넌트 연결', 'no-flow': 'API 흐름', 'no-measurement': '측정 기준' };
+  const names = gaps.flatMap((g) => (g === 'measurement-flow-missing' ? [] : [need[g]]));
+  return [names.length && `${names.join('·')} 필요`, gaps.includes('measurement-flow-missing') && '측정할 흐름 다시 고르기'].filter(Boolean).join(', ');
+}
 
 export interface TraceResult {
   components: { id: string; name: string; type: string; nodeId?: string }[];

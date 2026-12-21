@@ -69,6 +69,8 @@ for (const kind of ['docx', 'pdf'] as const) {
     // 요구사항에 원문 번호와 근거가 남는다
     await page.goto(`/aa/projects/${id}/requirements`);
     await expect(page.getByTestId('aa-requirement-trace-link')).toHaveCount(2);
+    await expect(page.getByTestId('aa-requirement-section')).toHaveText(['3.1 기능 요구사항 1건', '제목 없음 1건']);
+    await expect(page.getByTestId('aa-requirement-source-number').first()).toHaveText('FUN-001');
     await page.getByRole('link', { name: '주문 접수 통합' }).click();
     await expect(page.getByTestId('aa-trace-source')).toContainText('FUN-001');
     await expect(page.getByTestId('aa-trace-source')).toContainText('온라인몰, 매장 단말');
