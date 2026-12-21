@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { getDocuments, deleteDocument } from '@/lib/api';
+import { loadAllPages } from '@/lib/all-pages';
 import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
 import { DOC_STATUS, DocStatusBadge } from '@/components/StatusBadge';
@@ -28,22 +29,21 @@ export default function DocumentsPage() {
   const router = useRouter();
   const [docs, setDocs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [typeFilter, setTypeFilter] = useState<DocType | 'all'>('all');
   const [statusFilter, setStatusFilter] = useState<DocStatus | 'all'>('all');
   const [search, setSearch] = useState('');
   const [deleting, setDeleting] = useState<string | null>(null);
 
-  useEffect(() => { loadDocs(); }, [typeFilter, statusFilter]);
+  useEffect(() => { loadDocs(); }, []);
 
+  // 통계와 검색이 전체 문서를 기준으로 하도록 모두 받아 화면에서 거른다
   async function loadDocs() {
     setLoading(true);
+    setLoadError('');
     try {
-      const params: any = {};
-      if (typeFilter !== 'all') params.doc_type = typeFilter;
-      if (statusFilter !== 'all') params.status = statusFilter;
-      const res = await getDocuments(params);
-      setDocs(res?.data ?? (Array.isArray(res) ? res : []));
-    } catch {}
+      setDocs(await loadAllPages<any>(range => getDocuments(range)));
+    } catch (e: any) { setLoadError(e.message || '문서를 불러오지 못했습니다'); }
     setLoading(false);
   }
 
@@ -58,6 +58,8 @@ export default function DocumentsPage() {
   }
 
   const filtered = docs.filter(d => {
+    if (typeFilter !== 'all' && d.doc_type !== typeFilter) return false;
+    if (statusFilter !== 'all' && d.status !== statusFilter) return false;
     if (!search.trim()) return true;
     const q = search.toLowerCase();
     return (d.file_path || '').toLowerCase().includes(q) || (d.content_items?.title || '').toLowerCase().includes(q);
@@ -139,8 +141,15 @@ export default function DocumentsPage() {
           <Card style={{ padding: 0, overflow: 'auto', maxHeight: 'calc(100vh - 300px)' }}>
             <SkeletonRows rows={8} cols={5} />
           </Card>
+        ) : loadError ? (
+          <Card>
+            <div role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, fontSize: 13, color: 'var(--danger)' }}>
+              문서를 불러오지 못했습니다: {loadError}
+              <Button size="sm" onClick={loadDocs}><Icon name="refresh" /> 다시 시도</Button>
+            </div>
+          </Card>
         ) : filtered.length === 0 ? (
-          <Card><EmptyState icon="file" text="문서가 없습니다" /></Card>
+          <Card><EmptyState icon="file" text={docs.length === 0 ? '문서가 없습니다' : '조건에 맞는 문서가 없습니다'} /></Card>
         ) : (
           <Card style={{ padding: 0, overflowX: 'auto', flexShrink: 0 }}><div style={{ minWidth: 560 }}>
             {/* Header */}
