@@ -13,6 +13,7 @@ import Brand from '@/components/Brand';
 import Icon from '@/components/Icon';
 import { SwitchService } from '@/components/ServiceNav';
 import { clickable } from '@/lib/clickable';
+import { conversationToMarkdown, filterConversations, markdownFileName } from '@/lib/chat-export';
 import { CHAT_MODELS, DEFAULT_CHAT_MODEL, loadChatModel, saveChatModel, toChatModel, type ChatModelKey } from '@/lib/chat-models';
 
 type Message = { id?: string; role: 'user' | 'assistant'; content: string; tokens_used?: number };
@@ -44,6 +45,8 @@ export default function Dashboard() {
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [search, setSearch] = useState('');
+  const [exporting, setExporting] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [model, setModel] = useState<ChatModelKey>(DEFAULT_CHAT_MODEL);
@@ -152,6 +155,25 @@ export default function Dashboard() {
     if (activeConvId === id) { setActiveConvId(null); setMessages([]); }
   }
 
+  // 화면에는 전송 오류 문구가 섞일 수 있어 저장된 메시지를 다시 받아 내보낸다
+  async function handleExport(convId: string) {
+    const title = conversations.find(c => c.id === convId)?.title || '대화';
+    setExporting(true);
+    try {
+      const saved: Message[] = await getMessages(convId);
+      const url = URL.createObjectURL(new Blob([conversationToMarkdown(title, saved)], { type: 'text/markdown;charset=utf-8' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = markdownFileName(title);
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      alert(`대화를 내보내지 못했습니다: ${err.message}`);
+    } finally {
+      setExporting(false);
+    }
+  }
+
   async function handleAddTask(status: Task['status']) {
     if (!newTaskTitle.trim() || !activeProjectId) return;
     try {
@@ -189,6 +211,8 @@ export default function Dashboard() {
   }
 
   function newChat() { setActiveConvId(null); setMessages([]); }
+
+  const shownConversations = filterConversations(conversations, search);
 
   const fmtTokens = (n: number) => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : `${n}`;
 
@@ -250,7 +274,20 @@ export default function Dashboard() {
         {tab === 'chat' && (
           <div style={{ flex: 1, overflow: 'auto', padding: '0 12px' }}>
             <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '4px 4px 6px' }}>대화</div>
-            {conversations.map(c => (
+            {conversations.length > 0 && (
+              <input
+                type="search"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                placeholder="제목 검색" aria-label="대화 제목 검색"
+                className="ui-input"
+                style={{ boxSizing: 'border-box', width: '100%', height: 32, padding: '0 10px', fontSize: 12, marginBottom: 6 }}
+              />
+            )}
+            {conversations.length > 0 && shownConversations.length === 0 && (
+              <div role="status" style={{ fontSize: 12, color: 'var(--text-muted)', padding: '6px 10px' }}>제목이 맞는 대화가 없습니다</div>
+            )}
+            {shownConversations.map(c => (
               <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 <button onClick={() => openConversation(c.id)} className="ui-nav" aria-current={activeConvId === c.id ? 'page' : undefined} title={c.title} style={{ minWidth: 0 }}>
                   <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.title}</span>
@@ -289,6 +326,11 @@ export default function Dashboard() {
                 <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                   이 대화 {fmtTokens(convTokens[activeConvId])} 토큰
                 </span>
+              )}
+              {activeConvId && (
+                <button onClick={() => handleExport(activeConvId)} disabled={exporting || loading} className="ui-btn ui-btn-ghost ui-btn-sm">
+                  <Icon name="download" /> {exporting ? '내보내는 중' : 'Markdown 내보내기'}
+                </button>
               )}
             </div>
           </div>
