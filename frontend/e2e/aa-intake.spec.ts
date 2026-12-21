@@ -89,8 +89,20 @@ for (const kind of ['docx', 'pdf'] as const) {
     await expect(page.getByTestId('aa-trace-source')).toContainText('온라인몰, 매장 단말');
     await expect(page.getByTestId('aa-trace-component')).toHaveCount(2);
 
-    // 개요에서 원본을 지운다
+    // 등록한 질문이 개요에 바로 보이고, 여기서 프로젝트 노트를 더할 수 있다
     await page.goto(`/aa/projects/${id}`);
+    const board = page.getByRole('region', { name: '프로젝트 노트' });
+    await expect(board.getByRole('button', { name: '프로젝트 전체 · 질문 1 · 할 일 0' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(board.getByRole('article')).toHaveCount(1);
+    await expect(board.getByRole('article')).toContainText('목표 DBMS 미확정');
+    await board.getByRole('button', { name: '+ 노트' }).click();
+    await board.getByLabel('제목').fill('확인한 내용');
+    await board.getByRole('button', { name: '노트 저장' }).click();
+    await expect(board.getByRole('article')).toHaveCount(2);
+    await board.getByRole('button', { name: /^설계/ }).click();
+    await expect(board).toContainText('아직 노트가 없습니다.');
+
+    // 개요에서 원본을 지운다
     const source = page.getByTestId('aa-project-source');
     await source.getByRole('button', { name: '원본 삭제' }).click();
     await source.getByRole('button', { name: '지우기' }).click();
