@@ -51,10 +51,13 @@ router.param('id', wrap(async (req, res, next) => {
   next();
 }));
 
-// GET /api/aa/intakes — 아직 등록하지 않은 자료 (이어서 하기)
+// GET /api/aa/intakes — 아직 등록하지 않은 자료 (이어서 하기). ?projectId=면 그 프로젝트로 등록한 자료
 router.get('/', wrap(async (req, res) => {
+  const { projectId } = req.query;
+  if (projectId !== undefined && !UUID_RE.test(projectId)) return invalid(res, 'projectId');
   await intake.expireStale(req.user.id);
-  const rows = await must(db.from('aa_intakes').select(META).eq('user_id', req.user.id).in('status', intake.OPEN)
+  const mine = db.from('aa_intakes').select(META).eq('user_id', req.user.id);
+  const rows = await must((projectId ? mine.eq('project_id', projectId) : mine.in('status', intake.OPEN))
     .order('created_at', { ascending: false }).limit(50));
   res.json({ data: rows.map(present) });
 }));

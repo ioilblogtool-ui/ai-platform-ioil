@@ -14,6 +14,7 @@ import type {
 } from '@/lib/aa/architecture-types';
 import { computeTrace, GAP_LABEL, MEASUREMENT_FIELDS } from '@/lib/aa/trace';
 import Icon from '@/components/Icon';
+import { INTAKE_ENABLED } from '@/lib/aa/intake-types';
 
 const categories: Record<RequirementCategory, string> = {
   availability: '가용성', performance: '성능', scalability: '확장성', security: '보안',
@@ -135,6 +136,7 @@ function ProjectRequirements({ id }: { id: string }) {
   const [project, setProject] = useState('');
   const [list, setList] = useState<{ data: Requirement[]; total: number } | null>(null);
   const [filter, setFilter] = useState<RequirementKind | ''>('');
+  const [area, setArea] = useState<'design' | 'delivery' | ''>('');
   const [offset, setOffset] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const [editor, setEditor] = useState<Requirement | null | undefined>(undefined);
@@ -158,7 +160,7 @@ function ProjectRequirements({ id }: { id: string }) {
 
   useEffect(() => {
     let active = true;
-    listRequirements(id, { kind: filter || undefined, offset, limit: pageSize })
+    listRequirements(id, { kind: filter || undefined, area: area || undefined, offset, limit: pageSize })
       .then((response) => {
         if (!active) return;
         if (offset && !response.data.length) setOffset(Math.max(0, offset - pageSize));
@@ -166,7 +168,7 @@ function ProjectRequirements({ id }: { id: string }) {
       })
       .catch((error: Error) => { if (active) setListError(error.message); });
     return () => { active = false; };
-  }, [id, filter, offset, refresh]);
+  }, [id, filter, area, offset, refresh]);
 
   function reload() {
     setList(null);
@@ -252,6 +254,7 @@ function ProjectRequirements({ id }: { id: string }) {
             <Button disabled={busy} onClick={() => { setInUse(null); setActionError(''); }}>닫기</Button>
           </div></Card>
         )}
+        <div style={{ ...rowStyle, gap: 16 }}>
         <label style={{ ...labelStyle, width: 160 }}>요구사항 유형
           <select value={filter} style={input} onChange={(event) => {
             setFilter(event.target.value as RequirementKind | '');
@@ -262,6 +265,12 @@ function ProjectRequirements({ id }: { id: string }) {
             <option value="">전체</option><option value="fr">FR · 기능</option><option value="nfr">NFR · 비기능</option>
           </select>
         </label>
+        {INTAKE_ENABLED && <label style={{ ...labelStyle, width: 160 }}>자료에서의 구분
+          <select value={area} style={input} onChange={(event) => { setArea(event.target.value as typeof area); setOffset(0); setList(null); setListError(''); }}>
+            <option value="">전체</option><option value="design">설계에 영향</option><option value="delivery">사업 수행</option>
+          </select>
+        </label>}
+        </div>
         <Card style={{ padding: 0, overflowX: 'auto' }}>
           {listError && <div role="alert" style={{ ...rowStyle, padding: 14, color: 'var(--danger)' }}>{listError}<Button onClick={reload}>다시 시도</Button></div>}
           {!listError && !list && <div role="status" style={{ padding: 14 }}>불러오는 중…</div>}
@@ -274,6 +283,7 @@ function ProjectRequirements({ id }: { id: string }) {
                   <td style={{ ...cell, whiteSpace: 'nowrap' }}>{item.code}</td>
                   <td style={cell}>
                     <a href={`${detail}/requirements/${item.id}`} style={{ color: 'var(--text)', fontWeight: 600, textDecoration: 'none' }} data-testid="aa-requirement-trace-link">{item.title}</a>
+                    {!!item.source?.externalIds?.length && <span style={{ color: 'var(--text-muted)', marginLeft: 8, fontSize: 12 }}>{item.source.externalIds.join(', ')}</span>}
                     {item.target && <div style={{ color: 'var(--text-secondary)', marginTop: 3 }}>{item.target}</div>}
                   </td>
                   <td style={cell}>{item.category ? categories[item.category] : '—'}</td>

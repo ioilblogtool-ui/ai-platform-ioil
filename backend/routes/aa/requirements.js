@@ -9,9 +9,9 @@ const kinds = new Set(['fr', 'nfr']);
 const categories = new Set(['availability', 'performance', 'scalability', 'security', 'operability', 'cost', 'other']);
 const priorities = new Set(['must', 'should', 'could']);
 const statuses = new Set(['active', 'deprecated']);
-const fields = 'id, code, kind, category, title, description, target, metric, priority, status, sort_order, measurement';
+const fields = 'id, code, kind, category, title, description, target, metric, priority, status, sort_order, measurement, source';
 const scope = (query, req) => query.eq('project_id', req.project.id).eq('user_id', req.user.id);
-const serialize = ({ sort_order: sortOrder, measurement, ...row }) => ({ ...row, sortOrder, measurement: measurement ?? {} });
+const serialize = ({ sort_order: sortOrder, measurement, source, ...row }) => ({ ...row, sortOrder, measurement: measurement ?? {}, source: source ?? {} });
 
 // Sprint 8 (REQ-06): NFR 측정 기준. 각 문자열 1~200자, 빈 값은 그 키 없음, {}·null = 없음 (05 §3)
 const MEASUREMENT_KEYS = ['flowId', 'endpoint', 'environment', 'load', 'method'];
@@ -95,6 +95,11 @@ router.get('/', wrap(async (req, res) => {
     if (req.query[field] === undefined) continue;
     if (!allowed.has(req.query[field])) return invalid(res, field);
     query = query.eq(field, req.query[field]);
+  }
+  // 자료에서 등록한 항목의 구분 (설계에 영향 / 사업 수행)
+  if (req.query.area !== undefined) {
+    if (!['design', 'delivery'].includes(req.query.area)) return invalid(res, 'area');
+    query = query.eq('source->>area', req.query.area);
   }
   const { data, count, error } = await query.order('sort_order').order('code').order('id').range(offset, offset + limit - 1);
   if (error) throw error;

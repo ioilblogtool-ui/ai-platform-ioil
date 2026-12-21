@@ -1,0 +1,44 @@
+// E2E용 가짜 Claude 서버. 요구사항 자료 분석(Intake)의 두 호출에 정해진 답을 스트리밍으로 돌려준다.
+// 백엔드는 ANTHROPIC_BASE_URL로 이 서버만 부른다 (e2e/env.ts). 문장은 가상 문서 backend/test/fixtures/intake-main.*에 있는 것이다.
+import http from 'node:http';
+
+const req = (key, externalId, quote, over) => ({
+  key, externalId, section: '3.1 기능 요구사항', quote, kind: 'fr', category: 'other', area: 'design', title: externalId, description: quote, target: '', priority: 'must', ...over,
+});
+const EXTRACT = {
+  overview: { projectName: '통합 주문·물류 플랫폼 (가상)', summary: '주문과 물류를 한 플랫폼으로 합친다.', goals: ['주문 통합'], inScope: ['주문'], outOfScope: [] },
+  requirements: [
+    req('R1', 'FUN-001', '온라인몰, 매장 단말, 콜센터에서 들어온 주문을 하나의 주문번호 체계로 접수한다', { title: '통합 주문 접수' }),
+    req('R2', '', '원문에 없는 문장을 근거로 적은 항목입니다', { title: '근거 없는 항목' }),
+  ],
+  questions: [{ kind: 'undecided', title: '목표 DBMS 미확정', detail: '분석 단계에서 확정한다고 적혀 있습니다.', quotes: [] }],
+  decisions: [],
+};
+const COMPOSE = {
+  components: [
+    { key: 'C1', type: 'client', name: '온라인몰', technology: '', basis: 'stated', requirementKeys: ['R1'] },
+    { key: 'C2', type: 'service', name: '주문 서비스', technology: '', basis: 'inferred', requirementKeys: ['R1'] },
+  ],
+  relations: [{ from: 'C1', to: 'C2', label: '주문 접수', protocol: 'HTTPS', mode: 'sync' }],
+};
+
+http.createServer((request, response) => {
+  if (request.method !== 'POST') { response.end('ok'); return; }
+  let body = '';
+  request.on('data', (chunk) => { body += chunk; });
+  request.on('end', () => {
+    const { model, output_config: config } = JSON.parse(body);
+    const answer = config?.format?.schema?.properties?.components ? COMPOSE : EXTRACT;
+    const usage = { input_tokens: 10, output_tokens: 10 };
+    const events = [
+      { type: 'message_start', message: { id: 'msg_e2e', type: 'message', role: 'assistant', model, content: [], stop_reason: null, stop_sequence: null, usage } },
+      { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+      { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: JSON.stringify(answer) } },
+      { type: 'content_block_stop', index: 0 },
+      { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage },
+      { type: 'message_stop' },
+    ];
+    response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    response.end(events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(''));
+  });
+}).listen(Number(process.env.FAKE_CLAUDE_PORT), '127.0.0.1');

@@ -94,6 +94,12 @@ function Trace({ id, reqId }: { id: string; reqId: string }) {
                     : <span style={{ color: 'var(--warning)' }}><Icon name="alert" /> 없음 <Button size="sm" onClick={() => router.push(`${base}/requirements`)} data-testid="aa-trace-add-measurement">측정 기준 입력</Button></span>}
                 </div>
               )}
+              {req.source?.intakeId && (
+                <div style={{ marginTop: 10, fontSize: 13, display: 'grid', gap: 4 }} data-testid="aa-trace-source">
+                  <span style={{ color: 'var(--text-secondary)' }}>원문 {[req.source.externalIds?.join(', '), req.source.page && `${req.source.page}쪽`, req.source.section].filter(Boolean).join(' · ') || '번호 없음'}</span>
+                  {req.source.quote && <blockquote style={{ margin: 0, paddingLeft: 12, borderLeft: '2px solid var(--border-strong)', lineHeight: '20px' }}>{req.source.quote}</blockquote>}
+                </div>
+              )}
               {trace.gaps.length > 0 && <div style={{ ...muted, marginTop: 8 }} data-testid="aa-trace-gaps">빈칸: {trace.gaps.map((g) => GAP_LABEL[g]).join(' · ')}</div>}
             </Card>
 

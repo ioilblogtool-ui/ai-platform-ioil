@@ -38,3 +38,9 @@ export async function deleteAaProject(id: string, name: string) {
   });
   if (res.status !== 204 && res.status !== 404) throw new Error(`프로젝트 삭제 실패 ${res.status}: ${await res.text()}`);
 }
+
+/** 등록하지 않은 요구사항 자료 버리기. 이미 등록했거나(409) 버렸으면(404) 그대로 둔다 */
+export async function discardIntake(id: string) {
+  const res = await fetch(`${API_URL}/api/aa/intakes/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${await getToken()}` } });
+  if (![204, 404, 409].includes(res.status)) throw new Error(`자료 삭제 실패 ${res.status}: ${await res.text()}`);
+}

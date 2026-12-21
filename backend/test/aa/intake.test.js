@@ -164,6 +164,13 @@ describe('AA intake', { skip: env.dbSkipReason }, () => {
     const { data: reqs } = await aaDb().from('aa_requirements').select('*').eq('project_id', projectId).order('sort_order');
     assert.deepEqual(reqs.map((r) => r.code), ['NFR-001', 'FR-001']);
     assert.equal(reqs[0].source.quote, EXTRACT.requirements[0].quote);
+    const listed = async (query) => (await A.get(`/api/aa/projects/${projectId}/requirements${query}`)).body;
+    assert.deepEqual((await listed('?area=design')).data.map((r) => r.source.externalIds), [['PER-01']]);
+    assert.equal((await listed('?area=delivery')).total, 0);
+    assert.equal((await listed('?area=x')).code, 'VALIDATION_FAILED');
+    assert.deepEqual((await A.get(`${ROOT}?projectId=${projectId}`)).body.data.map((x) => x.id), [id]);
+    assert.equal((await B.get(`${ROOT}?projectId=${projectId}`)).body.data.length, 0);
+    assert.equal((await A.get(`${ROOT}?projectId=x`)).status, 400);
     const draft = await A.get(`/api/aa/projects/${projectId}/architecture`);
     assert.deepEqual(draft.body.data.model.components.cmp_a0000001.requirementIds, [reqs[0].id]);
     const notes = await A.get(`/api/aa/projects/${projectId}/notes`);

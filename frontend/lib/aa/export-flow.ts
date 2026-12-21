@@ -43,6 +43,6 @@ export function classifyScan(details: unknown): { kind: 'warn' | 'block'; detail
 
 const RULE_LABEL: Record<string, string> = {
   ip_address: 'IP 주소', internal_domain: '내부 도메인', email: '이메일',
-  aws_key: '키·토큰', generic_secret: '키·토큰', jwt: '키·토큰', pem: '개인 키',
+  aws_key: '키·토큰', generic_secret: '키·토큰', jwt: '키·토큰', pem: '개인 키', confidential: '공개 제한 문구',
 };
 export const ruleLabel = (rule: string) => RULE_LABEL[rule] ?? rule;
