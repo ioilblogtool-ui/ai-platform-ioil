@@ -318,7 +318,7 @@ function Diagram({ result, review, model, busy, onRetry, onChange }: {
                 onChange={(e) => onChange({ excluded: e.target.checked ? review.excluded.filter((k) => k !== c.key) : [...review.excluded, c.key] })} /></td>
               <td style={cell}><b style={{ fontWeight: 600 }}>{c.name}</b> <span style={{ color: 'var(--text-muted)' }}>{c.type}</span></td>
               <td style={cell}>{c.technology || (removed.has(c.key) ? <span style={{ color: 'var(--warning)' }}>원문에 없어 뺌: {removed.get(c.key)}</span> : '정하지 않음')}</td>
-              <td style={{ ...cell, whiteSpace: 'nowrap' }}>{c.basis === 'stated' ? '원문에 있음' : <span style={{ color: 'var(--warning)' }}>제안 (원문에 없음)</span>}</td>
+              <td style={{ ...cell, whiteSpace: 'nowrap' }}>{c.basis === 'stated' ? '원문에 있음' : <span style={{ color: 'var(--warning)' }}>AI 제안 (원문에 없음)</span>}</td>
               <td style={{ ...cell, color: 'var(--text-secondary)' }}>{linked.join(', ') || '없음'}</td>
             </tr>;
           })}</tbody>

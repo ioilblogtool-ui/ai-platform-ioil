@@ -6,19 +6,21 @@
 import { BaseEdge, EdgeLabelRenderer, getBezierPath, type EdgeProps } from '@xyflow/react';
 import Icon from '@/components/Icon';
 import { BOUNDARY_LABEL, DATA_CLASS_COLOR } from '@/lib/aa/boundary';
+import { curvePoint, LABEL_BOX } from '@/lib/aa/diagram-geometry';
 import type { AaFlowEdge } from '@/lib/aa/graph-mapper';
 import { relationSummary } from '@/lib/aa/model-ops';
-import { LAYER_STYLE, OPS_RELATION_LABEL, isOpsRelationType } from '@/lib/aa/ops-relations';
+import { LAYER_STYLE, isOpsRelationType } from '@/lib/aa/ops-relations';
 
 export default function RelationEdge(props: EdgeProps<AaFlowEdge>) {
   const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, data, selected, markerEnd } = props;
-  const [path, labelX, labelY] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
+  const [path] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
   const r = data?.relation;
-  const timeout = r?.timeoutMs === undefined ? null : r.timeoutMs % 1000 === 0 ? `${r.timeoutMs / 1000}s` : `${r.timeoutMs}ms`;
+  const spot = data?.spot ?? { t: 0.5, dy: 0 };   // 상자와 다른 이름을 피한 자리 (graph-mapper)
+  const at = curvePoint({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, spot.t);
   // Sprint 11: 운영 설계 관계는 유형 이름을 라벨로, 레이어별 선 스타일 (04 §6.10.1)
-  const opsType = isOpsRelationType(r?.type) ? r!.type as keyof typeof OPS_RELATION_LABEL : null;
+  const opsType = isOpsRelationType(r?.type);
   const layerStyle = LAYER_STYLE[data?.layer ?? 'api'];
-  const label = opsType ? [OPS_RELATION_LABEL[opsType], data?.label].filter(Boolean).join(' · ') : [data?.protocol, data?.label, timeout].filter(Boolean).join(' · ');
+  const label = data?.text;
   const async = data?.mode === 'async';
   const mark = data?.mark;
   const dataColor = mark?.dataClass ? DATA_CLASS_COLOR[mark.dataClass] : undefined;
@@ -42,14 +44,14 @@ export default function RelationEdge(props: EdgeProps<AaFlowEdge>) {
           <div className="nodrag nopan" data-testid="aa-edge-label" data-relation-type={r?.type} title={tooltip || undefined}
             data-boundary={boundary} data-data-class={mark?.dataClass} data-dimmed={data?.dimmed ? 'true' : undefined}
             style={{
-              position: 'absolute', transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)`, pointerEvents: 'all',
-              padding: '1px 6px', borderRadius: 4, fontSize: 12, fontFamily: 'var(--font-mono)',
+              position: 'absolute', transform: `translate(-50%, -50%) translate(${at.x}px, ${at.y + spot.dy}px)`, pointerEvents: 'all',
+              padding: `${LABEL_BOX.padY}px ${LABEL_BOX.padX}px`, boxSizing: 'border-box', width: 'max-content', maxWidth: LABEL_BOX.maxWidth, lineHeight: `${LABEL_BOX.line}px`, textAlign: 'center', overflowWrap: 'anywhere', borderRadius: 4, fontSize: 12, fontFamily: 'var(--font-mono)',
               background: 'var(--surface)', color: selected ? 'var(--text)' : 'var(--text-secondary)',
               borderStyle: 'solid', borderWidth: 1, borderColor: selected ? 'var(--border-strong)' : dataColor ?? 'var(--border)',
               display: 'flex', gap: 4, alignItems: 'center', opacity: data?.dimmed ? 0.25 : 1,
             }}>
             {shield && <span aria-label={BOUNDARY_LABEL[boundary!]}><Icon name="shield" size={12} />{boundary === 'possible' ? '?' : ''}</span>}
-            {label && <span>{label}{async ? ' · async' : ''}</span>}
+            {label && <span>{label}</span>}
             {mark?.dataClass && dataColor && <span style={{ color: dataColor }}>{mark.dataClass}</span>}
           </div>
         </EdgeLabelRenderer>

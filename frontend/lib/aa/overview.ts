@@ -1,7 +1,9 @@
 // Project Overview (Sprint 3 Step 4) 순수 계산. React·네트워크 import 없음 — node --test로 바로 검증한다.
 // 미니 캔버스는 모델을 읽기만 한다. 입력 모델을 바꾸지 않는다.
-// 다른 lib 모듈을 런타임 import하지 않는다 (node --test가 확장자 없는 .ts import를 풀지 못함).
+// 다른 lib 모듈은 .ts 확장자를 붙여 import한다 (node --test가 확장자 없는 import를 풀지 못함).
 import type { ArchitectureModel, Requirement, View } from './architecture-types';
+import { isAiSuggested } from './ai-suggestion.ts';
+import { componentSize, placeLabels, straightPoint, textWidth } from './diagram-geometry.ts';
 
 // model-ops.absolutePosition과 같은 규칙: parentId를 따라 상대 좌표를 더한다 (순환은 한 번만)
 function absolutePosition(view: View, nodeId: string) {
@@ -18,12 +20,12 @@ function absolutePosition(view: View, nodeId: string) {
   return { x, y };
 }
 
-// Studio 노드 크기와 맞춘 근사치 (ComponentNode 168×56, NoteNode 200×64)
-const SIZE = { component: { w: 168, h: 56 }, note: { w: 200, h: 64 } } as const;
+// Studio 노드 크기와 맞춘 근사치 (NoteNode 200×64). 컴포넌트는 이름 줄 수에 따라 달라진다
+const SIZE = { note: { w: 200, h: 64 } } as const;
 const PAD = 24;
 
-export type MiniBox = { id: string; kind: 'component' | 'group' | 'note'; x: number; y: number; w: number; h: number; label: string; sub?: string };
-export type MiniLine = { id: string; x1: number; y1: number; x2: number; y2: number; label?: string };
+export type MiniBox = { id: string; kind: 'component' | 'group' | 'note'; x: number; y: number; w: number; h: number; label: string; sub?: string; aiSuggested?: boolean };
+export type MiniLine = { id: string; x1: number; y1: number; x2: number; y2: number; label?: string; labelX?: number; labelY?: number };
 export type MiniCanvas = { boxes: MiniBox[]; lines: MiniLine[]; viewBox: { x: number; y: number; w: number; h: number } };
 
 /** Logical View를 읽기 전용 SVG로 그릴 좌표. 노드가 없으면 null */
@@ -43,9 +45,12 @@ export function miniCanvasLayout(model: ArchitectureModel | null | undefined, vi
       const component = node.componentId ? model.components[node.componentId] : undefined;
       if (!component) continue;
       // 배치안의 컨테이너(환경·구역·플랫폼·VM)는 크기가 있는 상자 → 그룹처럼 그린다
+      const sub = component.technology || component.type;
+      const ai = isAiSuggested(component);
+      const size = componentSize(component.name, sub, ai ? 1 : 0);
       const box: MiniBox = node.width && node.height
         ? { id: node.id, kind: 'group', x, y, w: node.width, h: node.height, label: component.name }
-        : { id: node.id, kind: 'component', x, y, ...SIZE.component, label: component.name, sub: component.technology || component.type };
+        : { id: node.id, kind: 'component', x, y, w: size.width, h: size.height, label: component.name, sub, ...(ai ? { aiSuggested: true } : {}) };
       boxes.push(box);
       byComponent.set(component.id, box);
     }
@@ -59,7 +64,18 @@ export function miniCanvasLayout(model: ArchitectureModel | null | undefined, vi
     const from = relation && byComponent.get(relation.from);
     const to = relation && byComponent.get(relation.to);
     if (!from || !to) continue;
-    lines.push({ id: edge.id, x1: from.x + from.w, y1: from.y + from.h / 2, x2: to.x, y2: to.y + to.h / 2, label: relation.protocol });
+    lines.push({ id: edge.id, x1: from.x + from.w, y1: from.y + from.h / 2, x2: to.x, y2: to.y + to.h / 2, label: relation.protocol === 'Other' ? undefined : relation.protocol });
+  }
+
+  const spots = placeLabels(lines.filter((l) => l.label).map((l) => ({
+    id: l.id, from: { x: l.x1, y: l.y1 }, to: { x: l.x2, y: l.y2 }, width: textWidth(l.label!, 10) + 8, height: 14,
+  })), boxes.filter((b) => b.kind !== 'group'), straightPoint);
+  for (const l of lines) {
+    const spot = spots.get(l.id);
+    if (!spot) continue;
+    const p = straightPoint({ x: l.x1, y: l.y1 }, { x: l.x2, y: l.y2 }, spot.t);
+    l.labelX = Math.round(p.x);
+    l.labelY = Math.round(p.y + spot.dy);
   }
 
   if (!boxes.length) return null;

@@ -14,6 +14,7 @@ import { newId } from './ids';
 import type { AaFlowNode } from './graph-mapper';
 import * as ops from './model-ops';
 import * as flowOps from './flow-ops';
+import { confirmSuggestion } from './ai-suggestion';
 import { createClient } from '../supabase';
 import { createAutosave } from './autosave';
 import { readDraftBackup, removeDraftBackup, writeDraftBackup } from './draft-backup';
@@ -103,6 +104,7 @@ type StudioState = {
   updateGroupLabel: (nodeId: string, label: string) => void;
   updateComponentText: (id: string, field: 'name' | 'technology' | 'description', value: string) => void;
   updateComponentProperty: (id: string, key: string, raw: string) => void;
+  confirmSuggestion: (id: string) => void;
   updateCustomProperty: (id: string, previous: string | undefined, key: string, value?: string) => void;
   updateRelationField: (id: string, field: 'protocol' | 'mode' | 'label', value: string) => void;
   /** Sprint 8: calls 운영·보안 속성 (빈 값 = 지우기) */
@@ -766,6 +768,10 @@ export const useStudio = create<StudioState>((set, get) => {
 
     updateComponentText(id, field, value) {
       edit((m) => ops.updateComponentText(m, id, field, value));
+    },
+
+    confirmSuggestion(id) {
+      edit((m) => confirmSuggestion(m, id));
     },
 
     updateComponentProperty(id, key, raw) {

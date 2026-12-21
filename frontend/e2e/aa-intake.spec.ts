@@ -66,6 +66,19 @@ for (const kind of ['docx', 'pdf'] as const) {
     created.push({ id, name });
     await expect(page.locator('.react-flow__node')).toHaveCount(2);
 
+    // 원문에 없는 구성요소에는 'AI 제안'이 붙고, 확인하면 사라져 새로고침해도 돌아오지 않는다
+    const suggested = page.getByTestId('aa-node').filter({ has: page.getByTestId('aa-node-ai') });
+    await expect(suggested).toHaveCount(1);
+    await suggested.click();
+    await page.getByTestId('aa-inspector-ai').getByRole('button', { name: '확인함' }).click();
+    await expect(page.getByTestId('aa-node-ai')).toHaveCount(0);
+    const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith('/architecture/draft'));
+    await page.getByRole('button', { name: '저장', exact: true }).click();
+    expect((await saved).status()).toBe(200);
+    await page.reload();
+    await expect(page.locator('.react-flow__node')).toHaveCount(2);
+    await expect(page.getByTestId('aa-node-ai')).toHaveCount(0);
+
     // 요구사항에 원문 번호와 근거가 남는다
     await page.goto(`/aa/projects/${id}/requirements`);
     await expect(page.getByTestId('aa-requirement-trace-link')).toHaveCount(2);
