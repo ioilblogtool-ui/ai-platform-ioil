@@ -56,17 +56,7 @@ export function cleanLoginCode(input: string): string {
   return input.replace(/\D/g, '').slice(0, 10);
 }
 
-/** 인증번호 요청 결과 → 오류 문장. 문제가 없으면 null.
- *  없는 계정(otp_disabled)도 null이다: 화면에서 가입 여부가 드러나지 않게 보낸 것과 똑같이 보인다 */
-export function codeRequestError(error: { code?: string; message: string } | null): string | null {
-  if (!error || error.code === 'otp_disabled') return null;
-  if (error.code === 'over_email_send_rate_limit') return '메일을 너무 자주 요청했습니다. 잠시 후 다시 시도하거나 비밀번호로 로그인하세요.';
-  if (/failed to fetch|network/i.test(error.message)) return loginErrorMessage(error.message);
-  return '인증번호를 보내지 못했습니다. 잠시 후 다시 시도하거나 비밀번호로 로그인하세요.';
-}
-
-/** 인증번호 확인 오류 → 오류 문장 */
-export function codeVerifyError(error: { code?: string; message: string }): string {
-  if (error.code === 'otp_expired') return '인증번호가 맞지 않거나 만료됐습니다. 가장 최근에 받은 번호인지 확인하세요.';
-  return loginErrorMessage(error.message);
+/** 인증번호 보내기·확인 오류 → 오류 문장. 백엔드가 보낸 문장은 그대로 쓴다 */
+export function codeErrorMessage(message: string): string {
+  return /failed to fetch|network/i.test(message) ? loginErrorMessage(message) : message;
 }

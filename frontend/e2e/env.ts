@@ -13,7 +13,7 @@ const REQUIRED = [
   'AA_TEST_USER_A_EMAIL', 'AA_TEST_USER_A_PASSWORD',
 ];
 const missing = REQUIRED.filter((k) => !E[k]);
-const isLocal = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(E.AA_TEST_SUPABASE_URL || '');
+export const isLocal = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(E.AA_TEST_SUPABASE_URL || '');
 
 /** 실행하면 안 되는 이유 문자열, 괜찮으면 false. 각 테스트가 test.skip()에 쓴다 */
 export const skipReason: string | false = missing.length
@@ -41,6 +41,7 @@ export const backendEnv: Record<string, string> = {
   PORT: String(BACKEND_PORT),
   FRONTEND_URL: BASE_URL,
   SCHEDULER_USER_ID: '',
+  TWO_STEP_LOGIN: isLocal ? 'on' : 'off',   // 원격에서는 메일함을 읽을 수 없어 비밀번호만 확인한다
   ANTHROPIC_API_KEY: 'e2e-placeholder-no-claude',   // E2E는 Claude를 부르지 않는다 — 실수로 불러도 실제 호출·비용이 생기지 않게
 };
 export const frontendEnv: Record<string, string> = {

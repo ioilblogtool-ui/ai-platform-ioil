@@ -40,7 +40,7 @@ test('설정: 잘못된 형식은 400 VALIDATION_FAILED', async () => {
 
 test('설정이 없는 사용자도 빈 목록을 받는다', async () => {
   supabase.reset();
-  supabase.addUser(USERS.A.token, { id: USERS.A.id, email: USERS.A.email });
+  supabase.addUser(USERS.A.token, { id: USERS.A.id, email: USERS.A.email, app_metadata: USERS.A.app_metadata });
   const res = await send('get', '/api/casebook/settings');
   assert.equal(res.status, 200);
   assert.deepEqual(res.body.data.codes.package, []);

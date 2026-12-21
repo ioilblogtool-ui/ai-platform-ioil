@@ -36,10 +36,31 @@ async function apiFetch(path: string, options: RequestInit = {}) {
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: '요청 실패' }));
-    throw new Error(err.error || '요청 실패');
+    throw Object.assign(new Error(err.error || '요청 실패'), { code: err.code as string | undefined });
   }
 
   return res.json();
+}
+
+/** 지금 세션에 남은 로그인 단계. 'done'이면 비밀번호와 메일 인증번호를 모두 확인했다 */
+export async function getLoginStep(): Promise<'done' | 'email-code' | 'password'> {
+  try {
+    await apiFetch('/api/auth/me');
+    return 'done';
+  } catch (err) {
+    const code = (err as { code?: string }).code;
+    if (code === 'EMAIL_CODE_REQUIRED') return 'email-code';
+    if (code === 'PASSWORD_LOGIN_REQUIRED') return 'password';
+    throw err;
+  }
+}
+
+// 로그인한 계정의 메일로 인증번호 보내기 / 확인
+export async function sendEmailCode() {
+  return apiFetch('/api/auth/email-code', { method: 'POST' });
+}
+export async function verifyEmailCode(code: string) {
+  return apiFetch('/api/auth/email-code/verify', { method: 'POST', body: JSON.stringify({ code }) });
 }
 
 // 채팅 메시지 전송

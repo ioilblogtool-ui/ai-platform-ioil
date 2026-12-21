@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
+import { getSignedInUser } from '@/lib/session';
 import { createClient } from '@/lib/supabase';
 import { getMyAiModules } from '@/lib/api';
 import Link from 'next/link';
@@ -38,7 +39,7 @@ export default function MyAiShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getSignedInUser();
       if (!user) { router.push('/auth'); return; }
       setSignedIn(true); // 본문은 모듈 목록을 기다리지 않고 바로 불러온다
       setUserName(user.user_metadata?.name || user.email?.split('@')[0] || '');
