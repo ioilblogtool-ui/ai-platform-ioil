@@ -10,7 +10,7 @@ import Card from '@/components/Card';
 import PageHeader from '@/components/PageHeader';
 import { AaApiError, getAaProject, getDraft, getRequirement, updateRequirement } from '@/lib/aa/architecture-api';
 import type { ArchitectureModel, Requirement } from '@/lib/aa/architecture-types';
-import { computeTrace, GAP_LABEL, MEASUREMENT_FIELDS } from '@/lib/aa/trace';
+import { computeTrace, gapTodo, MEASUREMENT_FIELDS } from '@/lib/aa/trace';
 import Icon from '@/components/Icon';
 
 const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: 13 };
@@ -100,7 +100,7 @@ function Trace({ id, reqId }: { id: string; reqId: string }) {
                   {req.source.quote && <blockquote style={{ margin: 0, paddingLeft: 12, borderLeft: '2px solid var(--border-strong)', lineHeight: '20px' }}>{req.source.quote}</blockquote>}
                 </div>
               )}
-              {trace.gaps.length > 0 && <div style={{ ...muted, marginTop: 8 }} data-testid="aa-trace-gaps">빈칸: {trace.gaps.map((g) => GAP_LABEL[g]).join(' · ')}</div>}
+              {trace.gaps.length > 0 && <div style={{ ...muted, marginTop: 8 }} data-testid="aa-trace-gaps">남은 일: {gapTodo(trace.gaps)}</div>}
             </Card>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }} data-testid="aa-trace-columns">

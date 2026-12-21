@@ -12,7 +12,8 @@ import {
 import type {
   ArchitectureModel, Requirement, RequirementCategory, RequirementKind, RequirementMeasurement, RequirementPriority, RequirementStatus,
 } from '@/lib/aa/architecture-types';
-import { computeTrace, GAP_LABEL, MEASUREMENT_FIELDS } from '@/lib/aa/trace';
+import { computeTrace, gapTodo, MEASUREMENT_FIELDS } from '@/lib/aa/trace';
+import { groupBySection, sourceNumbers } from '@/lib/aa/requirement-list';
 import Icon from '@/components/Icon';
 import { INTAKE_ENABLED } from '@/lib/aa/intake-types';
 
@@ -151,6 +152,8 @@ function ProjectRequirements({ id }: { id: string }) {
   const [measurement, setMeasurement] = useState<RequirementMeasurement>({});
   useEffect(() => { getDraft(id).then((d) => setModel(d.model)).catch(() => setModel(null)); }, [id, refresh]);
   const detail = `/aa/projects/${id}`;
+  const groups = groupBySection(list?.data ?? []);
+  const numbers = sourceNumbers(list?.data ?? []);
 
   useEffect(() => {
     let active = true;
@@ -277,29 +280,37 @@ function ProjectRequirements({ id }: { id: string }) {
           {list?.data.length === 0 && <EmptyState icon="grid" text="등록된 요구사항이 없습니다." />}
           {!!list?.data.length && (
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-              <thead><tr>{['코드', '요구사항', '분류', '우선순위', '상태', '추적', '작업'].map((heading) => <th key={heading} scope="col" style={cell}>{heading}</th>)}</tr></thead>
-              <tbody>{list.data.map((item) => (
-                <tr key={item.id}>
-                  <td style={{ ...cell, whiteSpace: 'nowrap' }}>{item.code}</td>
-                  <td style={cell}>
-                    <a href={`${detail}/requirements/${item.id}`} style={{ color: 'var(--text)', fontWeight: 600, textDecoration: 'none' }} data-testid="aa-requirement-trace-link">{item.title}</a>
-                    {!!item.source?.externalIds?.length && <span style={{ color: 'var(--text-muted)', marginLeft: 8, fontSize: 12 }}>{item.source.externalIds.join(', ')}</span>}
-                    {item.target && <div style={{ color: 'var(--text-secondary)', marginTop: 3 }}>{item.target}</div>}
-                  </td>
-                  <td style={cell}>{item.category ? categories[item.category] : '—'}</td>
-                  <td style={cell}>{priorities[item.priority]}</td>
-                  <td style={cell}>{statuses[item.status]}</td>
-                  <td style={cell}><TraceBadge item={item} model={model} href={`${detail}/requirements/${item.id}`} /></td>
-                  <td style={cell}><div style={rowStyle}>
-                    <Button size="sm" disabled={busy} aria-label={`${item.code} 편집`} onClick={() => {
-                      setEditor(item); setMeasurement({ ...(item.measurement ?? {}) }); setActionError(''); setConfirmDelete(null); setInUse(null);
-                    }}>편집</Button>
-                    <Button size="sm" variant="danger" disabled={busy} aria-label={`${item.code} 삭제`} onClick={() => {
-                      setConfirmDelete(item); setActionError(''); setEditor(undefined); setInUse(null);
-                    }}>삭제</Button>
-                  </div></td>
-                </tr>
-              ))}</tbody>
+              <thead><tr>{['코드', ...(numbers.size ? ['원문 번호'] : []), '요구사항', '분류', '우선순위', '상태', '남은 일', '작업'].map((heading) => <th key={heading} scope="col" style={{ ...cell, whiteSpace: 'nowrap' }}>{heading}</th>)}</tr></thead>
+              {groups.map((group) => (
+                <tbody key={group.key}>
+                  {group.title && <tr><th scope="rowgroup" colSpan={numbers.size ? 8 : 7} data-testid="aa-requirement-section"
+                    style={{ ...cell, padding: '10px 14px', background: 'var(--surface-raised)', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                    {group.title} <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>{group.items.length}건</span>
+                  </th></tr>}
+                  {group.items.map((item) => (
+                    <tr key={item.id}>
+                      <td style={{ ...cell, whiteSpace: 'nowrap' }}>{item.code}</td>
+                      {!!numbers.size && <td style={{ ...cell, whiteSpace: 'nowrap', color: 'var(--text-secondary)' }} data-testid="aa-requirement-source-number">{numbers.get(item.id) ?? '—'}</td>}
+                      <td style={cell}>
+                        <a href={`${detail}/requirements/${item.id}`} style={{ color: 'var(--text)', fontWeight: 600, textDecoration: 'none' }} data-testid="aa-requirement-trace-link">{item.title}</a>
+                        {item.target && <div style={{ color: 'var(--text-secondary)', marginTop: 3 }}>{item.target}</div>}
+                      </td>
+                      <td style={{ ...cell, whiteSpace: 'nowrap' }}>{item.category ? categories[item.category] : '—'}</td>
+                      <td style={{ ...cell, whiteSpace: 'nowrap' }}>{priorities[item.priority]}</td>
+                      <td style={{ ...cell, whiteSpace: 'nowrap' }}>{statuses[item.status]}</td>
+                      <td style={cell}><TraceBadge item={item} model={model} href={`${detail}/requirements/${item.id}`} /></td>
+                      <td style={cell}><div style={{ ...rowStyle, flexWrap: 'nowrap' }}>
+                        <Button size="sm" disabled={busy} aria-label={`${item.code} 편집`} onClick={() => {
+                          setEditor(item); setMeasurement({ ...(item.measurement ?? {}) }); setActionError(''); setConfirmDelete(null); setInUse(null);
+                        }}>편집</Button>
+                        <Button size="sm" variant="danger" disabled={busy} aria-label={`${item.code} 삭제`} onClick={() => {
+                          setConfirmDelete(item); setActionError(''); setEditor(undefined); setInUse(null);
+                        }}>삭제</Button>
+                      </div></td>
+                    </tr>
+                  ))}
+                </tbody>
+              ))}
             </table>
           )}
         </Card>
@@ -315,15 +326,15 @@ function ProjectRequirements({ id }: { id: string }) {
   );
 }
 
-/** Sprint 8 (TRC-02): 빈칸 수 배지 — 누르면 Trace */
+/** Sprint 8 (TRC-02): 남은 일 배지 — 누르면 Trace */
 function TraceBadge({ item, model, href }: { item: Requirement; model: ArchitectureModel | null; href: string }) {
   if (!model) return <span style={{ color: 'var(--text-secondary)' }}>…</span>;
   const { gaps } = computeTrace(item, model);
   return (
-    <a href={href} title={gaps.map((g) => GAP_LABEL[g]).join(', ') || '빈칸 없음'} data-testid="aa-trace-badge" data-gaps={gaps.length}
+    <a href={href} title="연결된 설계 보기" data-testid="aa-trace-badge" data-gaps={gaps.length}
       style={{ fontSize: 12, padding: '2px 8px', borderRadius: 8, textDecoration: 'none', whiteSpace: 'nowrap',
         color: gaps.length ? 'var(--warning)' : 'var(--success)', border: `1px solid ${gaps.length ? 'color-mix(in srgb, var(--warning) 35%, transparent)' : 'color-mix(in srgb, var(--success) 35%, transparent)'}` }}>
-      {gaps.length ? `빈칸 ${gaps.length}` : <><Icon name="check" /> 연결됨</>}
+      {gaps.length ? gapTodo(gaps) : <><Icon name="check" /> 연결됨</>}
     </a>
   );
 }

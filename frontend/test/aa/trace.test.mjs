@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { computeTrace } from '../../lib/aa/trace.ts';
+import { computeTrace, gapTodo } from '../../lib/aa/trace.ts';
 
 const require = createRequire(import.meta.url);
 const sample = require('../../../backend/lib/aa/templates/sample-reports.js');
@@ -11,6 +11,15 @@ const R2 = '22222222-2222-4222-8222-222222222222';
 const R3 = '33333333-3333-4333-8333-333333333333';
 const model = () => sample.model({ nfr_latency: R1, nfr_db_availability: R2, fr_monthly_report: R3 });
 const measurement = { flowId: 'flw_reportlist', endpoint: 'GET /api/my-ai/reports', environment: 'staging', load: '동시 20명 · 5분', method: 'k6 http_req_duration p95' };
+
+describe('gapTodo', () => {
+  it('남은 일을 말로 적는다', () => {
+    assert.equal(gapTodo([]), '');
+    assert.equal(gapTodo(['no-component']), '컴포넌트 연결 필요');
+    assert.equal(gapTodo(['no-flow', 'no-measurement']), 'API 흐름·측정 기준 필요');
+    assert.equal(gapTodo(['no-component', 'measurement-flow-missing']), '컴포넌트 연결 필요, 측정할 흐름 다시 고르기');
+  });
+});
 
 describe('computeTrace', () => {
   it('NFR-001: components, the flow as both linked and measured, no gaps', () => {
