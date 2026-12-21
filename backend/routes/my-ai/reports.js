@@ -1,6 +1,7 @@
 const express = require('express');
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
+const { monthRange } = require('../../lib/monthRange');
 const { aiRateLimit } = require('../../middleware/aiRateLimit');
 const { askClaude } = require('../../lib/claude');
 
@@ -115,8 +116,7 @@ router.post('/generate', requireAuth, aiRateLimit, async (req, res) => {
         : null;
 
       // 이번 달 가계부 요약 (자산 리포트 컨텍스트용)
-      const budgetFrom = `${yyyy}-${mm}-01`;
-      const budgetTo   = new Date(yyyy, parseInt(mm), 0).toISOString().slice(0, 10);
+      const { from: budgetFrom, to: budgetTo } = monthRange(yyyy, mm);
       const { data: budgetRecs } = await supabase
         .from('budget_records')
         .select('record_type, amount')
@@ -300,9 +300,7 @@ ${recentTable || '데이터 없음'}
       const now = new Date();
       const yyyy = Number(req.body.year)  || now.getFullYear();
       const mm   = Number(req.body.month) || (now.getMonth() + 1);
-      const mmStr = String(mm).padStart(2, '0');
-      const from  = `${yyyy}-${mmStr}-01`;
-      const to    = new Date(yyyy, mm, 0).toISOString().slice(0, 10);
+      const { from, to } = monthRange(yyyy, mm);
 
       // 이번 달 내역
       const { data: records } = await supabase
@@ -316,8 +314,7 @@ ${recentTable || '데이터 없음'}
       // 전월 집계
       const prevYear  = mm === 1 ? yyyy - 1 : yyyy;
       const prevMonth = mm === 1 ? 12 : mm - 1;
-      const prevFrom  = `${prevYear}-${String(prevMonth).padStart(2, '0')}-01`;
-      const prevTo    = new Date(prevYear, prevMonth, 0).toISOString().slice(0, 10);
+      const { from: prevFrom, to: prevTo } = monthRange(prevYear, prevMonth);
       const { data: prevRecs } = await supabase
         .from('budget_records')
         .select('record_type, amount')
