@@ -157,9 +157,9 @@ jobs:
             backend/package-lock.json
             frontend/package-lock.json
       # 빈 DB에 supabase/migrations 전체 + seed.sql 적용 (마이그레이션이 깨지면 여기서 실패)
-      # Postgres·Auth·REST·Storage·API 게이트웨이만 띄운다 (Storage는 aa-intake 버킷에 필요)
+      # Postgres·Auth·REST·API 게이트웨이, Storage(aa-intake 버킷), 메일함(인증번호 로그인 E2E가 읽음)만 띄운다
       - name: Start local Supabase
-        run: npx -y supabase@3.5.0 start -x realtime,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+        run: npx -y supabase@3.5.0 start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - name: Write test env (backend/.env.test.local)
         run: node scripts/db-local-env.js
       - name: Install backend
