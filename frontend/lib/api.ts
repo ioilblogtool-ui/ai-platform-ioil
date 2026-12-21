@@ -239,6 +239,8 @@ export async function getDocuments(params?: {
   content_item_id?: string;
   doc_type?: DocType;
   status?: string;
+  limit?: number;
+  offset?: number;
 }) {
   return apiFetch(`/api/documents${buildQuery(params)}`);
 }
