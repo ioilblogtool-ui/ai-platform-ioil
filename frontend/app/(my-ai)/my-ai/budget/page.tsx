@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { localDateString } from '@/lib/date';
+import { budgetCsvFileName, budgetToCsv } from '@/lib/my-ai/budget-csv';
 import {
   getBudget, getBudgetYearly, getBudgetCompare, getBudgetFixed,
   createBudgetFixed, updateBudgetFixed, deleteBudgetFixed, applyBudgetFixed,
@@ -52,6 +53,15 @@ function buildCatGroups(records: BudgetRecord[]) {
     .map(([cat, sum]) => ({ cat, sum }))
     .filter(g => g.sum > 0)
     .sort((a, b) => b.sum - a.sum);
+}
+
+function downloadCsv(records: BudgetRecord[], fileName: string) {
+  const url = URL.createObjectURL(new Blob([budgetToCsv(records)], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 const now = new Date();
@@ -322,6 +332,7 @@ export default function BudgetPage() {
   const [yearlyYear,    setYearlyYear]    = useState(now.getFullYear());
   const [yearlyData,    setYearlyData]    = useState<{ months: MonthSummary[]; total: any } | null>(null);
   const [yearlyLoading, setYearlyLoading] = useState(false);
+  const [csvLoading,    setCsvLoading]    = useState(false);
 
   // ── 고정비
   const [fixedItems,   setFixedItems]   = useState<BudgetFixedItem[]>([]);
@@ -395,6 +406,16 @@ export default function BudgetPage() {
   }, [yearlyYear]);
 
   useEffect(() => { if (tab === 'yearly') loadYearly(); }, [tab, loadYearly]);
+
+  // 한 번에 받는 행 수 한도에 걸려 내역이 빠지지 않도록 달마다 나눠 받는다
+  async function handleYearlyCsv() {
+    setCsvLoading(true);
+    try {
+      const months = await Promise.all(MONTH_LABELS.map((_, i) => getBudget({ year: yearlyYear, month: i + 1 })));
+      downloadCsv(months.flatMap(res => (res.data ?? []) as BudgetRecord[]), budgetCsvFileName(yearlyYear));
+    } catch (e: any) { alert('CSV를 만들지 못했습니다: ' + e.message); }
+    finally { setCsvLoading(false); }
+  }
 
   // ── 고정비
   const loadFixed = useCallback(async () => {
@@ -680,6 +701,9 @@ export default function BudgetPage() {
                     {t === 'all' ? '전체' : t === 'income' ? '수입' : '지출'}
                   </span>
                 ))}
+                <button className="ui-btn ui-btn-sm" disabled={displayed.length === 0} onClick={() => downloadCsv(displayed, budgetCsvFileName(year, month))}>
+                  <Icon name="download" /> CSV 내려받기
+                </button>
               </div>
             </div>
             {displayed.length === 0 ? <div style={s.empty}>내역이 없습니다.</div>
@@ -713,6 +737,9 @@ export default function BudgetPage() {
               <span style={{ ...s.monthBtn, opacity: yearlyYear >= now.getFullYear() ? 0.3 : 1 }}
                 {...clickable(() => { if (yearlyYear < now.getFullYear()) setYearlyYear(y => y + 1); })}>›</span>
             </div>
+            <button className="ui-btn ui-btn-sm" disabled={csvLoading || yearlyLoading || !yearlyData || (!yearlyData.total.income && !yearlyData.total.expense)} onClick={handleYearlyCsv}>
+              <Icon name="download" /> {csvLoading ? 'CSV 만드는 중' : `${yearlyYear}년 CSV 내려받기`}
+            </button>
           </div>
           {yearlyLoading ? <div style={s.center}>불러오는 중...</div> : !yearlyData ? null : (
             <>
