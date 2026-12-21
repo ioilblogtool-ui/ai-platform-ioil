@@ -33,7 +33,7 @@ const section = { display: 'grid', gap: 8, marginTop: 16, borderTop: '1px solid 
 const field = { boxSizing: 'border-box' as const, width: '100%', color: 'var(--text)', background: 'var(--surface)', border: '1px solid var(--border-strong)', borderRadius: 4, padding: 6, font: 'inherit' };
 const button = { color: 'var(--text)', background: 'var(--surface-raised)', border: '1px solid var(--border)', borderRadius: 4, padding: '5px 8px', cursor: 'pointer' };
 
-export function StudioNotes({ targetType, targetRef, q }: { targetType: NoteTargetType; targetRef: string; q?: string }) {
+export function StudioNotes({ targetType, targetRef, q }: { targetType: NoteTargetType; targetRef?: string; q?: string }) {
   const context = useContext(NotesContext);
   if (!context) return null;
   return <NoteList key={JSON.stringify([context.projectId, targetType, targetRef])}
@@ -41,7 +41,9 @@ export function StudioNotes({ targetType, targetRef, q }: { targetType: NoteTarg
 }
 
 
-const stages = [
+// 자료를 등록할 때 나온 질문·결정은 단계가 아니라 프로젝트에 붙는다
+const boards = [
+  ['project', '프로젝트 전체'],
   ['requirements', '요구사항 정리'], ['design', '설계'], ['review', '리뷰'], ['validation', '검증'], ['retro', '회고'],
 ] as const;
 
@@ -51,17 +53,18 @@ export function StageNotesBoard({ projectId }: { projectId: string }) {
 
 function StageNotes() {
   const context = useContext(NotesContext);
-  const [active, setActive] = useState<(typeof stages)[number][0]>('design');
+  const [chosen, setChosen] = useState<(typeof boards)[number][0] | null>(null);
+  const active = chosen ?? (context?.summary?.project.total ? 'project' : 'design');
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
   return (
-    <section aria-label="단계별 노트" style={{ display: 'grid', gap: 8 }}>
-      <h2 style={{ fontSize: 16, margin: 0 }}>단계별 노트</h2>
+    <section aria-label="프로젝트 노트" style={{ display: 'grid', gap: 8 }}>
+      <h2 style={{ fontSize: 16, margin: 0 }}>노트</h2>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        {stages.map(([stage, label]) => {
-          const counts = context?.summary?.byStage[stage];
-          return <button key={stage} type="button" aria-pressed={stage === active}
-            style={stage === active ? { ...button, borderColor: 'var(--text)' } : button} onClick={() => setActive(stage)}>
+        {boards.map(([board, label]) => {
+          const counts = board === 'project' ? context?.summary?.project : context?.summary?.byStage[board];
+          return <button key={board} type="button" aria-pressed={board === active}
+            style={board === active ? { ...button, border: '1px solid var(--text)' } : button} onClick={() => setChosen(board)}>
             {label}{counts ? ` · 질문 ${counts.openQuestions} · 할 일 ${counts.openTodos}` : ''}
           </button>;
         })}
@@ -71,7 +74,7 @@ function StageNotes() {
         <button style={button}>검색</button>
         {query && <button type="button" style={button} onClick={() => { setInput(''); setQuery(''); }}>검색 지우기</button>}
       </form>
-      <StudioNotes targetType="stage" targetRef={active} q={query} />
+      {active === 'project' ? <StudioNotes targetType="project" q={query} /> : <StudioNotes targetType="stage" targetRef={active} q={query} />}
     </section>
   );
 }
@@ -84,7 +87,7 @@ export function TargetNotes({ projectId, targetType, targetRef, targetVersionId 
 }
 
 function NoteList({ projectId, targetType, targetRef, targetVersionId, q, refreshSummary }: {
-  projectId: string; targetType: NoteTargetType; targetRef: string; targetVersionId?: string; q?: string; refreshSummary?: () => void;
+  projectId: string; targetType: NoteTargetType; targetRef?: string; targetVersionId?: string; q?: string; refreshSummary?: () => void;
 }) {
   const [notes, setNotes] = useState<ArchitectureNote[]>([]);
   const [total, setTotal] = useState(0);
