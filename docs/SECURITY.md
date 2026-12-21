@@ -63,10 +63,13 @@ router.get('/items', requireAuth, async (req, res) => {
 // 새 라우트 그룹 추가 시 반드시 auth check 포함
 ```
 
-### 메일 인증번호 로그인
-- `signInWithOtp`는 항상 `shouldCreateUser: false`로 부른다 (초대받지 않은 이메일로 계정이 생기지 않게)
-- 없는 계정에도 화면은 보낸 것과 똑같이 표시한다. 다만 Supabase 응답 자체는 달라서 네트워크 응답을 보면 구분할 수 있다
-- 비밀번호를 대신하는 로그인이며 2단계 인증이 아니다. 메일함에 접근할 수 있으면 로그인할 수 있다
+### 2단계 로그인 (비밀번호 + 메일 인증번호)
+- `requireAuth`는 비밀번호로 만든 세션(`amr`에 `password`)이면서 메일 인증번호까지 확인한 세션만 통과시킨다. 아니면 403 (`EMAIL_CODE_REQUIRED`, `PASSWORD_LOGIN_REQUIRED`)
+- 확인한 세션 ID는 `app_metadata.email_verified_sessions`에 적는다 (사용자가 고칠 수 없음, 최근 20개). 판정은 `backend/lib/twoStep.js` 한 곳
+- 화면의 이동 제한(`frontend/lib/session.ts`)은 안내용이다. 막는 것은 백엔드다
+- public 테이블은 anon·authenticated 권한을 모두 회수했다. 새 테이블을 만드는 마이그레이션에도 REVOKE를 적는다 (`backend/test/db/direct-access.test.js`가 검사). 권한이 남으면 비밀번호만 확인한 토큰으로 우회할 수 있다
+- `verifyOtp`는 공용 Supabase 클라이언트로 부르지 않는다 (`backend/lib/emailCode.js` 주석)
+- 한계: 메일함을 빼앗기면 비밀번호도 메일로 재설정할 수 있으므로 막지 못한다. `TWO_STEP_LOGIN=off`는 메일 장애 때만 잠시 쓴다
 
 ### AA Workbench 접근 경계
 - AA 테이블(`aa_*`)과 RPC는 **API 전용**이다. `anon`·`authenticated` 권한을 회수하고 RLS를 켜되 정책을 두지 않아, 브라우저의 Supabase 클라이언트로는 읽거나 쓸 수 없다. `service_role`(백엔드)만 접근한다.

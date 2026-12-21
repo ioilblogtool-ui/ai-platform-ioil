@@ -1,50 +1,60 @@
-// 메일 인증번호 로그인. 로컬 Supabase의 메일함(Mailpit)에서 번호를 읽으므로 원격에서는 건너뛴다 (실제 메일이 나감).
-import { test, expect, type APIRequestContext } from '@playwright/test';
-import { skipReason, supabaseConfig, userA } from './env';
-
-const MAIL_URL = process.env.E2E_MAIL_URL || 'http://127.0.0.1:54324';
-const isLocal = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(supabaseConfig.url);
+// 2단계 로그인 (비밀번호 + 메일 인증번호). 로컬 Supabase의 메일함에서 번호를 읽으므로 원격에서는 건너뛴다.
+import { test, expect } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
+import { API_URL, isLocal, skipReason, supabaseConfig, userA } from './env';
+import { mailIds, mailsBeforeSend, waitForCode } from './mail';
 
 test.skip(!!skipReason || !isLocal, skipReason || '로컬 Supabase가 아니라 메일함을 읽을 수 없습니다');
 test.use({ storageState: { cookies: [], origins: [] } });
 
-/** 받는 사람에게 온 메일 ID (최신순) */
-async function mailIds(request: APIRequestContext, to: string): Promise<string[]> {
-  const res = await request.get(`${MAIL_URL}/api/v1/search`, { params: { query: `to:${to}` } });
-  expect(res.ok()).toBeTruthy();
-  return (await res.json()).messages.map((m: { ID: string }) => m.ID);
-}
+const me = (token: string) => fetch(`${API_URL}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
+const client = () => createClient(supabaseConfig.url, supabaseConfig.anonKey, { auth: { persistSession: false } });
 
-test('메일로 받은 인증번호로 로그인한다', async ({ page, request }) => {
-  const before = await mailIds(request, userA.email);
+test('비밀번호 다음에 메일 인증번호까지 넣어야 들어간다', async ({ page }) => {
+  const before = await mailsBeforeSend(userA.email);
   await page.goto('/auth');
   await page.getByLabel('이메일').fill(userA.email);
-  await page.getByRole('button', { name: '메일로 인증번호 받기' }).click();
+  await page.getByLabel('비밀번호', { exact: true }).fill(userA.password);
+  await page.getByRole('button', { name: '로그인' }).click();
   await expect(page.getByLabel('인증번호')).toBeFocused();
   await expect(page.getByRole('button', { name: /초 후 다시 받기/ })).toBeDisabled();
+  const code = await waitForCode(userA.email, before);
 
-  let id: string | undefined;
-  await expect.poll(async () => (id = (await mailIds(request, userA.email)).find((m) => !before.includes(m)))).toBeTruthy();
-  const mail = await (await request.get(`${MAIL_URL}/api/v1/message/${id}`)).json();
-  const code = String(mail.HTML).match(/>(\d{6,10})</)?.[1];
-  expect(code, '메일 양식에 인증번호가 있어야 한다').toBeTruthy();
+  // 번호를 넣지 않고 주소로 들어가면 로그인 화면으로 돌아와 번호 단계부터 잇는다
+  for (const path of ['/portal', '/aa/projects', '/chat', '/my-ai']) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/\/auth/);
+    await expect(page.getByLabel('인증번호')).toBeVisible();
+  }
 
-  const wrong = code!.replace(/^\d/, (d) => String((Number(d) + 1) % 10));
-  await page.getByLabel('인증번호').fill(wrong);
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
+  await page.getByLabel('인증번호').fill(code.replace(/^\d/, (d) => String((Number(d) + 1) % 10)));
+  await page.getByRole('button', { name: '로그인' }).click();
   await expect(page.getByText(/맞지 않거나 만료/)).toBeVisible();
 
-  await page.getByLabel('인증번호').fill(` ${code!.slice(0, 3)} ${code!.slice(3)} `);
-  await page.getByRole('button', { name: '로그인', exact: true }).click();
+  await page.getByLabel('인증번호').fill(` ${code.slice(0, 3)} ${code.slice(3)} `);
+  await page.getByRole('button', { name: '로그인' }).click();
   await expect(page).toHaveURL(/\/portal/);
+  await page.reload();
+  await expect(page.getByText('Content Ops', { exact: true })).toBeVisible();
 });
 
-test('초대받지 않은 이메일은 메일이 가지 않고, 화면은 똑같다', async ({ page, request }) => {
-  const email = 'not-invited@local.test';
+test('비밀번호가 틀리면 메일을 보내지 않는다', async ({ page }) => {
+  const before = await mailIds(userA.email);
   await page.goto('/auth');
-  await page.getByLabel('이메일').fill(email);
-  await page.getByRole('button', { name: '메일로 인증번호 받기' }).click();
-  await expect(page.getByLabel('인증번호')).toBeVisible();
-  await expect(page.getByText(`${email} 계정이 있으면`)).toBeVisible();
-  expect(await mailIds(request, email)).toEqual([]);
+  await page.getByLabel('이메일').fill(userA.email);
+  await page.getByLabel('비밀번호', { exact: true }).fill('wrong-password');
+  await page.getByRole('button', { name: '로그인' }).click();
+  await expect(page.getByText('이메일 또는 비밀번호가 맞지 않습니다.')).toBeVisible();
+  expect(await mailIds(userA.email)).toEqual(before);
+});
+
+test('Supabase를 직접 불러도 한 단계만으로는 API가 열리지 않는다', async () => {
+  const byPassword = await client().auth.signInWithPassword(userA);
+  expect((await me(byPassword.data.session!.access_token)).status).toBe(403);
+
+  const mailOnly = client();
+  const before = await mailsBeforeSend(userA.email);
+  expect((await mailOnly.auth.signInWithOtp({ email: userA.email, options: { shouldCreateUser: false } })).error).toBeNull();
+  const byMail = await mailOnly.auth.verifyOtp({ email: userA.email, token: await waitForCode(userA.email, before), type: 'email' });
+  expect((await me(byMail.data.session!.access_token)).status).toBe(403);
 });

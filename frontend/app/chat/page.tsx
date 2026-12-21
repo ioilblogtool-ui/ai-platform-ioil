@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { getSignedInUser } from '@/lib/session';
 import { createClient } from '@/lib/supabase';
 import {
   sendMessage, getConversations, getMessages, deleteConversation,
@@ -64,7 +65,7 @@ export default function Dashboard() {
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   async function checkUser() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getSignedInUser();
     if (!user) { router.push('/auth'); return; }
     setUser(user);
     loadProjects();

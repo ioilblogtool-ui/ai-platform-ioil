@@ -8,6 +8,7 @@ import Brand from '@/components/Brand';
 import { listAaProjects } from '@/lib/aa/architecture-api';
 import { getCbImprovements, getContentStats, getMyAiReports, type AiReport } from '@/lib/api';
 import { contentRows, improvementRows, relativeTime, type PortalRow } from '@/lib/portal';
+import { getSignedInUser } from '@/lib/session';
 import { createClient } from '@/lib/supabase';
 
 type Summary = PortalRow[] | 'loading' | 'error';
@@ -66,10 +67,10 @@ export default function PortalPage() {
 
   useEffect(() => {
     let alive = true;
-    createClient().auth.getUser().then(({ data }) => {
+    getSignedInUser().then((user) => {
       if (!alive) return;
-      if (!data.user) { router.push('/auth'); return; }
-      setUserName(data.user.user_metadata?.name || data.user.email?.split('@')[0] || '');
+      if (!user) { router.push('/auth'); return; }
+      setUserName(user.user_metadata?.name || user.email?.split('@')[0] || '');
       // 요약은 카드마다 따로 불러온다. 하나가 실패해도 나머지 카드와 이동에는 영향이 없다.
       for (const s of SERVICES) {
         const set = (value: Summary) => { if (alive) setSummaries(prev => ({ ...prev, [s.key]: value })); };

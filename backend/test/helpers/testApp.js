@@ -57,15 +57,20 @@ const { createApp, ROUTES } = require(path.join(BACKEND_DIR, 'app.js'));
 const app = createApp();
 
 // ── 테스트 사용자 ──
+// 가짜 getUser는 등록한 토큰만 받는다. 세션 정보(session_id·amr)는 실제처럼 토큰 안에서 읽으므로 JWT 모양으로 만든다
+function makeToken(sessionId, method = 'password') {
+  const part = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
+  return `${part({ alg: 'none' })}.${part({ session_id: sessionId, amr: [{ method, timestamp: 0 }] })}.test`;
+}
 const USERS = {
-  A: { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test', token: 'token-user-a' },
-  B: { id: '22222222-2222-4222-8222-222222222222', email: 'b@example.test', token: 'token-user-b' },
+  A: { id: '11111111-1111-4111-8111-111111111111', email: 'a@example.test', token: makeToken('session-a'), app_metadata: { email_verified_sessions: ['session-a'] } },
+  B: { id: '22222222-2222-4222-8222-222222222222', email: 'b@example.test', token: makeToken('session-b'), app_metadata: { email_verified_sessions: ['session-b'] } },
 };
 
 /** 저장소를 비우고 사용자 A·B를 다시 등록한다 */
 function resetDb() {
   supabase.reset();
-  for (const u of Object.values(USERS)) supabase.addUser(u.token, { id: u.id, email: u.email });
+  for (const u of Object.values(USERS)) supabase.addUser(u.token, { id: u.id, email: u.email, app_metadata: u.app_metadata });
   claudeCalls.length = 0;
   claudeReply = null;
 }
@@ -80,4 +85,4 @@ function http(method, path) {
   return supertest(app)[method](path).timeout({ response: REQUEST_TIMEOUT_MS, deadline: REQUEST_TIMEOUT_MS });
 }
 
-module.exports = { app, ROUTES, supabase, USERS, resetDb, auth, http, claudeCalls, setClaudeReply };
+module.exports = { app, ROUTES, supabase, USERS, resetDb, auth, http, claudeCalls, setClaudeReply, makeToken };

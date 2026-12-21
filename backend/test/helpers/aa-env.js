@@ -28,6 +28,9 @@ if (!dbSkipReason) {
   E.SUPABASE_SERVICE_KEY = E.SUPABASE_SERVICE_KEY || 'test-placeholder';
 }
 
+// 이 테스트들은 메일을 받지 않고 로그인한 토큰을 쓴다. 2단계 로그인은 test/api/twoStep.test.js와 E2E가 확인한다
+E.TWO_STEP_LOGIN = 'off';
+
 const TEST_PREFIX = '[aa-test]';
 const USER_A = E.AA_TEST_USER_A_ID;
 const USER_B = E.AA_TEST_USER_B_ID;

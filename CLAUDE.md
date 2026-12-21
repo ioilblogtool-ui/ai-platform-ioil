@@ -148,6 +148,7 @@ ALTER TABLE generation_jobs ADD CONSTRAINT generation_jobs_status_check
 
 ### 백엔드 인증
 - 모든 라우트에 `requireAuth` 미들웨어 적용
+- 로그인은 비밀번호 + 메일 인증번호 2단계. `requireAuth`가 두 단계를 모두 마친 세션만 통과시킨다 (`backend/lib/twoStep.js`, `docs/SECURITY.md`)
 - Supabase service role key로 DB 접근 (RLS 우회 가능)
 - `req.user.id` = Supabase user UUID
 
@@ -301,7 +302,7 @@ node scripts/dev-local.js   # 백엔드 4200 · 프론트 3200, 로그인 e2e-a@
 - 로컬 DB(Docker): `npx supabase@3.5.0 start` → `npx supabase@3.5.0 db reset`(마이그레이션 전체 + `supabase/seed.sql`의 테스트 사용자 A·B). 끄기는 `stop`. Studio는 http://127.0.0.1:54323
 - 앱과 DB는 따로 배포되므로 마이그레이션은 이전 코드와도 동작하게 짠다 (컬럼 추가 먼저, 삭제는 다음 변경에서)
 - `supabase/legacy/`의 SQL 파일은 예전 SQL Editor 적용 기록이다. 새 DB에 적용하지 않는다 (baseline에 모두 들어 있음). AA 블록별 되돌리기 SQL도 여기 있다
-- 덤프는 회수한 권한(REVOKE)을 기록하지 않으므로, `aa_*`처럼 anon/authenticated 권한을 막는 객체는 마이그레이션에 REVOKE를 직접 적는다
+- 새 테이블에는 anon/authenticated 권한을 막는 REVOKE를 마이그레이션에 직접 적는다 (모든 테이블이 API 전용, 덤프는 회수한 권한을 기록하지 않음)
 - 이미 main에 들어간(= 운영에 반영된) 마이그레이션 파일은 고치거나 지우지 않는다. 고칠 내용은 새 파일로 만든다 (CI DB job이 실패시킴)
 
 #### 운영 반영 절차 (수동)

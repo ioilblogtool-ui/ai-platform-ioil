@@ -1,15 +1,31 @@
 // 테스트가 만든 데이터를 앱 API로 지운다 (소유권 검사를 그대로 거친다).
 import { createClient } from '@supabase/supabase-js';
-import { API_URL, TEST_PREFIX, supabaseConfig, userA } from './env';
+import { API_URL, TEST_PREFIX, isLocal, supabaseConfig, userA } from './env';
+import { mailsBeforeSend, waitForCode } from './mail';
 
 let token: string | null = null;
+
+/** 2단계 로그인의 메일 인증번호 단계를 API로 마친다 */
+async function passEmailCode(accessToken: string) {
+  const post = (path: string, body: object) => fetch(`${API_URL}${path}`, {
+    method: 'POST', body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+  });
+  const before = await mailsBeforeSend(userA.email);
+  const sent = await post('/api/auth/email-code', {});
+  if (!sent.ok) throw new Error(`인증번호 요청 실패 ${sent.status}`);
+  const verified = await post('/api/auth/email-code/verify', { code: await waitForCode(userA.email, before) });
+  if (!verified.ok) throw new Error(`인증번호 확인 실패 ${verified.status}`);
+}
 
 async function getToken() {
   if (token) return token;
   const client = createClient(supabaseConfig.url, supabaseConfig.anonKey, { auth: { persistSession: false } });
   const { data, error } = await client.auth.signInWithPassword(userA);
   if (error || !data.session) throw new Error(`테스트 사용자 A 로그인 실패: ${error?.message}`);
-  token = data.session.access_token;
+  const accessToken = data.session.access_token;
+  if (isLocal) await passEmailCode(accessToken);
+  token = accessToken;
   return token;
 }
 

@@ -278,6 +278,15 @@ function createFakeSupabase() {
         if (!user) return { data: { user: null }, error: { message: 'invalid token' } };
         return { data: { user: clone(user) }, error: null };
       },
+      admin: {
+        // 실제처럼 app_metadata는 키 단위로 합친다
+        async updateUserById(id, { app_metadata }) {
+          for (const user of db.users.values()) {
+            if (user.id === id) user.app_metadata = { ...user.app_metadata, ...clone(app_metadata) };
+          }
+          return { data: {}, error: null };
+        },
+      },
     },
 
     // ── 테스트 전용 ──
