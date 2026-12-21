@@ -1,14 +1,14 @@
 const express = require('express');
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
+const { monthRange } = require('../../lib/monthRange');
 
 const router = express.Router();
 
 // ─── 헬퍼 ─────────────────────────────────────────────────────────────────────
 
 async function getMonthSummary(userId, year, month) {
-  const from = `${year}-${String(month).padStart(2, '0')}-01`;
-  const to   = new Date(year, month, 0).toISOString().slice(0, 10);
+  const { from, to } = monthRange(year, month);
   const { data } = await supabase
     .from('budget_records')
     .select('record_type, amount')
@@ -39,8 +39,7 @@ router.post('/fixed/apply', requireAuth, async (req, res) => {
   const { year, month } = req.body;
   if (!year || !month) return res.status(400).json({ error: 'year, month는 필수입니다.' });
 
-  const from = `${year}-${String(month).padStart(2, '0')}-01`;
-  const to   = new Date(year, month, 0).toISOString().slice(0, 10);
+  const { from, to } = monthRange(year, month);
 
   const { data: existing } = await supabase
     .from('budget_records')
@@ -164,7 +163,7 @@ router.get('/yearly', requireAuth, async (req, res) => {
   }));
 
   (data || []).forEach(r => {
-    const m = new Date(r.recorded_at).getMonth();
+    const m = Number(r.recorded_at.slice(5, 7)) - 1;
     if (r.record_type === 'income')  months[m].income  += Number(r.amount);
     if (r.record_type === 'expense') months[m].expense += Number(r.amount);
   });
@@ -212,8 +211,7 @@ router.get('/', requireAuth, async (req, res) => {
 
   if (record_type) query = query.eq('record_type', record_type);
   if (year && month) {
-    const from = `${year}-${String(month).padStart(2, '0')}-01`;
-    const to   = new Date(year, month, 0).toISOString().slice(0, 10);
+    const { from, to } = monthRange(year, month);
     query = query.gte('recorded_at', from).lte('recorded_at', to);
   }
 
