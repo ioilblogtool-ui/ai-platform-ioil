@@ -214,6 +214,7 @@ body:has([data-theme]) { background: var(--bg); }
 
 /* ── 누를 수 있는 목록 행 ── */
 .ui-row { cursor: pointer; transition: background-color 120ms; }
+button.ui-row { background: none; }
 .ui-row:hover { background: var(--surface-raised); }
 .ui-row:active, .ui-row[aria-selected="true"] { background: var(--surface-pressed); }
 .ui-row:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }

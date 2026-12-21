@@ -7,11 +7,13 @@ import PageHeader from '@/components/PageHeader';
 import Button from '@/components/Button';
 import Card, { EmptyState } from '@/components/Card';
 import NewProjectModal from '@/components/aa/NewProjectModal';
+import OpenIntakes from '@/components/aa/intake/OpenIntakes';
 import ReadmeExportModal from '@/components/aa/ReadmeExportModal';
 import { listAaProjects, AaApiError } from '@/lib/aa/architecture-api';
 import type { AaProjectSummary } from '@/lib/aa/architecture-types';
 import Icon from '@/components/Icon';
 import { clickableRow } from '@/lib/clickable';
+import { INTAKE_ENABLED } from '@/lib/aa/intake-types';
 
 function ago(iso: string | null): string {
   if (!iso) return '—';
@@ -65,6 +67,7 @@ export default function AaProjectsPage() {
           padding: '8px 11px', color: 'var(--text)', fontSize: 13, 
         }} />
 
+        {INTAKE_ENABLED && !q && <OpenIntakes />}
         <Card style={{ padding: 0, overflow: 'visible' }}>
           {error && <div role="alert" style={{ padding: 16, color: 'var(--danger)', fontSize: 13 }}>{error}</div>}
           {!error && projects === null && <div style={{ padding: 16, color: 'var(--text-muted)', fontSize: 13 }}>불러오는 중…</div>}

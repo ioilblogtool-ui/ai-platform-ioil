@@ -441,15 +441,19 @@ export interface Requirement {
   sortOrder: number;
   /** Sprint 8 (REQ-06): NFR 측정 기준. 없으면 {} */
   measurement?: RequirementMeasurement;
+  /** 요구사항 자료에서 등록한 항목의 출처. 없으면 {} (읽기 전용) */
+  source?: RequirementSource;
 }
+export interface RequirementSource { intakeId?: string; area?: 'design' | 'delivery'; externalIds?: string[]; section?: string; quote?: string; page?: number }
 export interface RequirementMeasurement { flowId?: string; endpoint?: string; environment?: string; load?: string; method?: string }
 
-export type RequirementUpdate = Partial<Omit<Requirement, 'id' | 'code' | 'kind'>>;
+export type RequirementUpdate = Partial<Omit<Requirement, 'id' | 'code' | 'kind' | 'source'>>;
 export type RequirementCreate = RequirementUpdate & Pick<Requirement, 'kind' | 'title'>;
 export interface ListRequirementsParams {
   kind?: RequirementKind;
   category?: RequirementCategory;
   status?: RequirementStatus;
+  area?: 'design' | 'delivery';
   limit?: number;
   offset?: number;
 }

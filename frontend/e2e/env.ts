@@ -27,6 +27,8 @@ export const TEST_PREFIX = '[aa-test]';
 // E2E 전용 서버 포트 — 평소 개발 서버(4000·3000, 운영 Supabase 설정)를 재사용하지 않도록 따로 띄운다
 export const BACKEND_PORT = Number(E.E2E_BACKEND_PORT || 4100);
 export const FRONTEND_PORT = Number(E.E2E_FRONTEND_PORT || 3100);
+// 4190은 fetch가 막는 포트라 쓸 수 없다
+export const FAKE_CLAUDE_PORT = Number(E.E2E_FAKE_CLAUDE_PORT || 4180);
 export const API_URL = `http://localhost:${BACKEND_PORT}`;
 export const BASE_URL = `http://localhost:${FRONTEND_PORT}`;
 export const AUTH_FILE = path.resolve(__dirname, '.auth/user-a.json');
@@ -43,9 +45,12 @@ export const backendEnv: Record<string, string> = {
   SCHEDULER_USER_ID: '',
   TWO_STEP_LOGIN: isLocal ? 'on' : 'off',   // 원격에서는 메일함을 읽을 수 없어 비밀번호만 확인한다
   ANTHROPIC_API_KEY: 'e2e-placeholder-no-claude',   // E2E는 Claude를 부르지 않는다 — 실수로 불러도 실제 호출·비용이 생기지 않게
+  ANTHROPIC_BASE_URL: `http://127.0.0.1:${FAKE_CLAUDE_PORT}`,   // 자료 분석은 e2e/fake-claude.mjs가 답한다
+  AA_INTAKE_ENABLED: 'true',
 };
 export const frontendEnv: Record<string, string> = {
   NEXT_PUBLIC_SUPABASE_URL: supabaseConfig.url,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: supabaseConfig.anonKey,
   NEXT_PUBLIC_API_URL: API_URL,
+  NEXT_PUBLIC_AA_INTAKE: 'true',
 };

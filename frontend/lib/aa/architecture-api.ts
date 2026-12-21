@@ -35,6 +35,16 @@ export const {
   compareVersions,
   saveDraft,
   getTypeRegistry,
+  listIntakes,
+  createIntake,
+  getIntake,
+  getIntakeFile,
+  extractIntake,
+  analyzeIntake,
+  retryIntake,
+  registerIntake,
+  discardIntake,
+  deleteIntakeSource,
 } = aaApi;
 
 /** 현재 로그인 사용자 id — 최근 번들 저장 키에만 쓴다 */

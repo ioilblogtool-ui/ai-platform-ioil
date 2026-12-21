@@ -2,9 +2,12 @@
 
 // SCR-03 New Project 모달 — 생성 후 Studio로 이동
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import Button from '@/components/Button';
 import { createAaProject, AaApiError } from '@/lib/aa/architecture-api';
 import type { AaTemplateKey } from '@/lib/aa/aa-client';
+import { INTAKE_ENABLED } from '@/lib/aa/intake-types';
+import Icon from '@/components/Icon';
 
 // 템플릿을 고를 때 채우는 기본 이름 (사용자가 직접 쓴 이름은 덮지 않는다)
 const DEFAULT_NAMES: Partial<Record<AaTemplateKey, string>> = {
@@ -14,6 +17,7 @@ const DEFAULT_NAMES: Partial<Record<AaTemplateKey, string>> = {
 };
 
 export default function NewProjectModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
+  const router = useRouter();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [template, setTemplate] = useState<AaTemplateKey>('empty');
@@ -48,6 +52,17 @@ export default function NewProjectModal({ onClose, onCreated }: { onClose: () =>
       }}>
         <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', fontWeight: 650, fontSize: 16 }}>새 아키텍처 프로젝트</div>
         <div style={{ padding: '16px 20px' }}>
+          {INTAKE_ENABLED && (
+            <button type="button" className="ui-card-link" data-testid="aa-start-intake" onClick={() => router.push('/aa/intakes/new')}
+              style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '12px 14px', marginBottom: 14, textAlign: 'left', color: 'var(--text)', font: 'inherit', cursor: 'pointer' }}>
+              <Icon name="upload" />
+              <span style={{ flex: 1 }}>
+                <span style={{ display: 'block', fontSize: 13, fontWeight: 600 }}>요구사항 자료로 시작</span>
+                <span style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>PDF·Word를 넣으면 요구사항과 구성도 초안을 만듭니다</span>
+              </span>
+              <Icon name="chevron-right" />
+            </button>
+          )}
           <div role="radiogroup" aria-label="시작 방식" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 14 }}>
             {([
               ['web-api', 'Web/API 기본 구성', 'Spring Boot · Redis · PostgreSQL 5개'],

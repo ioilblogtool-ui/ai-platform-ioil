@@ -15,6 +15,8 @@ import { miniCanvasLayout, unmappedNfrCount } from '@/lib/aa/overview';
 import MiniCanvas from '@/components/aa/MiniCanvas';
 import ReadmeExportModal from '@/components/aa/ReadmeExportModal';
 import Icon from '@/components/Icon';
+import ProjectSource from '@/components/aa/intake/ProjectSource';
+import { INTAKE_ENABLED } from '@/lib/aa/intake-types';
 
 const README_MAX_BYTES = 64 * 1024;
 const muted: CSSProperties = { color: 'var(--text-secondary)', fontSize: 13 };
@@ -99,6 +101,7 @@ function ProjectOverview({ id }: { id: string }) {
               draft={draft.status === 'ok' ? draft.data : null} requirements={requirements} />
           </Card>
         </div>
+        {INTAKE_ENABLED && <ProjectSource projectId={id} />}
         {project.status === 'ok' && <Card><StageNotesBoard projectId={id} /></Card>}
       </main>
       {showReadme && <ReadmeExportModal projectId={id} projectName={name} onClose={() => setShowReadme(false)} />}

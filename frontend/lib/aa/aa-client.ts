@@ -11,6 +11,7 @@ import type {
   Finding, FindingCreate, FindingSeverity, FindingStatus, FindingStatusChange,
   RequirementUpdate, SaveDraftResult, TypeRegistry, ValidationIssue,
 } from './architecture-types';
+import type { IntakeCreate, IntakeDetail, IntakeRegistration, IntakeSummary, IntakeUpload } from './intake-types';
 
 export class AaApiError extends Error {
   status: number;
@@ -84,6 +85,7 @@ export function createAaClient(deps: AaClientDeps) {
   const json = (method: string, payload?: unknown): RequestInit =>
     ({ method, body: payload === undefined ? undefined : JSON.stringify(payload) });
   const p = (id: string) => `/api/aa/projects/${encodeURIComponent(id)}`;
+  const intake = (id: string) => `/api/aa/intakes/${encodeURIComponent(id)}`;
 
   return {
     // ── 프로젝트 ──
@@ -112,6 +114,33 @@ export function createAaClient(deps: AaClientDeps) {
     async exportAskAi(projectId: string, body: AskAiExportRequest) {
       return (await request<{ data: AskAiExportResult }>(`${p(projectId)}/export`, json('POST', body))).data;
     },
+
+    // ── 요구사항 자료 분석 (Intake) ──
+    /** projectId가 없으면 아직 등록하지 않은 자료, 있으면 그 프로젝트로 등록한 자료 */
+    async listIntakes(params?: { projectId?: string }) {
+      return (await request<{ data: IntakeSummary[] }>(`/api/aa/intakes${deps.buildQuery({ ...params })}`)).data;
+    },
+    /** 파일이면 upload 주소로 이어서 올린다. 409 LIMIT_REACHED, 413, 422(details: IntakeScan) */
+    createIntake(body: IntakeCreate) {
+      return request<{ data: IntakeSummary; upload: IntakeUpload | null }>('/api/aa/intakes', json('POST', body));
+    },
+    async getIntake(id: string, params?: { include?: 'source' }) {
+      return (await request<{ data: IntakeDetail }>(`${intake(id)}${deps.buildQuery({ ...params })}`)).data;
+    },
+    async getIntakeFile(id: string) {
+      return (await request<{ data: { url: string; expiresIn: number } }>(`${intake(id)}/file`)).data.url;
+    },
+    async extractIntake(id: string) { await request(`${intake(id)}/extract`, json('POST')); },
+    /** 경고가 있으면 422(details.scanId) → acknowledgedScan으로 다시 */
+    async analyzeIntake(id: string, acknowledgedScan?: string | null) {
+      await request(`${intake(id)}/analyze`, json('POST', { transferConfirmed: true, acknowledgedScan }));
+    },
+    async retryIntake(id: string) { await request(`${intake(id)}/retry`, json('POST')); },
+    async registerIntake(id: string, body: IntakeRegistration) {
+      return (await request<{ data: { projectId: string; created: boolean } }>(`${intake(id)}/register`, json('POST', body))).data;
+    },
+    async discardIntake(id: string) { await request(intake(id), json('DELETE')); },
+    async deleteIntakeSource(id: string) { await request(`${intake(id)}/source`, json('DELETE')); },
 
     // ── 외부 AI 수동 리뷰 (Sprint 5) ──
     listReviews(projectId: string, params?: { limit?: number; offset?: number }) {
