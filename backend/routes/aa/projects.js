@@ -6,6 +6,7 @@ const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
 const { loadProject } = require('../../middleware/aa-project');
 const { sendError, wrap } = require('../../lib/aa/errors');
+const { cleanup: cleanupIntakes } = require('../../lib/aa/intake');
 const { validateModel, placementWarnings } = require('../../lib/aa/architecture-validator');
 const { scanForSecrets } = require('../../lib/aa/sensitive-scan');
 const { emptyModel, README_TEMPLATE } = require('../../lib/aa/empty-model');
@@ -235,6 +236,8 @@ router.delete('/:projectId', wrap(async (req, res) => {
     .eq('id', req.project.id)
     .eq('user_id', req.user.id);
   if (error) throw error;
+  // 이 프로젝트를 만든 자료의 원본 파일도 지운다. 실패하면 정기 정리가 다시 지운다
+  await cleanupIntakes(req.user.id).catch((err) => console.error('[aa] intake cleanup failed', err?.code ?? err?.name));
   res.status(204).end();
 }));
 

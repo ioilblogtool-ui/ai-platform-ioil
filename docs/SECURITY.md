@@ -71,6 +71,8 @@ router.get('/items', requireAuth, async (req, res) => {
 ### AA Workbench 접근 경계
 - AA 테이블(`aa_*`)과 RPC는 **API 전용**이다. `anon`·`authenticated` 권한을 회수하고 RLS를 켜되 정책을 두지 않아, 브라우저의 Supabase 클라이언트로는 읽거나 쓸 수 없다. `service_role`(백엔드)만 접근한다.
 - `/api/aa/projects/:projectId/*`는 모두 `router.param('projectId', loadProject)`를 거친다. 프로젝트가 없거나 다른 사용자의 것이면 **404 `NOT_FOUND`** (존재 여부를 드러내지 않도록 403이 아님). 하위 라우터를 새로 붙일 때도 `projects.js` 안에 붙여 이 확인을 거치게 한다.
+- 요구사항 자료(`/api/aa/intakes/:id`)는 `router.param`이 소유권을 확인한다(없거나 남의 것 → 404). 원본 파일은 비공개 버킷 `aa-intake`(20MB, PDF·Word만)에 두고 `storage.objects`에 정책을 만들지 않는다. 브라우저는 백엔드가 만든 주소로만 올리고(덮어쓰기 불가) 연다(1분).
+- 자료는 키·토큰이 있으면 Claude로 보내지 않고, IP·내부 도메인·이메일·공개 제한 문구는 확인을 받는다. 버리면 파일과 원문을 바로 지우고, 등록하지 않은 자료는 7일 뒤 지운다. 원문과 AI 응답은 로그에 남기지 않는다.
 - 설계 모델에 키·토큰·PEM으로 보이는 값이 있으면 저장을 거부한다(V12, `lib/aa/sensitive-scan.js`).
 - 외부 AI로 보내는 내보내기(README·Ask AI 번들)도 같은 검사를 거친다. 확실한 비밀값은 차단하고, 의심 항목은 사용자가 확인해야 내보낸다.
 - Mermaid 미리보기는 `securityLevel: 'strict'`, `htmlLabels: false`로 렌더링하고 SVG를 `<img>` data URL로 표시한다 (SVG 안의 스크립트·링크 실행 불가).
@@ -159,7 +161,7 @@ app.use(cors({
 프로덕션 배포 시 `FRONTEND_URL`을 실제 Vercel 도메인으로 설정.
 
 ### 본문 크기 한도 (`backend/app.js`)
-- 기본 100KB. AA 설계 저장(`/api/aa/projects/:id/architecture`) 2MB, AA 수동 리뷰(`.../reviews`) 1MB만 예외. 예외 파서는 전역 파서보다 먼저 등록해야 한다.
+- 기본 100KB. AA 설계 저장(`/api/aa/projects/:id/architecture`) 2MB, AA 수동 리뷰(`.../reviews`)와 요구사항 자료(`/api/aa/intakes`) 1MB만 예외. 예외 파서는 전역 파서보다 먼저 등록해야 한다.
 - 초과는 413 `PAYLOAD_TOO_LARGE`, 잘못된 JSON은 400 `VALIDATION_FAILED` (500으로 덮지 않음). `test/api/http.test.js`가 검사한다.
 - 5xx 응답의 `error` 문구는 `hideServerErrors`가 일반 문구로 바꾸고 원문은 서버 로그에만 남긴다.
 

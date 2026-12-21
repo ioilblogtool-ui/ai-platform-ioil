@@ -220,6 +220,10 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 검증·정규화·해시·Diff·내보내기는 `backend/lib/aa/`. 컴포넌트 타입 정의는 `type-registry.json` 한 곳 (`/api/aa/meta/types`가 같은 객체를 `no-cache`로 내보냄)
 - DB는 `supabase/migrations/` (원래 블록별 정의는 `supabase/legacy/schema_aa_workbench.sql`). `aa_*` 테이블은 API 전용(anon·authenticated 권한 없음). Draft 저장은 `aa_save_draft` RPC (revision 다르면 409)
 - 오류 응답은 `lib/aa/errors.js`의 `sendError()` (`{ error, code, details }`)
+- 요구사항 자료 분석(Intake, `/api/aa/intakes`): PDF·Word·붙여넣기 → Markdown → Claude 2회(추출·구성) → 확인 → `aa_register_intake`로 한 번에 등록. 서버 `AA_INTAKE_ENABLED=true`일 때만 열리고 아니면 404. 화면은 아직 없다
+  - `lib/aa/intake.js`(상태·백그라운드 작업·정리), `intake-read.js`(파일 읽기, 별도 스레드에서만), `intake-ai.js`(프롬프트·스키마), `intake-check.js`(원문 대조), `intake-register.js`(등록 검사). 모델은 `AA_INTAKE_MODEL`
+  - 원본은 비공개 버킷 `aa-intake`에 두고 백엔드가 만든 짧은 유효 시간의 주소로만 올리고 연다. 지울 때는 파일을 먼저 지운다. 자료 원문과 AI 응답은 로그에 남기지 않는다
+  - 테스트는 가상 문서(`backend/test/fixtures/intake-main.*`)로만 한다. 실제 고객 자료를 넣지 않는다
 - 배포 플래그: `NEXT_PUBLIC_AA_OPS_STRATEGY=false`면 운영 설계 팔레트·구조화 전략 폼을 숨긴다
 
 ### Casebook (`/casebook`)
