@@ -8,6 +8,13 @@ export async function mailIds(to: string): Promise<string[]> {
   return (await res.json()).messages.map((m: { ID: string }) => m.ID);
 }
 
+/** 인증번호를 요청하기 직전에 부른다. 지금까지 온 메일 ID를 돌려준다.
+ *  로컬 Supabase는 같은 계정에 1초 안에 다시 보내지 않으므로(max_frequency) 앞 테스트의 메일과 간격을 둔다 */
+export async function mailsBeforeSend(to: string): Promise<string[]> {
+  await new Promise((r) => setTimeout(r, 1500));
+  return mailIds(to);
+}
+
 /** before에 없던 새 메일이 올 때까지 기다려 인증번호를 돌려준다 */
 export async function waitForCode(to: string, before: string[]): Promise<string> {
   for (let i = 0; i < 40; i++) {

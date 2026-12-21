@@ -1,7 +1,7 @@
 // 테스트가 만든 데이터를 앱 API로 지운다 (소유권 검사를 그대로 거친다).
 import { createClient } from '@supabase/supabase-js';
 import { API_URL, TEST_PREFIX, isLocal, supabaseConfig, userA } from './env';
-import { mailIds, waitForCode } from './mail';
+import { mailsBeforeSend, waitForCode } from './mail';
 
 let token: string | null = null;
 
@@ -11,7 +11,7 @@ async function passEmailCode(accessToken: string) {
     method: 'POST', body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
   });
-  const before = await mailIds(userA.email);
+  const before = await mailsBeforeSend(userA.email);
   const sent = await post('/api/auth/email-code', {});
   if (!sent.ok) throw new Error(`인증번호 요청 실패 ${sent.status}`);
   const verified = await post('/api/auth/email-code/verify', { code: await waitForCode(userA.email, before) });

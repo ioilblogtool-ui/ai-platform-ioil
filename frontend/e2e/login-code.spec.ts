@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { API_URL, isLocal, skipReason, supabaseConfig, userA } from './env';
-import { mailIds, waitForCode } from './mail';
+import { mailIds, mailsBeforeSend, waitForCode } from './mail';
 
 test.skip(!!skipReason || !isLocal, skipReason || '로컬 Supabase가 아니라 메일함을 읽을 수 없습니다');
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -11,7 +11,7 @@ const me = (token: string) => fetch(`${API_URL}/api/auth/me`, { headers: { Autho
 const client = () => createClient(supabaseConfig.url, supabaseConfig.anonKey, { auth: { persistSession: false } });
 
 test('비밀번호 다음에 메일 인증번호까지 넣어야 들어간다', async ({ page }) => {
-  const before = await mailIds(userA.email);
+  const before = await mailsBeforeSend(userA.email);
   await page.goto('/auth');
   await page.getByLabel('이메일').fill(userA.email);
   await page.getByLabel('비밀번호', { exact: true }).fill(userA.password);
@@ -53,7 +53,7 @@ test('Supabase를 직접 불러도 한 단계만으로는 API가 열리지 않�
   expect((await me(byPassword.data.session!.access_token)).status).toBe(403);
 
   const mailOnly = client();
-  const before = await mailIds(userA.email);
+  const before = await mailsBeforeSend(userA.email);
   expect((await mailOnly.auth.signInWithOtp({ email: userA.email, options: { shouldCreateUser: false } })).error).toBeNull();
   const byMail = await mailOnly.auth.verifyOtp({ email: userA.email, token: await waitForCode(userA.email, before), type: 'email' });
   expect((await me(byMail.data.session!.access_token)).status).toBe(403);

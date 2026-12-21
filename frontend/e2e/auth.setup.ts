@@ -1,11 +1,11 @@
 // 로그인 한 번 → 세션(쿠키)을 저장해 다른 테스트가 재사용한다.
 import { test as setup, expect } from '@playwright/test';
 import { AUTH_FILE, isLocal, skipReason, userA } from './env';
-import { mailIds, waitForCode } from './mail';
+import { mailsBeforeSend, waitForCode } from './mail';
 
 setup('테스트 사용자 A로 로그인', async ({ page }) => {
   setup.skip(!!skipReason, skipReason || '');
-  const before = isLocal ? await mailIds(userA.email) : [];
+  const before = isLocal ? await mailsBeforeSend(userA.email) : [];
   await page.goto('/auth');
   await page.getByLabel('이메일').fill(userA.email);
   await page.getByLabel('비밀번호', { exact: true }).fill(userA.password);
