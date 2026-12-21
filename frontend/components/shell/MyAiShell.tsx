@@ -36,9 +36,11 @@ export default function MyAiShell({ children }: { children: React.ReactNode }) {
 
   const [activeModules, setActiveModules] = useState<string[] | null>(null); // null = 로딩중
 
-  // 본문은 모듈 목록을 기다리지 않고 바로 불러온다
+  // 본문은 모듈 목록을 기다리지 않고 바로 불러온다.
+  // 로그인 확인에 실패해 /auth로 보낸 뒤 늦게 온 응답이 다시 설정 화면으로 옮기지 않게 한다
   useEffect(() => {
     if (!signedIn) return;
+    let alive = true;
     (async () => {
       // setup 페이지는 모듈 체크 불필요
       if (pathname === '/my-ai/setup') {
@@ -48,6 +50,7 @@ export default function MyAiShell({ children }: { children: React.ReactNode }) {
 
       try {
         const res = await getMyAiModules();
+        if (!alive) return;
         const modules: { module_key: string; is_active: boolean }[] = res?.data ?? [];
         const active = modules.filter(m => m.is_active).map(m => m.module_key);
 
@@ -59,9 +62,10 @@ export default function MyAiShell({ children }: { children: React.ReactNode }) {
 
         setActiveModules(active);
       } catch {
-        setActiveModules([]);
+        if (alive) setActiveModules([]);
       }
     })();
+    return () => { alive = false; };
   }, [signedIn, pathname]);
 
   // 활성 모듈 기준으로 표시할 네비 구성

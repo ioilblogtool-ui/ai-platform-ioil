@@ -28,6 +28,27 @@ test('저장된 로그인이 유효하지 않으면 로그인 화면으로 보�
   }
 });
 
+test('로그인 화면으로 보낸 뒤 늦게 온 응답이 화면을 다시 옮기지 않는다', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const cors = { 'access-control-allow-origin': '*' };
+  await page.route('**/api/auth/me', (route) => route.request().method() === 'OPTIONS' ? route.continue() : route.fulfill({
+    status: 401, json: { error: '유효하지 않은 토큰입니다.' }, headers: cors,
+  }));
+  await page.route('**/api/my-ai/modules', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.continue();
+    await held;
+    return route.fulfill({ json: { data: [] }, headers: cors });
+  });
+  await page.goto('/my-ai/reports');
+  await expect(page).toHaveURL(/\/auth/);
+  const late = page.waitForResponse('**/api/my-ai/modules');
+  release();
+  await late;
+  await page.waitForTimeout(1000);
+  await expect(page).toHaveURL(/\/auth/);
+});
+
 test('백엔드에 연결하지 못하면 화면을 닫지 않는다', async ({ page }) => {
   await page.route('**/api/auth/me', (route) => route.abort());
   await page.goto('/aa/projects');
