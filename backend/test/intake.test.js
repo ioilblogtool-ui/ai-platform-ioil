@@ -1,5 +1,5 @@
 // 요구사항 자료 분석: 파일 읽기, AI 결과 검사, 등록 요청 검사 (DB·Claude 없음).
-// test/fixtures/intake-main.*는 시험용으로 새로 쓴 가상 문서다.
+// test/fixtures/intake-*는 시험용으로 새로 쓴 가상 문서다. intake-word-*는 Word 2021에서 저장했다.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -20,6 +20,29 @@ for (const kind of ['docx', 'pdf']) {
     for (const row of rows) assert.ok(row.split('|').every((c, i, all) => i === 0 || i === all.length - 1 || c.trim()), row);
     assert.ok(extractor);
     assert.deepEqual(pages.map((p) => p.page), kind === 'pdf' ? [1, 2, 3, 4, 5] : []);
+  });
+}
+
+/** Word는 칸 테두리를 짧은 조각으로 나눠 그리고, PDF에서는 글자와 숫자 사이가 벌어진다 → 공백을 빼고 비교 */
+const wordRows = async (name, kind) => (await readInWorker(fixture(`intake-word-${name}.${kind}`), kind)).text.split('\n')
+  .filter((l) => l.startsWith('|')).map((l) => l.replace(/\s+/g, '').split('|').slice(1, -1));
+
+for (const kind of ['docx', 'pdf']) {
+  test(`Word에서 저장한 ${kind}: 합친 칸 때문에 칸이 밀리지 않고, 합친 분류는 행마다 적는다`, async () => {
+    const rows = await wordRows('merged', kind);
+    assert.deepEqual(rows.filter((r) => /^FUN-/.test(r[1])).map((r) => [r.length, r[0], r[1], r[2]]), [
+      [4, '회원', 'FUN-101', '회원가입'], [4, '회원', 'FUN-102', '회원탈퇴'], [4, '회원', 'FUN-103', '등급관리'],
+      [4, '상품', 'FUN-201', '상품검색'], [4, '상품', 'FUN-202', '상품비교'],
+    ]);
+    assert.deepEqual(rows.find((r) => r[2] === 'SEC-001'), ['요구사항고유번호', '', 'SEC-001']);
+    assert.deepEqual(rows.filter((r) => r[1] === '세부내용').map((r) => [r[0], r[2].endsWith('-접속기록을1년보관한다.')]), [['상세설명', true], ['상세설명', true]]);
+  });
+
+  test(`Word에서 저장한 ${kind}: 합친 분류 칸이 쪽을 넘어가도 요구사항 40개가 한 행씩 남는다`, async () => {
+    const rows = (await wordRows('cross', kind)).filter((r) => r[1].startsWith('DAT-'));
+    assert.deepEqual(rows.map((r) => [r[0], r[1], r[2]]), Array.from({ length: 40 }, (_, i) =>
+      [i < 28 ? '이관' : '검증', `DAT-${String(i + 1).padStart(3, '0')}`, `자료${i + 1}번이관`]));
+    rows.forEach((r, i) => assert.equal(r[3], `자료${i + 1}번을옮기고건수를대조한다.${`이관결과${i + 1}은담당자가확인한다.`.repeat(i % 5 + 1)}`));
   });
 }
 

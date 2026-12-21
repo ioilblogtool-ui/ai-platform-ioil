@@ -4,8 +4,8 @@ const mammoth = require('mammoth');
 const TurndownService = require('turndown');
 
 const EXTRACTOR = {
-  docx: `mammoth@${require('mammoth/package.json').version}+turndown@${require('turndown/package.json').version}`,
-  pdf: 'unpdf@3.1.0+rulings-1',
+  docx: `mammoth@${require('mammoth/package.json').version}+turndown@${require('turndown/package.json').version}+tables-2`,
+  pdf: 'unpdf@3.1.0+rulings-2',
 };
 const MAX_RULINGS = 4000;
 const MAX_UNZIPPED = 200 * 1024 * 1024;
@@ -29,11 +29,43 @@ function unzippedSize(buffer) {
   return total;
 }
 
+// 세로로 합친 칸의 짧은 글(분류 이름 등)은 걸친 행마다 적는다. 긴 글을 되풀이하면 같은 내용이 여러 번 나온다
+const MAX_REPEATED = 40;
 const cell = (s) => s.replace(/\s+/g, ' ').replace(/\|/g, '\\|').trim();
 function tableLines(rows) {
   const n = Math.max(...rows.map((r) => r.length));
   const line = (r) => `| ${Array.from({ length: n }, (_, i) => cell(r[i] ?? '')).join(' | ')} |`;
   return [line(rows[0]), `|${'---|'.repeat(n)}`, ...rows.slice(1).map(line)];
+}
+
+const isCell = (n) => /^T[DH]$/.test(n.nodeName);
+/** 칸 안의 글. 문단·목록·줄바꿈 사이는 띄운다 */
+function cellText(node) {
+  if (node.nodeType === 3) return node.data;
+  if (node.nodeName === 'BR') return ' ';
+  const inner = Array.from(node.childNodes).map(cellText).join('');
+  return /^(P|LI|UL|OL|TABLE|TR|TD|TH|H\d)$/.test(node.nodeName) ? ` ${inner} ` : inner;
+}
+/** <table> → 칸 배열. 합친 칸(colspan·rowspan) 때문에 다음 칸이 밀리지 않게 자리를 채운다 */
+function tableRows(table) {
+  const own = (tr) => { let p = tr.parentNode; while (p.nodeName !== 'TABLE') p = p.parentNode; return p === table; }; // 칸 안에 든 표의 행은 뺀다
+  const rows = [], down = []; // down[열] = 위에서 내려온 합친 칸 { left: 남은 행, text }
+  for (const tr of Array.from(table.querySelectorAll('tr')).filter(own)) {
+    const row = [];
+    const fromAbove = () => { while (down[row.length]?.left > 0) { const d = down[row.length]; d.left--; row.push(d.text); } };
+    for (const td of Array.from(tr.childNodes).filter(isCell)) {
+      fromAbove();
+      const text = cellText(td).trim(), span = (name) => Math.min(Math.max(Number(td.getAttribute(name)) || 1, 1), 500);
+      const cols = span('colspan'), left = span('rowspan') - 1;
+      for (let i = 0; i < cols; i++) {
+        if (left) down[row.length] = { left, text: !i && text.length <= MAX_REPEATED ? text : '' };
+        row.push(i ? '' : text);
+      }
+    }
+    fromAbove();
+    rows.push(row);
+  }
+  return rows.filter((x) => x.length);
 }
 
 async function readDocx(buffer) {
@@ -42,11 +74,10 @@ async function readDocx(buffer) {
   const td = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-' });
   td.escape = (s) => s; // 근거 문장을 원문 그대로 두기 위해 역슬래시를 넣지 않는다
   td.remove('img');
-  const text = (el) => Array.from(el.childNodes).map((x) => x.textContent).join(' ');
   td.addRule('table', {
     filter: 'table',
     replacement: (_, node) => {
-      const rows = Array.from(node.querySelectorAll('tr')).map((tr) => Array.from(tr.childNodes).filter((c) => /^T[DH]$/.test(c.nodeName)).map(text));
+      const rows = tableRows(node);
       return rows.length ? `\n\n${tableLines(rows).join('\n')}\n\n` : '';
     },
   });
@@ -56,6 +87,22 @@ async function readDocx(buffer) {
 const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
 const uniq = (v, t = 3) => v.sort((a, b) => a - b).filter((x, i, a) => !i || x - a[i - 1] > t);
 
+/** 한 줄 위의 짧은 선 조각을 잇고 짧은 선은 버린다. Word는 칸 테두리를 3pt쯤 되는 조각으로 나눠 그린다. at: 줄의 위치, a~b: 시작과 끝 */
+function joinSegments(segs) {
+  const lines = [];
+  for (const s of segs.sort((p, q) => p.at - q.at)) {
+    const line = lines.at(-1);
+    if (line && s.at - line[0].at < 1) line.push(s); else lines.push([s]);
+  }
+  return lines.flatMap((line) => {
+    const out = [];
+    for (const s of line.sort((p, q) => p.a - q.a)) {
+      const prev = out.at(-1);
+      if (prev && s.a <= prev.b + 1) prev.b = Math.max(prev.b, s.b); else out.push({ at: line[0].at, a: s.a, b: s.b });
+    }
+    return out;
+  }).filter((s) => s.b - s.a > 5);
+}
 /** 페이지의 가로선·세로선 (얇은 사각형, 선, 큰 사각형의 네 변) */
 async function rulings(page, OPS) {
   const { fnArray, argsArray } = await page.getOperatorList();
@@ -69,12 +116,13 @@ async function rulings(page, OPS) {
       const b = a[2], p = [[b[0], b[1]], [b[2], b[3]]].map(([x, y]) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]);
       const [x0, x1] = [p[0][0], p[1][0]].sort((x, y) => x - y), [y0, y1] = [p[0][1], p[1][1]].sort((x, y) => x - y);
       const w = x1 - x0, h = y1 - y0;
-      if (h < 3 && w > 5) H.push({ y: (y0 + y1) / 2, x0, x1 });
-      else if (w < 3 && h > 5) V.push({ x: (x0 + x1) / 2, y0, y1 });
-      else if (w > 15 && h > 8 && h < 780) { H.push({ y: y0, x0, x1 }, { y: y1, x0, x1 }); V.push({ x: x0, y0, y1 }, { x: x1, y0, y1 }); }
+      if (h < 3 || w < 3) {
+        if (h < 3) H.push({ at: (y0 + y1) / 2, a: x0, b: x1 });
+        if (w < 3) V.push({ at: (x0 + x1) / 2, a: y0, b: y1 });
+      } else if (w > 15 && h > 8 && h < 780) { H.push({ at: y0, a: x0, b: x1 }, { at: y1, a: x0, b: x1 }); V.push({ at: x0, a: y0, b: y1 }, { at: x1, a: y0, b: y1 }); }
     }
   });
-  return { H, V };
+  return { H: joinSegments(H).map((s) => ({ y: s.at, x0: s.a, x1: s.b })), V: joinSegments(V).map((s) => ({ x: s.at, y0: s.a, y1: s.b })) };
 }
 /** 이어진 선끼리 묶어 표 격자로 만든다 */
 function grids({ H, V }) {
@@ -128,14 +176,25 @@ async function readPdf(buffer) {
       }
       if (!used.size) continue;
       rest = rest.filter((t) => !used.has(t));
-      const rows = ys.slice(0, -1).map((_, r) => xs.slice(0, -1).map((_, c) => toLines(cells.get(`${r},${c}`) ?? []).map((l) => l.s).join(' '))).filter((r) => r.some(Boolean));
-      blocks.push({ y: ys[0], rows });
+      const table = ys.slice(0, -1).map((_, r) => xs.slice(0, -1).map((_, c) => toLines(cells.get(`${r},${c}`) ?? []).map((l) => l.s).join(' ')));
+      const rows = table.filter((row) => row.some(Boolean));
+      // 위 칸과 사이에 선이 없는 빈 칸 = 세로로 합친 칸
+      const open = (r, c) => { const mx = (xs[c] + xs[c + 1]) / 2; return r > 0 && !h.some((x) => Math.abs(x.y0 - ys[r]) < 4 && x.x0 <= mx && x.x1 >= mx); };
+      table.forEach((row, r) => row.forEach((s, c) => {
+        if (!s && row.some(Boolean) && open(r, c) && table[r - 1][c].length <= MAX_REPEATED) row[c] = table[r - 1][c];
+      }));
+      const joined = rows.map((row) => open(table.indexOf(row), 0)); // 첫 칸이 위 행과 합쳐졌는지
+      blocks.push({ y: ys[0], rows, joined });
     }
     blocks.push(...toLines(rest));
     pages.push({ height: page.view[3], blocks: blocks.sort((a, b) => b.y - a.y) });
   }
   return { ...joinPages(pages), pageCount: pages.length };
 }
+
+const ID_CELL = /^[A-Za-z가-힣]{1,12}([-_. ]?[A-Za-z0-9]{1,8}){0,3}[-_. ]?\d{1,5}$/;
+/** 첫 칸이 빈 행이 앞 행의 나머지인지, 분류 칸이 쪽을 넘어 합쳐진 새 행인지. 같은 열에 다른 번호가 있으면 새 행이다 */
+const isNewRow = (row, before) => row.some((c, i) => i > 0 && ID_CELL.test(c) && ID_CELL.test(before[i]) && c !== before[i]);
 
 /** 되풀이되는 머리글·쪽번호를 빼고, 쪽을 넘어간 표를 잇는다. pages는 각 쪽이 시작하는 글자 위치 */
 function joinPages(pages) {
@@ -149,13 +208,16 @@ function joinPages(pages) {
       if (repeated(p, b)) continue;
       const prev = out.at(-1);
       if (b.rows && first && prev?.rows && prev.rows[0].length === b.rows[0].length) { // 쪽을 넘어 이어진 표
-        let rows = b.rows;
-        if (rows[0].join() === prev.rows[0].join()) rows = rows.slice(1);
-        if (rows[0] && !rows[0][0] && rows[0].some(Boolean)) { // 첫 칸이 비었으면 앞쪽 마지막 행의 나머지
-          const q = prev.rows.at(-1);
-          rows[0].forEach((c, i) => { if (c) q[i] = `${q[i]} ${c}`.trim(); });
-          rows = rows.slice(1);
+        let rows = b.rows, joined = b.joined ?? [];
+        const skip = () => { rows = rows.slice(1); joined = joined.slice(1); };
+        if (rows[0].join() === prev.rows[0].join()) skip();
+        const last = prev.rows.at(-1), fresh = rows[0] && isNewRow(rows[0], last);
+        if (rows[0] && !rows[0][0] && !fresh) { // 첫 칸이 비었으면 앞쪽 마지막 행의 나머지
+          rows[0].forEach((c, i) => { if (c) last[i] = `${last[i]} ${c}`.trim(); });
+          skip();
         }
+        // 앞쪽에서 이어진 합친 칸의 글을 채운다
+        if (last[0].length <= MAX_REPEATED) for (let i = 0; i < rows.length && !rows[i][0] && (joined[i] || (i === 0 && fresh)); i++) rows[i][0] = last[0];
         prev.rows.push(...rows);
         prev.pages.push(...rows.map(() => index + 1));
       } else out.push(b.rows ? { rows: b.rows, pages: b.rows.map(() => index + 1) } : { s: b.s, page: index + 1 });
