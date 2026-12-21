@@ -63,6 +63,11 @@ router.get('/items', requireAuth, async (req, res) => {
 // 새 라우트 그룹 추가 시 반드시 auth check 포함
 ```
 
+### 메일 인증번호 로그인
+- `signInWithOtp`는 항상 `shouldCreateUser: false`로 부른다 (초대받지 않은 이메일로 계정이 생기지 않게)
+- 없는 계정에도 화면은 보낸 것과 똑같이 표시한다. 다만 Supabase 응답 자체는 달라서 네트워크 응답을 보면 구분할 수 있다
+- 비밀번호를 대신하는 로그인이며 2단계 인증이 아니다. 메일함에 접근할 수 있으면 로그인할 수 있다
+
 ### AA Workbench 접근 경계
 - AA 테이블(`aa_*`)과 RPC는 **API 전용**이다. `anon`·`authenticated` 권한을 회수하고 RLS를 켜되 정책을 두지 않아, 브라우저의 Supabase 클라이언트로는 읽거나 쓸 수 없다. `service_role`(백엔드)만 접근한다.
 - `/api/aa/projects/:projectId/*`는 모두 `router.param('projectId', loadProject)`를 거친다. 프로젝트가 없거나 다른 사용자의 것이면 **404 `NOT_FOUND`** (존재 여부를 드러내지 않도록 403이 아님). 하위 라우터를 새로 붙일 때도 `projects.js` 안에 붙여 이 확인을 거치게 한다.

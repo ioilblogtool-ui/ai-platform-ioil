@@ -268,8 +268,8 @@
       "max_frequency": "1s",
       // Number of characters used in the email OTP.
       "otp_length": 6,
-      // Number of seconds before the email OTP expires (defaults to 1 hour).
-      "otp_expiry": 3600,
+      // 로그인 인증번호 유효 시간(초). 운영은 대시보드에서 따로 맞춘다 (README "메일 인증번호 로그인")
+      "otp_expiry": 600,
 
       // Use a production-ready SMTP server
       // "smtp": {
@@ -282,13 +282,13 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // 기본 양식에는 링크만 있어서 인증번호({{ .Token }})를 넣은 양식을 쓴다. 운영은 대시보드에 같은 내용을 붙여 넣는다
+      "template": {
+        "magic_link": {
+          "subject": "AI Platform 로그인 인증번호",
+          "content_path": "./supabase/templates/login-code.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

@@ -163,6 +163,14 @@ idea → planned → designed → ready_dev → in_dev → deployed → archived
 - 자정 KST 자동 아이디어 생성은 운영에서 꺼져 있다. `SCHEDULER_USER_ID`를 지정하면 서버 기동 시 등록되며, 대시보드 버튼을 통한 수동 생성은 계속 사용할 수 있다.
 - Railway **Deploy Logs**에서 `http_request`로 필터링하면 메서드, API 경로 패턴, 응답 상태, 처리 시간을 확인할 수 있다. `/health`와 `OPTIONS`는 제외한다.
 
+### 메일 인증번호 로그인
+
+`/auth`에서 비밀번호 대신 메일로 받은 인증번호로 로그인할 수 있다. 이미 있는 계정만 쓸 수 있고 새 계정은 만들지 않는다. 로컬은 `supabase/config.jsonc`에 설정돼 있고 메일은 http://127.0.0.1:54324 에서 본다. 운영은 Supabase 대시보드에서 한 번 설정한다.
+
+1. Authentication의 메일 발송에 custom SMTP를 연결한다. 기본 발송은 조직 멤버 주소로만, 시간당 2통까지 보낸다 ([Supabase 문서](https://supabase.com/docs/guides/auth/auth-smtp)).
+2. Magic link 메일 양식에 `supabase/templates/login-code.html` 내용을 붙여 넣는다. `{{ .Token }}`이 없으면 번호 없이 링크만 간다.
+3. Email OTP 만료 시간을 600초로 맞춘다. 공개 가입은 꺼 둔다.
+
 배포 후에는 `/health` 응답을 확인하고 운영 사이트에서 로그인과 콘텐츠 목록 조회를 확인한다. DB와 인증까지 확인하려면 로그인 이후 API 요청이 성공해야 한다.
 
 ## 관련 문서
