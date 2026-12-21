@@ -99,7 +99,7 @@ ai-platform-ioil/
 │   │   ├── activity.js              ← logActivity(supabase, userId, ...) 헬퍼
 │   │   ├── parseJsonSafe.js, ideaFields.js, contentStatus.js ← 순수 로직 (단위 테스트 대상)
 │   │   ├── scheduler.js             ← 활성화 시 매일 자정 KST에 아이디어 생성
-│   │   ├── aa/                      ← AA 검증(V1~V19)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json
+│   │   ├── aa/                      ← AA 검증(V1~V19)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json, intake*.js(요구사항 자료 읽기·분석·등록)
 │   │   └── casebook/rules.js        ← Casebook 입력 규칙 (메모 길이·이메일/전화번호 거부, 설정 코드 검사, 개선 상태 전이)
 │   └── routes/
 │       ├── auth.js                  ← POST /api/auth/*
@@ -117,7 +117,7 @@ ai-platform-ioil/
 │       ├── prompts.js               ← /api/prompts (프롬프트 라이브러리 CRUD)
 │       ├── templates.js             ← /api/templates (문서 템플릿 CRUD)
 │       ├── my-ai/                   ← /api/my-ai/* (자산·가계부·목표·리포트 등)
-│       ├── aa/                      ← /api/aa/projects (+ 하위: requirements·notes·reviews·export·architecture/versions·compare), /api/aa/meta
+│       ├── aa/                      ← /api/aa/projects (+ 하위: requirements·notes·reviews·export·architecture/versions·compare), /api/aa/meta, /api/aa/intakes (요구사항 자료 분석)
 │       └── casebook/                ← /api/casebook/{settings,cases(+events·retro),improvements,versions}
 │
 └── supabase/
@@ -191,7 +191,8 @@ aa_projects (1)                         AA Workbench (API 전용 — 아래 SECU
   ├──< aa_architecture_versions         발행된 버전 (불변)
   ├──< aa_requirements                  요구사항
   ├──< aa_reviews ──< aa_review_answers 외부 AI 수동 리뷰
-  └──< aa_notes                         메모·질문·결정
+  ├──< aa_notes                         메모·질문·결정
+  └──< aa_intakes                       요구사항 자료와 분석 결과 (등록 전에는 프로젝트 없음, 원본 파일은 Storage aa-intake)
 
 cb_cases (1)                            Casebook (API 전용, 사용자별 코드 목록은 cb_settings)
   ├──< cb_events                        단계 이벤트 (스텝 코드·분·결과 코드)

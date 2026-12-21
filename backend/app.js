@@ -41,6 +41,7 @@ const ROUTES = [
   // AA Workbench (버전·리뷰·내보내기 등은 projects 라우터 안에 중첩)
   ['/api/aa/projects', require('./routes/aa/projects')],
   ['/api/aa/meta',     require('./routes/aa/meta')],
+  ['/api/aa/intakes',  require('./routes/aa/intakes')],   // 요구사항 자료 분석 (AA_INTAKE_ENABLED=true일 때만 열림)
 
   // Casebook (케이스 기록·개선 로그). 이벤트·회고는 cases 라우터 안에 중첩
   ['/api/casebook/settings',     require('./routes/casebook/settings')],
@@ -66,6 +67,8 @@ function createApp() {
   app.use('/api/aa/projects/:projectId/architecture', express.json({ limit: '2mb' }));
   // 외부 AI 수동 리뷰 저장: 답변 256KiB + 번들 원문 512KiB가 들어오므로 1MB (Sprint 5 Q7). 값별 한도는 라우트가 검사한다
   app.use('/api/aa/projects/:projectId/reviews', express.json({ limit: '1mb' }));
+  // 요구사항 자료 분석: 붙여넣은 글(5만 자)과 등록할 결과 1MB
+  app.use('/api/aa/intakes', express.json({ limit: '1mb' }));
   app.use(express.json());   // 그 외 경로는 기본 100KB
   app.use(hideServerErrors);
 

@@ -4,11 +4,11 @@ const { DEFAULT_MODEL, readText } = require('./claudeModels');
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
-function buildParams({ model = DEFAULT_MODEL, effort = 'low', maxTokens, system, messages, prompt }) {
+function buildParams({ model = DEFAULT_MODEL, effort = 'low', maxTokens, system, messages, prompt, schema }) {
   return {
     model,
     max_tokens: maxTokens, // 생각에 쓰는 토큰도 포함한 한도
-    output_config: { effort },
+    output_config: { effort, ...(schema ? { format: { type: 'json_schema', schema } } : {}) },
     ...(system ? { system } : {}),
     messages: messages ?? [{ role: 'user', content: prompt }],
   };
@@ -30,9 +30,21 @@ async function askClaude(options) {
   };
 }
 
+/**
+ * 정해진 모양(schema)의 JSON으로 답을 받는다. 끝까지 만든 답만 돌려주고, 잘렸으면 code가 붙은 오류를 던진다.
+ * options: askClaude와 같고 schema·signal 추가 → { data, usage: { input, output } }
+ */
+async function askClaudeJson({ signal, ...options }) {
+  const response = await anthropic.messages.stream(buildParams(options), { signal }).finalMessage();
+  if (response.stop_reason !== 'end_turn' && response.stop_reason !== 'refusal') {
+    throw Object.assign(new Error('AI 응답이 끝까지 만들어지지 않았습니다.'), { code: 'AI_TRUNCATED' });
+  }
+  return { data: JSON.parse(readText(response)), usage: { input: response.usage.input_tokens, output: response.usage.output_tokens } };
+}
+
 /** 답변을 조각마다 받아야 할 때 (SSE) */
 function streamClaude(options) {
   return anthropic.messages.stream(buildParams(options));
 }
 
-module.exports = { askClaude, streamClaude };
+module.exports = { askClaude, askClaudeJson, streamClaude };

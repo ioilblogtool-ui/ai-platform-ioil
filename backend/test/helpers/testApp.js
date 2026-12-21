@@ -9,6 +9,7 @@ const BACKEND_DIR = path.resolve(__dirname, '../..');
 
 process.env.ANTHROPIC_API_KEY ||= 'test-key-not-used';
 process.env.AI_RATE_LIMIT_MAX ||= '1000'; // 일반 테스트에서는 제한에 걸리지 않게
+process.env.AA_INTAKE_ENABLED = 'true'; // 꺼 두면 소유권 검사가 404에 가려진다
 
 // 요청 로그(console.log)는 테스트 출력이 지저분해지므로 끈다. 필요하면 DEBUG_TEST_LOGS=1
 if (!process.env.DEBUG_TEST_LOGS) console.log = () => {};

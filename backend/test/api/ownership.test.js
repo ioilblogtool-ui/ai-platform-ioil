@@ -116,6 +116,15 @@ const NOT_FOUND_CASES = [
   ['put',    `/api/my-ai/snapshots/${B.snapshot}`, { cash: 999 }],
   ['put',    `/api/my-ai/budget/fixed/${B.budgetFixed}`, { amount: 999 }],
   ['get',    `/api/my-ai/reports/${B.report}`],
+  // AA 요구사항 자료: router.param의 소유권 확인을 거친다 (Claude 호출 전에 막혀야 함)
+  ['get',    `/api/aa/intakes/${B.aaIntake}`],
+  ['get',    `/api/aa/intakes/${B.aaIntake}/file`],
+  ['post',   `/api/aa/intakes/${B.aaIntake}/extract`],
+  ['post',   `/api/aa/intakes/${B.aaIntake}/analyze`, { transferConfirmed: true }],
+  ['post',   `/api/aa/intakes/${B.aaIntake}/retry`],
+  ['post',   `/api/aa/intakes/${B.aaIntake}/register`, { name: '탈취', requirements: [] }],
+  ['delete', `/api/aa/intakes/${B.aaIntake}/source`],
+  ['delete', `/api/aa/intakes/${B.aaIntake}`],
   // Casebook: 케이스 하위 경로는 loadCase, 개선·버전은 user_id 조건으로 막는다
   ['get',    `/api/casebook/cases/${B.cbCase}`],
   ['patch',  `/api/casebook/cases/${B.cbCase}`, { stage: 'stage-2' }],
@@ -231,6 +240,7 @@ const LIST_PATHS = [
   '/api/my-ai/records?module_key=health',
   '/api/my-ai/reports',
   '/api/my-ai/snapshots',
+  '/api/aa/intakes',
   '/api/casebook/settings',
   '/api/casebook/cases',
   '/api/casebook/cases?package_code=pkg-a',

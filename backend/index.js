@@ -2,6 +2,7 @@
 require('dotenv').config();
 const { createApp } = require('./app');
 const { startScheduler } = require('./lib/scheduler');
+const { startCleanup } = require('./lib/aa/intake');
 
 const PORT = process.env.PORT || 4000;
 const app = createApp();
@@ -9,4 +10,5 @@ const app = createApp();
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`서버 실행 중: http://0.0.0.0:${PORT}`);
   startScheduler();
+  startCleanup();
 });

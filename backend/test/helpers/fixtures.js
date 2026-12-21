@@ -13,7 +13,7 @@ function idsFor(prefix) {
     asset: make(30), goal: make(31), realestate: make(32), snapshot: make(33),
     keyword: make(34), parenting: make(35), record: make(36), budget: make(37),
     budgetFixed: make(38), report: make(39), module: make(40),
-    aaProject: make(50),
+    aaProject: make(50), aaIntake: make(51),
     cbCase: make(60), cbEvent: make(61), cbRetro: make(62), cbImprovement: make(63), cbVersion: make(64),
   };
 }
@@ -63,6 +63,11 @@ function seedUser(key) {
 
   // AA Workbench: 하위 경로는 모두 router.param(loadProject)의 소유권 확인을 거친다
   supabase.seed('aa_projects', [{ id: id.aaProject, user_id: uid, name: `${tag} AA 프로젝트` }]);
+
+  supabase.seed('aa_intakes', [{
+    id: id.aaIntake, user_id: uid, project_id: null, status: 'extracted', source_kind: 'text', source_name: `${tag} 자료`,
+    source_text: `${tag} 자료 원문`, source_pages: [], runs: 0, created_at: '2026-12-01T00:00:00.000Z',
+  }]);
 
   // Casebook: 코드 목록은 범용 예시 값
   supabase.seed('cb_settings', [{ user_id: uid, codes: CB_CODES }]);
