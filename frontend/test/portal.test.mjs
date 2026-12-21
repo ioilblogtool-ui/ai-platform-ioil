@@ -1,7 +1,7 @@
 // 포털·로그인 표시 규칙 (lib/portal.ts)
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { contentRows, improvementRows, loginErrorMessage, relativeTime } from '../lib/portal.ts';
+import { cleanLoginCode, codeRequestError, codeVerifyError, contentRows, improvementRows, loginErrorMessage, relativeTime } from '../lib/portal.ts';
 
 const values = (rows) => rows.map((r) => r.value);
 
@@ -43,4 +43,26 @@ describe('loginErrorMessage', () => {
     assert.match(loginErrorMessage('Failed to fetch'), /연결하지 못했습니다/);
   });
   it('모르는 오류는 원문을 남긴다', () => assert.match(loginErrorMessage('Unexpected'), /Unexpected/));
+});
+
+describe('메일 인증번호', () => {
+  it('붙여 넣은 번호에서 숫자만 남긴다', () => {
+    assert.equal(cleanLoginCode(' 123 456\n'), '123456');
+    assert.equal(cleanLoginCode('번호: 12345678'), '12345678');
+    assert.equal(cleanLoginCode('123456789012'), '1234567890');
+    assert.equal(cleanLoginCode('abc'), '');
+  });
+  it('없는 계정은 보낸 것과 구분되지 않는다', () => {
+    assert.equal(codeRequestError(null), null);
+    assert.equal(codeRequestError({ code: 'otp_disabled', message: 'Signups not allowed for otp' }), null);
+  });
+  it('보내지 못한 이유는 알리되 서버 원문은 보이지 않는다', () => {
+    assert.match(codeRequestError({ code: 'over_email_send_rate_limit', message: 'x' }), /너무 자주/);
+    assert.match(codeRequestError({ message: 'Failed to fetch' }), /연결하지 못했습니다/);
+    assert.doesNotMatch(codeRequestError({ code: 'unexpected_failure', message: 'smtp secret detail' }), /smtp/);
+  });
+  it('틀리거나 만료된 번호를 안내한다', () => {
+    assert.match(codeVerifyError({ code: 'otp_expired', message: 'Token has expired or is invalid' }), /맞지 않거나 만료/);
+    assert.match(codeVerifyError({ message: 'Request rate limit reached' }), /너무 많습니다/);
+  });
 });
