@@ -2,9 +2,10 @@
 // PDF는 글자 위치와 표 테두리 선으로 칸을 되살린다. 줄 순서로만 읽으면 요구사항 번호가 문장 사이에 끼어든다.
 const mammoth = require('mammoth');
 const TurndownService = require('turndown');
+const { writeNumbers } = require('./intake-docx-numbers');
 
 const EXTRACTOR = {
-  docx: `mammoth@${require('mammoth/package.json').version}+turndown@${require('turndown/package.json').version}+tables-2`,
+  docx: `mammoth@${require('mammoth/package.json').version}+turndown@${require('turndown/package.json').version}+tables-2+numbers-1`,
   pdf: 'unpdf@3.1.0+rulings-2',
 };
 const MAX_RULINGS = 4000;
@@ -70,7 +71,7 @@ function tableRows(table) {
 
 async function readDocx(buffer) {
   if (unzippedSize(buffer) > MAX_UNZIPPED) throw fail('UNREADABLE');
-  const { value } = await mammoth.convertToHtml({ buffer }, { convertImage: mammoth.images.imgElement(async () => ({ src: '' })) });
+  const { value } = await mammoth.convertToHtml({ buffer: await writeNumbers(buffer) }, { convertImage: mammoth.images.imgElement(async () => ({ src: '' })) });
   const td = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-' });
   td.escape = (s) => s; // 근거 문장을 원문 그대로 두기 위해 역슬래시를 넣지 않는다
   td.remove('img');

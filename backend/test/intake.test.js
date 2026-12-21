@@ -4,6 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const JSZip = require('jszip');
 const { readInWorker } = require('../lib/aa/intake-read-worker');
 const { joinPages } = require('../lib/aa/intake-read');
 const { cleanExtract, cleanCompose, checkIds, indexSource, locate, overviewMd, scanSource } = require('../lib/aa/intake-check');
@@ -45,6 +46,36 @@ for (const kind of ['docx', 'pdf']) {
     rows.forEach((r, i) => assert.equal(r[3], `자료${i + 1}번을옮기고건수를대조한다.${`이관결과${i + 1}은담당자가확인한다.`.repeat(i % 5 + 1)}`));
   });
 }
+
+test('Word 자동 번호를 Word 화면에 보이는 그대로 적는다', async () => {
+  const { text } = await readInWorker(fixture('intake-word-numbers.docx'), 'docx');
+  // 기대값은 Word의 ListString에서 가져왔다: 제목 번호, 앞글자·자릿수, 하위 단계, 가나다·원·로마 숫자, 번호 다시 매기기
+  const expected = ['# 1. 개요', '## 1.1 배경', '## 1.2 범위', '# 2. 관리 기능', '## 2.1 사용자', 'ADM-01 관리자는', '1-1) 추가할', '1-2) 추가하면',
+    'ADM-02 관리자는', 'ADM-03 관리자는', '3-1) 예약은', '## 2.2 접근', 'SFR-007 로그인은', 'SFR-008 접속', '가. 첫째', '나. 둘째', '① 원', '② 원',
+    '(I) 로마', '(II) 로마', '-   글머리표', '# 3. 새 목록', 'ADM-01 번호를', 'ADM-02 다시', '| SFR-009 | 비밀번호 |', '| SFR-010 | 잠금 |', '| SFR-011 | 세션 |', '| SFR-012 | 알림 |'];
+  let at = 0;
+  for (const line of expected) {
+    const found = text.indexOf(`\n${line}`, at);
+    assert.ok(found >= 0, `순서대로 없음: ${line}`);
+    at = found + 1;
+  }
+});
+
+test('Word 번호 규칙이 없거나 어긋나도 본문은 읽는다', async () => {
+  const change = async (edit) => {
+    const zip = await JSZip.loadAsync(fixture('intake-word-numbers.docx'));
+    await edit(zip);
+    return (await readInWorker(await zip.generateAsync({ type: 'nodebuffer' }), 'docx')).text;
+  };
+  const numbering = 'word/numbering.xml';
+  for (const text of [
+    await change((zip) => zip.remove(numbering)),
+    await change(async (zip) => zip.file(numbering, (await zip.file(numbering).async('string')).replace(/<w:abstractNumId w:val="\d+"\/>/g, '<w:abstractNumId w:val="999"/>'))),
+  ]) {
+    assert.match(text, /관리자는 사용자를 추가할 수 있어야 한다/);
+    assert.ok(!text.includes('ADM-01'));
+  }
+});
 
 test('읽을 수 없는 파일은 이유를 알려 준다', async () => {
   const pdf = fixture('intake-main.pdf');
