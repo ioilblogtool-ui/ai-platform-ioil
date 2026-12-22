@@ -13,6 +13,8 @@ import {
 } from '@/lib/api';
 import Icon from '@/components/Icon';
 import { clickable } from '@/lib/clickable';
+import { isDebtType } from '@/lib/my-ai/net-worth';
+import LoanPrepayCard from '@/components/my-ai/LoanPrepayCard';
 
 // ─── 상수 ────────────────────────────────────────────────────────────────────
 
@@ -855,6 +857,9 @@ export default function AssetsPage() {
           )}
         </div>
       </div>
+
+      {/* ── 대출 추가 상환 계산 ─────────────────────────────────────────── */}
+      <LoanPrepayCard loans={assets.filter(a => isDebtType(a.asset_type))} />
 
       {/* ── 월별 자산 추이 (차트 + 테이블) ─────────────────────────────────── */}
       <div style={s.card}>
