@@ -3,10 +3,11 @@
 const mammoth = require('mammoth');
 const TurndownService = require('turndown');
 const { writeNumbers } = require('./intake-docx-numbers');
+const { ID_CELL, dropOverlays, closeSpacing, closeLabel, openSides, findColumns } = require('./intake-pdf-layout');
 
 const EXTRACTOR = {
   docx: `mammoth@${require('mammoth/package.json').version}+turndown@${require('turndown/package.json').version}+tables-2+numbers-1`,
-  pdf: 'unpdf@3.1.0+rulings-2',
+  pdf: 'unpdf@3.1.0+rulings-3',
 };
 const MAX_RULINGS = 4000;
 const MAX_UNZIPPED = 200 * 1024 * 1024;
@@ -137,21 +138,44 @@ function grids({ H, V }) {
   const g = new Map(); segs.forEach((s, i) => g.set(root(i), [...(g.get(root(i)) ?? []), s]));
   return [...g.values()].map((s) => {
     const h = s.filter((x) => x.h), v = s.filter((x) => !x.h);
-    return { h, v, xs: uniq(v.map((x) => x.x0)), ys: uniq(h.map((x) => x.y0)).reverse() };
+    return { h, v, xs: openSides(uniq(v.map((x) => x.x0)), h), ys: uniq(h.map((x) => x.y0)).reverse() };
   }).filter((t) => t.xs.length > 2 && t.ys.length > 1);
 }
-/** 글자 조각 → 위에서 아래, 왼쪽에서 오른쪽 줄 */
-function toLines(items) {
+/** 글자 조각 → 위에서 아래로 놓인 줄 { y, items } */
+function groupLines(items) {
   const lines = [];
   for (const t of [...items].sort((a, b) => b.y - a.y || a.x - b.x)) {
     const l = lines.find((k) => Math.abs(k.y - t.y) < Math.max(2, t.h * 0.4));
     if (l) l.items.push(t); else lines.push({ y: t.y, items: [t] });
   }
-  return lines.map((l) => {
+  return lines;
+}
+/** 글자 조각 → 위에서 아래, 왼쪽에서 오른쪽 줄 */
+function toLines(items) {
+  return groupLines(items).map((l) => {
     let s = '', end = null;
-    for (const t of l.items.sort((a, b) => a.x - b.x)) { if (end !== null && t.x - end > t.h * 0.15 && !s.endsWith(' ')) s += ' '; s += t.s; end = t.x + t.w; }
-    return { y: l.y, s: s.trim() };
+    for (const t of closeSpacing(l.items.sort((a, b) => a.x - b.x))) { if (end !== null && t.x - end > t.h * 0.15 && !s.endsWith(' ')) s += ' '; s += t.s; end = t.x + t.w; }
+    return { y: l.y, s: closeLabel(s.trim(), false) };
   }).filter((l) => l.s);
+}
+
+/** 표 밖의 글. 2단으로 짠 구간은 왼쪽 단을 다 읽고 오른쪽 단을 읽는다 */
+function textBlocks(items, tops, pageWidth) {
+  const lines = groupLines(items), out = [];
+  const flush = (part) => {
+    const col = findColumns(part.map((l) => l.items), pageWidth);
+    if (!col) { out.push(...toLines(part.flatMap((l) => l.items))); return; }
+    flush(part.slice(0, col.start));
+    out.push({ y: part[col.start].y, lines: [col.left, col.right].flatMap((side) => toLines(side.flat())) });
+    flush(part.slice(col.end));
+  };
+  let part = [];
+  for (const l of lines) { // 표를 사이에 두고 단을 잇지 않는다
+    if (part.length && tops.some((y) => y < part.at(-1).y && y > l.y)) { flush(part); part = []; }
+    part.push(l);
+  }
+  if (part.length) flush(part);
+  return out;
 }
 
 async function readPdf(buffer) {
@@ -161,7 +185,7 @@ async function readPdf(buffer) {
   const pages = [];
   for (let n = 1; n <= pdf.numPages; n++) {
     const page = await pdf.getPage(n);
-    const items = (await page.getTextContent()).items.filter((t) => t.str?.trim()).map((t) => ({ s: t.str, x: t.transform[4], y: t.transform[5], w: t.width, h: Math.abs(t.transform[3]) || 10 }));
+    const items = dropOverlays((await page.getTextContent()).items.filter((t) => t.str?.trim()).map((t) => ({ s: t.str, x: t.transform[4], y: t.transform[5], w: t.width, h: Math.abs(t.transform[3]) || 10 })));
     const blocks = [];
     let rest = items;
     for (const g of grids(await rulings(page, OPS))) {
@@ -177,7 +201,7 @@ async function readPdf(buffer) {
       }
       if (!used.size) continue;
       rest = rest.filter((t) => !used.has(t));
-      const table = ys.slice(0, -1).map((_, r) => xs.slice(0, -1).map((_, c) => toLines(cells.get(`${r},${c}`) ?? []).map((l) => l.s).join(' ')));
+      const table = ys.slice(0, -1).map((_, r) => xs.slice(0, -1).map((_, c) => closeLabel(toLines(cells.get(`${r},${c}`) ?? []).map((l) => l.s).join(' '), true)));
       const rows = table.filter((row) => row.some(Boolean));
       // 위 칸과 사이에 선이 없는 빈 칸 = 세로로 합친 칸
       const open = (r, c) => { const mx = (xs[c] + xs[c + 1]) / 2; return r > 0 && !h.some((x) => Math.abs(x.y0 - ys[r]) < 4 && x.x0 <= mx && x.x1 >= mx); };
@@ -187,13 +211,12 @@ async function readPdf(buffer) {
       const joined = rows.map((row) => open(table.indexOf(row), 0)); // 첫 칸이 위 행과 합쳐졌는지
       blocks.push({ y: ys[0], rows, joined });
     }
-    blocks.push(...toLines(rest));
-    pages.push({ height: page.view[3], blocks: blocks.sort((a, b) => b.y - a.y) });
+    blocks.push(...textBlocks(rest, blocks.map((b) => b.y), page.view[2]));
+    pages.push({ height: page.view[3], blocks: blocks.sort((a, b) => b.y - a.y).flatMap((b) => b.lines ?? b) });
   }
   return { ...joinPages(pages), pageCount: pages.length };
 }
 
-const ID_CELL = /^[A-Za-z가-힣]{1,12}([-_. ]?[A-Za-z0-9]{1,8}){0,3}[-_. ]?\d{1,5}$/;
 /** 첫 칸이 빈 행이 앞 행의 나머지인지, 분류 칸이 쪽을 넘어 합쳐진 새 행인지. 같은 열에 다른 번호가 있으면 새 행이다 */
 const isNewRow = (row, before) => row.some((c, i) => i > 0 && ID_CELL.test(c) && ID_CELL.test(before[i]) && c !== before[i]);
 
