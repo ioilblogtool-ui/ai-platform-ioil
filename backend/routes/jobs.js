@@ -53,10 +53,21 @@ router.post('/:id/skip', requireAuth, async (req, res) => {
     return res.status(400).json({ error: 'Failed 또는 Queued 상태만 스킵할 수 있습니다.' });
   }
 
-  await supabase
+  // 조회 뒤 재시도 등으로 상태가 바뀌었으면 덮어쓰지 않는다
+  const { data: updated, error: updateError } = await supabase
     .from('generation_jobs')
     .update({ status: 'skipped' })
-    .eq('id', req.params.id);
+    .eq('id', req.params.id)
+    .eq('user_id', req.user.id)
+    .in('status', ['failed', 'queued'])
+    .select('id');
+
+  if (updateError) {
+    return res.status(500).json({ error: updateError.message });
+  }
+  if (!updated?.length) {
+    return res.status(409).json({ error: '그사이 Job 상태가 바뀌었습니다. 새로고침 후 다시 시도하세요.' });
+  }
 
   res.json({ success: true });
 });
