@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase';
 import {
   sendMessage, getConversations, getMessages, deleteConversation,
   getProjects, createProject, getTokenStats,
-  getTasks, createTask, updateTask, deleteTask,
+  getTasks, createTask, updateTask, deleteTask, searchConversationBodies,
 } from '@/lib/api';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -14,7 +14,7 @@ import Brand from '@/components/Brand';
 import Icon from '@/components/Icon';
 import { SwitchService } from '@/components/ServiceNav';
 import { clickable } from '@/lib/clickable';
-import { conversationToMarkdown, filterConversations, markdownFileName } from '@/lib/chat-export';
+import { bodySearchQuery, conversationToMarkdown, markdownFileName, withBodyMatches } from '@/lib/chat-export';
 import { CHAT_MODELS, DEFAULT_CHAT_MODEL, loadChatModel, saveChatModel, toChatModel, type ChatModelKey } from '@/lib/chat-models';
 
 type Message = { id?: string; role: 'user' | 'assistant'; content: string; tokens_used?: number };
@@ -47,6 +47,8 @@ export default function Dashboard() {
   const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [search, setSearch] = useState('');
+  // 본문 검색 결과. 지금 검색어(query)와 같을 때만 쓴다
+  const [bodySearch, setBodySearch] = useState<{ query: string; matches: Record<string, string>; failed: boolean } | null>(null);
   const [exporting, setExporting] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -213,7 +215,21 @@ export default function Dashboard() {
 
   function newChat() { setActiveConvId(null); setMessages([]); }
 
-  const shownConversations = filterConversations(conversations, search);
+  // 본문 검색: 입력이 멈추고 0.3초 뒤 서버에 묻는다
+  const bodyQuery = bodySearchQuery(search);
+  useEffect(() => {
+    if (!bodyQuery) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      searchConversationBodies(bodyQuery)
+        .then(res => { if (!stale) setBodySearch({ query: bodyQuery, matches: Object.fromEntries((res?.data ?? []).map(d => [d.conversation_id, d.snippet])), failed: false }); })
+        .catch(() => { if (!stale) setBodySearch({ query: bodyQuery, matches: {}, failed: true }); });
+    }, 300);
+    return () => { stale = true; clearTimeout(timer); };
+  }, [bodyQuery]);
+  const currentBody = bodyQuery && bodySearch?.query === bodyQuery ? bodySearch : null;
+  const bodySearching = Boolean(bodyQuery) && !currentBody;
+  const shownConversations = withBodyMatches(conversations, search, currentBody?.matches ?? {});
 
   const fmtTokens = (n: number) => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : `${n}`;
 
@@ -280,18 +296,24 @@ export default function Dashboard() {
                 type="search"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="제목 검색" aria-label="대화 제목 검색"
+                placeholder="제목·내용 검색" aria-label="대화 제목·내용 검색"
                 className="ui-input"
                 style={{ boxSizing: 'border-box', width: '100%', height: 32, padding: '0 10px', fontSize: 12, marginBottom: 6 }}
               />
             )}
-            {conversations.length > 0 && shownConversations.length === 0 && (
-              <div role="status" style={{ fontSize: 12, color: 'var(--text-muted)', padding: '6px 10px' }}>제목이 맞는 대화가 없습니다</div>
+            {currentBody?.failed && (
+              <div role="status" style={{ fontSize: 12, color: 'var(--danger)', padding: '6px 10px' }}>내용 검색에 실패해 제목만 찾았습니다</div>
             )}
-            {shownConversations.map(c => (
+            {conversations.length > 0 && shownConversations.length === 0 && (
+              <div role="status" style={{ fontSize: 12, color: 'var(--text-muted)', padding: '6px 10px' }}>{bodySearching ? '내용을 찾는 중…' : '맞는 대화가 없습니다'}</div>
+            )}
+            {shownConversations.map(({ item: c, snippet }) => (
               <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 <button onClick={() => openConversation(c.id)} className="ui-nav" aria-current={activeConvId === c.id ? 'page' : undefined} title={c.title} style={{ minWidth: 0 }}>
-                  <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.title}</span>
+                  <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.title}</span>
+                    {snippet && <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{snippet}</span>}
+                  </span>
                   {convTokens[c.id] > 0 && <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-muted)' }}>{fmtTokens(convTokens[c.id])}</span>}
                 </button>
                 <button onClick={() => handleDeleteConv(c.id)} className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon" aria-label={`${c.title} 삭제`} title="대화 삭제"><Icon name="x" size={14} /></button>

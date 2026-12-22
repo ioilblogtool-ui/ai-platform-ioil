@@ -12,6 +12,25 @@ export function filterConversations<T extends { title: string | null }>(items: T
   });
 }
 
+/** 본문 검색어. 서버(backend/lib/messageSearch.js normalizeQuery)와 같이 공백을 정리하고 2~100자만. 아니면 null */
+export function bodySearchQuery(query: string): string | null {
+  const text = query.trim().replace(/\s+/g, ' ');
+  return text.length >= 2 && text.length <= 100 ? text : null;
+}
+
+/**
+ * 제목이 맞거나 본문이 맞은 대화를 목록 순서대로. 제목은 안 맞고 본문만 맞은 대화에는 본문 한 줄(snippet)을 붙인다.
+ * bodyMatches: 대화 id → 서버가 준 본문 한 줄
+ */
+export function withBodyMatches<T extends { id: string; title: string | null }>(
+  items: T[], query: string, bodyMatches: Record<string, string>,
+): { item: T; snippet: string | null }[] {
+  const byTitle = new Set(filterConversations(items, query));
+  return items
+    .filter((c) => byTitle.has(c) || Object.prototype.hasOwnProperty.call(bodyMatches, c.id))
+    .map((c) => ({ item: c, snippet: byTitle.has(c) ? null : bodyMatches[c.id] }));
+}
+
 /** 대화 한 건을 Markdown으로. 메시지 본문은 바꾸지 않는다 */
 export function conversationToMarkdown(title: string, messages: ExportMessage[]): string {
   const heading = title.replace(/\s+/g, ' ').trim() || '대화';

@@ -1,6 +1,9 @@
 const express = require('express');
 const supabase = require('../lib/supabase');
 const { requireAuth } = require('../middleware/auth');
+const { escapeLike, normalizeQuery, makeSnippet } = require('../lib/messageSearch');
+
+const SEARCH_MESSAGE_LIMIT = 300; // 맞은 메시지를 이만큼까지만 본다
 
 const router = express.Router();
 
@@ -20,6 +23,29 @@ router.get('/', requireAuth, async (req, res) => {
   if (error) return res.status(500).json({ error: error.message });
 
   res.json(data);
+});
+
+// GET /api/conversations/search?q= — 내 대화 본문 검색. 대화마다 가장 최근에 맞은 메시지 한 줄
+// → { data: [{ conversation_id, snippet }] } (최근 순)
+router.get('/search', requireAuth, async (req, res) => {
+  const q = normalizeQuery(req.query.q);
+  if (!q) return res.status(400).json({ error: '검색어는 2~100자로 입력하세요.' });
+
+  const { data, error } = await supabase
+    .from('messages')
+    .select('conversation_id, content, created_at, conversations!inner(user_id)')
+    .eq('conversations.user_id', req.user.id)
+    .ilike('content', `%${escapeLike(q)}%`)
+    .order('created_at', { ascending: false })
+    .limit(SEARCH_MESSAGE_LIMIT);
+
+  if (error) return res.status(500).json({ error: error.message });
+
+  const found = new Map();
+  for (const m of data) {
+    if (!found.has(m.conversation_id)) found.set(m.conversation_id, makeSnippet(m.content, q));
+  }
+  res.json({ data: [...found].map(([conversation_id, snippet]) => ({ conversation_id, snippet })) });
 });
 
 // GET /api/conversations/:id/messages — 특정 대화의 메시지

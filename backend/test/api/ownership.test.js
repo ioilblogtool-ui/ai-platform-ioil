@@ -229,6 +229,7 @@ const LIST_PATHS = [
   `/api/conversations?project_id=${B.project}`,
   '/api/conversations/projects/list',
   '/api/conversations/stats',
+  '/api/conversations/search?q=' + encodeURIComponent('소유'),
   '/api/my-ai/modules',
   '/api/my-ai/assets',
   '/api/my-ai/budget?year=2026&month=1',

@@ -82,6 +82,11 @@ export async function getConversations(projectId?: string) {
   return apiFetch(`/api/conversations${query}`);
 }
 
+// 대화 본문 검색 → { data: [{ conversation_id, snippet }] }
+export async function searchConversationBodies(q: string): Promise<{ data: { conversation_id: string; snippet: string }[] }> {
+  return apiFetch(`/api/conversations/search${buildQuery({ q })}`);
+}
+
 // 대화 메시지 가져오기
 export async function getMessages(conversationId: string) {
   return apiFetch(`/api/conversations/${conversationId}/messages`);
