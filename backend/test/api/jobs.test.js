@@ -76,3 +76,31 @@ test('done 상태 job은 스킵할 수 없다', async () => {
   assert.equal(res.status, 400);
   assert.equal(jobStatus('a-done-job'), 'done');
 });
+
+// GET /api/jobs/stats: 목록 필터·50건 한도와 관계없이 전체 개수를 센다
+test('상태별 개수는 50건이 넘어도 전부 세고, 다른 사용자의 job은 빼고 없는 상태는 0이다', async () => {
+  resetDb();
+  seedUser('A');
+  seedUser('B'); // 각자 failed 1건
+  supabase.seed('generation_jobs', [
+    ...Array.from({ length: 60 }, (_, i) => ({ id: `a-done-${i}`, user_id: USERS.A.id, content_item_id: A.item, job_type: 'plan_gen', status: 'done' })),
+    { id: 'a-running', user_id: USERS.A.id, content_item_id: A.item, job_type: 'plan_gen', status: 'running' },
+  ]);
+
+  const res = await http('get', '/api/jobs/stats').set(auth(USERS.A));
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, { queued: 0, running: 1, done: 60, failed: 1, skipped: 0 });
+});
+
+test('개수를 세지 못하면 0으로 답하지 않고 500으로 알린다', async () => {
+  supabase.from = (table) => {
+    const qb = realFrom.call(supabase, table);
+    if (table === 'generation_jobs') {
+      qb.then = (resolve, reject) => Promise.resolve({ data: null, count: null, error: { message: 'timeout' } }).then(resolve, reject);
+    }
+    return qb;
+  };
+  const res = await http('get', '/api/jobs/stats').set(auth(USERS.A));
+  assert.equal(res.status, 500);
+  assert.equal(res.body.failed, undefined);
+});

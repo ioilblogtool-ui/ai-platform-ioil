@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { getJobs, retryJob, skipJob } from '@/lib/api';
+import { getJobs, getJobStats, retryJob, skipJob } from '@/lib/api';
 import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
 import { JOB_TYPE_LABEL, JobStatusBadge, JOB_STATUS } from '@/components/StatusBadge';
@@ -13,12 +13,16 @@ import { clickable } from '@/lib/clickable';
 
 type JobStatus = 'queued' | 'running' | 'done' | 'failed' | 'skipped';
 
+const STATUSES: JobStatus[] = ['queued', 'running', 'done', 'failed', 'skipped'];
+
 // 머리글과 행이 같은 열 너비를 쓴다. 창이 이보다 좁으면 표만 가로로 스크롤한다
 const COLUMNS = '88px minmax(0, 1fr) 112px 72px 136px 152px';
 
 export default function JobsPage() {
   const router = useRouter();
   const [jobs, setJobs] = useState<any[]>([]);
+  // 상태별 전체 개수. 아직 모르거나 불러오지 못했으면 null (카드에 –)
+  const [stats, setStats] = useState<Record<JobStatus, number> | null>(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<JobStatus | 'all'>('all');
   const [retrying, setRetrying] = useState<string | null>(null);
@@ -26,6 +30,8 @@ export default function JobsPage() {
   const [autoRefresh, setAutoRefresh] = useState(true);
 
   const loadJobs = useCallback(async () => {
+    // 목록은 필터와 50건 한도로 잘리므로 카드의 개수는 따로 센다
+    getJobStats().then(setStats, () => setStats(null));
     try {
       const params = filter !== 'all' ? { status: filter as JobStatus, limit: 50 } : { limit: 50 };
       const res = await getJobs(params);
@@ -39,11 +45,12 @@ export default function JobsPage() {
   // Auto-refresh when there are running/queued jobs
   useEffect(() => {
     if (!autoRefresh) return;
-    const hasActive = jobs.some(j => j.status === 'running' || j.status === 'queued');
+    const hasActive = jobs.some(j => j.status === 'running' || j.status === 'queued')
+      || (stats !== null && stats.running + stats.queued > 0);
     if (!hasActive) return;
     const timer = setInterval(loadJobs, 4000);
     return () => clearInterval(timer);
-  }, [jobs, autoRefresh, loadJobs]);
+  }, [jobs, stats, autoRefresh, loadJobs]);
 
   async function handleRetry(jobId: string) {
     setRetrying(jobId);
@@ -63,14 +70,6 @@ export default function JobsPage() {
     setSkipping(null);
   }
 
-  const stats = {
-    queued:  jobs.filter(j => j.status === 'queued').length,
-    running: jobs.filter(j => j.status === 'running').length,
-    done:    jobs.filter(j => j.status === 'done').length,
-    failed:  jobs.filter(j => j.status === 'failed').length,
-    skipped: jobs.filter(j => j.status === 'skipped').length,
-  };
-
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <PageHeader title="작업" badge="AI 생성 작업 이력" />
@@ -79,7 +78,7 @@ export default function JobsPage() {
 
         {/* Stats row */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10 }}>
-          {(Object.keys(stats) as JobStatus[]).map(s => {
+          {STATUSES.map(s => {
             const m = JOB_STATUS[s];
             return (
               <div key={s} {...clickable(() => setFilter(filter === s ? 'all' : s))} style={{
@@ -88,7 +87,7 @@ export default function JobsPage() {
                 border: filter === s ? `1px solid color-mix(in srgb, ${m.color} 19%, transparent)` : '1px solid var(--border)',
                 transition: 'all 0.15s',
               }}>
-                <div style={{ fontSize: 24, fontWeight: 600, color: stats[s] > 0 ? m.color : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{stats[s]}</div>
+                <div style={{ fontSize: 24, fontWeight: 600, color: stats && stats[s] > 0 ? m.color : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{stats ? stats[s] : '–'}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{m.label}</div>
               </div>
             );

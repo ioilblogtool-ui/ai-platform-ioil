@@ -26,6 +26,21 @@ router.get('/', requireAuth, async (req, res) => {
   res.json({ data, total: count });
 });
 
+const JOB_STATUSES = ['queued', 'running', 'done', 'failed', 'skipped'];
+
+// GET /api/jobs/stats — 상태별 전체 개수 (목록의 필터·limit과 무관). '/:id'보다 먼저 둔다
+router.get('/stats', requireAuth, async (req, res) => {
+  const results = await Promise.all(JOB_STATUSES.map(status => supabase
+    .from('generation_jobs')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', req.user.id)
+    .eq('status', status)));
+
+  const failed = results.find(r => r.error);
+  if (failed) return res.status(500).json({ error: failed.error.message });
+  res.json(Object.fromEntries(JOB_STATUSES.map((status, i) => [status, results[i].count ?? 0])));
+});
+
 // GET /api/jobs/:id
 router.get('/:id', requireAuth, async (req, res) => {
   const { data, error } = await supabase
