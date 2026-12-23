@@ -40,3 +40,25 @@ test('샘플 프로젝트를 만들면 Studio에 컴포넌트가 그려지고 RE
   expect(src).toMatch(/^data:image\/svg\+xml/);
   expect(decodeURIComponent(src!.split(',')[1])).toContain('flowchart');
 });
+
+test('목록 메뉴에서 이름을 정확히 입력해야 프로젝트가 삭제된다', async ({ page }) => {
+  const { id, name } = created[0];
+  await page.goto('/aa/projects');
+  await page.getByTestId(`aa-project-menu-${id}`).click();
+  await page.getByRole('menuitem', { name: '삭제' }).click();
+
+  const dialog = page.getByRole('dialog', { name: '프로젝트 삭제' });
+  const confirm = dialog.getByRole('button', { name: '프로젝트 삭제' });
+  const input = dialog.getByLabel('삭제하려면 프로젝트 이름을 입력하세요');
+  await expect(confirm).toBeDisabled();
+  await input.fill(name.slice(0, -1));
+  await expect(confirm).toBeDisabled();
+  await input.fill(name);
+  await confirm.click();
+
+  await expect(page.getByRole('status').filter({ hasText: '프로젝트를 삭제했습니다' })).toBeVisible();
+  await expect(page.getByTestId(`aa-project-menu-${id}`)).toHaveCount(0);
+  // 다시 열어도 없다 (서버에서 지워졌다)
+  await page.goto(`/aa/projects/${id}`);
+  await expect(page.getByText('프로젝트를 찾을 수 없습니다.').first()).toBeVisible();
+});

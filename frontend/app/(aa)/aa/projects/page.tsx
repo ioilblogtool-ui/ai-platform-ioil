@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import PageHeader from '@/components/PageHeader';
 import Button from '@/components/Button';
 import Card, { EmptyState } from '@/components/Card';
+import DeleteProjectModal from '@/components/aa/DeleteProjectModal';
 import NewProjectModal from '@/components/aa/NewProjectModal';
 import OpenIntakes from '@/components/aa/intake/OpenIntakes';
 import ReadmeExportModal from '@/components/aa/ReadmeExportModal';
@@ -32,6 +33,8 @@ export default function AaProjectsPage() {
   const [showNew, setShowNew] = useState(false);
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [exporting, setExporting] = useState<AaProjectSummary | null>(null);
+  const [deleting, setDeleting] = useState<AaProjectSummary | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   // 행 메뉴 바깥을 누르면 닫는다
   useEffect(() => {
@@ -67,6 +70,7 @@ export default function AaProjectsPage() {
           padding: '8px 11px', color: 'var(--text)', fontSize: 13, 
         }} />
 
+        {notice && <div role="status" style={{ fontSize: 13, color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>{notice}</div>}
         {INTAKE_ENABLED && !q && <OpenIntakes />}
         <Card style={{ padding: 0, overflow: 'visible' }}>
           {error && <div role="alert" style={{ padding: 16, color: 'var(--danger)', fontSize: 13 }}>{error}</div>}
@@ -100,6 +104,10 @@ export default function AaProjectsPage() {
                             style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: 8, background: 'none', border: 'none', color: 'var(--text)', cursor: 'pointer', fontSize: 13 }}>
                             README.md 내보내기
                           </button>
+                          <button role="menuitem" onClick={() => { setMenuFor(null); setNotice(null); setDeleting(p); }}
+                            style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: 8, background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: 13 }}>
+                            삭제
+                          </button>
                         </div>
                       )}
                     </td>
@@ -111,6 +119,13 @@ export default function AaProjectsPage() {
         </Card>
       </div>
       {exporting && <ReadmeExportModal projectId={exporting.id} projectName={exporting.name} onClose={() => setExporting(null)} />}
+      {deleting && (
+        <DeleteProjectModal project={deleting} onClose={() => setDeleting(null)} onDeleted={() => {
+          setProjects((list) => list?.filter((p) => p.id !== deleting.id) ?? null);
+          setNotice(`"${deleting.name}" 프로젝트를 삭제했습니다.`);
+          setDeleting(null);
+        }} />
+      )}
       {showNew && <NewProjectModal onClose={() => setShowNew(false)} onCreated={(id) => router.push(`/aa/projects/${id}/architecture`)} />}
     </>
   );
