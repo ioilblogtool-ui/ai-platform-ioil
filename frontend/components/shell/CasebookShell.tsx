@@ -6,6 +6,7 @@ import { useRequireUser } from './useRequireUser';
 const NAV: NavItem[][] = [
   [
     { icon: 'clipboard', label: '케이스', href: '/casebook/cases' },
+    { icon: 'chart', label: '전체 요약', href: '/casebook/summary' },
     { icon: 'refresh', label: '개선 로그', href: '/casebook/improvements' },
     { icon: 'layers', label: '버전 이력', href: '/casebook/versions' },
   ],

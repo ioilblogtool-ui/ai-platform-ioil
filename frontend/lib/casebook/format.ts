@@ -63,6 +63,13 @@ export interface CbVersion {
   created_at: string;
 }
 
+/** GET /api/casebook/summary. 평균은 그 스텝에 시간을 적은 케이스당 분 */
+export interface CbSummary {
+  case_count: number;
+  steps: { step_code: string; case_count: number; event_count: number; total_minutes: number; avg_minutes: number }[];
+  months: { month: string; total: number; real: number; pilot: number; test: number; total_minutes: number }[];
+}
+
 export const CODE_LIST_KEYS: CodeListKey[] = ['package', 'stage', 'step', 'career_band', 'role_group', 'result'];
 export const CODE_LIST_LABEL: Record<CodeListKey, string> = {
   package: '패키지', stage: '단계', step: '스텝', career_band: '구간', role_group: '그룹', result: '결과',
@@ -118,12 +125,16 @@ export function minutesByStep(events: Pick<CbEvent, 'step_code' | 'minutes'>[], 
     t.count += 1;
     map.set(e.step_code, t);
   }
-  const order = steps.map(s => s.code);
-  const codes = [...map.keys()].sort((a, b) => {
-    const ia = order.indexOf(a), ib = order.indexOf(b);
-    return (ia < 0 ? Infinity : ia) - (ib < 0 ? Infinity : ib) || a.localeCompare(b);
-  });
-  return codes.map(code => ({ code, ...map.get(code)! }));
+  return inStepOrder([...map].map(([code, t]) => ({ code, ...t })), steps, r => r.code);
+}
+
+/** 설정한 스텝 순서대로. 설정에 없는 코드는 뒤에 코드 이름순으로 붙인다 */
+export function inStepOrder<T>(rows: readonly T[], steps: CodeItem[], codeOf: (row: T) => string): T[] {
+  const rank = (row: T) => {
+    const i = steps.findIndex(s => s.code === codeOf(row));
+    return i < 0 ? steps.length : i;
+  };
+  return [...rows].sort((a, b) => rank(a) - rank(b) || codeOf(a).localeCompare(codeOf(b)));
 }
 
 /** 반영 전후 지표 변화: "40 → 32 (-8)" */

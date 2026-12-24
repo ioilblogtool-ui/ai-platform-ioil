@@ -35,7 +35,7 @@ ai-platform-ioil/
 │   │   ├── (my-ai)/                 ← 개인 대시보드
 │   │   ├── (aa)/                    ← AA Workbench (독립 레이아웃: 인증 체크 + 아이콘 레일)
 │   │   │   └── aa/projects/         ← /aa/projects (목록), [id]/ 개요·architecture(Studio)·requirements·reviews·versions·compare
-│   │   ├── (casebook)/              ← Casebook (인증 체크 + 아이콘 레일): /casebook → cases, cases/[id], improvements, versions, settings
+│   │   ├── (casebook)/              ← Casebook (인증 체크 + 아이콘 레일): /casebook → cases, cases/[id], summary, improvements, versions, settings
 │   │   ├── auth/                    ← /auth (로그인·회원가입)
 │   │   ├── chat/                    ← /chat (기존 채팅 UI — Content Ops와 독립)
 │   │   └── (ops)/                   ← Content Ops 라우트 그룹
@@ -118,7 +118,7 @@ ai-platform-ioil/
 │       ├── templates.js             ← /api/templates (문서 템플릿 CRUD)
 │       ├── my-ai/                   ← /api/my-ai/* (자산·가계부·목표·리포트 등)
 │       ├── aa/                      ← /api/aa/projects (+ 하위: requirements·notes·reviews·export·architecture/versions·compare), /api/aa/meta, /api/aa/intakes (요구사항 자료 분석)
-│       └── casebook/                ← /api/casebook/{settings,cases(+events·retro),improvements,versions}
+│       └── casebook/                ← /api/casebook/{settings,cases(+events·retro),summary,improvements,versions}
 │
 └── supabase/
     ├── config.jsonc                 ← Supabase CLI 설정 (로컬 스택)

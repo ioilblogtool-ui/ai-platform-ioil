@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  codeLabel, currentMonth, emptyCodeLists, formatMinutes, IMPROVEMENT_STATUSES, IMPROVEMENT_TRANSITIONS,
+  codeLabel, currentMonth, emptyCodeLists, formatMinutes, inStepOrder, IMPROVEMENT_STATUSES, IMPROVEMENT_TRANSITIONS,
   metricChange, minutesByStep, noteProblem, rawDeleteDue, rawDeleteState,
 } from '../../lib/casebook/format.ts';
 
@@ -13,6 +13,13 @@ describe('casebook format', () => {
     assert.equal(codeLabel(lists, 'step', 'gone'), 'gone');
     assert.equal(codeLabel(lists, 'step', null), '—');
     assert.equal(codeLabel(null, 'package', 'p'), 'p');
+  });
+
+  it('inStepOrder: 설정 순서대로, 설정에 없는 코드는 뒤에', () => {
+    const steps = [{ code: 's2', label: 'B' }, { code: 's1', label: 'A' }];
+    const rows = ['z', 's1', 'x', 's2'].map(code => ({ code }));
+    assert.deepEqual(inStepOrder(rows, steps, r => r.code).map(r => r.code), ['s2', 's1', 'x', 'z']);
+    assert.equal(rows[0].code, 'z');
   });
 
   it('formatMinutes', () => {
