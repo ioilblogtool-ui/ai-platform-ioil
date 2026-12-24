@@ -15,6 +15,7 @@ import Icon from '@/components/Icon';
 import { clickable } from '@/lib/clickable';
 import { isDebtType } from '@/lib/my-ai/net-worth';
 import LoanPrepayCard from '@/components/my-ai/LoanPrepayCard';
+import YearSummaryCard from '@/components/my-ai/YearSummaryCard';
 
 // ─── 상수 ────────────────────────────────────────────────────────────────────
 
@@ -930,6 +931,9 @@ export default function AssetsPage() {
           </div>
         )}
       </div>
+
+      {/* ── 연간 요약 ──────────────────────────────────────────────────────── */}
+      {stats && <YearSummaryCard firstDate={stats.first_snapshot.date} lastDate={stats.latest_snapshot.date} milestones={milestones} />}
 
       {/* ── 장기 목표 + 마일스톤 ─────────────────────────────────────────────── */}
       <div style={s.twoCol}>
