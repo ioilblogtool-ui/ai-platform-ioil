@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   codeLabel, currentMonth, emptyCodeLists, formatMinutes, IMPROVEMENT_STATUSES, IMPROVEMENT_TRANSITIONS,
-  metricChange, minutesByStep, noteProblem, rawDeleteState,
+  metricChange, minutesByStep, noteProblem, rawDeleteDue, rawDeleteState,
 } from '../../lib/casebook/format.ts';
 
 describe('casebook format', () => {
@@ -49,6 +49,20 @@ describe('casebook format', () => {
     assert.equal(rawDeleteState({ raw_delete_due_at: '2026-12-13', deleted_at: null }, today), 'overdue');
     assert.equal(rawDeleteState({ raw_delete_due_at: '2026-12-20', deleted_at: null }, today), 'soon');
     assert.equal(rawDeleteState({ raw_delete_due_at: '2027-01-20', deleted_at: null }, today), 'ok');
+  });
+
+  it('rawDeleteDue: 지우지 않은 케이스만 기한이 빠른 순서로', () => {
+    const c = (id, raw_delete_due_at, deleted_at = null) => ({ id, raw_delete_due_at, deleted_at });
+    const cases = [
+      c('soon', '2026-12-21'), c('ok', '2026-12-22'), c('overdue', '2026-12-13'), c('today', '2026-12-14'),
+      c('none', null), c('done', '2026-12-01', '2026-12-02T00:00:00Z'), c('oldest', '2026-11-30'),
+    ];
+    const due = rawDeleteDue(cases, '2026-12-14');
+    assert.deepEqual(due.items.map(i => i.id), ['oldest', 'overdue', 'today', 'soon']);
+    assert.equal(due.overdue, 2);
+    assert.equal(due.soon, 2);
+    assert.equal(cases[0].id, 'soon'); // 원래 목록은 그대로 둔다
+    assert.deepEqual(rawDeleteDue([], '2026-12-14'), { items: [], overdue: 0, soon: 0 });
   });
 
   it('noteProblem: 서버 규칙과 같은 미리 검사', () => {
