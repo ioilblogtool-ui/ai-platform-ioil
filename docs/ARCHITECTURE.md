@@ -116,6 +116,7 @@ ai-platform-ioil/
 │       ├── activity.js              ← /api/activity
 │       ├── prompts.js               ← /api/prompts (프롬프트 라이브러리 CRUD)
 │       ├── templates.js             ← /api/templates (문서 템플릿 CRUD)
+│       ├── ai-usage.js              ← /api/ai-usage (기능별·월별 토큰과 예상 비용. 기록은 lib/claude.js → lib/aiUsageLog.js)
 │       ├── my-ai/                   ← /api/my-ai/* (자산·가계부·목표·리포트 등)
 │       ├── aa/                      ← /api/aa/projects (+ 하위: requirements·notes·reviews·export·architecture/versions·compare), /api/aa/meta, /api/aa/intakes (요구사항 자료 분석)
 │       └── casebook/                ← /api/casebook/{settings,cases(+events·retro),summary,improvements,versions}

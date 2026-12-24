@@ -97,7 +97,7 @@ ${noveltyInstructions}
 
   let parsed;
   try {
-    const { text } = await askClaude({ maxTokens: 8000, system: systemPrompt, prompt: userPrompt });
+    const { text } = await askClaude({ userId, feature: 'auto_ideas_scheduled', maxTokens: 8000, system: systemPrompt, prompt: userPrompt });
     parsed = parseJsonSafe(text);
     if (!parsed) throw new Error('JSON 파싱 실패');
 
@@ -160,7 +160,7 @@ ${noveltyInstructions}
   "score": 85
 }`;
       const ideasUser = `콘텐츠 타입: ${type}\n카테고리: ${idea.category}\nSEO 키워드: ${idea.seo_keyword}\n아이디어 원문:\n${idea.raw_idea}`;
-      const { text } = await askClaude({ maxTokens: 8000, system: ideasSystem, prompt: ideasUser });
+      const { text } = await askClaude({ userId, feature: 'auto_ideas_scheduled', maxTokens: 8000, system: ideasSystem, prompt: ideasUser });
       const ideasParsed = parseJsonSafe(text) || {};
       await supabase
         .from('content_ideas')

@@ -1,4 +1,5 @@
 import type { ChatModelKey } from './chat-models';
+import type { AiUsage } from './ai-usage';
 import type { CbCase, CbEvent, CbImprovement, CbRetro, CbSummary, CbVersion, CodeLists } from './casebook/format';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -865,6 +866,14 @@ export async function createModuleRecord(params: { module_key: string; record_ty
 
 export async function deleteModuleRecord(id: string) {
   return apiFetch(`/api/my-ai/records/${id}`, { method: 'DELETE' });
+}
+
+// =============================================
+// AI 사용량 — 모든 서비스의 Claude 호출
+// =============================================
+
+export async function getAiUsage(): Promise<{ data: AiUsage }> {
+  return apiFetch('/api/ai-usage');
 }
 
 // =============================================
