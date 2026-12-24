@@ -1,0 +1,203 @@
+{
+  "services": [
+    {
+      "key": "ops",
+      "name": "Content Ops",
+      "desc": "콘텐츠 기획부터 배포까지",
+      "groups": [
+        {
+          "name": "주요 화면",
+          "items": [
+            { "route": "/dashboard", "name": "대시보드", "desc": "콘텐츠 단계별 개수, 최근 작업·문서·배포를 모아 본다. 아이디어를 바로 생성할 수 있다.", "status": "done" },
+            { "route": "/contents", "name": "콘텐츠 목록", "desc": "상태·유형으로 걸러 콘텐츠를 찾는다.", "status": "done" },
+            { "route": "/contents/new", "name": "새 콘텐츠 등록", "desc": "단계별 입력. 등록 전에 AI가 기존 콘텐츠와 비슷한지 확인한다.", "status": "done" },
+            { "route": "/documents", "name": "문서", "desc": "기획·설계·개발 요청 문서를 모아 본다.", "status": "done" },
+            { "route": "/jobs", "name": "작업", "desc": "AI 생성 작업의 진행 상태를 보고 재시도하거나 건너뛴다.", "status": "done" },
+            { "route": "/deployments", "name": "배포", "desc": "배포 기록을 모아 보고 성공으로 표시한다.", "status": "done" },
+            { "route": "/prompt-library", "name": "프롬프트", "desc": "다시 쓸 프롬프트를 저장한다.", "status": "done" },
+            { "route": "/templates", "name": "템플릿", "desc": "문서 생성에 쓰는 템플릿을 관리한다.", "status": "done" },
+            { "route": "/settings", "name": "설정", "desc": "프로필과 연결된 프로젝트 정보를 보여준다.", "status": "done" }
+          ]
+        },
+        {
+          "name": "콘텐츠 상세 탭",
+          "items": [
+            { "route": "/contents/[id]/overview", "name": "개요", "desc": "콘텐츠 요약과 상태 변경.", "status": "done" },
+            { "route": "/contents/[id]/ideas", "name": "아이디어", "desc": "AI가 만든 아이디어를 비교하고 고른다.", "status": "done" },
+            { "route": "/contents/[id]/plan", "name": "기획", "desc": "AI로 기획 문서를 만들고 고쳐서 승인한다.", "status": "done" },
+            { "route": "/contents/[id]/design", "name": "설계", "desc": "AI로 설계 문서를 만들고 고쳐서 승인한다.", "status": "done" },
+            { "route": "/contents/[id]/dev-request", "name": "개발 요청", "desc": "AI로 개발 요청 문서를 만든다.", "status": "done" },
+            { "route": "/contents/[id]/git", "name": "Git", "desc": "브랜치·커밋·PR을 직접 입력해 기록한다.", "status": "done" },
+            { "route": "/contents/[id]/deploy", "name": "배포 기록", "desc": "이 콘텐츠의 배포를 직접 입력해 기록한다.", "status": "done" },
+            { "route": "/contents/[id]/activity", "name": "활동", "desc": "이 콘텐츠에서 일어난 변경 기록.", "status": "done" }
+          ]
+        },
+        {
+          "name": "화면 없는 기능과 계획",
+          "items": [
+            { "background": "scheduler", "name": "매일 자동 아이디어 생성", "desc": "매일 자정에 계산기 1개, 리포트 1개 아이디어를 만든다.", "status": "partial", "note": "코드는 완성됐지만 운영 서버에서는 꺼 두었다.", "source": "CLAUDE.md 자동 아이디어 생성 스케줄러" },
+            { "name": "GitHub 연동, PR 자동 생성", "status": "planned", "note": "지금은 Git 탭에 직접 입력한다.", "source": "Content Ops PRD 17장 Phase 2" },
+            { "name": "배포 상태 자동 수집", "status": "planned", "note": "지금은 배포 기록을 직접 입력한다.", "source": "Content Ops PRD 17장 Phase 2" },
+            { "name": "검색량·성과 기반 우선순위 추천", "status": "planned", "source": "Content Ops PRD 17장 Phase 2" },
+            { "name": "기존 콘텐츠 리프레시 추천", "status": "planned", "source": "Content Ops PRD 17장 Phase 2" }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "my",
+      "name": "나만의 AI",
+      "desc": "개인 기록과 AI 리포트",
+      "groups": [
+        {
+          "name": "공통",
+          "items": [
+            { "route": "/my-ai", "name": "홈", "desc": "순자산, 이번 달 가계부, 최근 리포트를 모아 본다.", "status": "done" },
+            { "route": "/my-ai/reports", "name": "리포트", "desc": "AI가 만든 리포트를 모아 본다.", "status": "done" },
+            { "route": "/my-ai/setup", "name": "모듈 설정", "desc": "처음 들어왔을 때 쓸 모듈을 고른다.", "status": "done" }
+          ]
+        },
+        {
+          "name": "모듈",
+          "items": [
+            { "route": "/my-ai/assets", "name": "자산", "desc": "자산, 월별 스냅샷, 목표, 마일스톤과 AI 리포트.", "status": "done" },
+            { "route": "/my-ai/budget", "name": "가계부", "desc": "수입·지출, 고정 항목, 연간 비교와 AI 리포트.", "status": "done" },
+            { "route": "/my-ai/news", "name": "뉴스", "desc": "관심 키워드를 등록하면 AI가 브리핑을 쓴다.", "status": "partial", "note": "실제 뉴스를 가져오지 않는다. 키워드와 날짜만 AI에 보내므로 최신 소식이 아닐 수 있다.", "source": "backend/routes/my-ai/reports.js의 news 분기" },
+            { "route": "/my-ai/realestate", "name": "부동산", "desc": "관심 매물을 등록하고 AI 리포트를 만든다.", "status": "done" },
+            { "route": "/my-ai/parenting", "name": "육아", "desc": "성장 기록과 AI 리포트.", "status": "done" },
+            { "route": "/my-ai/portfolio", "name": "투자", "desc": "투자 기록과 AI 리포트.", "status": "done" },
+            { "route": "/my-ai/health", "name": "건강", "desc": "건강 기록과 AI 리포트.", "status": "done" },
+            { "route": "/my-ai/career", "name": "커리어", "desc": "커리어 기록과 AI 리포트.", "status": "done" },
+            { "route": "/my-ai/learning", "name": "학습", "desc": "학습 기록과 AI 리포트.", "status": "done" }
+          ]
+        },
+        {
+          "name": "계획",
+          "items": [
+            { "name": "리포트 자동 생성 (매일·매주·매월)", "status": "planned", "note": "지금은 화면에서 버튼을 눌러 만든다. 기록용 테이블 my_ai_scheduler_logs만 있다.", "source": "나만의 AI 기획서 Phase 6" },
+            { "name": "이메일 알림", "status": "planned", "source": "나만의 AI 기획서 Phase 6" },
+            { "name": "알림·스케줄 설정 화면", "status": "planned", "source": "나만의 AI 기획서 Phase 6" }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "aa",
+      "name": "AA Workbench",
+      "desc": "아키텍처 설계와 검토",
+      "groups": [
+        {
+          "name": "화면",
+          "items": [
+            { "route": "/aa/projects", "name": "프로젝트 목록", "desc": "설계 프로젝트를 만들고 연다.", "status": "done" },
+            { "route": "/aa/projects/[id]", "name": "프로젝트 개요", "desc": "설계 미리보기, README, 현재 상태.", "status": "partial", "note": "리뷰 지적(Finding) 개수와 검증·설계 결정은 아직 표시하지 않는다.", "source": "화면 안내 문구, backend/routes/aa/projects.js" },
+            { "route": "/aa/projects/[id]/architecture", "name": "Studio (설계 캔버스)", "desc": "컴포넌트와 연결을 그리고 저장·발행한다. Mermaid를 가져올 수 있다.", "status": "done" },
+            { "route": "/aa/projects/[id]/requirements", "name": "요구사항", "desc": "기능·비기능 요구사항을 관리한다.", "status": "done" },
+            { "route": "/aa/projects/[id]/requirements/[reqId]", "name": "요구사항 추적", "desc": "요구사항이 어느 컴포넌트와 흐름에 연결되는지 본다.", "status": "partial", "note": "설계 결정, 검증, 결과 칸은 비어 있다.", "source": "화면 안내 문구 (Phase 3)" },
+            { "route": "/aa/projects/[id]/reviews", "name": "외부 AI 리뷰", "desc": "외부 AI에 물어본 답변을 저장하고 지적 사항을 뽑는다.", "status": "partial", "note": "지적 사항을 등록할 수는 있지만 모아 보거나 상태를 바꾸는 화면이 없다. API는 있다.", "source": "코드 분석 (화면에서 안 쓰는 findings API)" },
+            { "route": "/aa/projects/[id]/versions", "name": "버전", "desc": "발행한 버전을 보고 되돌린다.", "status": "done" },
+            { "route": "/aa/projects/[id]/compare", "name": "버전 비교", "desc": "두 버전의 차이를 본다.", "status": "done" }
+          ]
+        },
+        {
+          "name": "계획",
+          "items": [
+            { "name": "설계 결정 기록 (ADR)", "status": "planned", "source": "화면 안내 문구 (Phase 3)" },
+            { "name": "검증과 결과 (Validation, Evidence)", "status": "planned", "source": "화면 안내 문구 (Phase 3)" }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "casebook",
+      "name": "Casebook",
+      "desc": "반복 업무 기록과 개선",
+      "groups": [
+        {
+          "name": "화면",
+          "items": [
+            { "route": "/casebook/cases", "name": "케이스", "desc": "업무 1건을 케이스로 등록하고 찾는다.", "status": "done" },
+            { "route": "/casebook/cases/[id]", "name": "케이스 상세", "desc": "단계별 소요 시간과 회고 3줄을 남긴다.", "status": "done" },
+            { "route": "/casebook/improvements", "name": "개선 로그", "desc": "개선 항목을 제안부터 검증까지 관리한다.", "status": "done" },
+            { "route": "/casebook/versions", "name": "버전 이력", "desc": "대상별로 무엇을 바꿨는지 기록한다.", "status": "done" },
+            { "route": "/casebook/settings", "name": "코드 설정", "desc": "케이스에 쓸 코드 목록을 관리한다.", "status": "done" }
+          ]
+        },
+        {
+          "name": "계획",
+          "items": [
+            { "name": "대시보드", "status": "planned", "note": "지금은 /casebook이 케이스 목록으로 이동한다.", "source": "CLAUDE.md Casebook (P3)" },
+            { "name": "점수 업로드", "status": "planned", "note": "테이블 cb_scores만 있다.", "source": "CLAUDE.md Casebook (P2)" }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "common",
+      "name": "공통",
+      "desc": "로그인, 서비스 선택, 채팅",
+      "groups": [
+        {
+          "name": "화면",
+          "items": [
+            { "route": "/auth", "name": "로그인", "desc": "Supabase 로그인. 백엔드 API를 거치지 않는다.", "status": "done" },
+            { "route": "/portal", "name": "포털", "desc": "서비스 4개 중 하나를 고른다. 서비스별 요약을 보여준다.", "status": "done" },
+            { "route": "/chat", "name": "채팅", "desc": "Claude와 대화하고 프로젝트별 할 일을 관리한다.", "status": "done" }
+          ]
+        }
+      ]
+    }
+  ],
+  "redirects": {
+    "/": "/portal",
+    "/aa": "/aa/projects",
+    "/casebook": "/casebook/cases"
+  },
+  "problemNotes": {
+    "get_content_stats": "함수가 없으면 content_items를 직접 세는 코드로 넘어가므로 화면은 동작한다. 운영 DB에 있는지는 확인하지 않았다."
+  },
+  "tables": {
+    "aa_architecture_drafts": "작성 중인 설계",
+    "aa_architecture_versions": "발행한 설계 버전",
+    "aa_notes": "설계 메모",
+    "aa_projects": "설계 프로젝트",
+    "aa_requirements": "요구사항",
+    "aa_review_answers": "외부 AI 답변",
+    "aa_review_findings": "리뷰 지적 사항",
+    "aa_reviews": "외부 AI 리뷰",
+    "activity_logs": "활동 기록",
+    "ai_reports": "AI 리포트",
+    "budget_fixed_items": "가계부 고정 항목",
+    "budget_records": "가계부 기록",
+    "cb_cases": "케이스",
+    "cb_events": "케이스 단계 기록",
+    "cb_improvements": "개선 항목",
+    "cb_retros": "회고",
+    "cb_scores": "점수",
+    "cb_settings": "코드 설정",
+    "cb_versions": "버전 이력",
+    "content_ideas": "콘텐츠 아이디어",
+    "content_items": "콘텐츠",
+    "conversations": "대화",
+    "deployments": "배포 기록",
+    "doc_templates": "문서 템플릿",
+    "documents": "문서",
+    "generation_jobs": "AI 생성 작업",
+    "git_changes": "Git 기록",
+    "messages": "대화 메시지",
+    "my_ai_scheduler_logs": "자동 생성 기록",
+    "parenting_records": "육아 기록",
+    "projects": "채팅 프로젝트",
+    "prompt_library": "프롬프트",
+    "realestate_watchlist": "관심 매물",
+    "tasks": "할 일",
+    "user_asset_goals": "자산 목표",
+    "user_asset_milestones": "자산 마일스톤",
+    "user_asset_snapshots": "월별 자산 스냅샷",
+    "user_assets": "자산",
+    "user_keywords": "뉴스 키워드",
+    "user_module_records": "모듈 공용 기록",
+    "user_modules": "모듈 설정",
+    "users": "사용자"
+  }
+}
