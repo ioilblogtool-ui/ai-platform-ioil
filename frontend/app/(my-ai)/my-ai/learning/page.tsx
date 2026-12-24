@@ -5,6 +5,7 @@ import { localDateString } from '@/lib/date';
 import { getModuleRecords, createModuleRecord, deleteModuleRecord, generateMyAiReport, getMyAiReports, getMyAiReport, ModuleRecord, AiReport } from '@/lib/api';
 import Icon from '@/components/Icon';
 import { clickable } from '@/lib/clickable';
+import { countDays, withinDays } from '@/lib/my-ai/recent-days';
 
 const emptyForm = () => ({ subject: '', goal: '', study_min: '', progress: '', memo: '', recorded_at: localDateString() });
 
@@ -37,10 +38,10 @@ export default function LearningPage() {
   useEffect(() => { load(); }, []);
 
   // 최근 7일 통계
-  const recent7 = records.slice(0, 7);
+  const recent7 = withinDays(records, localDateString());
   const totalMins = recent7.reduce((s, r) => s + (Number(r.data.study_min) || 0), 0);
   const subjects = Array.from(new Set(records.map(r => r.data.subject).filter(Boolean)));
-  const studyDays = recent7.filter(r => Number(r.data.study_min) > 0).length;
+  const studyDays = countDays(recent7.filter(r => Number(r.data.study_min) > 0));
 
   async function handleSave() {
     if (!form.subject.trim()) { setFormError('과목/목표를 입력해주세요.'); return; }
@@ -80,8 +81,8 @@ export default function LearningPage() {
       {/* 통계 */}
       <div style={s.threeCol}>
         {[
-          { label: '이번 주 학습 시간', value: totalMins > 0 ? `${Math.floor(totalMins / 60)}h ${totalMins % 60}m` : '—', sub: `${studyDays}일 학습` },
-          { label: '일평균 학습시간',   value: studyDays > 0 ? `${Math.round(totalMins / studyDays)}분`  : '—', sub: '학습일 기준' },
+          { label: '학습 시간 (7일)', value: totalMins > 0 ? `${Math.floor(totalMins / 60)}h ${totalMins % 60}m` : '—', sub: `${studyDays}일 학습` },
+          { label: '일평균 학습 시간 (7일)', value: studyDays > 0 ? `${Math.round(totalMins / studyDays)}분`  : '—', sub: '학습일 기준' },
           { label: '진행 중 과목',      value: `${subjects.length}개`, sub: subjects.slice(0, 2).join(', ') || '—' },
         ].map((st, i) => (
           <div key={i} style={s.statCard}>

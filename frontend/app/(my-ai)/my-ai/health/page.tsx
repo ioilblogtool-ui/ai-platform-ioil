@@ -5,6 +5,7 @@ import { localDateString } from '@/lib/date';
 import { getModuleRecords, createModuleRecord, deleteModuleRecord, generateMyAiReport, getMyAiReports, getMyAiReport, ModuleRecord, AiReport } from '@/lib/api';
 import Icon from '@/components/Icon';
 import { clickable } from '@/lib/clickable';
+import { countDays, withinDays } from '@/lib/my-ai/recent-days';
 
 const EXERCISE_TYPES = ['달리기', '걷기', '헬스', '수영', '자전거', '요가', '필라테스', '기타'];
 const emptyForm = () => ({ weight: '', sleep: '', exercise_type: '', exercise_min: '', memo: '', recorded_at: localDateString() });
@@ -38,10 +39,10 @@ export default function HealthPage() {
   useEffect(() => { load(); }, []);
 
   // 최근 7일 평균
-  const recent7 = records.slice(0, 7);
+  const recent7 = withinDays(records, localDateString());
   const avgWeight = recent7.filter(r => r.data.weight).reduce((s, r, _, a) => s + Number(r.data.weight) / a.length, 0);
   const avgSleep  = recent7.filter(r => r.data.sleep ).reduce((s, r, _, a) => s + Number(r.data.sleep)  / a.length, 0);
-  const exerciseDays = recent7.filter(r => r.data.exercise_min && Number(r.data.exercise_min) > 0).length;
+  const exerciseDays = countDays(recent7.filter(r => Number(r.data.exercise_min) > 0));
 
   async function handleSave() {
     if (!form.weight && !form.sleep && !form.exercise_min) { setFormError('체중, 수면, 운동 중 하나 이상을 입력해주세요.'); return; }
