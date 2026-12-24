@@ -356,6 +356,11 @@ export async function getJobs(params?: {
   return apiFetch(`/api/jobs${buildQuery(params)}`);
 }
 
+/** 상태별 전체 개수 (목록 필터·limit과 무관) */
+export async function getJobStats(): Promise<Record<JobStatus, number>> {
+  return apiFetch('/api/jobs/stats');
+}
+
 export async function getJob(id: string) {
   return apiFetch(`/api/jobs/${id}`);
 }
