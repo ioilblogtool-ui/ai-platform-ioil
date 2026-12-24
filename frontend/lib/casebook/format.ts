@@ -144,6 +144,15 @@ export function rawDeleteState(c: Pick<CbCase, 'raw_delete_due_at' | 'deleted_at
   return days <= 7 ? 'soon' : 'ok';
 }
 
+/** 원문을 지워야 하는 케이스(기한 지남·7일 이내)를 기한이 빠른 순서로 */
+export function rawDeleteDue<T extends Pick<CbCase, 'raw_delete_due_at' | 'deleted_at'>>(cases: T[], today: string): { items: T[]; overdue: number; soon: number } {
+  const states = cases.map(c => ({ c, state: rawDeleteState(c, today) }));
+  const items = states.filter(s => s.state === 'overdue' || s.state === 'soon').map(s => s.c)
+    .sort((a, b) => a.raw_delete_due_at!.localeCompare(b.raw_delete_due_at!));
+  const count = (state: string) => states.filter(s => s.state === state).length;
+  return { items, overdue: count('overdue'), soon: count('soon') };
+}
+
 /** 클라이언트 쪽 미리 검사 (서버가 최종 판단). 문제가 없으면 null */
 export function noteProblem(text: string): string | null {
   const s = text.trim();

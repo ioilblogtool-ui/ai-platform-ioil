@@ -8,9 +8,10 @@ import Card, { EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
 import { createCbCase, getCbCases } from '@/lib/api';
 import { localDateString } from '@/lib/date';
-import { currentMonth, formatMinutes, KIND_COLOR, KIND_LABEL, rawDeleteState, type CaseKind, type CbCase } from '@/lib/casebook/format';
+import { currentMonth, formatMinutes, KIND_COLOR, KIND_LABEL, rawDeleteDue, rawDeleteState, type CaseKind, type CbCase } from '@/lib/casebook/format';
 import { CodeSelect, CodeText, ErrorLine, Field, inputStyle, selectStyle, MissingCodesNotice, Pill, tdStyle, thStyle, useCodeLists } from '@/components/casebook/ui';
 import { clickableRow } from '@/lib/clickable';
+import Icon from '@/components/Icon';
 
 const KINDS: CaseKind[] = ['real', 'pilot', 'test'];
 const RAW_STATE: Record<string, { text: string; color: string } | null> = {
@@ -29,6 +30,8 @@ export default function CasesPage() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState({ kind: '', package_code: '', stage: '' });
   const [showForm, setShowForm] = useState(false);
+  const [allCases, setAllCases] = useState<CbCase[]>([]);
+  const [dueOnly, setDueOnly] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -45,25 +48,41 @@ export default function CasesPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  // 원문 삭제 안내는 필터와 관계없이 전체 케이스로 센다. 못 불러오면 안내만 숨긴다
+  useEffect(() => { getCbCases().then(res => setAllCases(res?.data ?? [])).catch(() => {}); }, []);
+
   const today = localDateString();
-  const totalMinutes = cases.reduce((s, c) => s + (c.total_minutes ?? 0), 0);
+  const due = rawDeleteDue(allCases, today);
+  const rows = dueOnly ? due.items : cases;
+  const totalMinutes = rows.reduce((s, c) => s + (c.total_minutes ?? 0), 0);
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <PageHeader title="케이스" badge={`${cases.length}건`} actions={
+      <PageHeader title="케이스" badge={`${rows.length}건`} actions={
         <Button variant="primary" size="sm" onClick={() => setShowForm(v => !v)}>{showForm ? '닫기' : '+ 새 케이스'}</Button>
       } />
       <div style={{ flex: 1, overflow: 'auto', padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         {loaded && <MissingCodesNotice lists={lists} keys={['package', 'stage', 'step']} />}
 
+        {due.items.length > 0 && (
+          <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 13, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '10px 14px' }}>
+            <Icon name="alert" color={due.overdue ? 'var(--danger)' : 'var(--warning)'} />
+            <span style={{ flex: 1 }}>
+              원문을 삭제할 케이스: {[due.overdue && `기한 지남 ${due.overdue}건`, due.soon && `7일 이내 ${due.soon}건`].filter(Boolean).join(' · ')}
+            </span>
+            <Button size="sm" aria-pressed={dueOnly} onClick={() => setDueOnly(v => !v)}>{dueOnly ? '전체 목록 보기' : '모아 보기'}</Button>
+          </div>
+        )}
+
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
-          <Stat label="케이스" value={`${cases.length}건`} />
-          {KINDS.map(k => <Stat key={k} label={KIND_LABEL[k]} value={`${cases.filter(c => c.kind === k).length}건`} color={KIND_COLOR[k]} />)}
+          <Stat label="케이스" value={`${rows.length}건`} />
+          {KINDS.map(k => <Stat key={k} label={KIND_LABEL[k]} value={`${rows.filter(c => c.kind === k).length}건`} color={KIND_COLOR[k]} />)}
         </div>
 
         {showForm && <NewCaseForm lists={lists} onCreated={(c) => router.push(`/casebook/cases/${c.id}`)} />}
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {!dueOnly && <>
           <select value={filter.kind} onChange={(e) => setFilter(f => ({ ...f, kind: e.target.value }))} style={selectStyle} aria-label="종류">
             <option value="">모든 종류</option>
             {KINDS.map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
@@ -72,12 +91,14 @@ export default function CasesPage() {
             onChange={(v) => setFilter(f => ({ ...f, package_code: v }))} />
           <CodeSelect lists={lists} listKey="stage" value={filter.stage} allowEmpty emptyLabel="모든 단계"
             onChange={(v) => setFilter(f => ({ ...f, stage: v }))} />
+          </>}
+          {dueOnly && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>전체 케이스에서 삭제 기한이 빠른 순서로 봅니다</span>}
           <span style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--text-muted)' }}>총 소요 {formatMinutes(totalMinutes)}</span>
         </div>
 
         <ErrorLine message={error} />
         <Card style={{ padding: 0, overflow: 'hidden' }}>
-          {!loading && cases.length === 0 ? (
+          {!loading && rows.length === 0 ? (
             <EmptyState icon="list" text="케이스가 없습니다" />
           ) : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -87,7 +108,7 @@ export default function CasesPage() {
                 </tr>
               </thead>
               <tbody>
-                {cases.map(c => {
+                {rows.map(c => {
                   const raw = RAW_STATE[rawDeleteState(c, today)];
                   return (
                     <tr key={c.id} {...clickableRow(() => router.push(`/casebook/cases/${c.id}`))} style={{ cursor: 'pointer' }}>
@@ -100,7 +121,10 @@ export default function CasesPage() {
                       <td style={tdStyle}>{c.ai_used ? '사용' : '—'}</td>
                       <td style={tdStyle}>{c.event_count ?? 0}</td>
                       <td style={tdStyle}>{formatMinutes(c.total_minutes ?? 0)}</td>
-                      <td style={tdStyle}>{raw ? <Pill text={raw.text} color={raw.color} /> : (c.raw_delete_due_at ?? '—')}</td>
+                      <td style={tdStyle}>
+                        {raw ? <Pill text={raw.text} color={raw.color} /> : (c.raw_delete_due_at ?? '—')}
+                        {dueOnly && <div style={{ marginTop: 4, color: 'var(--text-muted)' }}>{c.raw_delete_due_at}</div>}
+                      </td>
                     </tr>
                   );
                 })}
