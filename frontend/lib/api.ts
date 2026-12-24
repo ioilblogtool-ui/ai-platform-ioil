@@ -1,5 +1,5 @@
 import type { ChatModelKey } from './chat-models';
-import type { CbCase, CbEvent, CbImprovement, CbRetro, CbVersion, CodeLists } from './casebook/format';
+import type { CbCase, CbEvent, CbImprovement, CbRetro, CbSummary, CbVersion, CodeLists } from './casebook/format';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
 
@@ -881,6 +881,10 @@ export async function saveCbSettings(codes: CodeLists): Promise<{ data: { codes:
 
 export async function getCbCases(params?: { kind?: string; package_code?: string; stage?: string }): Promise<{ data: CbCase[]; total: number }> {
   return apiFetch(`/api/casebook/cases${buildQuery(params)}`);
+}
+
+export async function getCbSummary(params?: { kind?: string }): Promise<{ data: CbSummary }> {
+  return apiFetch(`/api/casebook/summary${buildQuery(params)}`);
 }
 
 export async function getCbCase(id: string): Promise<{ data: { case: CbCase; events: CbEvent[]; retro: CbRetro | null; improvements: CbImprovement[] } }> {

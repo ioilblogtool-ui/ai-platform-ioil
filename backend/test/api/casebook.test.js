@@ -185,3 +185,24 @@ test('케이스 삭제: 내 케이스는 지워진다', async () => {
   assert.equal(res.status, 200);
   assert.equal(supabase.rows('cb_cases').some(r => r.id === A.cbCase), false);
 });
+
+test('전체 요약: 내 케이스만 세고 종류로 거른다', async () => {
+  const other = '00000000-0000-4000-8000-00000000c0de';
+  supabase.seed('cb_cases', [{ id: other, user_id: USERS.A.id, kind: 'real', package_code: 'pkg-a', stage: 'stage-1', started_month: '2026-11' }]);
+  // 1000행 한도를 넘는 기록도 빠짐없이 센다
+  supabase.seed('cb_events', Array.from({ length: 1001 }, (_, i) => ({ id: `e${i}`, case_id: other, user_id: USERS.A.id, step_code: 'step-2', minutes: 1 })));
+
+  let res = await send('get', '/api/casebook/summary');
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.equal(res.body.data.case_count, 2);
+  assert.deepEqual(res.body.data.months.map(m => m.month), ['2026-12', '2026-11']);
+  assert.equal(res.body.data.steps.find(s => s.step_code === 'step-2').total_minutes, 1001);
+  assert.equal(res.body.data.steps.find(s => s.step_code === 'step-1').total_minutes, 30);
+
+  res = await send('get', '/api/casebook/summary?kind=real');
+  assert.equal(res.body.data.case_count, 1);
+  assert.deepEqual(res.body.data.steps.map(s => s.step_code), ['step-2']);
+
+  res = await send('get', '/api/casebook/summary?kind=nope');
+  assert.equal(res.status, 400);
+});

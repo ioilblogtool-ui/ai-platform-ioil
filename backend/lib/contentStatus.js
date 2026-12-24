@@ -21,4 +21,17 @@ function allowedTransitions(from) {
   return VALID_TRANSITIONS[from] || [];
 }
 
-module.exports = { VALID_TRANSITIONS, canTransition, allowedTransitions };
+const PIPELINE = ['idea', 'planned', 'designed', 'ready_dev', 'in_dev', 'deployed'];
+const APPROVAL_STATUS = { plan: 'planned', design: 'designed', dev_request: 'ready_dev' };
+
+/**
+ * 문서를 승인했을 때 옮겨 갈 콘텐츠 상태. 바꾸지 않으면 null.
+ * 앞으로만 옮긴다: 이미 그 단계이거나 더 나아갔으면(보관 포함) 다시 승인해도 되돌리지 않는다.
+ */
+function statusAfterApproval(current, docType) {
+  const from = PIPELINE.indexOf(current);
+  const next = APPROVAL_STATUS[docType];
+  return next && from >= 0 && PIPELINE.indexOf(next) > from ? next : null;
+}
+
+module.exports = { VALID_TRANSITIONS, canTransition, allowedTransitions, statusAfterApproval };

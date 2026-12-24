@@ -46,6 +46,7 @@ const ROUTES = [
   // Casebook (케이스 기록·개선 로그). 이벤트·회고는 cases 라우터 안에 중첩
   ['/api/casebook/settings',     require('./routes/casebook/settings')],
   ['/api/casebook/cases',        require('./routes/casebook/cases')],
+  ['/api/casebook/summary',      require('./routes/casebook/summary')],
   ['/api/casebook/improvements', require('./routes/casebook/improvements')],
   ['/api/casebook/versions',     require('./routes/casebook/versions')],
 ];

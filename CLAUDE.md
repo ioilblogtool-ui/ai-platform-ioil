@@ -95,6 +95,7 @@ ai-platform-ioil/
 ```
 idea → planned → designed → ready_dev → in_dev → deployed → archived
 ```
+- 문서 승인은 상태를 앞으로만 옮긴다. 이미 지난 단계의 문서를 다시 승인하면 상태는 그대로 (`statusAfterApproval()`)
 - Plan 승인 → `planned`
 - Design 승인 → `designed`
 - Dev Request 승인 또는 수동 전환 → `ready_dev`
@@ -230,9 +231,9 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 배포 플래그: `NEXT_PUBLIC_AA_OPS_STRATEGY=false`면 운영 설계 팔레트·구조화 전략 폼을 숨긴다
 
 ### Casebook (`/casebook`)
-반복 업무 1건을 케이스로 기록하고(단계 이벤트·소요 분·회고 3줄), 회고에서 나온 개선 항목과 대상별 버전 이력을 관리한다. 대시보드(P3)·점수 업로드(P2)는 아직 없다.
+반복 업무 1건을 케이스로 기록하고(단계 이벤트·소요 분·회고 3줄), 회고에서 나온 개선 항목과 대상별 버전 이력을 관리한다. 전체 요약(스텝별 평균 시간·월별 건수)은 `/casebook/summary`. 대시보드(P3)·점수 업로드(P2)는 아직 없다.
 - 화면 `frontend/app/(casebook)/casebook/` (`/casebook` → `/casebook/cases`), 공통 UI `components/casebook/ui.tsx`, 표시 규칙 `lib/casebook/format.ts`
-- API `backend/routes/casebook/` (`/api/casebook/settings|cases|improvements|versions`). 이벤트·회고는 `cases` 라우터 안에 있고 `loadCase`(`middleware/casebook.js`)가 소유권을 확인한다
+- API `backend/routes/casebook/` (`/api/casebook/settings|cases|summary|improvements|versions`). 이벤트·회고는 `cases` 라우터 안에 있고 `loadCase`(`middleware/casebook.js`)가 소유권을 확인한다
 - 입력 규칙은 `backend/lib/casebook/rules.js` 한 곳: 메모(회고·method_note·change_note) 300자 + 이메일·전화번호 형태 거부, 코드 칸은 사용자 `cb_settings.codes`의 목록에 있어야 함, 개선 상태 `proposed → approved → applied → verified` 한 단계씩(applied·verified는 반영 버전 필수)
 - 코드 값은 하드코딩하지 않는다. 저장소가 공개라 실제 코드·라벨은 운영 DB의 `cb_settings`(화면: `/casebook/settings`)에만 넣는다. 원문·개인정보 칸은 만들지 않는다
 - DB `cb_*` (`supabase/migrations/*_casebook.sql`)는 API 전용. `cb_scores`는 P2용 테이블만 있다
