@@ -69,6 +69,10 @@ function loadModule(file) {
         if (spec && ts.isIdentifier(d.name)) addImport(d.name.text, spec, '*');
         else if (spec && ts.isObjectBindingPattern(d.name)) {
           for (const el of d.name.elements) addImport(el.name.getText(), spec, (el.propertyName ?? el.name).getText());
+        } else if (ts.isObjectBindingPattern(d.name) && d.initializer && mod.imports.get(d.initializer.getText())?.name === '*') {
+          // const intake = require('…'); const { must } = intake;
+          const whole = mod.imports.get(d.initializer.getText());
+          for (const el of d.name.elements) mod.imports.set(el.name.getText(), { ...whole, name: (el.propertyName ?? el.name).getText() });
         } else {
           for (const name of bindingNames(d.name)) {
             mod.locals.set(name, d);
@@ -204,7 +208,8 @@ function trace(startNodes, file, ctx) {
     if (!ts.isPropertyAccessExpression(node.expression)) return;
     const method = node.expression.name.text;
     const arg = node.arguments[0];
-    if (method === 'from') {
+    // db.storage.from(버킷)은 테이블이 아니다
+    if (method === 'from' && !/\.storage$/.test(node.expression.expression.getText())) {
       if (arg && ts.isStringLiteralLike(arg)) {
         addTable(arg.text, isWrite(node));
       } else if (!/^(Array|Buffer|Object)$/.test(node.expression.expression.getText())) {
@@ -281,8 +286,10 @@ function readAaMethods() {
   const methods = new Map();
   const helpers = new Map();
   const visit = (node) => {
-    if (ts.isVariableDeclaration(node) && node.name.getText() === 'p' && node.initializer && ts.isArrowFunction(node.initializer)) {
-      helpers.set('p', pathText(node.initializer.body, new Map()));
+    // const p = (id) => `/api/aa/projects/${…}`처럼 주소를 만드는 도우미
+    if (ts.isVariableDeclaration(node) && node.initializer && ts.isArrowFunction(node.initializer)) {
+      const text = pathText(node.initializer.body, new Map());
+      if (text?.startsWith('/api/')) helpers.set(node.name.getText(), text);
     }
     if (ts.isMethodDeclaration(node)) {
       const find = (n) => {

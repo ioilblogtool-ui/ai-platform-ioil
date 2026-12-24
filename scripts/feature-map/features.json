@@ -60,8 +60,8 @@
         {
           "name": "모듈",
           "items": [
-            { "route": "/my-ai/assets", "name": "자산", "desc": "자산, 월별 스냅샷, 목표, 마일스톤과 AI 리포트.", "status": "done" },
-            { "route": "/my-ai/budget", "name": "가계부", "desc": "수입·지출, 고정 항목, 연간 비교와 AI 리포트.", "status": "done" },
+            { "route": "/my-ai/assets", "name": "자산", "desc": "자산, 월별 스냅샷, 연간 요약, 목표, 대출 상환 계산과 AI 리포트.", "status": "done" },
+            { "route": "/my-ai/budget", "name": "가계부", "desc": "수입·지출, 고정 항목, 연간 비교, CSV 내려받기와 AI 리포트.", "status": "done" },
             { "route": "/my-ai/news", "name": "뉴스", "desc": "관심 키워드를 등록하면 AI가 브리핑을 쓴다.", "status": "partial", "note": "실제 뉴스를 가져오지 않는다. 키워드와 날짜만 AI에 보내므로 최신 소식이 아닐 수 있다.", "source": "backend/routes/my-ai/reports.js의 news 분기" },
             { "route": "/my-ai/realestate", "name": "부동산", "desc": "관심 매물을 등록하고 AI 리포트를 만든다.", "status": "done" },
             { "route": "/my-ai/parenting", "name": "육아", "desc": "성장 기록과 AI 리포트.", "status": "done" },
@@ -89,8 +89,10 @@
         {
           "name": "화면",
           "items": [
-            { "route": "/aa/projects", "name": "프로젝트 목록", "desc": "설계 프로젝트를 만들고 연다.", "status": "done" },
-            { "route": "/aa/projects/[id]", "name": "프로젝트 개요", "desc": "설계 미리보기, README, 현재 상태.", "status": "partial", "note": "리뷰 지적(Finding) 개수와 검증·설계 결정은 아직 표시하지 않는다.", "source": "화면 안내 문구, backend/routes/aa/projects.js" },
+            { "route": "/aa/projects", "name": "프로젝트 목록", "desc": "설계 프로젝트를 만들고 열고 지운다.", "status": "done" },
+            { "route": "/aa/intakes/new", "name": "요구사항 자료 올리기", "desc": "PDF·Word·붙여넣은 글로 새 설계 프로젝트를 시작한다.", "status": "partial", "note": "코드는 완성됐지만 기본으로 꺼져 있다. 서버와 화면 설정을 둘 다 켜야 보인다. 운영에서 켰는지는 확인하지 않았다.", "source": "CLAUDE.md 요구사항 자료 분석 (Intake)" },
+            { "route": "/aa/intakes/[id]", "name": "요구사항 자료 분석", "desc": "읽은 글을 확인하고 AI로 분석한 뒤 프로젝트로 등록한다.", "status": "partial", "note": "코드는 완성됐지만 기본으로 꺼져 있다. 서버와 화면 설정을 둘 다 켜야 보인다. 운영에서 켰는지는 확인하지 않았다.", "source": "CLAUDE.md 요구사항 자료 분석 (Intake)" },
+            { "route": "/aa/projects/[id]", "name": "프로젝트 개요", "desc": "설계 미리보기, README, 메모, 현재 상태.", "status": "partial", "note": "리뷰 지적(Finding) 개수와 검증·설계 결정은 아직 표시하지 않는다.", "source": "화면 안내 문구, backend/routes/aa/projects.js" },
             { "route": "/aa/projects/[id]/architecture", "name": "Studio (설계 캔버스)", "desc": "컴포넌트와 연결을 그리고 저장·발행한다. Mermaid를 가져올 수 있다.", "status": "done" },
             { "route": "/aa/projects/[id]/requirements", "name": "요구사항", "desc": "기능·비기능 요구사항을 관리한다.", "status": "done" },
             { "route": "/aa/projects/[id]/requirements/[reqId]", "name": "요구사항 추적", "desc": "요구사항이 어느 컴포넌트와 흐름에 연결되는지 본다.", "status": "partial", "note": "설계 결정, 검증, 결과 칸은 비어 있다.", "source": "화면 안내 문구 (Phase 3)" },
@@ -118,6 +120,7 @@
           "items": [
             { "route": "/casebook/cases", "name": "케이스", "desc": "업무 1건을 케이스로 등록하고 찾는다.", "status": "done" },
             { "route": "/casebook/cases/[id]", "name": "케이스 상세", "desc": "단계별 소요 시간과 회고 3줄을 남긴다.", "status": "done" },
+            { "route": "/casebook/summary", "name": "전체 요약", "desc": "스텝별 평균 시간과 월별 건수.", "status": "done" },
             { "route": "/casebook/improvements", "name": "개선 로그", "desc": "개선 항목을 제안부터 검증까지 관리한다.", "status": "done" },
             { "route": "/casebook/versions", "name": "버전 이력", "desc": "대상별로 무엇을 바꿨는지 기록한다.", "status": "done" },
             { "route": "/casebook/settings", "name": "코드 설정", "desc": "케이스에 쓸 코드 목록을 관리한다.", "status": "done" }
@@ -140,9 +143,9 @@
         {
           "name": "화면",
           "items": [
-            { "route": "/auth", "name": "로그인", "desc": "Supabase 로그인. 백엔드 API를 거치지 않는다.", "status": "done" },
+            { "route": "/auth", "name": "로그인", "desc": "비밀번호와 메일 인증번호 2단계로 로그인한다.", "status": "done" },
             { "route": "/portal", "name": "포털", "desc": "서비스 4개 중 하나를 고른다. 서비스별 요약을 보여준다.", "status": "done" },
-            { "route": "/chat", "name": "채팅", "desc": "Claude와 대화하고 프로젝트별 할 일을 관리한다.", "status": "done" }
+            { "route": "/chat", "name": "채팅", "desc": "모델을 골라 Claude와 대화하고, 대화 검색·내보내기와 할 일 관리를 한다.", "status": "done" }
           ]
         }
       ]
@@ -159,6 +162,7 @@
   "tables": {
     "aa_architecture_drafts": "작성 중인 설계",
     "aa_architecture_versions": "발행한 설계 버전",
+    "aa_intakes": "요구사항 자료 분석",
     "aa_notes": "설계 메모",
     "aa_projects": "설계 프로젝트",
     "aa_requirements": "요구사항",
