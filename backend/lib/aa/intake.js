@@ -6,6 +6,7 @@
 // 원문과 AI 응답은 로그에 남기지 않는다 (오류 메시지에도 섞일 수 있어 code만 적는다).
 const { createHash, randomUUID } = require('node:crypto');
 const db = require('../supabase');
+const { alertError, errorKind } = require('../errorAlert');
 const { readInWorker } = require('./intake-read-worker');
 const { INTAKE_MODEL, extractItems, composeDraft } = require('./intake-ai');
 const { cleanExtract, composeInput, cleanCompose } = require('./intake-check');
@@ -46,6 +47,10 @@ function toProblem(err) {
   return problem(err?.status || /Connection/.test(err?.constructor?.name ?? '') ? 'AI_UNAVAILABLE' : 'FAILED');
 }
 const cause = (err) => err?.code ?? err?.status ?? err?.name;
+/** 파일 형식·길이 같은 자료 문제는 화면에서 안내하므로 서버·AI 장애만 알린다 */
+const alertFailure = (step, code, err) => {
+  if (['FAILED', 'AI_UNAVAILABLE'].includes(code)) alertError({ where: `요구사항 자료 분석 ${step}`, kind: errorKind(err) });
+};
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 const charCount = (text) => [...text].length;
@@ -88,6 +93,7 @@ async function runJob(row, work, { heartbeatMs = HEARTBEAT_MS } = {}) {
     if (stop.signal.aborted) return;
     const error = toProblem(err);
     console.error('[aa] intake failed', { id: row.id, step: row.status, code: error.code, cause: cause(err) });
+    alertFailure(row.status, error.code, err);
     await save({ status: 'failed', error }).catch(() => {}); // 못 남기면 heartbeat가 끊겨 INTERRUPTED가 된다
   } finally {
     clearInterval(beat);
@@ -127,6 +133,7 @@ const analyzeJob = (row, options) => runJob(row, async (save, signal) => {
     if (signal.aborted) return;
     result.composeError = toProblem(err);
     console.error('[aa] intake compose failed', { id: row.id, code: result.composeError.code, cause: cause(err) });
+    alertFailure('compose', result.composeError.code, err);
   }
   await save({ status: 'ready', result, usage });
 }, options);

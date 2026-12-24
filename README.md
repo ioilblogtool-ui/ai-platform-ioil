@@ -126,6 +126,7 @@ SUPABASE_URL=https://xxx.supabase.co
 SUPABASE_SERVICE_KEY=sb_secret_...
 # FRONTEND_URL=https://ai-platform-ioil.vercel.app
 # SCHEDULER_USER_ID=<Supabase 사용자 UUID>
+# ERROR_ALERT_WEBHOOK_URL=<Slack·Discord 웹훅 주소>
 ```
 
 ### frontend/.env.local
@@ -162,6 +163,21 @@ idea → planned → designed → ready_dev → in_dev → deployed → archived
 - 기존 Render 서비스는 일시 중지했다. 운영 요청은 Railway로 보낸다.
 - 자정 KST 자동 아이디어 생성은 운영에서 꺼져 있다. `SCHEDULER_USER_ID`를 지정하면 서버 기동 시 등록되며, 대시보드 버튼을 통한 수동 생성은 계속 사용할 수 있다.
 - Railway **Deploy Logs**에서 `http_request`로 필터링하면 메서드, API 경로 패턴, 응답 상태, 처리 시간을 확인할 수 있다. `/health`와 `OPTIONS`는 제외한다.
+
+### 서버 오류 알림
+
+Railway Variables에 `ERROR_ALERT_WEBHOOK_URL`을 넣으면 서버 오류를 Slack이나 Discord 채널로 알린다. 없으면 아무 일도 하지 않는다.
+
+1. 웹훅 주소를 만든다.
+   - Slack: 앱을 만들고 **Incoming Webhooks**를 켠 뒤 채널에 추가한다 (`https://hooks.slack.com/services/…`)
+   - Discord: 채널 설정 → 연동 → 웹후크에서 새로 만들고 주소를 복사한다 (`https://discord.com/api/webhooks/…`)
+2. 주소를 Railway Variables에 넣고 다시 배포한다. Deploy Logs에 `[alert] 오류 알림 켜짐`이 보이면 켜진 것이다. 주소를 아는 사람은 누구나 채널에 글을 보낼 수 있으므로 저장소나 채팅에 적지 않는다.
+3. 알림이 오는지 미리 보려면 `backend/.env`에 주소를 잠시 넣고 `backend`에서 `npm run alert:test`를 실행한다. 확인한 뒤 지운다 (남겨 두면 로컬 개발 중 오류도 알린다).
+
+- 알리는 것: 5xx 응답, AI 생성 작업·자동 아이디어·요구사항 자료 분석의 백그라운드 실패, 채팅 스트리밍 중 실패, 처리되지 않은 예외(알린 뒤 종료하고 Railway가 다시 시작)
+- 보내는 내용은 라우트 패턴이나 작업 종류, 상태 코드, 오류 종류뿐이다. 오류 원문은 Railway **Deploy Logs**에서 같은 시각을 찾아본다.
+- 같은 오류는 30분에 한 번, 전체는 30분에 10건까지 보낸다. 줄인 횟수는 다음 알림에 적는다. 이 기록은 서버가 다시 시작되면 초기화된다.
+- 서버가 아예 뜨지 않거나 응답하지 않는 상태는 알리지 못한다.
 
 ### 2단계 로그인 (비밀번호 + 메일 인증번호)
 

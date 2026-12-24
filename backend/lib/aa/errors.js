@@ -1,4 +1,6 @@
 // AA Workbench 공통 에러 응답: { error, code, details? } (05 API §1.2~1.3)
+const { errorKind } = require('../errorAlert');
+
 function sendError(res, status, code, error, details) {
   const body = { error, code };
   if (details !== undefined) body.details = details;
@@ -12,6 +14,7 @@ function wrap(handler) {
       await handler(req, res, next);
     } catch (err) {
       console.error('[aa]', req.method, req.originalUrl, err);
+      res.locals.errorKind = errorKind(err);
       if (!res.headersSent) sendError(res, 500, 'INTERNAL', '서버 오류가 발생했습니다.');
     }
   };
