@@ -2,6 +2,7 @@ const express = require('express');
 const supabase = require('../lib/supabase');
 const { requireAuth } = require('../middleware/auth');
 const { logActivity } = require('../lib/activity');
+const { statusAfterApproval } = require('../lib/contentStatus');
 
 const router = express.Router();
 
@@ -114,7 +115,7 @@ router.patch('/:id', requireAuth, async (req, res) => {
   res.json(data);
 });
 
-// POST /api/documents/:id/approve — 승인 + 콘텐츠 상태 자동 전이
+// POST /api/documents/:id/approve — 승인 + 콘텐츠 상태 자동 전이 (앞으로만, 이미 지난 단계로 되돌리지 않는다)
 router.post('/:id/approve', requireAuth, async (req, res) => {
   const { data: doc } = await supabase
     .from('documents')
@@ -137,9 +138,8 @@ router.post('/:id/approve', requireAuth, async (req, res) => {
     .single();
   if (approveError) return res.status(500).json({ error: '문서를 승인하지 못했습니다.' });
 
-  // doc_type → content status 자동 전이 매핑
-  const AUTO_TRANSITION = { plan: 'planned', design: 'designed', dev_request: 'ready_dev' };
-  const nextStatus = AUTO_TRANSITION[doc.doc_type];
+  const currentStatus = doc.content_items.status;
+  const nextStatus = statusAfterApproval(currentStatus, doc.doc_type);
   let updatedItem = null;
 
   if (nextStatus) {
@@ -154,15 +154,15 @@ router.post('/:id/approve', requireAuth, async (req, res) => {
       return res.status(500).json({ error: '문서는 승인됐지만 콘텐츠 상태를 변경하지 못했습니다.' });
     }
     updatedItem = item;
-
-    await logActivity({
-      content_item_id: doc.content_item_id,
-      user_id: req.user.id,
-      event_type: 'document_approved',
-      description: `${doc.doc_type} 승인 → 상태 ${nextStatus}`,
-      metadata: { doc_id: doc.id, from: doc.content_items?.status, to: nextStatus },
-    });
   }
+
+  await logActivity({
+    content_item_id: doc.content_item_id,
+    user_id: req.user.id,
+    event_type: 'document_approved',
+    description: nextStatus ? `${doc.doc_type} 승인 → 상태 ${nextStatus}` : `${doc.doc_type} 승인 (상태 ${currentStatus} 유지)`,
+    metadata: { doc_id: doc.id, from: currentStatus, to: nextStatus ?? currentStatus },
+  });
 
   res.json({ success: true, content_item: updatedItem });
 });
