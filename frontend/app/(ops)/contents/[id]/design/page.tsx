@@ -10,6 +10,8 @@ import MarkdownPreview from '@/components/MarkdownPreview';
 import { SkeletonEditor } from '@/components/Skeleton';
 import { useJobPoller } from '@/hooks/useJobPoller';
 import Icon from '@/components/Icon';
+import { CONTENT_STATUS_CHANGED } from '@/lib/content-status';
+import { approveAfterSave } from '@/lib/document-approval';
 
 export default function ContentDesignPage() {
   const params = useParams();
@@ -93,7 +95,9 @@ export default function ContentDesignPage() {
     }
   }
 
-  async function handleSave() {
+  /** 저장했으면 true */
+  async function handleSave(): Promise<boolean> {
+    let saved = false;
     setSaving(true);
     try {
       if (!doc) {
@@ -109,19 +113,28 @@ export default function ContentDesignPage() {
         setDoc(updated);
       }
       setDirty(false);
+      saved = true;
     } catch (e: any) { alert(e.message); }
     setSaving(false);
+    return saved;
   }
 
   async function handleApprove() {
     if (!editorContent.trim()) return;
-    if (dirty) await handleSave();
     try {
-      const currentRes = await getDocuments({ content_item_id: id, doc_type: 'design' });
-      const currentDoc = doc || (currentRes?.data ?? currentRes)?.[0];
-      if (!currentDoc) throw new Error('승인할 설계 문서가 없습니다.');
-      await approveDocument(currentDoc.id);
-      await loadDocuments();
+      const approved = await approveAfterSave({
+        dirty,
+        save: handleSave,
+        approve: async () => {
+          const currentRes = await getDocuments({ content_item_id: id, doc_type: 'design' });
+          const currentDoc = doc || (currentRes?.data ?? currentRes)?.[0];
+          if (!currentDoc) throw new Error('승인할 설계 문서가 없습니다.');
+          await approveDocument(currentDoc.id);
+        },
+        // 승인하면 서버가 콘텐츠 상태도 바꾸므로 상단 헤더가 다시 읽게 한다
+        announce: () => window.dispatchEvent(new Event(CONTENT_STATUS_CHANGED)),
+      });
+      if (approved) await loadDocuments();
     } catch (e: any) { alert(e.message); }
   }
 
