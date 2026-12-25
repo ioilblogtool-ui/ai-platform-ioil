@@ -3,6 +3,7 @@ require('dotenv').config();
 const { createApp } = require('./app');
 const { startScheduler } = require('./lib/scheduler');
 const { startCleanup } = require('./lib/aa/intake');
+const { startRecruitSchedule } = require('./lib/recruit/schedule');
 const { startDbKeepWarm } = require('./lib/dbKeepWarm');
 const { alerter, installCrashAlert } = require('./lib/errorAlert');
 const supabase = require('./lib/supabase');
@@ -16,5 +17,6 @@ app.listen(PORT, '0.0.0.0', () => {
   if (alerter.enabled) console.log('[alert] 오류 알림 켜짐');
   startScheduler();
   startCleanup();
+  startRecruitSchedule();
   startDbKeepWarm(supabase);
 });
