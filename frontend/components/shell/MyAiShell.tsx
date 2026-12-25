@@ -24,6 +24,7 @@ const MODULE_NAV: { key: string; label: string; path: string }[] = [
   { key: 'portfolio',  label: '투자', path: '/my-ai/portfolio' },
   { key: 'health',     label: '건강', path: '/my-ai/health' },
   { key: 'career',     label: '커리어', path: '/my-ai/career' },
+  { key: 'recruit',    label: '채용', path: '/my-ai/recruit' },
   { key: 'learning',   label: '학습', path: '/my-ai/learning' },
 ];
 

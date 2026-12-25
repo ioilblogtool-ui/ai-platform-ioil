@@ -116,6 +116,7 @@ const NOT_FOUND_CASES = [
   ['put',    `/api/my-ai/snapshots/${B.snapshot}`, { cash: 999 }],
   ['put',    `/api/my-ai/budget/fixed/${B.budgetFixed}`, { amount: 999 }],
   ['get',    `/api/my-ai/reports/${B.report}`],
+  ['patch',  `/api/my-ai/recruit/jobs/${B.recruitJob}`, { mark: 'hidden' }],
   // AA 요구사항 자료: router.param의 소유권 확인을 거친다 (Claude 호출 전에 막혀야 함)
   ['get',    `/api/aa/intakes/${B.aaIntake}`],
   ['get',    `/api/aa/intakes/${B.aaIntake}/file`],
@@ -211,6 +212,9 @@ for (const path of DELETE_NOOP_CASES) {
 
 // ── 목록 조회에 B의 데이터가 섞이지 않는다 ──
 const LIST_PATHS = [
+  '/api/my-ai/recruit',
+  '/api/my-ai/recruit/status',
+  '/api/my-ai/recruit/settings',
   '/api/contents',
   '/api/contents/stats',
   '/api/documents',

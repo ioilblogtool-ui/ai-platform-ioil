@@ -230,6 +230,15 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
   - 테스트는 가상 문서(`backend/test/fixtures/intake-*`, `intake-word-*`는 Word 2021에서 저장)로만 한다. 실제 고객 자료를 넣지 않는다
 - 배포 플래그: `NEXT_PUBLIC_AA_OPS_STRATEGY=false`면 운영 설계 팔레트·구조화 전략 폼을 숨긴다
 
+### 나만의 AI 채용 (`/my-ai/recruit`)
+회사 공식 채용 페이지의 공개 공고를 서버가 매일 모으고, 관심 조건으로 점수를 매겨 보여 준다. AI를 쓰지 않고 단어로 비교한다.
+- 수집 `backend/lib/recruit/`: `sources.js`(출처별 목록·상세), `collect.js`(합치기·종료·저장), `judge.js`(점수 규칙, 바꾸면 `collect.js`의 `RULES_VERSION`을 올린다), `criteria.js`(조건 검사·단어 비교), `schedule.js`(매일 08:10 KST)
+- 모은 공고를 다른 사람에게 제공하지 않도록 `RECRUIT_USER_ID`로 지정한 한 계정에서만 수집한다. 없으면 수집하지 않는다. 공고 전문은 저장하지 않는다 (짧은 근거 문장과 링크만)
+- 새 출처는 robots.txt와 약관을 확인하고 로그인·차단 우회 없이 응답하는 곳만 넣는다
+- 관심 조건(직무·기술·지역·연차)은 DB `recruit_settings`(화면: `/my-ai/recruit/settings`)에만 둔다. 저장소가 공개라 코드·테스트에는 가상의 값만 쓴다
+- API `backend/routes/my-ai/recruit.js`. 화면은 공고 전체를 받아 브라우저에서 거르며, 검색·필터 규칙은 `frontend/lib/my-ai/recruit.ts`
+- DB `recruit_*`는 API 전용. 수집할 때 `mark`(관심·지원·숨김)는 쓰지 않는다 (화면에서 바꾼 값을 덮지 않게)
+
 ### Casebook (`/casebook`)
 반복 업무 1건을 케이스로 기록하고(단계 이벤트·소요 분·회고 3줄), 회고에서 나온 개선 항목과 대상별 버전 이력을 관리한다. 전체 요약(스텝별 평균 시간·월별 건수)은 `/casebook/summary`. 대시보드(P3)·점수 업로드(P2)는 아직 없다.
 - 화면 `frontend/app/(casebook)/casebook/` (`/casebook` → `/casebook/cases`), 공통 UI `components/casebook/ui.tsx`, 표시 규칙 `lib/casebook/format.ts`
@@ -297,7 +306,7 @@ node scripts/dev-local.js   # 백엔드 4200 · 프론트 3200, 로그인 e2e-a@
 
 ### 환경변수
 - `frontend/.env.local`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `backend/.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ANTHROPIC_API_KEY`, `SCHEDULER_USER_ID`, `DB_KEEP_WARM_MINUTES`(선택, 1~60. 넣으면 그 간격으로 DB를 가볍게 조회해 첫 요청 지연을 줄인다. `lib/dbKeepWarm.js`)
+- `backend/.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ANTHROPIC_API_KEY`, `SCHEDULER_USER_ID`, `RECRUIT_USER_ID`(선택, 채용 공고를 수집할 계정), `DB_KEEP_WARM_MINUTES`(선택, 1~60. 넣으면 그 간격으로 DB를 가볍게 조회해 첫 요청 지연을 줄인다. `lib/dbKeepWarm.js`)
 
 ### DB 스키마와 마이그레이션
 - DB 스키마의 원본은 `supabase/migrations/`다 (Supabase CLI, 버전은 `npx supabase@3.5.0`으로 고정). 첫 파일 `*_baseline.sql`은 2026-12-04 운영 스키마 덤프다

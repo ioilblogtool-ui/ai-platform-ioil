@@ -17,6 +17,7 @@ const MODULE_META: Record<string, { icon: string; name: string; desc: string; cy
   parenting:  { icon: 'baby',      name: '육아',        desc: '성장 기록과 발달',    cycle: '주간 리포트', group: '생활' },
   health:     { icon: 'dumbbell',  name: '건강',        desc: '체중, 수면, 운동',    cycle: '주간 리포트', group: '생활' },
   career:     { icon: 'briefcase', name: '커리어',      desc: '목표, 스킬, 성과',    cycle: '월간 리포트', group: '생활' },
+  recruit:    { icon: 'search',    name: '채용',        desc: '관심 조건에 맞는 공고', cycle: '매일 수집',   group: '생활' },
   learning:   { icon: 'book',      name: '학습',        desc: '과목별 학습 시간',    cycle: '주간 리포트', group: '생활' },
 };
 const CYCLE: Record<string, string> = { daily: '매일', weekly: '주간', monthly: '월간' };
@@ -97,11 +98,14 @@ export default function MyAiHomePage() {
     init();
   }, []);
 
+  // 채용은 리포트를 만들지 않는다
+  const reportModule = activeModules.find(k => k !== 'recruit');
+
   async function handleGenerate() {
-    if (activeModules.length === 0) return;
+    if (!reportModule) return;
     setGenerating(true);
     try {
-      await generateMyAiReport(activeModules[0] as ModuleKey);
+      await generateMyAiReport(reportModule as ModuleKey);
       const res = await getMyAiReports({ limit: 5 });
       setReports(res?.data ?? []);
       setReportTotal(res?.total ?? 0);
@@ -126,7 +130,7 @@ export default function MyAiHomePage() {
             {loading ? '불러오는 중' : reports.length > 0 ? `최근 리포트: ${timeAgo(reports[0].generated_at)}` : '아직 만든 리포트가 없습니다'}
           </div>
         </div>
-        <button type="button" className="ui-btn ui-btn-primary" onClick={handleGenerate} disabled={activeModules.length === 0 || generating} aria-busy={generating}>
+        <button type="button" className="ui-btn ui-btn-primary" onClick={handleGenerate} disabled={!reportModule || generating} aria-busy={generating}>
           <Icon name={generating ? 'refresh' : 'plus'} /> {generating ? '만드는 중' : '리포트 만들기'}
         </button>
       </div>

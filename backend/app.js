@@ -37,6 +37,7 @@ const ROUTES = [
   ['/api/my-ai/records',    require('./routes/my-ai/records')],
   ['/api/my-ai/snapshots',  require('./routes/my-ai/snapshots')],
   ['/api/my-ai/goals',      require('./routes/my-ai/goals')],
+  ['/api/my-ai/recruit',    require('./routes/my-ai/recruit')],
 
   // AA Workbench (버전·리뷰·내보내기 등은 projects 라우터 안에 중첩)
   ['/api/aa/projects', require('./routes/aa/projects')],

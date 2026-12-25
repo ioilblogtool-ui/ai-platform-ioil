@@ -1,0 +1,186 @@
+// 각 회사 공식 채용 사이트의 공개 목록과 상세를 읽는다.
+// 로그인·차단 우회 없이 익명으로 응답하는 곳만, robots.txt가 허용한 경로만 넣는다. 한 사이트에는 한 번에 하나씩 요청한다.
+//   list()   → { total, items: [{ externalId, company, title, category, location, employment, careerText, minYears?, deadline, url }] }
+//   detail() → 본문 줄 배열. null이면 목록만 읽는 출처
+const { toLines, between, decode } = require('./text');
+
+const UA = 'personal-job-radar/1.0';
+const PAGE_DELAY_MS = 700;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function get(url, opt = {}) {
+  const res = await fetch(url, { ...opt, headers: { 'User-Agent': UA, ...opt.headers }, signal: AbortSignal.timeout(20000) });
+  if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { httpStatus: res.status });
+  return res;
+}
+const form = (o) => ({ method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' }, body: new URLSearchParams(o).toString() });
+const kstDate = (d) => new Date(new Date(d).getTime() + 9 * 3600e3).toISOString().slice(0, 10);
+function enDate(s) {
+  const d = new Date(`${String(s).replace(/\(.*\)/, '')} UTC`);
+  if (isNaN(d)) throw new Error(`날짜 형식을 읽지 못함: ${s}`);
+  return d.toISOString().slice(0, 10);
+}
+function nextData(html) {
+  const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
+  if (!m) throw new Error('페이지 구조가 바뀜(__NEXT_DATA__ 없음)');
+  return JSON.parse(m[1]).props.pageProps.dehydratedState.queries;
+}
+const plain = (s) => String(s || '').split('\n').flatMap(toLines);
+function need(lines) {
+  if (!lines?.length) throw new Error('상세 본문을 찾지 못함');
+  return lines;
+}
+const ymd = (s) => (/^\d{8}$/.test(s || '') ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}` : null);
+
+const SOURCES = [
+  {
+    key: 'sk', name: 'SK그룹', page: 'https://www.skcareers.com/Recruit',
+    async list() {
+      const j = await (await get('https://www.skcareers.com/Recruit/GetRecruitList', form({ sort: 1, searchText: '', corpCode: '', jobRole: '', recruitType: '', workingType: '', workingRegion: '' }))).json();
+      return { total: j.totalCount, items: j.list.map((x) => ({
+        externalId: String(x.noticeID), company: x.corpName, title: x.title.trim(), category: x.jobRole, location: x.workingArea,
+        employment: x.workingType, careerText: x.recruitType, deadline: enDate(x.end), url: `https://www.skcareers.com/Recruit/Detail/${x.noticeID}`,
+      })) };
+    },
+    async detail(p) { return need(between(toLines(await (await get(p.url)).text()), /^About the job/, /^같은 회사 공고|^비슷한 직무 공고/)); },
+  },
+  {
+    key: 'cj', name: 'CJ그룹', page: 'https://recruit.cj.net/recruit/ko/recruit/recruit/list.fo',
+    async list() {
+      const j = await (await get('https://recruit.cj.net/recruit/ko/recruit/recruit/searchNewGonggoList.fo', form({ pageVal: 1, pageIndex: 500, orderDesc: 1, sch_title: '', arrGubun: '', arrRecBu: '', arrRecJob: '', arrRecArea: '', schArea: 'N' }))).json();
+      const l = j.ds_newRecruitList;
+      return { total: l[0]?.tot_cnt ?? 0, items: l.map((x) => ({
+        externalId: String(x.zz_jo_num), company: x.compnm, title: toLines(x.zz_title).join(' '), category: x.job_cd_nm, location: x.location_cd_nm,
+        employment: '', careerText: '', deadline: x.zz_till_hire === 'Y' || !x.zz_end_dt_str ? null : x.zz_end_dt_str.replaceAll('.', '-'),
+        url: `https://recruit.cj.net/recruit/ko/recruit/recruit/${x.zz_gbn === 'G' ? 'detail.fo?' : 'bestDetail.fo?direct=N&'}zz_jo_num=${encodeURIComponent(x.zz_jo_num)}`,
+      })) };
+    },
+    async detail(p) { return need(between(toLines(await (await get(p.url)).text()), /^LOGIN$/, /^목록가기|^지원하기/)); },
+  },
+  {
+    key: 'hyundai', name: '현대자동차', page: 'https://talent.hyundai.com/apply/applyList.hc',
+    async list() {
+      const all = [];
+      let total = 0;
+      for (let page = 1; page <= 20; page++) {
+        const j = await (await get(`https://talent.hyundai.com/api/rec/AP-HM-FO-02700?hgrCd=1&lang=ko&page=${page}&pageblock=100&searchFieldList=&searchOccupList=&searchPlaceList=&searchSectorList=&searchText=&jdSec=&srcOrd=`)).json();
+        total = j.data.listCnt;
+        all.push(...j.data.list);
+        if (all.length >= total || !j.data.list.length) break;
+        await sleep(PAGE_DELAY_MS);
+      }
+      return { total, items: all.map((x) => ({
+        externalId: `${x.recuYy}-${x.recuType}-${x.recuCls}`, company: '현대자동차', title: x.recuNoticeNm.trim(), category: `${x.secCodeNm}/${x.fldCodeNm}`,
+        location: x.workPlaceCodeNm, employment: x.channelCodeNm, careerText: x.channelCodeNm, deadline: ymd(x.applyEndDt),
+        url: `https://talent.hyundai.com/apply/applyView.hc?recuYy=${x.recuYy}&recuType=${x.recuType}&recuCls=${x.recuCls}`,
+      })) };
+    },
+    detail: null, // 상세는 익명 요청을 거부한다
+  },
+  {
+    key: 'autoever', name: '현대오토에버', page: 'https://career.hyundai-autoever.com/ko/apply',
+    async list() {
+      const l = nextData(await (await get('https://career.hyundai-autoever.com/ko/apply')).text()).find((q) => q.queryKey[0] === 'openings').state.data;
+      return { total: l.length, items: l.map((x) => {
+        const ps = x.openingJobPosition?.openingJobPositions || [];
+        return {
+          externalId: String(x.openingId), company: '현대오토에버', title: x.title.trim(), category: ps[0]?.workspaceOccupation?.occupation,
+          location: [...new Set(ps.map((q) => q.workspacePlace?.place).filter(Boolean))].join(' / '),
+          employment: ps[0]?.jobPositionEmployment?.employmentType, careerText: '', minYears: ps[0]?.jobPositionCareer?.careerFrom ?? null,
+          deadline: x.dueDate ? kstDate(x.dueDate) : null, url: `https://career.hyundai-autoever.com/ko/o/${x.openingId}`,
+        };
+      }) };
+    },
+    async detail(p) { return need(toLines(nextData(await (await get(p.url)).text()).find((q) => q.queryKey[1] === 'getOpeningById').state.data.data.openingsInfo.detail)); },
+  },
+  {
+    key: 'samsung', name: '삼성그룹', page: 'https://www.samsungcareers.com/hr/',
+    async list() {
+      const all = [];
+      for (let page = 1, max = 1; page <= max && page <= 30; page++) {
+        const html = await (await get('https://www.samsungcareers.com/hr/list.data', form({ currentPageNo: page, intNo: 0, strVal: '', strTxt: '', strKey: '', strOrderBy: '', strEntity: '' }))).text();
+        max = +(html.match(/class="divCnt"[^>]*data-max="(\d+)"/)?.[1] || 1);
+        for (const li of html.split('<li>').slice(1)) {
+          const seq = li.match(/<a [^>]*data-value="([\d,]+)"/)?.[1]?.replace(/,/g, '');
+          if (!seq) continue;
+          const txt = (re) => toLines(li.match(re)?.[1] || '').join(' ');
+          const period = li.match(/(\d{4})\.(\d{2})\.(\d{2})\s*~\s*(\d{4})\.(\d{2})\.(\d{2})/);
+          const flags = [...li.matchAll(/class="flag grey">([^<]*)</g)].map((m) => m[1].trim()).filter(Boolean);
+          all.push({
+            externalId: seq, company: txt(/class="company">([\s\S]*?)<\/p>/), title: txt(/class="title">([\s\S]*?)<\/h3>/), category: flags.join(', '),
+            location: '', employment: '', careerText: txt(/class="info">\s*<span>([\s\S]*?)<\/span>/),
+            deadline: period ? `${period[4]}-${period[5]}-${period[6]}` : null, url: `https://www.samsungcareers.com/hr/?no=${seq}`,
+          });
+        }
+        if (page < max) await sleep(PAGE_DELAY_MS);
+      }
+      return { total: all.length, items: all };
+    },
+    async detail(p) {
+      const d = (await (await get(`https://www.samsungcareers.com/recruit/detail.data?seqno=${p.externalId}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })).json()).data;
+      const r = d?.result || {};
+      const lines = [];
+      for (const it of d?.items || []) lines.push(`[${it.titleKr || ''}]`, '담당업무', ...plain(it.taskKr), '자격요건', ...plain(it.qlfctKr), '우대사항', ...plain(it.favorKr), ...(it.workPlaceKr ? [`근무지: ${it.workPlaceKr}`] : []));
+      lines.push('지원자격', ...plain(r.qlfctKr), ...plain(r.etcKr));
+      const text = lines.filter(Boolean);
+      return need(text.length > 3 ? text : null);
+    },
+  },
+  {
+    // robots.txt가 /v1/ 가운데 apply_list만 허용하므로 목록만 읽는다
+    key: 'hdec', name: '현대건설', page: 'https://recruit.hdec.co.kr/#/',
+    async list() {
+      const j = await (await get('https://recruit.hdec.co.kr/v1/apply_list/search01?reClass=&reDtlClass=')).json();
+      if (!j.success) throw new Error('목록 응답 실패');
+      const l = j.response.filter((x) => x.STATUS_CD === 'A');
+      return { total: l.length, items: l.map((x) => ({
+        externalId: String(x.RE_NO), company: '현대건설', title: decode(x.TITLE).trim(),
+        category: [x.RE_DTL_CLASS_NM, decode(x.JOB_SRC_KEYWORD || '').replace(/#/g, '')].filter(Boolean).join(' / '),
+        location: decode(x.LOC_SRC_KEYWORD || '').replace(/#/g, '').trim(), employment: '', careerText: x.RE_CLASS_NM,
+        deadline: x.RCP_END_YMD ? x.RCP_END_YMD.replaceAll('.', '-') : null, url: `https://recruit.hdec.co.kr/#/Recruit/${x.RE_NO}`,
+      })) };
+    },
+    detail: null,
+  },
+  // 같은 채용 시스템(recruiter.co.kr)의 공개 API. 로그인 없이 응답하는 회사만 넣는다
+  recruiter('hi', '현대해상', 'hi.recruiter.co.kr'),
+  recruiter('kbinsure', 'KB손해보험', 'kbinsure.recruiter.co.kr'),
+  recruiter('shinhanlife', '신한라이프', 'shinhan-life.recruiter.co.kr'),
+  recruiter('dbgroup', 'DB그룹', 'dbgroup.recruiter.co.kr'),
+];
+
+function recruiter(key, name, host) {
+  const api = 'https://api-recruiter.recruiter.co.kr/position';
+  const career = { NEW: '신입', CAREER: '경력', NEW_CAREER: '신입/경력', IRRELEVANT: '경력무관' };
+  return {
+    key, name, page: `https://${host}/career/recruit`,
+    async list() {
+      const all = [];
+      for (let page = 1, pages = 1; page <= pages && page <= 10; page++) {
+        const body = { pageableRq: { page, size: 100, sort: ['JOBFLEX_SORT'] }, filter: { keyword: '', tagSnList: [], jobGroupSnList: [], careerTypeList: [], regionSnList: [], submissionStatusList: [], openStatusList: [], resumeLanguageTypeList: [] } };
+        const j = await (await get(`${api}/v1/jobflex`, { method: 'POST', headers: { prefix: host, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) })).json();
+        if (!Array.isArray(j.list)) throw new Error('목록 응답 형식이 바뀜');
+        pages = j.pagination?.totalPages || 1;
+        all.push(...j.list);
+        if (page < pages) await sleep(PAGE_DELAY_MS);
+      }
+      const open = all.filter((x) => x.submissionStatus === 'IN_SUBMISSION');
+      // 지난 공고까지 돌려주므로, 접수 중이 0건이어도 전체가 있으면 정상이다
+      return { total: open.length, emptyOk: all.length > 0, items: open.map((x) => {
+        const title = String(x.title || '').replace(/\s+/g, ' ').trim();
+        return {
+          externalId: String(x.positionSn), company: title.match(/^\[([^\]]+)\]/)?.[1] || name, title,
+          category: (x.tagList || []).map((t) => t.tagName).join(', '), location: '', employment: '', careerText: career[x.careerType] || '',
+          deadline: x.endDateTime ? x.endDateTime.slice(0, 10) : null, url: `https://${host}/career/jobs/${x.positionSn}`,
+        };
+      }) };
+    },
+    async detail(p) {
+      const d = await (await get(`${api}/v2/jobflex/${p.externalId}`, { headers: { prefix: host, Accept: 'application/json' } })).json();
+      const text = need(/</.test(d.jobDescription || '') ? toLines(d.jobDescription) : plain(d.jobDescription)); // 본문이 이미지뿐이면 실패로 둔다
+      return [...text, ...(d.tagList?.length ? [`직무 태그: ${d.tagList.map((t) => t.tagName).join(', ')}`] : [])];
+    },
+  };
+}
+
+module.exports = { SOURCES, sleep, enDate };

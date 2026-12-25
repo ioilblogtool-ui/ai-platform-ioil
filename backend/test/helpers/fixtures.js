@@ -15,6 +15,7 @@ function idsFor(prefix) {
     budgetFixed: make(38), report: make(39), module: make(40),
     aaProject: make(50), aaIntake: make(51),
     cbCase: make(60), cbEvent: make(61), cbRetro: make(62), cbImprovement: make(63), cbVersion: make(64),
+    recruitJob: make(70),
   };
 }
 
@@ -60,6 +61,13 @@ function seedUser(key) {
   supabase.seed('budget_fixed_items', [{ id: id.budgetFixed, user_id: uid, category: '통신', amount: 1, is_active: true }]);
   supabase.seed('ai_reports', [{ id: id.report, user_id: uid, module_key: 'assets', report_type: 'monthly', title: tag, content: tag }]);
   supabase.seed('user_modules', [{ id: id.module, user_id: uid, module_key: 'assets', is_active: true }]);
+
+  supabase.seed('recruit_jobs', [{
+    id: id.recruitJob, user_id: uid, source_key: 'src', external_id: '1', company: `${tag} 회사`, title: `${tag} 공고`, career: 'experienced',
+    url: 'https://example.test/1', mark: null, changes: [], first_seen_at: '2026-12-01T00:00:00.000Z', last_seen_at: '2026-12-01T00:00:00.000Z', closed_at: null,
+  }]);
+  supabase.seed('recruit_settings', [{ user_id: uid, criteria: { fields: [`${key}직군`] }, updated_at: '2026-12-01T00:00:00.000Z' }]);
+  supabase.seed('recruit_sources', [{ user_id: uid, source_key: 'src', name: `${tag} 출처`, page_url: 'https://example.test', error: '', warning: '' }]);
 
   // AA Workbench: 하위 경로는 모두 router.param(loadProject)의 소유권 확인을 거친다
   supabase.seed('aa_projects', [{ id: id.aaProject, user_id: uid, name: `${tag} AA 프로젝트` }]);

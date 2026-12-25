@@ -4,7 +4,7 @@ const { requireAuth } = require('../../middleware/auth');
 
 const router = express.Router();
 
-const VALID_MODULES = ['assets', 'budget', 'realestate', 'portfolio', 'parenting', 'health', 'career', 'learning', 'news'];
+const VALID_MODULES = ['assets', 'budget', 'realestate', 'portfolio', 'parenting', 'health', 'career', 'learning', 'news', 'recruit'];
 
 // GET /api/my-ai/modules
 router.get('/', requireAuth, async (req, res) => {
