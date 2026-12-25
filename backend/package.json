@@ -11,6 +11,7 @@
     "dev": "node --watch index.js",
     "lint": "eslint .",
     "test": "node --env-file-if-exists=.env.test.local --test --test-concurrency=1 \"test/**/*.test.js\"",
+    "alert:test": "node scripts/test-alert.js",
     "test:aa:cleanup": "node --env-file=.env.test.local test/aa/cleanup.js"
   },
   "dependencies": {

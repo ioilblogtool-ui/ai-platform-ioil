@@ -2,6 +2,7 @@
 // 공고 전문은 저장하지 않는다. 한 출처의 실패가 다른 출처를 멈추지 않는다.
 const { createHash } = require('node:crypto');
 const supabase = require('../supabase');
+const { alertError, errorKind } = require('../errorAlert');
 const { SOURCES, sleep } = require('./sources');
 const { compileCriteria } = require('./criteria');
 const { judge, inField, careerOf } = require('./judge');
@@ -146,9 +147,13 @@ async function collectSource(src, ctx) {
     const cause = err.cause?.code || err.cause?.message;
     state.error = clip(cause ? `${err.message} (${cause})` : err.message, 300);
     console.error(`[recruit] ${src.key} 수집 실패:`, state.error);
+    alertError({ where: `채용 공고 수집: ${src.key}`, kind: errorKind(err) });
   }
   const { error } = await supabase.from('recruit_sources').upsert(state, { onConflict: 'user_id,source_key' });
-  if (error) console.error(`[recruit] ${src.key} 상태 저장 실패:`, error.message);
+  if (error) {
+    console.error(`[recruit] ${src.key} 상태 저장 실패:`, error.message);
+    alertError({ where: '채용 공고 수집: 상태 저장', kind: errorKind(error) });
+  }
   return state;
 }
 
@@ -174,4 +179,12 @@ async function collectAll(userId, { sources = SOURCES, wait = sleep, now = new D
   }
 }
 
-module.exports = { collectAll, fetchAllJobs, isRunning, isEnabled, recruitUserId };
+/** 응답을 기다리지 않는 수집. 실패는 로그와 알림으로 남긴다 */
+function collectInBackground(userId) {
+  collectAll(userId).catch((err) => {
+    console.error('[recruit] 수집 오류:', err.message);
+    alertError({ where: '채용 공고 수집', kind: errorKind(err) });
+  });
+}
+
+module.exports = { collectAll, collectInBackground, fetchAllJobs, isRunning, isEnabled, recruitUserId };

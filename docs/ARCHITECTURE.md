@@ -93,11 +93,13 @@ ai-platform-ioil/
 │   │   ├── casebook.js              ← Casebook: loadCase(케이스 소유권, 남의 것 → 404)·설정 코드 읽기·오류 응답
 │   │   ├── aiRateLimit.js           ← Claude 호출 라우트의 사용자별 요청 한도
 │   │   ├── hideServerErrors.js      ← 5xx 응답의 내부 오류 문구 숨김
+│   │   ├── alertServerErrors.js     ← 5xx로 끝난 응답을 웹훅으로 알림
 │   │   └── requestLog.js            ← 요청 로그 (경로 패턴·상태·시간만)
 │   ├── lib/
 │   │   ├── supabase.js              ← Supabase 서비스 롤 클라이언트
 │   │   ├── activity.js              ← logActivity(supabase, userId, ...) 헬퍼
 │   │   ├── parseJsonSafe.js, ideaFields.js, contentStatus.js ← 순수 로직 (단위 테스트 대상)
+│   │   ├── errorAlert.js            ← 오류 알림 전송·묶기, 처리되지 않은 예외 알림 (ERROR_ALERT_WEBHOOK_URL이 있을 때만)
 │   │   ├── scheduler.js             ← 활성화 시 매일 자정 KST에 아이디어 생성
 │   │   ├── aa/                      ← AA 검증(V1~V19)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json, intake*.js(요구사항 자료 읽기·분석·등록)
 │   │   └── casebook/rules.js        ← Casebook 입력 규칙 (메모 길이·이메일/전화번호 거부, 설정 코드 검사, 개선 상태 전이)

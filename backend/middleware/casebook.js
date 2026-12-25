@@ -1,6 +1,7 @@
 // Casebook 공통: 오류 응답, async 핸들러 감싸기, 케이스 소유권 확인, 설정 코드 읽기.
 // 오류 응답 형태는 AA와 같다: { error, code, details? }
 const supabase = require('../lib/supabase');
+const { errorKind } = require('../lib/errorAlert');
 const { RuleError, UUID_RE, codeSets } = require('../lib/casebook/rules');
 
 function sendError(res, status, code, error, details) {
@@ -18,6 +19,7 @@ function wrap(handler) {
       if (res.headersSent) return;
       if (err instanceof RuleError) return sendError(res, 400, 'VALIDATION_FAILED', err.message, { field: err.field });
       console.error('[casebook]', req.method, req.baseUrl, err.message);
+      res.locals.errorKind = errorKind(err);
       sendError(res, 500, 'INTERNAL', '서버 오류가 발생했습니다.');
     }
   };

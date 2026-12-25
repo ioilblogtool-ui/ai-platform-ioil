@@ -6,6 +6,7 @@ const { logActivity } = require('../lib/activity');
 const { pickIdeaFields } = require('../lib/ideaFields');
 const { parseJsonSafe } = require('../lib/parseJsonSafe');
 const { askClaude } = require('../lib/claude');
+const { alertError, errorKind } = require('../lib/errorAlert');
 
 const router = express.Router();
 
@@ -170,6 +171,7 @@ function runInBackground(job, systemPrompt, userPrompt, onDone) {
 
     } catch (err) {
       console.error(`[generate] job ${job.id} failed:`, err.message);
+      alertError({ where: `AI 생성 작업 ${job.job_type}`, kind: errorKind(err) });
       await supabase
         .from('generation_jobs')
         .update({ status: 'failed', error_message: err.message })

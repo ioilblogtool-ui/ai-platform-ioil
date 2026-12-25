@@ -4,12 +4,17 @@ const { logActivity } = require('./activity');
 const { pickIdeaFields } = require('./ideaFields');
 const { parseJsonSafe } = require('./parseJsonSafe');
 const { askClaude } = require('./claude');
+const { alertError, errorKind } = require('./errorAlert');
 const {
   buildAutoIdeaContext,
   buildNoveltyInstructions,
   findConflictingGeneratedIdeas,
 } = require('./contentIdeaPolicy');
 
+function logFailure(label, err) {
+  console.error(`[Scheduler] ${label}:`, err?.message);
+  alertError({ where: `자동 아이디어 생성: ${label}`, kind: errorKind(err) });
+}
 
 async function runAutoGenerate(userId) {
   console.log(`[Scheduler] 자동 아이디어 생성 시작`);
@@ -31,7 +36,7 @@ async function runAutoGenerate(userId) {
   try {
     ideaContext = await buildAutoIdeaContext(supabase, userId);
   } catch (err) {
-    console.error('[Scheduler] 기존 아이디어 조회 실패:', err.message);
+    logFailure('기존 아이디어 조회 실패', err);
     return;
   }
   const selectedCategory = ideaContext.todayCategory;
@@ -107,7 +112,7 @@ ${noveltyInstructions}
       return;
     }
   } catch (err) {
-    console.error('[Scheduler] 아이디어 생성 실패:', err.message);
+    logFailure('아이디어 생성 실패', err);
     return;
   }
 
@@ -135,7 +140,7 @@ ${noveltyInstructions}
       .single();
 
     if (itemErr || !item) {
-      console.error('[Scheduler] content_item 저장 실패:', itemErr?.message);
+      logFailure('content_item 저장 실패', itemErr);
       continue;
     }
 
@@ -166,7 +171,7 @@ ${noveltyInstructions}
         .from('content_ideas')
         .insert({ ...pickIdeaFields(ideasParsed), content_item_id: item.id, model: 'claude' });
     } catch (err) {
-      console.error('[Scheduler] ideas 생성 실패:', err.message);
+      logFailure('ideas 생성 실패', err);
     }
 
     console.log(`[Scheduler] ✓ ${type}: "${item.title}" 등록 완료`);
@@ -187,7 +192,7 @@ function startScheduler() {
   // 매일 자정 KST 00:00 (= UTC 15:00)
   cron.schedule('0 15 * * *', () => {
     runAutoGenerate(userId).catch(err =>
-      console.error('[Scheduler] 오류:', err.message)
+      logFailure('오류', err)
     );
   }, { timezone: 'UTC' });
 

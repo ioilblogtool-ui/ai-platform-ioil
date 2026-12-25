@@ -2,7 +2,8 @@
 const express = require('express');
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
-const { collectAll, fetchAllJobs, isRunning, isEnabled } = require('../../lib/recruit/collect');
+const { collectInBackground, fetchAllJobs, isRunning, isEnabled } = require('../../lib/recruit/collect');
+const { errorKind } = require('../../lib/errorAlert');
 const { normalizeCriteria, CriteriaError } = require('../../lib/recruit/criteria');
 
 const router = express.Router();
@@ -20,6 +21,7 @@ const wrap = (handler) => async (req, res) => {
   } catch (err) {
     if (res.headersSent) return;
     if (err instanceof CriteriaError) return res.status(400).json({ error: err.message, code: 'VALIDATION_FAILED' });
+    res.locals.errorKind = errorKind(err);
     res.status(500).json({ error: err.message });
   }
 };
@@ -60,7 +62,7 @@ router.post('/collect', requireAuth, wrap(async (req, res) => {
   if (!criteriaChanged && Date.now() - lastTry < COOLDOWN_MS) {
     return res.status(429).json({ error: '방금 수집했습니다. 10분 뒤에 다시 시도해 주세요.', code: 'TOO_SOON' });
   }
-  collectAll(userId).catch((err) => console.error('[recruit] 수집 오류:', err.message));
+  collectInBackground(userId);
   res.status(202).json({ data: { running: true } });
 }));
 

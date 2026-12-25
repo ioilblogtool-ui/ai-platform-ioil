@@ -4,6 +4,8 @@ const express = require('express');
 const cors = require('cors');
 const requestLog = require('./middleware/requestLog');
 const hideServerErrors = require('./middleware/hideServerErrors');
+const alertServerErrors = require('./middleware/alertServerErrors');
+const { errorKind } = require('./lib/errorAlert');
 
 // [마운트 경로, 라우터] — 새 라우트 파일은 여기에 추가한다.
 // API 테스트가 이 목록을 순회해 모든 엔드포인트의 인증 여부를 검사한다.
@@ -57,6 +59,7 @@ function createApp() {
 
   // 미들웨어
   app.use(requestLog);
+  app.use(alertServerErrors);
   app.use(cors({
     origin: [
       'http://localhost:3000',
@@ -90,6 +93,7 @@ function createApp() {
       return res.status(400).json({ error: '잘못된 JSON 형식입니다.', code: 'VALIDATION_FAILED' });
     }
     console.error(err.stack);
+    res.locals.errorKind = errorKind(err);
     res.status(500).json({ error: '서버 오류가 발생했습니다.' });
   });
 
