@@ -8,7 +8,7 @@ import Card, { EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
 import { createCbImprovement, deleteCbImprovement, getCbImprovements, getCbVersions, updateCbImprovement } from '@/lib/api';
 import {
-  IMPROVEMENT_STATUSES, IMPROVEMENT_TRANSITIONS, metricChange, noteProblem, NOTE_MAX, STATUS_COLOR, STATUS_LABEL,
+  IMPROVEMENT_STATUSES, IMPROVEMENT_TRANSITIONS, improvementView, metricChange, noteProblem, NOTE_MAX, STATUS_COLOR, STATUS_LABEL,
   TARGET_LABEL, TARGET_TYPES, type CbImprovement, type CbVersion, type ImprovementStatus, type TargetType,
 } from '@/lib/casebook/format';
 import { ErrorLine, Field, inputStyle, selectStyle, Pill, tdStyle, thStyle } from '@/components/casebook/ui';
@@ -26,7 +26,7 @@ export default function ImprovementsPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [imp, ver] = await Promise.all([getCbImprovements(filter), getCbVersions()]);
+      const [imp, ver] = await Promise.all([getCbImprovements(), getCbVersions()]);
       setItems(imp?.data ?? []);
       setVersions(ver?.data ?? []);
       setError(null);
@@ -35,7 +35,7 @@ export default function ImprovementsPage() {
     } finally {
       setLoading(false);
     }
-  }, [filter]);
+  }, []);
 
   useEffect(() => { load(); }, [load]);
 
@@ -58,11 +58,11 @@ export default function ImprovementsPage() {
     }
   }
 
-  const counts = Object.fromEntries(IMPROVEMENT_STATUSES.map(s => [s, items.filter(i => i.status === s).length])) as Record<ImprovementStatus, number>;
+  const { rows, counts } = improvementView(items, filter);
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <PageHeader title="개선 로그" badge={`${items.length}건`} />
+      <PageHeader title="개선 로그" badge={`${rows.length}건`} />
       <div style={{ flex: 1, overflow: 'auto', padding: '24px 28px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
           {IMPROVEMENT_STATUSES.map(s => (
@@ -88,13 +88,13 @@ export default function ImprovementsPage() {
 
         <ErrorLine message={error} />
         <Card style={{ padding: 0, overflow: 'hidden' }}>
-          {!loading && items.length === 0 ? <EmptyState icon="refresh" text="개선 항목이 없습니다" /> : (
+          {!loading && rows.length === 0 ? <EmptyState icon="refresh" text="개선 항목이 없습니다" /> : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr>{['상태', '대상', '방법 메모', '출처', '반영 버전', '전', '후', '변화', ''].map(h => <th key={h} style={thStyle}>{h}</th>)}</tr>
               </thead>
               <tbody>
-                {items.map(i => <Row key={i.id} item={i} versions={versions} onPatch={(p) => patch(i.id, p)} onDelete={() => remove(i.id)} />)}
+                {rows.map(i => <Row key={i.id} item={i} versions={versions} onPatch={(p) => patch(i.id, p)} onDelete={() => remove(i.id)} />)}
               </tbody>
             </table>
           )}
