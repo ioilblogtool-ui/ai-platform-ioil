@@ -16,6 +16,7 @@
             { "route": "/deployments", "name": "배포", "desc": "배포 기록을 모아 보고 성공으로 표시한다.", "status": "done" },
             { "route": "/prompt-library", "name": "프롬프트", "desc": "다시 쓸 프롬프트를 저장한다.", "status": "done" },
             { "route": "/templates", "name": "템플릿", "desc": "문서 생성에 쓰는 템플릿을 관리한다.", "status": "done" },
+            { "route": "/ai-usage", "name": "AI 사용량", "desc": "모든 서비스의 Claude 호출을 월별·기능별·모델별 토큰과 예상 비용으로 보여준다.", "status": "done" },
             { "route": "/settings", "name": "설정", "desc": "프로필과 연결된 프로젝트 정보를 보여준다.", "status": "done" }
           ]
         },
@@ -147,6 +148,12 @@
             { "route": "/portal", "name": "포털", "desc": "서비스 4개 중 하나를 고른다. 서비스별 요약을 보여준다.", "status": "done" },
             { "route": "/chat", "name": "채팅", "desc": "모델을 골라 Claude와 대화하고, 대화 검색·내보내기와 할 일 관리를 한다.", "status": "done" }
           ]
+        },
+        {
+          "name": "화면 없는 기능",
+          "items": [
+            { "name": "서버 오류 알림", "desc": "운영 서버에서 오류가 나면 웹훅(Slack·Discord 등)으로 알린다.", "status": "partial", "note": "코드는 완성됐지만 Railway에 ERROR_ALERT_WEBHOOK_URL을 넣어야 켜진다." }
+          ]
         }
       ]
     }
@@ -171,6 +178,7 @@
     "aa_reviews": "외부 AI 리뷰",
     "activity_logs": "활동 기록",
     "ai_reports": "AI 리포트",
+    "ai_usage": "AI 사용 기록",
     "budget_fixed_items": "가계부 고정 항목",
     "budget_records": "가계부 기록",
     "cb_cases": "케이스",
