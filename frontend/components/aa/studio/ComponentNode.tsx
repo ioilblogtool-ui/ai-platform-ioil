@@ -30,7 +30,7 @@ export default function ComponentNode({ data, selected }: NodeProps<AaComponentF
       </div>
       <div style={{ color: 'var(--text-secondary)', fontSize: 12, marginTop: NODE_LINE.gap, lineHeight: `${NODE_LINE.sub}px`, overflowWrap: 'anywhere' }}>{data.technology || data.type}</div>
       {data.aiSuggested && <div data-testid="aa-node-ai" title="원문에 없어 AI가 제안한 구성요소입니다" style={{ color: 'var(--warning)', fontSize: 12, marginTop: NODE_LINE.gap, lineHeight: `${NODE_LINE.sub}px` }}><Icon name="sparkles" size={12} /> AI 제안</div>}
-      {data.multiAz && <div style={{ color: 'var(--info)', fontSize: 12, marginTop: 3 }}>Multi-AZ</div>}
+      {data.specs?.map((line) => <div key={line} data-testid="aa-node-spec" style={{ color: 'var(--text)', fontSize: 12, marginTop: NODE_LINE.gap, lineHeight: `${NODE_LINE.sub}px`, overflowWrap: 'anywhere' }}>{line}</div>)}
       {data.warning && <div style={{ color: 'var(--warning)', fontSize: 12, marginTop: 3 }}><Icon name="alert" /> {data.warning}</div>}
       {data.sharedViews && <span data-testid="aa-node-shared" title={`다른 View에도 있는 컴포넌트 (${data.sharedViews}곳)`} aria-label={`참조 노드 · ${data.sharedViews}개 View`}
         style={{ position: 'absolute', right: 6, bottom: 4, fontSize: 12, color: 'var(--text)' }}><Icon name="copy" size={12} /></span>}

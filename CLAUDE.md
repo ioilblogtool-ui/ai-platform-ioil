@@ -236,6 +236,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 화면 `frontend/app/(aa)/aa/`, 컴포넌트 `frontend/components/aa/`, 로직 `frontend/lib/aa/`. Studio 상태는 Zustand(`studio-store.ts`), 캔버스는 `@xyflow/react`
 - 모델 변경은 `lib/aa/model-ops.ts` 순수 함수로만 한다. 삭제는 store의 `requestDelete` 한 곳. 좌표는 `parentId`가 있으면 부모 그룹 기준 상대 좌표
 - 레이어 연결(아래쪽 띠, 연결 현황표)은 `lib/aa/layer-links.ts`가 `realizes`·`clusterRef`·흐름 참여에서 계산하고 저장하지 않는다. 보고 있는 Logical 컴포넌트는 store의 `linkedIds`에 두고, View를 옮기면 그 짝을 고른다. `external` 타입은 실행 위치 집계에서 뺀다
+- AWS 노드의 사양 글자와 계정·VPC·AZ 상자의 합계는 `lib/aa/aws-capacity.ts`가 속성에서 계산하고 저장하지 않는다. 규격에서 vCPU·메모리를 계산하는 것은 비율이 일정한 c·m·r 5세대 이상뿐이고, 나머지는 직접 적는다
 - API `backend/routes/aa/`. `/api/aa/projects/:projectId/*`는 `loadProject`가 소유권을 확인한다(없거나 남의 것 → 404). 하위 라우터는 `projects.js` 안에 붙인다
 - 검증·정규화·해시·Diff·내보내기는 `backend/lib/aa/`. 컴포넌트 타입 정의는 `type-registry.json` 한 곳 (`/api/aa/meta/types`가 같은 객체를 `no-cache`로 내보냄)
 - DB는 `supabase/migrations/` (원래 블록별 정의는 `supabase/legacy/schema_aa_workbench.sql`). `aa_*` 테이블은 API 전용(anon·authenticated 권한 없음). Draft 저장은 `aa_save_draft` RPC (revision 다르면 409)
