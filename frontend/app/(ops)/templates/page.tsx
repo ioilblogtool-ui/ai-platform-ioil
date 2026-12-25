@@ -52,8 +52,7 @@ export default function TemplatesPage() {
     if (!form.name.trim() || !form.content.trim()) return;
     setSaving(true);
     try {
-      const payload: any = { name: form.name, doc_type: form.doc_type, content: form.content, is_default: form.is_default };
-      if (form.content_type) payload.content_type = form.content_type;
+      const payload: any = { name: form.name, doc_type: form.doc_type, content_type: form.content_type || null, content: form.content, is_default: form.is_default };
       if (editingId) {
         await updateTemplate(editingId, payload);
       } else {
