@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { getContent, generateIdeas, getContentIdeas, selectContentIdea, type ContentIdea } from '@/lib/api';
-import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
+import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 
 export default function ContentIdeasPage() {
@@ -16,12 +16,14 @@ export default function ContentIdeasPage() {
   const [selectingId, setSelectingId] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     loadData();
   }, [id]);
 
   async function loadData() {
+    setLoadError('');
     try {
       const [contentData, ideasData] = await Promise.all([
         getContent(id),
@@ -29,7 +31,7 @@ export default function ContentIdeasPage() {
       ]);
       setContent(contentData);
       setIdeas((ideasData || []).map(normalizeIdea));
-    } catch {}
+    } catch (e: any) { setLoadError(e.message || '잠시 후 다시 시도하세요'); }
   }
 
   async function handleGenerate() {
@@ -354,6 +356,8 @@ export default function ContentIdeasPage() {
             )}
           </Card>
         </div>
+      ) : !generating && loadError ? (
+        <Card><LoadError what="아이디어를" message={loadError} onRetry={loadData} /></Card>
       ) : !generating ? (
         <Card>
           <EmptyState icon="layers" text="아직 아이디어가 없습니다. 아이디어 생성을 눌러 주세요." />

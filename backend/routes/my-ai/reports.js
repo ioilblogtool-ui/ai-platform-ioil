@@ -2,10 +2,22 @@ const express = require('express');
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
 const { monthRange } = require('../../lib/monthRange');
+const { kstDate } = require('../../lib/kst');
 const { aiRateLimit } = require('../../middleware/aiRateLimit');
 const { askClaude } = require('../../lib/claude');
+const { readAll } = require('../../lib/readAll');
+const { assetStats, growthRate } = require('../../lib/assetStats');
 
 const router = express.Router();
+
+/** 조회 결과의 data. 오류를 빈 자료로 여기면 틀린 리포트가 저장되므로 생성을 멈춘다 */
+async function mustRead(query) {
+  const { data, error } = await query;
+  if (error) throw error;
+  return data;
+}
+
+const pct = (rate) => (rate === null ? null : rate.toFixed(2));
 
 // GET /api/my-ai/reports?module_key=&report_type=&limit=&offset=
 router.get('/', requireAuth, async (req, res) => {
@@ -53,61 +65,53 @@ router.post('/generate', requireAuth, aiRateLimit, async (req, res) => {
   try {
     if (module_key === 'assets') {
       report_type = 'monthly';
-      const now = new Date();
-      const yyyy = now.getFullYear();
-      const mm   = String(now.getMonth() + 1).padStart(2, '0');
+      const today = kstDate();
+      const yyyy = Number(today.slice(0, 4));
+      const mm   = today.slice(5, 7);
 
-      // 최근 13개월 스냅샷 (전년 동월 비교용)
-      const { data: snapshots } = await supabase
+      // 증감률은 전체 기록으로 계산한다 (자산 화면과 같은 숫자)
+      const stats = assetStats(await readAll(() => supabase
+        .from('user_asset_snapshots')
+        .select('id, snapshot_date, net_worth')
+        .eq('user_id', req.user.id)));
+
+      // 추이 표에 쓸 최근 7개 (6개 + 가장 오래된 줄의 비교 기준)
+      const snapshots = await mustRead(supabase
         .from('user_asset_snapshots')
         .select('*')
         .eq('user_id', req.user.id)
         .order('snapshot_date', { ascending: false })
-        .limit(13);
+        .limit(7));
 
-      const latest  = snapshots?.[0]  ?? null;
-      const prev    = snapshots?.[1]  ?? null;
-      const yoySnap = snapshots?.[12] ?? null;
-      const first   = snapshots ? [...snapshots].sort((a, b) => a.snapshot_date.localeCompare(b.snapshot_date))[0] : null;
-
-      // CAGR 계산
-      let cagr = null;
-      if (first && latest && first.snapshot_date !== latest.snapshot_date) {
-        const years = (new Date(latest.snapshot_date) - new Date(first.snapshot_date)) / (1000 * 60 * 60 * 24 * 365.25);
-        const f = Number(first.net_worth), c = Number(latest.net_worth);
-        if (years >= 0.1 && f > 0) cagr = ((Math.pow(c / f, 1 / years) - 1) * 100).toFixed(2);
-      }
-
-      const mom = latest && prev
-        ? (((Number(latest.net_worth) - Number(prev.net_worth)) / Number(prev.net_worth)) * 100).toFixed(2)
-        : null;
-      const yoy = latest && yoySnap
-        ? (((Number(latest.net_worth) - Number(yoySnap.net_worth)) / Number(yoySnap.net_worth)) * 100).toFixed(2)
-        : null;
+      const latest = snapshots[0] ?? null;
+      const first  = stats?.first ?? null;
+      const mom    = pct(stats?.mom ?? null);
+      const yoy    = pct(stats?.yoy ?? null);
+      const cagr   = pct(stats?.cagr ?? null);
 
       // 목표 현황
-      const { data: goals } = await supabase
+      const goals = await mustRead(supabase
         .from('user_asset_goals')
         .select('*')
         .eq('user_id', req.user.id)
-        .order('goal_type').order('target_year');
+        .order('goal_type').order('target_year'));
 
       const annualGoal    = goals?.find(g => g.goal_type === 'annual'   && g.target_year === yyyy) ?? null;
       const longtermGoals = goals?.filter(g => g.goal_type === 'longterm') ?? [];
 
       // 개별 자산 항목
-      const { data: userAssets } = await supabase
+      const userAssets = await mustRead(supabase
         .from('user_assets')
-        .select('asset_type, name, amount, recorded_at')
+        .select('asset_type, name, amount, metadata, recorded_at')
         .eq('user_id', req.user.id)
-        .order('asset_type').order('amount', { ascending: false });
+        .order('asset_type').order('amount', { ascending: false }));
 
       const annualPct = annualGoal && latest
         ? ((Number(latest.net_worth) / Number(annualGoal.target_amount)) * 100).toFixed(1)
         : null;
 
       // 남은 개월 수 (연간 목표)
-      const remainMonths = 12 - now.getMonth();
+      const remainMonths = 13 - Number(mm);
       const annualRemain = annualGoal && latest
         ? Math.max(0, Number(annualGoal.target_amount) - Number(latest.net_worth))
         : null;
@@ -117,14 +121,14 @@ router.post('/generate', requireAuth, aiRateLimit, async (req, res) => {
 
       // 이번 달 가계부 요약 (자산 리포트 컨텍스트용)
       const { from: budgetFrom, to: budgetTo } = monthRange(yyyy, mm);
-      const { data: budgetRecs } = await supabase
+      const budgetRecs = await readAll(() => supabase
         .from('budget_records')
-        .select('record_type, amount')
+        .select('id, record_type, amount')
         .eq('user_id', req.user.id)
         .gte('recorded_at', budgetFrom)
-        .lte('recorded_at', budgetTo);
-      const budgetIncome  = (budgetRecs || []).filter(r => r.record_type === 'income' ).reduce((s, r) => s + Number(r.amount), 0);
-      const budgetExpense = (budgetRecs || []).filter(r => r.record_type === 'expense').reduce((s, r) => s + Number(r.amount), 0);
+        .lte('recorded_at', budgetTo));
+      const budgetIncome  = budgetRecs.filter(r => r.record_type === 'income' ).reduce((s, r) => s + Number(r.amount), 0);
+      const budgetExpense = budgetRecs.filter(r => r.record_type === 'expense').reduce((s, r) => s + Number(r.amount), 0);
       const budgetBalance = budgetIncome - budgetExpense;
 
       // 사용자명
@@ -133,14 +137,13 @@ router.post('/generate', requireAuth, aiRateLimit, async (req, res) => {
       const userName = userRow?.email?.split('@')[0] ?? '사용자';
 
       // 최근 6개월 추이 텍스트
-      const recentTable = (snapshots?.slice(0, 6) ?? []).map(s => {
-        const idx = snapshots.indexOf(s);
-        const p   = snapshots[idx + 1];
-        const rate = p ? (((Number(s.net_worth) - Number(p.net_worth)) / Number(p.net_worth)) * 100).toFixed(2) + '%' : '-';
-        return `${s.snapshot_date} | ₩${Number(s.net_worth).toLocaleString()} | ${rate}`;
+      const recentTable = snapshots.slice(0, 6).map((s, idx) => {
+        const p    = snapshots[idx + 1];
+        const rate = p ? pct(growthRate(s.net_worth, p.net_worth)) : null;
+        return `${s.snapshot_date} | ₩${Number(s.net_worth).toLocaleString()} | ${rate === null ? '-' : rate + '%'}`;
       }).join('\n');
 
-      contextData = { snapshots: snapshots?.slice(0, 6), goals, userAssets };
+      contextData = { snapshots: snapshots.slice(0, 6), goals, userAssets };
 
       systemPrompt = `당신은 15년 경력의 대한민국 자산관리 전문가(PB, Private Banker)입니다.
 고액 자산가 대상 포트폴리오 분석 및 재무 컨설팅 경험을 보유하고 있습니다.
@@ -190,7 +193,7 @@ router.post('/generate', requireAuth, aiRateLimit, async (req, res) => {
       promptContent = `[리포트 기준 정보]
 기준월: ${yyyy}년 ${parseInt(mm)}월
 사용자: ${userName}님
-기록 기간: ${first?.snapshot_date ?? '-'} ~ ${latest?.snapshot_date ?? '-'} (${snapshots?.length ?? 0}개월)
+기록 기간: ${first?.snapshot_date ?? '-'} ~ ${latest?.snapshot_date ?? '-'} (${stats?.count ?? 0}회 기록)
 
 [이번 달 자산 현황 — 스냅샷 집계]
 - 총 순자산:  ₩${Number(latest?.net_worth ?? 0).toLocaleString()}
@@ -215,6 +218,8 @@ ${assetsText}
 - 전월 대비:     ${mom !== null ? mom + '%' : '데이터 없음'}
 - 전년 동월 대비: ${yoy !== null ? yoy + '%' : '데이터 없음'}
 - 연 평균 성장률(CAGR): ${cagr !== null ? cagr + '%' : '데이터 부족'}
+- 최초 순자산:   ${first ? `₩${Number(first.net_worth).toLocaleString()} (${first.snapshot_date})` : '데이터 없음'}
+- 누적 증가액:   ${stats ? `₩${stats.totalGain.toLocaleString()}${stats.totalGainPct !== null ? ` (${pct(stats.totalGainPct)}%)` : ''}` : '데이터 없음'}
 
 [목표 현황]
 ■ 연간 목표 (${yyyy}년):
@@ -239,7 +244,7 @@ ${recentTable || '데이터 없음'}
 
 # ${yyyy}년 ${mm}월 자산 관리 리포트
 
-> **기준일**: ${latest?.snapshot_date ?? '-'} | **생성일**: ${now.toISOString().slice(0,10)} | **작성**: AI 자산 분석 시스템
+> **기준일**: ${latest?.snapshot_date ?? '-'} | **생성일**: ${today} | **작성**: AI 자산 분석 시스템
 
 ---
 
@@ -297,46 +302,46 @@ ${recentTable || '데이터 없음'}
       req._assetReportMeta = { yyyy, mm, userName };
     } else if (module_key === 'budget') {
       report_type = 'monthly';
-      const now = new Date();
-      const yyyy = Number(req.body.year)  || now.getFullYear();
-      const mm   = Number(req.body.month) || (now.getMonth() + 1);
+      const today = kstDate();
+      const yyyy = Number(req.body.year)  || Number(today.slice(0, 4));
+      const mm   = Number(req.body.month) || Number(today.slice(5, 7));
       const { from, to } = monthRange(yyyy, mm);
 
       // 이번 달 내역
-      const { data: records } = await supabase
+      const records = await readAll(() => supabase
         .from('budget_records')
-        .select('record_type, category, amount, memo, recorded_at')
+        .select('id, record_type, category, amount, memo, recorded_at')
         .eq('user_id', req.user.id)
         .gte('recorded_at', from)
         .lte('recorded_at', to)
-        .order('recorded_at', { ascending: false });
+        .order('recorded_at', { ascending: false }));
 
       // 전월 집계
       const prevYear  = mm === 1 ? yyyy - 1 : yyyy;
       const prevMonth = mm === 1 ? 12 : mm - 1;
       const { from: prevFrom, to: prevTo } = monthRange(prevYear, prevMonth);
-      const { data: prevRecs } = await supabase
+      const prevRecs = await readAll(() => supabase
         .from('budget_records')
-        .select('record_type, amount')
+        .select('id, record_type, amount')
         .eq('user_id', req.user.id)
         .gte('recorded_at', prevFrom)
-        .lte('recorded_at', prevTo);
+        .lte('recorded_at', prevTo));
 
       // 고정비 목록
-      const { data: fixedItems } = await supabase
+      const fixedItems = await mustRead(supabase
         .from('budget_fixed_items')
         .select('category, memo, amount, record_type, is_active')
         .eq('user_id', req.user.id)
-        .eq('is_active', true);
+        .eq('is_active', true));
 
-      const recs = records || [];
+      const recs = records;
       const income  = recs.filter(r => r.record_type === 'income' ).reduce((s, r) => s + Number(r.amount), 0);
       const expense = recs.filter(r => r.record_type === 'expense').reduce((s, r) => s + Number(r.amount), 0);
       const balance = income - expense;
       const savRate = income > 0 ? ((balance / income) * 100).toFixed(1) : '0';
 
-      const prevInc = (prevRecs || []).filter(r => r.record_type === 'income' ).reduce((s, r) => s + Number(r.amount), 0);
-      const prevExp = (prevRecs || []).filter(r => r.record_type === 'expense').reduce((s, r) => s + Number(r.amount), 0);
+      const prevInc = prevRecs.filter(r => r.record_type === 'income' ).reduce((s, r) => s + Number(r.amount), 0);
+      const prevExp = prevRecs.filter(r => r.record_type === 'expense').reduce((s, r) => s + Number(r.amount), 0);
 
       // 카테고리별 지출 집계
       const catMap = {};
@@ -349,8 +354,8 @@ ${recentTable || '데이터 없음'}
         .map(([cat, amt]) => `  - ${cat}: ₩${Number(amt).toLocaleString()} (${expense > 0 ? ((Number(amt)/expense)*100).toFixed(1) : 0}%)`)
         .join('\n');
 
-      const fixedText = (fixedItems || []).length > 0
-        ? (fixedItems || []).map(f => `  - [${f.category}] ${f.memo}: ₩${Number(f.amount).toLocaleString()}`).join('\n')
+      const fixedText = fixedItems.length > 0
+        ? fixedItems.map(f => `  - [${f.category}] ${f.memo}: ₩${Number(f.amount).toLocaleString()}`).join('\n')
         : '  (등록된 고정비 없음)';
 
       contextData = { records, income, expense, balance };
@@ -396,42 +401,42 @@ ${recs.slice(0, 40).map(r => `  [${r.recorded_at}] ${r.record_type === 'income' 
 [구체적이고 실행 가능한 3~5가지 절약 방안]`;
     } else if (module_key === 'realestate') {
       report_type = 'weekly';
-      const { data: watchlist } = await supabase
+      const watchlist = await mustRead(supabase
         .from('realestate_watchlist')
         .select('name, address, area_sqm, interest, price, note')
-        .eq('user_id', req.user.id);
+        .eq('user_id', req.user.id));
       contextData = { watchlist };
       promptContent = `다음은 사용자의 부동산 관심 매물 목록입니다:\n${JSON.stringify(watchlist, null, 2)}\n\n각 매물에 대한 현재 시장 상황 분석과 매수/임대 타이밍 제언을 담은 주간 리포트를 한국어로 작성해주세요.`;
     } else if (module_key === 'news') {
       report_type = 'daily';
-      const { data: keywords } = await supabase
+      const keywords = await mustRead(supabase
         .from('user_keywords')
         .select('keyword, category')
         .eq('user_id', req.user.id)
-        .order('priority', { ascending: false });
+        .order('priority', { ascending: false }));
       contextData = { keywords };
-      const kwList = (keywords || []).map(k => k.keyword).join(', ');
-      promptContent = `사용자의 관심 키워드: ${kwList}\n\n오늘 날짜(${new Date().toLocaleDateString('ko-KR')}) 기준으로 위 키워드와 관련된 주요 뉴스 트렌드를 분석하고, 각 키워드별 핵심 동향 요약과 AI 인사이트를 포함한 일간 브리핑을 한국어로 작성해주세요.`;
+      const kwList = keywords.map(k => k.keyword).join(', ');
+      promptContent = `사용자의 관심 키워드: ${kwList}\n\n오늘 날짜(${kstDate()}) 기준으로 위 키워드와 관련된 주요 뉴스 트렌드를 분석하고, 각 키워드별 핵심 동향 요약과 AI 인사이트를 포함한 일간 브리핑을 한국어로 작성해주세요.`;
     } else if (module_key === 'parenting') {
       report_type = 'weekly';
-      const { data: records } = await supabase
+      const records = await mustRead(supabase
         .from('parenting_records')
         .select('child_name, birth_date, record_type, data, recorded_at')
         .eq('user_id', req.user.id)
         .order('recorded_at', { ascending: false })
-        .limit(30);
+        .limit(30));
       contextData = { records };
       promptContent = `다음은 이번 주 육아 기록입니다:\n${JSON.stringify(records, null, 2)}\n\n발달 현황 분석, 주요 마일스톤, 다음 주 육아 팁을 포함한 주간 육아 리포트를 한국어로 따뜻하게 작성해주세요.`;
     } else if (['portfolio', 'health', 'career', 'learning'].includes(module_key)) {
       const TYPE_MAP = { portfolio: 'weekly', health: 'weekly', career: 'monthly', learning: 'weekly' };
       report_type = TYPE_MAP[module_key] || 'weekly';
-      const { data: records } = await supabase
+      const records = await mustRead(supabase
         .from('user_module_records')
         .select('record_type, data, recorded_at')
         .eq('user_id', req.user.id)
         .eq('module_key', module_key)
         .order('recorded_at', { ascending: false })
-        .limit(30);
+        .limit(30));
       contextData = { records };
       const MODULE_PROMPTS = {
         portfolio: `다음은 사용자의 투자 포트폴리오 기록입니다:\n${JSON.stringify(records, null, 2)}\n\n보유 종목별 수익률 분석, 포트폴리오 구성 평가, 리밸런싱 제언을 포함한 주간 투자 리포트를 한국어로 작성해주세요.`,
@@ -459,7 +464,7 @@ ${recs.slice(0, 40).map(r => `  [${r.recorded_at}] ${r.record_type === 'income' 
       const { yyyy, mm, userName } = req._assetReportMeta;
       title = `${yyyy}년${mm}월_${userName}_자산관리_AI리포트`;
     } else {
-      title = `${new Date().toLocaleDateString('ko-KR')} ${MODULE_NAMES[module_key] || module_key} ${REPORT_TYPE_NAMES[report_type]}`;
+      title = `${new Date().toLocaleDateString('ko-KR', { timeZone: 'Asia/Seoul' })} ${MODULE_NAMES[module_key] || module_key} ${REPORT_TYPE_NAMES[report_type]}`;
     }
 
     const { data: report, error: saveError } = await supabase

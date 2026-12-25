@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { localDateString } from '@/lib/date';
 import { budgetCsvFileName, budgetToCsv } from '@/lib/my-ai/budget-csv';
 import {
@@ -11,6 +11,8 @@ import {
   BudgetRecord, BudgetFixedItem, MonthSummary, AiReport,
 } from '@/lib/api';
 import Icon from '@/components/Icon';
+import { LoadError } from '@/components/Card';
+import { useLatest } from '@/hooks/useLatest';
 import { clickable } from '@/lib/clickable';
 
 // ─── 상수 ────────────────────────────────────────────────────────────────────
@@ -325,6 +327,11 @@ export default function BudgetPage() {
   const [selectedReport, setSelectedReport] = useState<AiReport | null>(null);
   const [reportContent,  setReportContent]  = useState('');
   const [reportLoading,  setReportLoading]  = useState(false);
+  const [reportError,    setReportError]    = useState('');
+  const shownReportId = useRef<string | null>(null);
+  const beginMonth  = useLatest();
+  const beginReport = useLatest();
+  const beginYear   = useLatest();
   const [showReportList, setShowReportList] = useState(false);
   const [generating,     setGenerating]     = useState(false);
 
@@ -332,11 +339,13 @@ export default function BudgetPage() {
   const [yearlyYear,    setYearlyYear]    = useState(now.getFullYear());
   const [yearlyData,    setYearlyData]    = useState<{ months: MonthSummary[]; total: any } | null>(null);
   const [yearlyLoading, setYearlyLoading] = useState(false);
+  const [yearlyError,   setYearlyError]   = useState('');
   const [csvLoading,    setCsvLoading]    = useState(false);
 
   // ── 고정비
   const [fixedItems,   setFixedItems]   = useState<BudgetFixedItem[]>([]);
   const [fixedLoading, setFixedLoading] = useState(false);
+  const [fixedError,   setFixedError]   = useState('');
   const [fixedModal,   setFixedModal]   = useState(false);
   const [editItem,     setEditItem]     = useState<BudgetFixedItem | null>(null);
   const [fixedForm,    setFixedForm]    = useState<FixedForm>(EMPTY_FIXED);
@@ -358,8 +367,25 @@ export default function BudgetPage() {
     }) ?? null;
   }
 
+  // ── 리포트 표시: 본문이 없으면 받아 온다. 그사이 다른 리포트를 골랐으면 늦은 응답은 버린다
+  const showReport = useCallback(async (rpt: AiReport | null) => {
+    const isLatest = beginReport();
+    shownReportId.current = rpt?.id ?? null;
+    setSelectedReport(rpt);
+    setReportContent(rpt?.content ?? '');
+    setReportError('');
+    setReportLoading(!!rpt && !rpt.content);
+    if (!rpt || rpt.content) return;
+    try {
+      const full = await getMyAiReport(rpt.id);
+      if (isLatest()) setReportContent(full.data?.content ?? '');
+    } catch (e: any) { if (isLatest()) setReportError(e.message || '잠시 후 다시 시도하세요'); }
+    finally { if (isLatest()) setReportLoading(false); }
+  }, [beginReport]);
+
   // ── 월별 데이터 로드
   const loadMonthly = useCallback(async () => {
+    const isLatest = beginMonth();
     setLoading(true); setError('');
     try {
       const [budgetRes, compareRes, rptRes] = await Promise.all([
@@ -367,6 +393,7 @@ export default function BudgetPage() {
         getBudgetCompare(year, month),
         getMyAiReports({ module_key: 'budget', limit: 36 }),
       ]);
+      if (!isLatest()) return; // 그사이 다른 달로 옮겼다
       setRecords(budgetRes.data ?? []);
       setSummary(budgetRes.summary ?? { income: 0, expense: 0, balance: 0 });
       setCompare(compareRes);
@@ -377,33 +404,26 @@ export default function BudgetPage() {
       // 선택 월 리포트 자동 선택
       const monthRpt = findMonthReport(rpts, year, month);
       const target   = monthRpt ?? rpts[0] ?? null;
-      if (target && target.id !== selectedReport?.id) {
-        setSelectedReport(target);
-        setReportContent('');
-        setReportLoading(true);
-        const full = await getMyAiReport(target.id);
-        setReportContent(full.data?.content ?? '');
-        setReportLoading(false);
-      } else if (!target) {
-        setSelectedReport(null);
-        setReportContent('');
-      }
+      if ((target?.id ?? null) !== shownReportId.current) showReport(target);
     } catch (e: any) {
-      setError(e.message);
+      if (isLatest()) setError(e.message);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [year, month]);
+  }, [year, month, beginMonth, showReport]);
 
   useEffect(() => { loadMonthly(); }, [loadMonthly]);
 
   // ── 연간 데이터
   const loadYearly = useCallback(async () => {
-    setYearlyLoading(true);
-    try { setYearlyData(await getBudgetYearly(yearlyYear)); }
-    catch { /* silent */ } finally { setYearlyLoading(false); }
-  }, [yearlyYear]);
+    const isLatest = beginYear();
+    setYearlyLoading(true); setYearlyError('');
+    try {
+      const res = await getBudgetYearly(yearlyYear);
+      if (isLatest()) setYearlyData(res);
+    } catch (e: any) { if (isLatest()) setYearlyError(e.message || '잠시 후 다시 시도하세요'); }
+    finally { if (isLatest()) setYearlyLoading(false); }
+  }, [yearlyYear, beginYear]);
 
   useEffect(() => { if (tab === 'yearly') loadYearly(); }, [tab, loadYearly]);
 
@@ -419,24 +439,17 @@ export default function BudgetPage() {
 
   // ── 고정비
   const loadFixed = useCallback(async () => {
-    setFixedLoading(true);
+    setFixedLoading(true); setFixedError('');
     try { const r = await getBudgetFixed(); setFixedItems(r.data ?? []); }
-    catch { /* silent */ } finally { setFixedLoading(false); }
+    catch (e: any) { setFixedError(e.message || '잠시 후 다시 시도하세요'); } finally { setFixedLoading(false); }
   }, []);
 
   useEffect(() => { if (tab === 'fixed') loadFixed(); }, [tab, loadFixed]);
 
   // ── 리포트 선택
-  async function selectReport(rpt: AiReport) {
-    if (rpt.id === selectedReport?.id) { setShowReportList(false); return; }
-    setSelectedReport(rpt);
-    setReportContent('');
-    setReportLoading(true);
+  function selectReport(rpt: AiReport) {
     setShowReportList(false);
-    try {
-      const full = await getMyAiReport(rpt.id);
-      setReportContent(full.data?.content ?? '');
-    } catch { /* silent */ } finally { setReportLoading(false); }
+    if (rpt.id !== selectedReport?.id) showReport(rpt);
   }
 
   // ── 월 이동
@@ -454,8 +467,7 @@ export default function BudgetPage() {
       const res = await generateMyAiReport('budget', { year, month });
       const newRpt = res.data;
       setAllReports(prev => [newRpt, ...prev]);
-      setSelectedReport(newRpt);
-      setReportContent(newRpt.content ?? '');
+      showReport(newRpt);
     } catch (e: any) { alert('리포트 생성 실패: ' + e.message); }
     finally { setGenerating(false); }
   }
@@ -680,6 +692,8 @@ export default function BudgetPage() {
               {/* 리포트 내용 */}
               {reportLoading ? (
                 <div style={{ ...s.empty, marginTop: 12 }}>리포트 로딩 중...</div>
+              ) : reportError ? (
+                <LoadError what="리포트를" message={reportError} onRetry={() => showReport(selectedReport)} />
               ) : reportContent ? (
                 <div style={s.rptBody}><MdView content={reportContent} /></div>
               ) : (
@@ -742,7 +756,7 @@ export default function BudgetPage() {
               <Icon name="download" /> {csvLoading ? 'CSV 만드는 중' : `${yearlyYear}년 CSV 내려받기`}
             </button>
           </div>
-          {yearlyLoading ? <div style={s.center}>불러오는 중...</div> : !yearlyData ? null : (
+          {yearlyLoading ? <div style={s.center}>불러오는 중...</div> : yearlyError ? <LoadError what="연간 내역을" message={yearlyError} onRetry={loadYearly} /> : !yearlyData ? null : (
             <>
               <div style={s.fourCol}>
                 <div style={s.statCard}>
@@ -838,6 +852,7 @@ export default function BudgetPage() {
           </div>
 
           {fixedLoading ? <div style={s.center}>불러오는 중...</div>
+          : fixedError ? <LoadError what="고정비를" message={fixedError} onRetry={loadFixed} />
           : fixedItems.length === 0 ? (
             <div style={{ ...s.card, textAlign: 'center' as const, padding: 40 }}>
               <div style={{ fontSize: 24, marginBottom: 10 }}><Icon name="pin" /></div>

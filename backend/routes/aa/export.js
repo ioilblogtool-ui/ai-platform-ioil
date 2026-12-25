@@ -8,6 +8,7 @@
 const crypto = require('node:crypto');
 const express = require('express');
 const supabase = require('../../lib/supabase');
+const { readAll } = require('../../lib/readAll');
 const { sendError, wrap, UUID_RE } = require('../../lib/aa/errors');
 const { scanForExport } = require('../../lib/aa/sensitive-scan');
 const { buildReadme, readmeFooter, slugify } = require('../../lib/aa/readme-export');
@@ -110,12 +111,12 @@ router.post('/', wrap(async (req, res) => {
   const [project, draft, reqs, latestV] = await Promise.all([
     supabase.from('aa_projects').select('name, readme_md').eq('id', req.project.id).eq('user_id', req.user.id).maybeSingle(),
     supabase.from('aa_architecture_drafts').select('model, revision').eq('project_id', req.project.id).eq('user_id', req.user.id).maybeSingle(),
-    supabase.from('aa_requirements').select('id, code, kind, title, category, target, metric, status, measurement')
-      .eq('project_id', req.project.id).eq('user_id', req.user.id).range(0, 999),
+    readAll(() => supabase.from('aa_requirements').select('id, code, kind, title, category, target, metric, status, measurement')
+      .eq('project_id', req.project.id).eq('user_id', req.user.id)),
     supabase.from('aa_architecture_versions').select(versionCols)
       .eq('project_id', req.project.id).eq('user_id', req.user.id).order('version_no', { ascending: false }).limit(1).maybeSingle(),
   ]);
-  for (const r of [project, draft, reqs, latestV]) if (r.error) throw r.error;
+  for (const r of [project, draft, latestV]) if (r.error) throw r.error;
   if (!project.data || !draft.data) return sendError(res, 404, 'NOT_FOUND', '프로젝트를 찾을 수 없습니다.');
 
   // 원본 결정: 버전이면 그 버전의 모델·요구사항 스냅샷·개요 스냅샷 (Sprint 6 Q12·Q15)
@@ -136,7 +137,7 @@ router.post('/', wrap(async (req, res) => {
     ? { source: 'version', label: version.label, publishedAt: version.created_at }
     : { source: 'draft', revision, latestLabel: latestV.data?.label ?? null };
   const model = version ? version.model : draft.data.model;
-  const requirementList = version ? snapshotRequirements(version.requirements_snapshot) : (reqs.data ?? []);
+  const requirementList = version ? snapshotRequirements(version.requirements_snapshot) : reqs;
   const projectInfo = { name: project.data.name, readmeMd: version ? version.readme_md : project.data.readme_md };
   const tag = basisFileTag(basis);
   const slug = slugify(project.data.name);

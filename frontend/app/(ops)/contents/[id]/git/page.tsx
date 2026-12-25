@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { getGitChanges, createGitChange, updateGitChange } from '@/lib/api';
-import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
+import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import Icon from '@/components/Icon';
 
@@ -23,6 +23,7 @@ export default function ContentGitPage() {
 
   const [gitChanges, setGitChanges] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
@@ -31,10 +32,11 @@ export default function ContentGitPage() {
   useEffect(() => { loadData(); }, [id]);
 
   async function loadData() {
+    setLoadError('');
     try {
       const data = await getGitChanges(id);
       setGitChanges(Array.isArray(data) ? data : []);
-    } catch {}
+    } catch (e: any) { setLoadError(e.message || '잠시 후 다시 시도하세요'); }
     setLoading(false);
   }
 
@@ -133,6 +135,8 @@ export default function ContentGitPage() {
       {/* Git Changes List */}
       {loading ? (
         <Card><EmptyState icon="branch" text="로딩 중..." /></Card>
+      ) : loadError ? (
+        <Card><LoadError what="Git 정보를" message={loadError} onRetry={loadData} /></Card>
       ) : gitChanges.length === 0 ? (
         <Card><EmptyState icon="branch" text="Git 정보가 없습니다. 브랜치를 생성하고 연결하세요." /></Card>
       ) : (

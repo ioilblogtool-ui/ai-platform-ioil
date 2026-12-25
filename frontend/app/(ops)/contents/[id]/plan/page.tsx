@@ -3,12 +3,13 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { getContent, getDocuments, generatePlan, updateDocument, approveDocument, getJobs, getTemplates, getContentIdeas, createDocument } from '@/lib/api';
-import Card, { CardHeader, CardTitle } from '@/components/Card';
+import Card, { LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import { DocStatusBadge, StatusText } from '@/components/StatusBadge';
 import MarkdownPreview from '@/components/MarkdownPreview';
 import { SkeletonEditor } from '@/components/Skeleton';
 import { useJobPoller } from '@/hooks/useJobPoller';
+import { pickActiveJobId } from '@/lib/active-job';
 import Icon from '@/components/Icon';
 import { CONTENT_STATUS_CHANGED } from '@/lib/content-status';
 import { approveAfterSave } from '@/lib/document-approval';
@@ -27,6 +28,7 @@ export default function ContentPlanPage() {
   const [dirty, setDirty] = useState(false);
   const [mode, setMode] = useState<'edit' | 'preview' | 'split'>('split');
   const [initialLoading, setInitialLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   // 비동기 생성 job 추적
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
@@ -48,6 +50,7 @@ export default function ContentPlanPage() {
   useEffect(() => { loadData(); }, [id]);
 
   async function loadData() {
+    setInitialLoading(true);
     await Promise.all([
       getContent(id).then(setContent).catch(() => {}),
       getContentIdeas(id).then((ideas: any) => {
@@ -61,6 +64,7 @@ export default function ContentPlanPage() {
   }
 
   async function loadDocuments() {
+    setLoadError('');
     try {
       // 문서 로드
       const res = await getDocuments({ content_item_id: id, doc_type: 'plan' });
@@ -69,16 +73,17 @@ export default function ContentPlanPage() {
       if (existing) setEditorContent(existing.content || '');
 
       // 진행 중인 job이 있으면 자동으로 폴링 재개 (페이지 복귀 시 연결)
-      if (!existing || generating) {
-        const runningJobs = await getJobs({ content_item_id: id, status: 'running', limit: 1 });
-        const queuedJobs  = await getJobs({ content_item_id: id, status: 'queued',  limit: 1 });
-        const activeJob   = (runningJobs?.data?.[0]) || (queuedJobs?.data?.[0]);
-        if (activeJob && activeJob.job_type === 'plan_gen') {
-          setGenerating(true);
-          setActiveJobId(activeJob.id);
-        }
+      // 문서가 이미 있어도 다시 생성 중일 수 있다. 확인에 실패해도 문서는 보여 준다
+      const jobs = await getJobs({ content_item_id: id, limit: 20 }).catch(() => null);
+      const activeId = pickActiveJobId(jobs?.data ?? [], 'plan_gen');
+      if (activeId) {
+        setGenerating(true);
+        setActiveJobId(activeId);
       }
-    } catch {}
+    } catch (e: any) {
+      // 문서가 없는 것으로 보이면 저장할 때 문서가 하나 더 생긴다
+      setLoadError(e.message || '잠시 후 다시 시도하세요');
+    }
   }
 
   async function handleGenerate() {
@@ -146,6 +151,10 @@ export default function ContentPlanPage() {
   }
 
   const isApproved = doc?.status === 'approved';
+
+  if (loadError && !initialLoading) {
+    return <div style={{ padding: '24px 32px 40px' }}><Card><LoadError what="기획 문서를" message={loadError} onRetry={loadData} /></Card></div>;
+  }
 
   return (
     <div style={{ padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16, height: '100%' }}>

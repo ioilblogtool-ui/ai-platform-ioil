@@ -16,6 +16,8 @@ const TABLE_DEFAULTS = {
   generation_jobs: { status: 'queued' },
 };
 
+const MAX_ROWS = 1000; // 실제 Supabase처럼 한 번에 이만큼만 돌려준다 (넘으면 오류 없이 잘린다)
+
 const clone = (v) => (v === undefined ? v : structuredClone(v));
 const singular = (table) => table.replace(/s$/, '');
 const sameValue = (a, b) => a === b || (a != null && b != null && String(a) === String(b));
@@ -97,6 +99,7 @@ class QueryBuilder {
   upsert(payload, opts = {}) {
     this.action = 'upsert';
     this.payload = payload;
+    this.ignoreDuplicates = Boolean(opts.ignoreDuplicates);
     this.onConflict = (opts.onConflict || 'id').split(',').map(s => s.trim());
     return this;
   }
@@ -217,7 +220,7 @@ class QueryBuilder {
       const count = this.countMode ? result.length : null;
       if (this.rangeFrom != null) result = result.slice(this.rangeFrom, this.rangeTo + 1);
       if (this.limitCount != null) result = result.slice(0, this.limitCount);
-      return this._finish(result, count);
+      return this._finish(result.slice(0, MAX_ROWS), count);
     }
 
     if (this.action === 'insert') {
@@ -247,6 +250,7 @@ class QueryBuilder {
       const out = [];
       for (const p of items) {
         const existing = rows.find(r => this.onConflict.every(c => sameValue(r[c], p[c])));
+        if (existing && this.ignoreDuplicates) continue; // 실제처럼 새로 넣은 행만 돌려준다
         if (existing) { Object.assign(existing, clone(p), { updated_at: now }); out.push(existing); }
         else {
           const row = { id: randomUUID(), created_at: now, updated_at: now, ...(TABLE_DEFAULTS[this.table] || {}), ...clone(p) };

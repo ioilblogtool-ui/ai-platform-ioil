@@ -1,9 +1,9 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { getJobs, getJobStats, retryJob, skipJob } from '@/lib/api';
-import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
+import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import { JOB_TYPE_LABEL, JobStatusBadge, JOB_STATUS } from '@/components/StatusBadge';
 import PageHeader from '@/components/PageHeader';
@@ -34,10 +34,13 @@ function Jobs({ initialFilter }: { initialFilter: JobStatus | 'all' }) {
   // 상태별 전체 개수. 아직 모르거나 불러오지 못했으면 null (카드에 –)
   const [stats, setStats] = useState<Record<JobStatus, number> | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [filter, setFilter] = useState<JobStatus | 'all'>(initialFilter);
   const [retrying, setRetrying] = useState<string | null>(null);
   const [skipping, setSkipping] = useState<string | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
+
+  const shownFilter = useRef(filter);
 
   const loadJobs = useCallback(async () => {
     // 목록은 필터와 50건 한도로 잘리므로 카드의 개수는 따로 센다
@@ -45,12 +48,17 @@ function Jobs({ initialFilter }: { initialFilter: JobStatus | 'all' }) {
     try {
       const params = filter !== 'all' ? { status: filter as JobStatus, limit: 50 } : { limit: 50 };
       const res = await getJobs(params);
+      if (shownFilter.current !== filter) return; // 그사이 필터를 바꿨으면 버린다
       setJobs(Array.isArray(res) ? res : (res?.data ?? []));
-    } catch {}
+      setLoadError('');
+    } catch (e: any) {
+      if (shownFilter.current !== filter) return;
+      setLoadError(e.message || '잠시 후 다시 시도하세요');
+    }
     setLoading(false);
   }, [filter]);
 
-  useEffect(() => { loadJobs(); }, [loadJobs]);
+  useEffect(() => { shownFilter.current = filter; loadJobs(); }, [filter, loadJobs]);
 
   // Auto-refresh when there are running/queued jobs
   useEffect(() => {
@@ -129,6 +137,8 @@ function Jobs({ initialFilter }: { initialFilter: JobStatus | 'all' }) {
           <Card style={{ padding: 0, overflow: 'auto', maxHeight: 'calc(100vh - 300px)' }}>
             <SkeletonRows rows={8} cols={6} />
           </Card>
+        ) : loadError ? (
+          <Card><LoadError what="작업을" message={loadError} onRetry={loadJobs} /></Card>
         ) : jobs.length === 0 ? (
           <Card><EmptyState icon="clock" text="작업이 없습니다" /></Card>
         ) : (

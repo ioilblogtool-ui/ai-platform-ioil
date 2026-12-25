@@ -1,5 +1,6 @@
 import { clickable } from '@/lib/clickable';
 import Icon from './Icon';
+import Button from './Button';
 
 interface CardProps {
   children: React.ReactNode;
@@ -47,4 +48,14 @@ export function EmptyState({ icon, text, positive }: { icon: string; text: strin
 
 export function Divider() {
   return <div style={{ height: 1, background: 'var(--border)', margin: '12px 0' }} />;
+}
+
+/** 불러오기에 실패했을 때. 빈 목록(EmptyState)과 구분해야 자료가 없는 것으로 오해하지 않는다 */
+export function LoadError({ what, message, onRetry }: { what: string; message?: string; onRetry: () => void }) {
+  return (
+    <div role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 12, padding: 24, fontSize: 13, color: 'var(--danger)' }}>
+      {what} 불러오지 못했습니다{message ? `: ${message}` : ''}
+      <Button size="sm" variant="secondary" onClick={onRetry}><Icon name="refresh" /> 다시 시도</Button>
+    </div>
+  );
 }

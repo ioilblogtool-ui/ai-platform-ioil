@@ -6,7 +6,7 @@ const { logActivity } = require('../lib/activity');
 const { pickIdeaFields } = require('../lib/ideaFields');
 const { parseJsonSafe } = require('../lib/parseJsonSafe');
 const { askClaude } = require('../lib/claude');
-const { keepAlive } = require('../lib/generationJobs');
+const { keepAlive, findActiveJob } = require('../lib/generationJobs');
 const { alertError, errorKind } = require('../lib/errorAlert');
 
 const router = express.Router();
@@ -209,6 +209,10 @@ function registerGenerateRoute(path, prepare) {
     try {
       const prep = await prepare(content_item_id, req.user.id, req.body);
       if (!prep) return res.status(404).json({ error: '콘텐츠를 찾을 수 없습니다.' });
+
+      // 같은 문서를 이미 만들고 있으면 새로 만들지 않고 그 작업에 연결한다
+      const active = await findActiveJob(req.user.id, content_item_id, prep.job_type);
+      if (active) return res.json({ job_id: active.id, status: active.status });
 
       const job = await createJob({
         content_item_id, user_id: req.user.id, job_type: prep.job_type, userPrompt: prep.userPrompt,
@@ -578,23 +582,28 @@ const PREPARERS = {
  * 실패한 job을 같은 레코드로 다시 실행한다.
  * 최초 요청의 옵션(template_content, *_doc_id, target_model 등)은 저장돼 있지 않아
  * 기본값(최신 plan/design 문서, claude)으로 프롬프트를 다시 만든다.
- * @returns {Promise<boolean>} 재실행을 시작했으면 true, 지원하지 않는 타입이거나 콘텐츠가 없으면 false
+ * @returns {Promise<'started' | 'conflict' | 'unsupported'>} conflict: 그사이 다른 요청이 재시도·스킵했다.
+ *   unsupported: 지원하지 않는 타입이거나 콘텐츠가 없다
  */
 async function retryGenerationJob(job) {
   const prepare = PREPARERS[job.job_type];
-  if (!prepare) return false;
+  if (!prepare) return 'unsupported';
 
   const prep = await prepare(job.content_item_id, job.user_id, {});
-  if (!prep) return false;
+  if (!prep) return 'unsupported';
 
-  const { error } = await supabase
+  // 아직 실패 상태일 때만 바꾼다. 동시에 두 번 눌러도 한 요청만 행을 얻는다
+  const { data: claimed, error } = await supabase
     .from('generation_jobs')
     .update({ status: 'queued', error_message: null, prompt: prep.userPrompt })
-    .eq('id', job.id);
+    .eq('id', job.id)
+    .eq('status', 'failed')
+    .select('id');
   if (error) throw error;
+  if (!claimed.length) return 'conflict';
 
   runInBackground(job, prep.systemPrompt, prep.userPrompt, prep.onDone(job));
-  return true;
+  return 'started';
 }
 
 module.exports = router;

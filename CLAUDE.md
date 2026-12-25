@@ -269,6 +269,11 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 코드 값은 하드코딩하지 않는다. 저장소가 공개라 실제 코드·라벨은 운영 DB의 `cb_settings`(화면: `/casebook/settings`)에만 넣는다. 원문·개인정보 칸은 만들지 않는다
 - DB `cb_*` (`supabase/migrations/*_casebook.sql`)는 API 전용. `cb_scores`는 P2용 테이블만 있다
 
+### 조회 규칙
+- Supabase는 한 번에 1,000행만 돌려주고 넘으면 오류 없이 자른다. 합계를 내거나 전체를 보여 주는 조회는 `backend/lib/readAll.js`의 `readAll()`로 읽는다 (`id`를 select에 넣는다). 테스트의 가짜 Supabase도 1,000행에서 자른다
+- 화면에서 불러오기에 실패하면 빈 목록(`EmptyState`)이 아니라 `Card.tsx`의 `LoadError`를 보인다. 필터·달을 바꿔 다시 부르는 화면은 `hooks/useLatest.ts`로 늦은 응답을 버린다
+- 자산 증감률(전월·전년 동월·CAGR)은 `backend/lib/assetStats.js` 한 곳에서 계산한다 (자산 화면과 AI 리포트가 같은 숫자)
+
 ### 콘텐츠 유사도 체크 (POST /api/contents/check-similarity)
 - 새 콘텐츠 등록 전 자동 실행
 - score 0~50: ok (통과), 51~75: warn (경고 배너, "그래도 계속" 가능), 76+: block (제목 수정 필요)
