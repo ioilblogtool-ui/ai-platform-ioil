@@ -54,7 +54,7 @@ export default function PromptLibraryPage() {
     setSaving(true);
     try {
       if (editingId) {
-        await updatePrompt(editingId, { title: form.title, content: form.content });
+        await updatePrompt(editingId, form);
       } else {
         await createPrompt(form);
       }

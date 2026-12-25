@@ -4,8 +4,9 @@ const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
-// doc_templates.content_type CHECK 제약과 같은 값 (supabase/migrations/ baseline)
+// doc_templates의 content_type·doc_type CHECK 제약과 같은 값 (supabase/migrations/ baseline)
 const VALID_CONTENT_TYPES = ['calculator', 'report'];
+const VALID_DOC_TYPES = ['plan', 'design', 'dev_request'];
 
 // GET /api/templates?doc_type=&content_type=
 router.get('/', requireAuth, async (req, res) => {
@@ -62,25 +63,35 @@ router.post('/', requireAuth, async (req, res) => {
 router.patch('/:id', requireAuth, async (req, res) => {
   const { data: existing } = await supabase
     .from('doc_templates')
-    .select('id, doc_type')
+    .select('id, doc_type, is_default')
     .eq('id', req.params.id)
     .eq('user_id', req.user.id)
     .single();
   if (!existing) return res.status(404).json({ error: '템플릿을 찾을 수 없습니다.' });
 
-  if (req.body.is_default) {
+  const allowed = ['name', 'doc_type', 'content_type', 'content', 'is_default'];
+  const updates = {};
+  for (const key of allowed) {
+    if (req.body[key] !== undefined) updates[key] = req.body[key];
+  }
+  if (updates.content_type === '') updates.content_type = null; // 공통 (모든 타입)
+
+  if (updates.doc_type !== undefined && !VALID_DOC_TYPES.includes(updates.doc_type)) {
+    return res.status(400).json({ error: `doc_type은 ${VALID_DOC_TYPES.join('|')} 중 하나입니다.` });
+  }
+  if (updates.content_type && !VALID_CONTENT_TYPES.includes(updates.content_type)) {
+    return res.status(400).json({ error: `content_type은 ${VALID_CONTENT_TYPES.join('|')} 중 하나입니다.` });
+  }
+
+  // 기본 템플릿이 되거나 기본인 채로 문서 유형이 바뀌면, 그 유형의 이전 기본을 해제
+  if (updates.is_default ?? existing.is_default) {
     await supabase
       .from('doc_templates')
       .update({ is_default: false })
       .eq('user_id', req.user.id)
-      .eq('doc_type', existing.doc_type)
-      .eq('is_default', true);
-  }
-
-  const allowed = ['name', 'content_type', 'content', 'is_default'];
-  const updates = {};
-  for (const key of allowed) {
-    if (req.body[key] !== undefined) updates[key] = req.body[key];
+      .eq('doc_type', updates.doc_type ?? existing.doc_type)
+      .eq('is_default', true)
+      .neq('id', req.params.id);
   }
 
   const { data, error } = await supabase
