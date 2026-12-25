@@ -77,22 +77,7 @@ const SOURCES = [
     },
     detail: null, // 상세는 익명 요청을 거부한다
   },
-  {
-    key: 'autoever', name: '현대오토에버', page: 'https://career.hyundai-autoever.com/ko/apply',
-    async list() {
-      const l = nextData(await (await get('https://career.hyundai-autoever.com/ko/apply')).text()).find((q) => q.queryKey[0] === 'openings').state.data;
-      return { total: l.length, items: l.map((x) => {
-        const ps = x.openingJobPosition?.openingJobPositions || [];
-        return {
-          externalId: String(x.openingId), company: '현대오토에버', title: x.title.trim(), category: ps[0]?.workspaceOccupation?.occupation,
-          location: [...new Set(ps.map((q) => q.workspacePlace?.place).filter(Boolean))].join(' / '),
-          employment: ps[0]?.jobPositionEmployment?.employmentType, careerText: '', minYears: ps[0]?.jobPositionCareer?.careerFrom ?? null,
-          deadline: x.dueDate ? kstDate(x.dueDate) : null, url: `https://career.hyundai-autoever.com/ko/o/${x.openingId}`,
-        };
-      }) };
-    },
-    async detail(p) { return need(toLines(nextData(await (await get(p.url)).text()).find((q) => q.queryKey[1] === 'getOpeningById').state.data.data.openingsInfo.detail)); },
-  },
+  greeting('autoever', '현대오토에버', 'https://career.hyundai-autoever.com/ko/apply'),
   {
     key: 'samsung', name: '삼성그룹', page: 'https://www.samsungcareers.com/hr/',
     async list() {
@@ -147,8 +132,113 @@ const SOURCES = [
   recruiter('kbinsure', 'KB손해보험', 'kbinsure.recruiter.co.kr'),
   recruiter('shinhanlife', '신한라이프', 'shinhan-life.recruiter.co.kr'),
   recruiter('dbgroup', 'DB그룹', 'dbgroup.recruiter.co.kr'),
+  recruiter('hyundaicard', '현대카드·현대커머셜', 'careerhyundai.recruiter.co.kr'),
+  recruiter('meritzcapital', '메리츠캐피탈', 'meritzcapital.recruiter.co.kr'),
+  recruiter('bnkcapital', 'BNK캐피탈', 'bnkcapital.recruiter.co.kr'),
+  recruiter('kbank', '케이뱅크', 'kbank.recruiter.co.kr'),
+  recruiter('shinhanbank', '신한은행', 'shinhan.recruiter.co.kr'),
+  recruiter('busanbank', '부산은행', 'busanbank.recruiter.co.kr'),
+  recruiter('jbbank', '전북은행', 'jbbank.recruiter.co.kr'),
+  recruiter('bnksys', 'BNK시스템', 'bnksys.recruiter.co.kr'),
+  recruiter('nhqv', 'NH투자증권', 'nhqv.recruiter.co.kr'),
+  recruiter('kdblife', 'KDB생명', 'kdblife.recruiter.co.kr'),
+  recruiter('abl', 'ABL생명', 'abl.recruiter.co.kr'),
+  recruiter('lotteins', '롯데손해보험', 'lotteins.recruiter.co.kr'),
+  greeting('kakaopay', '카카오페이', 'https://careers.kakaopay.com/ko/main'),
+  greeting('kakaopayins', '카카오페이손해보험', 'https://career.kakaopayinscorp.co.kr/ko/intro'),
+  {
+    key: 'kakaobank', name: '카카오뱅크', page: 'https://recruit.kakaobank.com/jobs',
+    async list() {
+      const all = [];
+      let total = 0;
+      for (let page = 1, pages = 1; page <= pages && page <= 20; page++) {
+        const j = await (await get('https://recruit.kakaobank.com/api/notices/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pageNumber: page, pageSize: 20 }) })).json();
+        ({ totalPages: pages, totalElements: total } = j.paging);
+        all.push(...j.list);
+        if (page < pages) await sleep(PAGE_DELAY_MS);
+      }
+      // 마감된 공고까지 돌려준다. 다 읽었는데 접수 중이 없으면 0건이 정상이다
+      const today = kstDate(Date.now());
+      const open = all.filter((x) => !x.receiveEndDatetime || x.receiveEndDatetime.slice(0, 10) >= today);
+      return { total: open.length + Math.max(0, total - all.length), emptyOk: all.length > 0 && all.length >= total, items: open.map((x) => ({
+        externalId: String(x.recruitNoticeSn), company: '카카오뱅크', title: x.recruitNoticeName.trim(), category: x.recruitClassName, location: '',
+        employment: '', careerText: '', deadline: x.receiveEndDatetime?.slice(0, 10) ?? null, url: `https://recruit.kakaobank.com/jobs/${x.recruitNoticeSn}`,
+      })) };
+    },
+    async detail(p) { return need(toLines((await (await get(`https://recruit.kakaobank.com/api/notices/${p.externalId}`)).json()).contents)); },
+  },
+  toss(),
 ];
 
+// 토스 채용 화면이 쓰는 공개 목록. 계열사(토스뱅크·토스증권 등) 공고와 본문이 한 응답에 모두 들어 있다
+const TOSS = { employment: 4112432003, company: 4169410003, category: 51060902003, subCategory: 51382465003, body: 4155730003, hidden: 5038345003, deadline: 11431213003 };
+function toss() {
+  let bodies = new Map(); // 상세를 다시 요청하지 않게 목록에서 받은 본문을 둔다
+  return {
+    key: 'toss', name: '토스', page: 'https://toss.im/career/jobs',
+    async list() {
+      const j = await (await get('https://api-public.toss.im/api/v3/ipd-eggnog/career/jobs')).json();
+      if (!Array.isArray(j.success)) throw new Error('목록 응답 형식이 바뀜');
+      const all = j.success.map((x) => ({ x, field: (id) => x.metadata.find((m) => m.id === id)?.value ?? '' }));
+      const open = all.filter((r) => String(r.field(TOSS.hidden)) !== 'true'); // 회사가 채용 화면에서 숨긴 공고
+      bodies = new Map(open.map((r) => [String(r.x.id), tossLines(r.field(TOSS.body))]));
+      return { total: open.length, items: open.map(({ x, field }) => ({
+        externalId: String(x.id), company: field(TOSS.company) || '토스', title: x.title.trim(),
+        category: [field(TOSS.category), field(TOSS.subCategory)].filter(Boolean).join('/'), location: x.location?.name === 'Seoul' ? '서울' : x.location?.name,
+        employment: field(TOSS.employment), careerText: '', deadline: field(TOSS.deadline) || null, url: x.absolute_url,
+      })) };
+    },
+    async detail(p) { return need(bodies.get(p.externalId)); },
+  };
+}
+/** 토스 본문(Markdown) → 줄. 이력서 작성 요령은 자격요건으로 읽히지 않게 뺀다 */
+function tossLines(body) {
+  const out = [];
+  let skip = false;
+  for (const line of plain(body)) {
+    const heading = line.match(/^#+\s*(.+)$/)?.[1];
+    if (heading) skip = /이력서/.test(heading);
+    if (skip) continue;
+    if (!heading) out.push(line);
+    else out.push(/업무|함께하고 싶|이런 분|우대/.test(heading) ? heading : '기타 안내');
+  }
+  return out;
+}
+
+// 같은 채용 시스템(그리팅)의 공개 페이지. 목록과 상세가 페이지 안 데이터로 들어 있다
+function greeting(key, name, page) {
+  const { origin } = new URL(page);
+  return {
+    key, name, page,
+    async list() {
+      const l = nextData(await (await get(page)).text()).find((q) => q.queryKey[0] === 'openings').state.data;
+      return { total: l.length, items: l.map((x) => {
+        const ps = x.openingJobPosition?.openingJobPositions || [];
+        return {
+          externalId: String(x.openingId), company: name, title: x.title.trim(), category: ps[0]?.workspaceOccupation?.occupation,
+          location: [...new Set(ps.map((q) => q.workspacePlace?.place).filter(Boolean))].join(' / '),
+          employment: ps[0]?.jobPositionEmployment?.employmentType, careerText: '', minYears: ps[0]?.jobPositionCareer?.careerFrom ?? null,
+          deadline: x.dueDate ? kstDate(x.dueDate) : null, url: `${origin}/ko/o/${x.openingId}`,
+        };
+      }) };
+    },
+    async detail(p) { return need(toLines(nextData(await (await get(p.url)).text()).find((q) => q.queryKey[1] === 'getOpeningById').state.data.data.openingsInfo.detail)); },
+  };
+}
+
+/** 제목 앞 [회사 이름]. [경력직 채용]처럼 회사가 아닌 말은 버린다 */
+function companyIn(title) {
+  const tag = title.match(/^\[([^\]]+)\]/)?.[1];
+  return tag && !/채용|모집|경력|신입|인턴|계약|정규|수시|상시/.test(tag) ? tag : null;
+}
+
+// recruiter.co.kr은 여러 회사가 한 서버를 쓰므로 회사가 달라도 한 번에 하나씩 요청한다
+let recruiterTurn = Promise.resolve();
+function getRecruiter(url, opt) {
+  const res = recruiterTurn.then(() => get(url, opt));
+  recruiterTurn = res.catch(() => {}).then(() => sleep(300));
+  return res;
+}
 function recruiter(key, name, host) {
   const api = 'https://api-recruiter.recruiter.co.kr/position';
   const career = { NEW: '신입', CAREER: '경력', NEW_CAREER: '신입/경력', IRRELEVANT: '경력무관' };
@@ -158,7 +248,7 @@ function recruiter(key, name, host) {
       const all = [];
       for (let page = 1, pages = 1; page <= pages && page <= 10; page++) {
         const body = { pageableRq: { page, size: 100, sort: ['JOBFLEX_SORT'] }, filter: { keyword: '', tagSnList: [], jobGroupSnList: [], careerTypeList: [], regionSnList: [], submissionStatusList: [], openStatusList: [], resumeLanguageTypeList: [] } };
-        const j = await (await get(`${api}/v1/jobflex`, { method: 'POST', headers: { prefix: host, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) })).json();
+        const j = await (await getRecruiter(`${api}/v1/jobflex`, { method: 'POST', headers: { prefix: host, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) })).json();
         if (!Array.isArray(j.list)) throw new Error('목록 응답 형식이 바뀜');
         pages = j.pagination?.totalPages || 1;
         all.push(...j.list);
@@ -169,18 +259,18 @@ function recruiter(key, name, host) {
       return { total: open.length, emptyOk: all.length > 0, items: open.map((x) => {
         const title = String(x.title || '').replace(/\s+/g, ' ').trim();
         return {
-          externalId: String(x.positionSn), company: title.match(/^\[([^\]]+)\]/)?.[1] || name, title,
+          externalId: String(x.positionSn), company: companyIn(title) || name, title,
           category: (x.tagList || []).map((t) => t.tagName).join(', '), location: '', employment: '', careerText: career[x.careerType] || '',
           deadline: x.endDateTime ? x.endDateTime.slice(0, 10) : null, url: `https://${host}/career/jobs/${x.positionSn}`,
         };
       }) };
     },
     async detail(p) {
-      const d = await (await get(`${api}/v2/jobflex/${p.externalId}`, { headers: { prefix: host, Accept: 'application/json' } })).json();
+      const d = await (await getRecruiter(`${api}/v2/jobflex/${p.externalId}`, { headers: { prefix: host, Accept: 'application/json' } })).json();
       const text = need(/</.test(d.jobDescription || '') ? toLines(d.jobDescription) : plain(d.jobDescription)); // 본문이 이미지뿐이면 실패로 둔다
       return [...text, ...(d.tagList?.length ? [`직무 태그: ${d.tagList.map((t) => t.tagName).join(', ')}`] : [])];
     },
   };
 }
 
-module.exports = { SOURCES, sleep, enDate };
+module.exports = { SOURCES, sleep, enDate, companyIn, tossLines };

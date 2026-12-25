@@ -249,7 +249,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 회사 공식 채용 페이지의 공개 공고를 서버가 매일 모으고, 관심 조건으로 점수를 매겨 보여 준다. AI를 쓰지 않고 단어로 비교한다.
 - 수집 `backend/lib/recruit/`: `sources.js`(출처별 목록·상세), `collect.js`(합치기·종료·저장), `judge.js`(점수 규칙, 바꾸면 `collect.js`의 `RULES_VERSION`을 올린다), `criteria.js`(조건 검사·단어 비교), `schedule.js`(매일 08:10 KST)
 - 모은 공고를 다른 사람에게 제공하지 않도록 `RECRUIT_USER_ID`로 지정한 한 계정에서만 수집한다. 없으면 수집하지 않는다. 공고 전문은 저장하지 않는다 (짧은 근거 문장과 링크만)
-- 새 출처는 robots.txt와 약관을 확인하고 로그인·차단 우회 없이 응답하는 곳만 넣는다
+- 새 출처는 robots.txt와 약관을 확인하고 로그인·차단 우회 없이 응답하는 곳만 넣는다. `recruiter.co.kr`이나 그리팅(greetinghr)을 쓰는 회사는 `sources.js`의 `recruiter()`·`greeting()` 한 줄로 더한다
 - 관심 조건(직무·기술·지역·연차)은 DB `recruit_settings`(화면: `/my-ai/recruit/settings`)에만 둔다. 저장소가 공개라 코드·테스트에는 가상의 값만 쓴다
 - API `backend/routes/my-ai/recruit.js`. 화면은 공고 전체를 받아 브라우저에서 거르며, 검색·필터 규칙은 `frontend/lib/my-ai/recruit.ts`
 - DB `recruit_*`는 API 전용. 수집할 때 `mark`(관심·지원·숨김)는 쓰지 않는다 (화면에서 바꾼 값을 덮지 않게)
