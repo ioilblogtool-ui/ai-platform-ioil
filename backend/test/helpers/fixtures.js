@@ -16,6 +16,7 @@ function idsFor(prefix) {
     aaProject: make(50), aaIntake: make(51),
     cbCase: make(60), cbEvent: make(61), cbRetro: make(62), cbImprovement: make(63), cbVersion: make(64),
     aiUsage: make(70),
+    recruitJob: make(71),
   };
 }
 
@@ -62,6 +63,12 @@ function seedUser(key) {
   supabase.seed('ai_reports', [{ id: id.report, user_id: uid, module_key: 'assets', report_type: 'monthly', title: tag, content: tag }]);
   supabase.seed('user_modules', [{ id: id.module, user_id: uid, module_key: 'assets', is_active: true }]);
 
+  supabase.seed('recruit_jobs', [{
+    id: id.recruitJob, user_id: uid, source_key: 'src', external_id: '1', company: `${tag} 회사`, title: `${tag} 공고`, career: 'experienced',
+    url: 'https://example.test/1', mark: null, changes: [], first_seen_at: '2026-12-01T00:00:00.000Z', last_seen_at: '2026-12-01T00:00:00.000Z', closed_at: null,
+  }]);
+  supabase.seed('recruit_settings', [{ user_id: uid, criteria: { fields: [`${key}직군`] }, updated_at: '2026-12-01T00:00:00.000Z' }]);
+  supabase.seed('recruit_sources', [{ user_id: uid, source_key: 'src', name: `${tag} 출처`, page_url: 'https://example.test', error: '', warning: '' }]);
   supabase.seed('ai_usage', [{
     id: id.aiUsage, user_id: uid, feature: 'chat', model: 'claude-sonnet-5-5', input_tokens: 1000, output_tokens: 100, created_at: new Date().toISOString(),
   }]);

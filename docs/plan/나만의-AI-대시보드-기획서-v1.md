@@ -74,6 +74,7 @@
 /my-ai/parenting           ← 👶 육아
 /my-ai/health              ← 🏋️ 건강
 /my-ai/career              ← 💼 커리어
+/my-ai/recruit             ← 채용 공고 (관심 조건은 /my-ai/recruit/settings)
 /my-ai/learning            ← 📚 학습
 /my-ai/news                ← 🎯 뉴스 브리핑
 /my-ai/reports             ← 전체 리포트 아카이브
@@ -123,6 +124,7 @@
 | `parenting` | 👶 | 육아 | 주간 | 성장 기록, 마일스톤 | 발달 분석, 예방접종 일정 |
 | `health` | 🏋️ | 건강 | 주간 | 체중·운동·수면 | 건강 트렌드, 개선 제언 |
 | `career` | 💼 | 커리어 | 월간 | 연봉·스킬·목표 | 커리어 성장 분석 |
+| `recruit` | - | 채용 | 매일 (자동 수집) | 관심 조건 | 없음 (단어 비교로 점수) |
 | `learning` | 📚 | 학습 | 주간 | 공부 목표·진도 | 학습 효율 분석 |
 | `news` | 📰 | 뉴스 브리핑 | 매일 | 관심 키워드 | 카테고리별 뉴스 요약 |
 

@@ -1,5 +1,6 @@
 import type { ChatModelKey } from './chat-models';
 import type { AiUsage } from './ai-usage';
+import type { Mark, RecruitCriteria, RecruitData, RecruitStatus } from './my-ai/recruit';
 import type { CbCase, CbEvent, CbImprovement, CbRetro, CbSummary, CbVersion, CodeLists } from './casebook/format';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -539,7 +540,7 @@ export type AssetType =
   | 'loan_minus'    // 마이너스통장
   | 'debt'          // 기타부채 (레거시)
   | 'other';        // 기타
-export type ModuleKey = 'assets' | 'budget' | 'realestate' | 'portfolio' | 'parenting' | 'health' | 'career' | 'learning' | 'news';
+export type ModuleKey = 'assets' | 'budget' | 'realestate' | 'portfolio' | 'parenting' | 'health' | 'career' | 'learning' | 'news' | 'recruit';
 
 export interface UserAsset {
   id: string;
@@ -866,6 +867,34 @@ export async function createModuleRecord(params: { module_key: string; record_ty
 
 export async function deleteModuleRecord(id: string) {
   return apiFetch(`/api/my-ai/records/${id}`, { method: 'DELETE' });
+}
+
+// =============================================
+// 나만의 AI — 채용 (/api/my-ai/recruit)
+// =============================================
+
+export async function getRecruit(): Promise<{ data: RecruitData }> {
+  return apiFetch('/api/my-ai/recruit');
+}
+
+export async function getRecruitStatus(): Promise<{ data: RecruitStatus }> {
+  return apiFetch('/api/my-ai/recruit/status');
+}
+
+export async function startRecruitCollect() {
+  return apiFetch('/api/my-ai/recruit/collect', { method: 'POST' });
+}
+
+export async function markRecruitJob(id: string, mark: Mark | null) {
+  return apiFetch(`/api/my-ai/recruit/jobs/${id}`, { method: 'PATCH', body: JSON.stringify({ mark }) });
+}
+
+export async function getRecruitCriteria(): Promise<{ data: { criteria: RecruitCriteria; saved: boolean } }> {
+  return apiFetch('/api/my-ai/recruit/settings');
+}
+
+export async function saveRecruitCriteria(criteria: unknown): Promise<{ data: { criteria: RecruitCriteria; saved: boolean } }> {
+  return apiFetch('/api/my-ai/recruit/settings', { method: 'PUT', body: JSON.stringify({ criteria }) });
 }
 
 // =============================================

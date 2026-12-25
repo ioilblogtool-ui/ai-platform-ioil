@@ -69,7 +69,9 @@
             { "route": "/my-ai/portfolio", "name": "투자", "desc": "투자 기록과 AI 리포트.", "status": "done" },
             { "route": "/my-ai/health", "name": "건강", "desc": "건강 기록과 AI 리포트.", "status": "done" },
             { "route": "/my-ai/career", "name": "커리어", "desc": "커리어 기록과 AI 리포트.", "status": "done" },
-            { "route": "/my-ai/learning", "name": "학습", "desc": "학습 기록과 AI 리포트.", "status": "done" }
+            { "route": "/my-ai/learning", "name": "학습", "desc": "학습 기록과 AI 리포트.", "status": "done" },
+            { "route": "/my-ai/recruit", "name": "채용", "desc": "회사 채용 페이지의 공고를 매일 모아 점수·마감으로 보고 검색한다.", "status": "done" },
+            { "route": "/my-ai/recruit/settings", "name": "채용 관심 조건", "desc": "공고 점수를 매기는 직무·기술·지역 조건을 바꾼다.", "status": "done" }
           ]
         },
         {
@@ -202,6 +204,9 @@
     "projects": "채팅 프로젝트",
     "prompt_library": "프롬프트",
     "realestate_watchlist": "관심 매물",
+    "recruit_jobs": "채용 공고",
+    "recruit_settings": "채용 관심 조건",
+    "recruit_sources": "채용 수집 상태",
     "tasks": "할 일",
     "user_asset_goals": "자산 목표",
     "user_asset_milestones": "자산 마일스톤",
