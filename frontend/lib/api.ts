@@ -737,7 +737,7 @@ export async function createBudgetFixed(params: {
 }
 
 export async function updateBudgetFixed(id: string, params: Partial<{
-  category: string; subcategory: string; person: string;
+  category: string; subcategory: string | null; person: string | null;
   amount: number; memo: string; record_type: 'income' | 'expense';
   sort_order: number; is_active: boolean;
 }>): Promise<{ data: BudgetFixedItem }> {
@@ -768,11 +768,11 @@ export async function getRealestate() {
   return apiFetch('/api/my-ai/realestate');
 }
 
-export async function createRealestateItem(params: { name: string; address?: string; area_sqm?: number; interest?: 'buy' | 'rent'; price?: number; note?: string }) {
+export async function createRealestateItem(params: { name: string; address?: string | null; area_sqm?: number | null; interest?: 'buy' | 'rent'; price?: number | null; note?: string | null }) {
   return apiFetch('/api/my-ai/realestate', { method: 'POST', body: JSON.stringify(params) });
 }
 
-export async function updateRealestateItem(id: string, params: Partial<{ name: string; address: string; area_sqm: number; interest: 'buy' | 'rent'; price: number; note: string }>) {
+export async function updateRealestateItem(id: string, params: Partial<{ name: string; address: string | null; area_sqm: number | null; interest: 'buy' | 'rent'; price: number | null; note: string | null }>) {
   return apiFetch(`/api/my-ai/realestate/${id}`, { method: 'PUT', body: JSON.stringify(params) });
 }
 

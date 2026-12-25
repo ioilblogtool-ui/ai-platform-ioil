@@ -53,6 +53,7 @@ test('조회 뒤 다른 요청이 먼저 상태를 바꿨으면 409로 알리고
     const realUpdate = qb.update.bind(qb);
     qb.update = (payload) => {
       realUpdate(payload);
+      if (payload.status !== 'skipped') return qb; // 끊긴 작업 정리는 그대로 둔다
       // 스킵 저장 직전에 재시도가 먼저 시작돼 running이 된 상황
       const runThen = Object.getPrototypeOf(qb).then;
       qb.then = (resolve, reject) => realFrom.call(supabase, 'generation_jobs')

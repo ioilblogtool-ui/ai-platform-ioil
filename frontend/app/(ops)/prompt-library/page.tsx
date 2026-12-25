@@ -17,10 +17,11 @@ const MODEL_META: Record<AIModel, { label: string; color: string }> = {
   codex:  { label: 'Codex',  color: 'var(--text-secondary)' },
 };
 
-const USAGE_LABEL: Record<string, string> = { plan: '기획', design: '설계', dev_request: '개발 요청', ideas: '아이디어', general: '일반' };
-const USAGE_TYPES = ['plan', 'design', 'dev_request', 'ideas', 'general'];
+const USAGE_LABEL: Record<string, string> = { plan: '기획', design: '설계', dev_request: '개발 요청', idea: '아이디어' };
+// prompt_library.usage_type의 CHECK 제약과 같은 값
+const USAGE_TYPES = ['idea', 'plan', 'design', 'dev_request'];
 
-const EMPTY_FORM = { title: '', target_model: 'claude' as AIModel, usage_type: 'general', category: '', content: '' };
+const EMPTY_FORM = { title: '', target_model: 'claude' as AIModel, usage_type: 'plan', category: '', content: '' };
 
 export default function PromptLibraryPage() {
   const [prompts, setPrompts] = useState<any[]>([]);

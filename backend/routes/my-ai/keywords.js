@@ -20,7 +20,7 @@ router.get('/', requireAuth, async (req, res) => {
 // POST /api/my-ai/keywords
 router.post('/', requireAuth, async (req, res) => {
   const { keyword, category, priority } = req.body;
-  if (!keyword) return res.status(400).json({ error: 'keyword는 필수입니다.' });
+  if (typeof keyword !== 'string' || !keyword.trim()) return res.status(400).json({ error: 'keyword는 필수입니다.' });
 
   const { data, error } = await supabase
     .from('user_keywords')

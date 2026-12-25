@@ -156,6 +156,7 @@ ALTER TABLE generation_jobs ADD CONSTRAINT generation_jobs_status_check
 - 로그인은 비밀번호 + 메일 인증번호 2단계. `requireAuth`가 두 단계를 모두 마친 세션만 통과시킨다 (`backend/lib/twoStep.js`, `docs/SECURITY.md`)
 - Supabase service role key로 DB 접근 (RLS 우회 가능)
 - `req.user.id` = Supabase user UUID
+- 라우트에서 난 예외는 `app.js`가 `ROUTES` 전체에 건 `lib/asyncRoutes.js`가 에러 핸들러로 보낸다. 라우트 파일에서 따로 감싸지 않아도 서버가 종료되지 않는다
 
 ### UI 디자인 원칙
 기준 문서는 `docs/plan/브랜드-디자인-기획서-v1.md`. 모든 화면이 아래를 따른다.
@@ -217,6 +218,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 
 ### AI 생성 패턴 (backend/routes/generate.js)
 - 문서 생성은 `createJob()`으로 작업을 등록하고 `runInBackground()`로 같은 서버 프로세스에서 실행
+- 도는 동안 `lib/generationJobs.js`의 `keepAlive()`가 30초마다 `updated_at`을 갱신한다. 3분 넘게 소식이 없는 작업은 `/api/jobs`를 조회할 때 `failed`로 바뀌어 재시도할 수 있다
 - 생성 결과는 `documents` 테이블에 저장
 - 각 생성 후 `logActivity()` 호출
 - Design 생성 시 `doc_templates`에서 템플릿 조회 후 systemPrompt에 주입

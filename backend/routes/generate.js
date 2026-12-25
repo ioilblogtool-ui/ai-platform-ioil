@@ -6,6 +6,7 @@ const { logActivity } = require('../lib/activity');
 const { pickIdeaFields } = require('../lib/ideaFields');
 const { parseJsonSafe } = require('../lib/parseJsonSafe');
 const { askClaude } = require('../lib/claude');
+const { keepAlive } = require('../lib/generationJobs');
 const { alertError, errorKind } = require('../lib/errorAlert');
 
 const router = express.Router();
@@ -145,6 +146,7 @@ async function createJob({ content_item_id, user_id, job_type, model = 'claude',
  */
 function runInBackground(job, systemPrompt, userPrompt, onDone) {
   setImmediate(async () => {
+    const stopKeepAlive = keepAlive(job.id);
     try {
       // running 상태로 전환
       await supabase
@@ -186,6 +188,8 @@ function runInBackground(job, systemPrompt, userPrompt, onDone) {
         description: `${job.job_type} 생성 실패`,
         metadata: { job_id: job.id, error: err.message },
       });
+    } finally {
+      stopKeepAlive();
     }
   });
 }
@@ -279,6 +283,7 @@ router.post('/ideas', requireAuth, aiRateLimit, async (req, res) => {
   if (!content_item_id) return res.status(400).json({ error: 'content_item_id가 필요합니다.' });
 
   let job = null;
+  let stopKeepAlive = () => {};
   try {
     const prep = await prepareIdeas(content_item_id, req.user.id);
     if (!prep) return res.status(404).json({ error: '콘텐츠를 찾을 수 없습니다.' });
@@ -286,6 +291,8 @@ router.post('/ideas', requireAuth, aiRateLimit, async (req, res) => {
     job = await createJob({
       content_item_id, user_id: req.user.id, job_type: prep.job_type, userPrompt: prep.userPrompt,
     });
+
+    stopKeepAlive = keepAlive(job.id);
 
     // 아이디어는 JSON 파싱이 필요해 동기 처리 유지 (짧은 응답)
     await supabase.from('generation_jobs').update({ status: 'running' }).eq('id', job.id);
@@ -318,6 +325,8 @@ router.post('/ideas', requireAuth, aiRateLimit, async (req, res) => {
       });
     }
     res.status(500).json({ error: err.message });
+  } finally {
+    stopKeepAlive();
   }
 });
 

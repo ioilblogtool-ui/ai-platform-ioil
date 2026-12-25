@@ -6,6 +6,7 @@ const requestLog = require('./middleware/requestLog');
 const hideServerErrors = require('./middleware/hideServerErrors');
 const alertServerErrors = require('./middleware/alertServerErrors');
 const { errorKind } = require('./lib/errorAlert');
+const { forwardAsyncErrors } = require('./lib/asyncRoutes');
 
 // [마운트 경로, 라우터] — 새 라우트 파일은 여기에 추가한다.
 // API 테스트가 이 목록을 순회해 모든 엔드포인트의 인증 여부를 검사한다.
@@ -85,15 +86,23 @@ function createApp() {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
   });
 
-  for (const [path, router] of ROUTES) app.use(path, router);
+  for (const [path, router] of ROUTES) {
+    forwardAsyncErrors(router);
+    app.use(path, router);
+  }
 
   // 에러 핸들러 — 본문 파서 오류는 500으로 덮지 않고 413/400으로 돌려준다.
-  app.use((err, req, res, _next) => { // Express는 인자가 4개인 함수만 에러 핸들러로 본다
+  app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err); // 이미 응답 중이면 Express가 연결을 끊게 한다
     if (err.type === 'entity.too.large') {
       return res.status(413).json({ error: '요청 본문이 너무 큽니다.', code: 'PAYLOAD_TOO_LARGE', details: { limit: err.limit } });
     }
     if (err.type === 'entity.parse.failed') {
       return res.status(400).json({ error: '잘못된 JSON 형식입니다.', code: 'VALIDATION_FAILED' });
+    }
+    // 해석할 수 없는 주소·인코딩 등 Express가 정한 4xx만. Claude·Supabase 오류도 status가 있지만 서버 오류로 알려야 한다
+    if ((err instanceof URIError || err.expose === true) && err.status >= 400 && err.status < 500) {
+      return res.status(err.status).json({ error: '잘못된 요청입니다.', code: 'BAD_REQUEST' });
     }
     console.error(err.stack);
     res.locals.errorKind = errorKind(err);
