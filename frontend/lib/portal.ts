@@ -1,26 +1,48 @@
 // 포털 카드에 보여줄 값 계산. 순수 함수 (Node 테스트 대상: test/portal.test.mjs)
 
-export interface PortalRow { label: string; value: string }
+export type ServiceKey = 'ops' | 'my' | 'aa' | 'casebook';
+export type HomeKind = 'job_failed' | 'recruit_deadline' | 'document_pending' | 'recruit_new' | 'improvement_approved';
 
-/** 콘텐츠 상태별 개수 → 포털에 보여줄 세 묶음 */
-export function contentRows(stats: Record<string, number>): PortalRow[] {
-  const sum = (...keys: string[]) => String(keys.reduce((n, k) => n + (Number(stats[k]) || 0), 0));
-  return [
-    { label: '기획 대기', value: sum('idea') },
-    { label: '개발 진행', value: sum('ready_dev', 'in_dev') },
-    { label: '배포됨', value: sum('deployed') },
-  ];
+export interface HomeItem { id?: string; contentId?: string; title?: string; type?: string; at?: string; deadline?: string; daysLeft?: number; count?: number }
+export interface HomeGroup { kind: HomeKind; total: number; items: HomeItem[] }
+/** GET /api/home. 불러오지 못한 서비스는 null */
+export type HomeServices = Record<ServiceKey, { count: number; groups: HomeGroup[] } | null>;
+
+export interface HomeRow { key: string; service: ServiceKey; label: string; tone: 'danger' | 'warning' | 'normal'; title: string; when: string; href: string }
+
+const JOB_LABEL: Record<string, string> = { idea_expand: '아이디어 생성', plan_gen: '기획 문서 생성', design_gen: '디자인 문서 생성', dev_request_gen: '개발 요청 문서 생성' };
+const DOC_LABEL: Record<string, string> = { plan: '기획 문서', design: '디자인 문서', dev_request: '개발 요청 문서' };
+const DOC_TAB: Record<string, string> = { plan: 'plan', design: 'design', dev_request: 'dev-request' };
+const joinTitle = (title: string | undefined, what: string) => (title ? `${title}: ${what}` : what);
+const shortDate = (date = '') => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
+
+/** 급한 순서. 목록은 이 순서로 보인다 */
+const KINDS: { kind: HomeKind; list: string; row: (i: HomeItem, now: Date) => Pick<HomeRow, 'label' | 'title' | 'when'> & Partial<Pick<HomeRow, 'tone' | 'href'>> }[] = [
+  { kind: 'job_failed', list: '/jobs?status=failed',
+    row: (i, now) => ({ label: '작업 실패', tone: 'danger', title: joinTitle(i.title, JOB_LABEL[i.type ?? ''] ?? 'AI 작업'), when: relativeTime(i.at ?? '', now) }) },
+  { kind: 'recruit_deadline', list: '/my-ai/recruit?f=interest&sort=due',
+    row: (i) => ({ label: i.daysLeft ? `마감 ${i.daysLeft}일 전` : '오늘 마감', tone: 'warning', title: i.title ?? '', when: shortDate(i.deadline) }) },
+  { kind: 'document_pending', list: '/documents',
+    row: (i, now) => ({ label: '승인 대기', title: joinTitle(i.title, DOC_LABEL[i.type ?? ''] ?? '문서'), when: relativeTime(i.at ?? '', now), href: `/contents/${i.contentId}/${DOC_TAB[i.type ?? ''] ?? 'overview'}` }) },
+  { kind: 'recruit_new', list: '/my-ai/recruit?f=good.new&sort=new',
+    row: (i, now) => ({ label: '새 추천 공고', title: `마지막으로 수집한 날 들어온 추천 공고 ${i.count}건`, when: relativeTime(i.at ?? '', now) }) },
+  { kind: 'improvement_approved', list: '/casebook/improvements?status=approved',
+    row: (i, now) => ({ label: '개선 반영 대기', title: `승인했지만 반영하지 않은 개선 ${i.count}건`, when: relativeTime(i.at ?? '', now) }) },
+];
+
+/** 네 서비스의 묶음 → 급한 순서의 목록. 다 보여 주지 못한 종류는 끝에 '외 n건'을 붙인다 */
+export function homeRows(services: HomeServices, now: Date = new Date()): HomeRow[] {
+  const groups = (Object.keys(services) as ServiceKey[]).flatMap((service) => (services[service]?.groups ?? []).map((g) => ({ ...g, service })));
+  return KINDS.flatMap(({ kind, list, row }) => groups.filter((g) => g.kind === kind).flatMap((g) => {
+    const rows = g.items.map((item, i): HomeRow => ({ key: `${kind}-${item.id ?? i}`, service: g.service, tone: 'normal', href: list, ...row(item, now) }));
+    const more = g.total - rows.length;
+    if (more > 0) rows.push({ key: `${kind}-more`, service: g.service, tone: 'normal', label: rows[0]?.label ?? '', title: `외 ${more}건`, when: '', href: list });
+    return rows;
+  }));
 }
 
-/** 개선 항목 → 상태별 개수 (메모 내용은 포털에 보이지 않는다) */
-export function improvementRows(items: { status: string }[]): PortalRow[] {
-  const count = (status: string) => String(items.filter((i) => i.status === status).length);
-  return [
-    { label: '개선 제안', value: count('proposed') },
-    { label: '승인됨', value: count('approved') },
-    { label: '검증 대기', value: count('applied') },
-  ];
-}
+export const homeTotal = (services: HomeServices) =>
+  Object.values(services).reduce((sum, s) => sum + (s?.groups ?? []).reduce((n, g) => n + g.total, 0), 0);
 
 /** 방금 / n분 전 / n시간 전 / 어제 / n일 전 / 12월 8일 / 2025년 12월 8일 */
 export function relativeTime(iso: string, now: Date = new Date()): string {

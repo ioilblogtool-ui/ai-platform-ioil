@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { getJobs, getJobStats, retryJob, skipJob } from '@/lib/api';
 import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
@@ -19,12 +19,22 @@ const STATUSES: JobStatus[] = ['queued', 'running', 'done', 'failed', 'skipped']
 const COLUMNS = '88px minmax(0, 1fr) 112px 72px 136px 152px';
 
 export default function JobsPage() {
+  return <Suspense fallback={null}><LinkedJobs /></Suspense>;
+}
+
+/** 통합 홈에서 ?status=failed로 열면 실패한 작업만 보인다 */
+function LinkedJobs() {
+  const linked = useSearchParams().get('status');
+  return <Jobs initialFilter={STATUSES.find((s) => s === linked) ?? 'all'} />;
+}
+
+function Jobs({ initialFilter }: { initialFilter: JobStatus | 'all' }) {
   const router = useRouter();
   const [jobs, setJobs] = useState<any[]>([]);
   // 상태별 전체 개수. 아직 모르거나 불러오지 못했으면 null (카드에 –)
   const [stats, setStats] = useState<Record<JobStatus, number> | null>(null);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<JobStatus | 'all'>('all');
+  const [filter, setFilter] = useState<JobStatus | 'all'>(initialFilter);
   const [retrying, setRetrying] = useState<string | null>(null);
   const [skipping, setSkipping] = useState<string | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
