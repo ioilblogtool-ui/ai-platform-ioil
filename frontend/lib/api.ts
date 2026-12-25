@@ -1,4 +1,5 @@
 import type { ChatModelKey } from './chat-models';
+import type { AiUsage } from './ai-usage';
 import type { Mark, RecruitCriteria, RecruitData, RecruitStatus } from './my-ai/recruit';
 import type { CbCase, CbEvent, CbImprovement, CbRetro, CbSummary, CbVersion, CodeLists } from './casebook/format';
 
@@ -894,6 +895,14 @@ export async function getRecruitCriteria(): Promise<{ data: { criteria: RecruitC
 
 export async function saveRecruitCriteria(criteria: unknown): Promise<{ data: { criteria: RecruitCriteria; saved: boolean } }> {
   return apiFetch('/api/my-ai/recruit/settings', { method: 'PUT', body: JSON.stringify({ criteria }) });
+}
+
+// =============================================
+// AI 사용량 — 모든 서비스의 Claude 호출
+// =============================================
+
+export async function getAiUsage(): Promise<{ data: AiUsage }> {
+  return apiFetch('/api/ai-usage');
 }
 
 // =============================================

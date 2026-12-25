@@ -66,12 +66,14 @@ const COMPOSE_PROMPT = `당신은 애플리케이션 아키텍트를 돕습니�
 - requirementKeys에는 그 컴포넌트가 실제로 책임지는 요구사항의 key만 넣습니다. area가 delivery인 것은 연결하지 않습니다.
 - relations는 호출하는 쪽에서 받는 쪽으로 적습니다. protocol은 자료에 있거나 분명할 때만 적고, 아니면 빈 문자열로 둡니다.`;
 
-const ask = (system, prompt, schema, signal) => claude.askClaudeJson({
+// caller: { userId, signal }
+const ask = (system, prompt, schema, { userId, signal }) => claude.askClaudeJson({
+  userId, feature: 'aa_intake',
   model: INTAKE_MODEL, effort: EFFORT, maxTokens: MAX_TOKENS, system, prompt, schema, signal,
 });
 
-const extractItems = (source, signal) => ask(EXTRACT_PROMPT, `<document>\n${source}\n</document>`, extractSchema, signal);
-const composeDraft = (extract, signal) => ask(COMPOSE_PROMPT, JSON.stringify(extract), composeSchema, signal);
+const extractItems = (source, caller) => ask(EXTRACT_PROMPT, `<document>\n${source}\n</document>`, extractSchema, caller);
+const composeDraft = (extract, caller) => ask(COMPOSE_PROMPT, JSON.stringify(extract), composeSchema, caller);
 
 /**
  * 보내기 전에 보여줄 대략의 비용(USD). 기본 모델로 잰 값(4천 자 $0.39, 2만 3천 자 $1.12)을 직선으로 이은 것이다.

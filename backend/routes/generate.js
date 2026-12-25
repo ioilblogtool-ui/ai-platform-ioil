@@ -154,6 +154,8 @@ function runInBackground(job, systemPrompt, userPrompt, onDone) {
 
       // Claude 호출
       const { text: result, tokensUsed: tokens_used } = await askClaude({
+        userId: job.user_id,
+        feature: job.job_type,
         effort: 'medium',
         maxTokens: 32000,
         system: systemPrompt,
@@ -289,6 +291,8 @@ router.post('/ideas', requireAuth, aiRateLimit, async (req, res) => {
     await supabase.from('generation_jobs').update({ status: 'running' }).eq('id', job.id);
 
     const { text: result, tokensUsed: tokens_used } = await askClaude({
+      userId: req.user.id,
+      feature: prep.job_type,
       maxTokens: 8000,
       system: prep.systemPrompt,
       prompt: prep.userPrompt,

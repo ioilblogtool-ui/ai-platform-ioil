@@ -15,6 +15,24 @@ const CHAT_MODELS = {
 };
 const DEFAULT_CHAT_MODEL = 'basic';
 
+// 모델 단가 (USD, 100만 토큰당). 출처: https://platform.claude.com/docs/en/about-claude/pricing
+// 모델을 바꾸거나 단가가 바뀌면 여기를 고치고 확인한 날짜를 적는다. 지난달 기록도 이 단가로 다시 계산된다.
+const PRICES_CHECKED_AT = '2026-12-25';
+const MODEL_PRICES = {
+  // 프롬프트가 10만 토큰을 넘는 요청은 요청 전체에 비싼 단가가 붙는다
+  'claude-haiku-5-5':  { input: 0.1, output: 0.5, long: { over: 100_000, input: 0.5, output: 2.5 } },
+  'claude-sonnet-5-5': { input: 2, output: 10 },
+  'claude-opus-5-5':   { input: 4, output: 20 },
+};
+
+/** 호출 한 번의 예상 비용(USD). 단가표에 없는 모델이면 null */
+function costUsd(model, inputTokens, outputTokens) {
+  if (!Object.hasOwn(MODEL_PRICES, model)) return null;
+  const { long, ...base } = MODEL_PRICES[model];
+  const price = long && inputTokens > long.over ? long : base;
+  return (inputTokens * price.input + outputTokens * price.output) / 1e6;
+}
+
 /** 요청의 model 값 → 설정. 없으면 기본, 목록에 없는 값이면 null */
 function resolveChatModel(key) {
   if (key === undefined || key === null) return CHAT_MODELS[DEFAULT_CHAT_MODEL];
@@ -36,4 +54,7 @@ function readText(response) {
   return text;
 }
 
-module.exports = { DEFAULT_MODEL, INTAKE_MODEL, CHAT_MODELS, DEFAULT_CHAT_MODEL, resolveChatModel, readText };
+module.exports = {
+  DEFAULT_MODEL, INTAKE_MODEL, CHAT_MODELS, DEFAULT_CHAT_MODEL, MODEL_PRICES, PRICES_CHECKED_AT,
+  costUsd, resolveChatModel, readText,
+};

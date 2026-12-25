@@ -28,6 +28,9 @@ const ROUTES = [
   ['/api/prompts',       require('./routes/prompts')],
   ['/api/templates',     require('./routes/templates')],
 
+  // AI 사용량 (모든 서비스의 Claude 호출)
+  ['/api/ai-usage',      require('./routes/ai-usage')],
+
   // 나만의 AI
   ['/api/my-ai/modules',    require('./routes/my-ai/modules')],
   ['/api/my-ai/assets',     require('./routes/my-ai/assets')],

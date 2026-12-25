@@ -4,22 +4,11 @@ const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
 const { wrap } = require('../../middleware/casebook');
 const R = require('../../lib/casebook/rules');
+const { readAll } = require('../../lib/readAll');
 const { summarize } = require('../../lib/casebook/summary');
 
 const router = express.Router();
 router.use(requireAuth);
-
-const PAGE = 1000; // Supabase가 한 번에 돌려주는 최대 행 수. 넘으면 조용히 잘리므로 나눠 읽는다
-
-async function readAll(buildQuery) {
-  const rows = [];
-  for (;;) {
-    const { data, error } = await buildQuery().order('id').range(rows.length, rows.length + PAGE - 1);
-    if (error) throw error;
-    rows.push(...data);
-    if (data.length < PAGE) return rows;
-  }
-}
 
 // GET /api/casebook/summary?kind=
 router.get('/', wrap(async (req, res) => {

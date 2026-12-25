@@ -210,6 +210,16 @@ for (const path of DELETE_NOOP_CASES) {
   });
 }
 
+// ── 합계만 돌려주는 API는 ID로 걸러낼 수 없으므로 숫자로 확인한다 ──
+test('AI 사용량 합계에 B의 호출이 들어가지 않는다', async () => {
+  supabase.seed('ai_usage', [{ user_id: USERS.B.id, feature: 'my_ai_report', model: 'claude-opus-5-5', input_tokens: 5, output_tokens: 5, created_at: new Date().toISOString() }]);
+  const { months } = (await send('get', '/api/ai-usage')).body.data;
+  assert.equal(months.length, 1);
+  assert.equal(months[0].calls, 1);
+  assert.equal(months[0].input_tokens, 1000);
+  assert.deepEqual(months[0].features.map(f => f.feature), ['chat']);
+});
+
 // ── 목록 조회에 B의 데이터가 섞이지 않는다 ──
 const LIST_PATHS = [
   '/api/my-ai/recruit',
@@ -252,6 +262,7 @@ const LIST_PATHS = [
   '/api/casebook/improvements',
   `/api/casebook/improvements?source_case_id=${B.cbCase}`,
   '/api/casebook/versions',
+  '/api/ai-usage',
 ];
 
 test('목록 조회 응답에 B의 데이터가 없다', async () => {

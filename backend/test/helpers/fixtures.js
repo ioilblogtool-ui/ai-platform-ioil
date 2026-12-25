@@ -15,7 +15,8 @@ function idsFor(prefix) {
     budgetFixed: make(38), report: make(39), module: make(40),
     aaProject: make(50), aaIntake: make(51),
     cbCase: make(60), cbEvent: make(61), cbRetro: make(62), cbImprovement: make(63), cbVersion: make(64),
-    recruitJob: make(70),
+    aiUsage: make(70),
+    recruitJob: make(71),
   };
 }
 
@@ -68,6 +69,9 @@ function seedUser(key) {
   }]);
   supabase.seed('recruit_settings', [{ user_id: uid, criteria: { fields: [`${key}직군`] }, updated_at: '2026-12-01T00:00:00.000Z' }]);
   supabase.seed('recruit_sources', [{ user_id: uid, source_key: 'src', name: `${tag} 출처`, page_url: 'https://example.test', error: '', warning: '' }]);
+  supabase.seed('ai_usage', [{
+    id: id.aiUsage, user_id: uid, feature: 'chat', model: 'claude-sonnet-5-5', input_tokens: 1000, output_tokens: 100, created_at: new Date().toISOString(),
+  }]);
 
   // AA Workbench: 하위 경로는 모두 router.param(loadProject)의 소유권 확인을 거친다
   supabase.seed('aa_projects', [{ id: id.aaProject, user_id: uid, name: `${tag} AA 프로젝트` }]);
