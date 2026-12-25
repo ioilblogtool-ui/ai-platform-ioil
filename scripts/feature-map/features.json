@@ -147,7 +147,7 @@
           "name": "화면",
           "items": [
             { "route": "/auth", "name": "로그인", "desc": "비밀번호와 메일 인증번호 2단계로 로그인한다.", "status": "done" },
-            { "route": "/portal", "name": "포털", "desc": "서비스 4개 중 하나를 고른다. 서비스별 요약을 보여준다.", "status": "done" },
+            { "route": "/portal", "name": "통합 홈", "desc": "네 서비스에서 오늘 확인할 것(작업 실패, 공고 마감, 승인 대기 등)을 모아 보여주고, 서비스로 이동한다.", "status": "done" },
             { "route": "/chat", "name": "채팅", "desc": "모델을 골라 Claude와 대화하고, 대화 검색·내보내기와 할 일 관리를 한다.", "status": "done" }
           ]
         },

@@ -11,6 +11,13 @@ test('포털에서 네 영역을 고를 수 있다', async ({ page }) => {
   }
 });
 
+test('통합 홈에서 오늘 확인할 것과 서비스별 개수를 불러온다', async ({ page }) => {
+  await page.goto('/portal');
+  await expect(page.getByRole('heading', { name: /^오늘 확인할 것/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^AA Workbench 진행 중 프로젝트 \d+$/ })).toBeVisible();
+  await expect(page.getByText(/불러오지 못/)).toHaveCount(0);
+});
+
 test('포털 → Content Ops 대시보드', async ({ page }) => {
   await page.goto('/portal');
   await page.getByText('Content Ops', { exact: true }).click();
