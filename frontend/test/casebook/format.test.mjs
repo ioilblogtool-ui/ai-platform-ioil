@@ -2,7 +2,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  codeLabel, currentMonth, emptyCodeLists, formatMinutes, inStepOrder, IMPROVEMENT_STATUSES, IMPROVEMENT_TRANSITIONS,
+  codeLabel, currentMonth, emptyCodeLists, formatMinutes, inStepOrder, IMPROVEMENT_STATUSES, IMPROVEMENT_TRANSITIONS, improvementView,
   metricChange, minutesByStep, noteProblem, rawDeleteDue, rawDeleteState,
 } from '../../lib/casebook/format.ts';
 
@@ -93,5 +93,22 @@ describe('formatDateTime', async () => {
   it('브라우저 시간대 기준 YYYY-MM-DD HH:mm, 잘못된 값은 그대로', () => {
     assert.match(formatDateTime('2026-12-14T09:36:00Z'), /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
     assert.equal(formatDateTime('nope'), 'nope');
+  });
+});
+
+describe('improvementView', () => {
+  const item = (status, target_type) => ({ status, target_type });
+  const items = [item('proposed', 'pattern'), item('proposed', 'rubric'), item('applied', 'pattern')];
+
+  it('상태를 골라도 다른 상태의 개수는 그대로다', () => {
+    const { rows, counts } = improvementView(items, { status: 'applied', target_type: '' });
+    assert.deepEqual(rows, [items[2]]);
+    assert.deepEqual(counts, { proposed: 2, approved: 0, applied: 1, verified: 0 });
+  });
+
+  it('대상을 고르면 그 대상 안에서 센다', () => {
+    const { rows, counts } = improvementView(items, { status: '', target_type: 'pattern' });
+    assert.deepEqual(rows, [items[0], items[2]]);
+    assert.deepEqual(counts, { proposed: 1, approved: 0, applied: 1, verified: 0 });
   });
 });

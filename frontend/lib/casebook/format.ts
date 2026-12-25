@@ -146,6 +146,14 @@ export function metricChange(before: number | null, after: number | null): strin
   return `${before} → ${after} (${d > 0 ? '+' : ''}${d})`;
 }
 
+/** 개선 로그에 보일 항목과 상태별 개수. 개수는 상태 필터와 관계없이 고른 대상 전체로 센다 */
+export function improvementView<T extends Pick<CbImprovement, 'status' | 'target_type'>>(items: T[], filter: { status: string; target_type: string }): { rows: T[]; counts: Record<ImprovementStatus, number> } {
+  const inTarget = items.filter(i => !filter.target_type || i.target_type === filter.target_type);
+  const counts: Record<ImprovementStatus, number> = { proposed: 0, approved: 0, applied: 0, verified: 0 };
+  for (const i of inTarget) counts[i.status] += 1;
+  return { rows: inTarget.filter(i => !filter.status || i.status === filter.status), counts };
+}
+
 /** 원문 삭제 기한 상태: done(삭제 완료) / overdue / soon(7일 이내) / ok / none */
 export function rawDeleteState(c: Pick<CbCase, 'raw_delete_due_at' | 'deleted_at'>, today: string): 'done' | 'overdue' | 'soon' | 'ok' | 'none' {
   if (c.deleted_at) return 'done';
