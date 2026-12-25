@@ -25,6 +25,8 @@ import { StudioNotesProvider } from './StudioNotes';
 import ImportMermaidModal from './ImportMermaidModal';
 import ContainerNode from './ContainerNode';
 import ViewTabs from './ViewTabs';
+import LayerStrip from './LayerStrip';
+import LayerCoverageModal from './LayerCoverageModal';
 import AskAiModal from '../AskAiModal';
 import PasteAnswerModal from '../PasteAnswerModal';
 import PublishModal from '../PublishModal';
@@ -107,7 +109,8 @@ function Studio({ projectId }: { projectId: string }) {
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [importOpen, setImportOpen] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);   // 하단 토스트 (가져오기·리뷰 저장 안내)
-  const [modal, setModal] = useState<null | 'askai' | 'paste' | 'publish'>(null);
+  const [modal, setModal] = useState<null | 'askai' | 'paste' | 'publish' | 'coverage'>(null);
+  const closeModal = useCallback(() => setModal(null), []);
 
   const edits = useMemo(() => createInspectorEdits(), [projectId]);
   useEffect(() => {
@@ -213,8 +216,9 @@ function Studio({ projectId }: { projectId: string }) {
   // Inspector의 이동 버튼: 대상 노드로 화면을 맞춘다
   useEffect(() => {
     if (!s.focusNodeId) return;
-    const id = s.focusNodeId;
-    const t = setTimeout(() => { fitView({ nodes: [{ id }], maxZoom: 1, duration: 250 }); useStudio.setState({ focusNodeId: null }); }, 60);
+    // View를 옮기면 짝이 여러 개일 수 있다. 고른 노드가 모두 보이게 맞춘다
+    const nodes = useStudio.getState().selectedNodeIds.map((id) => ({ id }));
+    const t = setTimeout(() => { fitView({ nodes, maxZoom: 1, duration: 250 }); useStudio.setState({ focusNodeId: null }); }, 60);
     return () => clearTimeout(t);
   }, [s.focusNodeId, s.viewId, fitView]);
   const edges = useMemo(() => flow.edges.map((e) => ({ ...e, selected: s.selectedEdgeIds.includes(e.id) })), [flow.edges, s.selectedEdgeIds]);
@@ -488,6 +492,7 @@ function Studio({ projectId }: { projectId: string }) {
         {inspectorOpen && <PropertyInspector edits={edits} />}
         </>}
       </div>
+      {s.model && <LayerStrip flush={() => edits.flush()} onOpenCoverage={() => setModal('coverage')} />}
 
       {s.pendingDelete && <DeleteDialog />}
       {importOpen && (
@@ -503,6 +508,7 @@ function Studio({ projectId }: { projectId: string }) {
           unsaved={s.saveState === 'dirty' || s.saveState === 'error' || s.saveState === 'saving'}
           onClose={() => setModal(null)} />
       )}
+      {modal === 'coverage' && <LayerCoverageModal onClose={closeModal} />}
       {modal === 'publish' && (
         <PublishModal projectId={projectId} onClose={() => setModal(null)}
           onPublished={(v) => { s.setBaseVersion(v); setModal(null); setImportNotice(`${v.label}을(를) 발행했습니다. [버전]에서 볼 수 있습니다.`); }} />
@@ -512,7 +518,7 @@ function Studio({ projectId }: { projectId: string }) {
           onSaved={(r) => { setModal(null); setImportNotice(r.existing ? '이미 저장된 리뷰입니다.' : '리뷰를 저장했습니다. [리뷰]에서 볼 수 있습니다.'); }} />
       )}
       {(s.importUndo || importNotice) && (
-        <div role="status" data-testid="aa-import-toast" style={{ position: 'fixed', left: '50%', bottom: 24, transform: 'translateX(-50%)', zIndex: 30, padding: '10px 14px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border-strong)', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+        <div role="status" data-testid="aa-import-toast" style={{ position: 'fixed', left: '50%', bottom: 72, transform: 'translateX(-50%)', zIndex: 30, padding: '10px 14px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border-strong)', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
           {s.importUndo
             ? <>가져오기 완료 · 새 컴포넌트 {s.importUndo.summary.newComponents} · 기존 연결 {s.importUndo.summary.reused} · 새 관계 {s.importUndo.summary.newRelations}
                 <button className="ui-btn ui-btn-sm" data-testid="aa-import-undo" onClick={() => {

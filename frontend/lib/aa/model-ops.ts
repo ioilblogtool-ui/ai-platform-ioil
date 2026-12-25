@@ -1027,7 +1027,8 @@ export function deploymentViewSummary(model: ArchitectureModel, viewId: string) 
     relations: Object.values(model.relations).filter((r) => own.has(r.from) || own.has(r.to)).length,
     implementers: implementers.length,
     realizedLogical: realized.size,
-    unrealizedLogical: Object.values(model.components).filter((c) => c.layer === 'logical' && !realized.has(c.id)).map((c) => c.name),
+    // 외부 시스템은 우리가 배치하지 않는다
+    unrealizedLogical: Object.values(model.components).filter((c) => c.layer === 'logical' && c.type !== 'external' && !realized.has(c.id)).map((c) => c.name),
   };
 }
 

@@ -14,6 +14,7 @@ import { newId } from './ids';
 import type { AaFlowNode } from './graph-mapper';
 import * as ops from './model-ops';
 import * as flowOps from './flow-ops';
+import { counterpartNodes, flowsWith, linkedLogicalIds } from './layer-links';
 import { confirmSuggestion } from './ai-suggestion';
 import { createClient } from '../supabase';
 import { createAutosave } from './autosave';
@@ -55,6 +56,8 @@ type StudioState = {
   requirementsError: string | null;
   selectedNodeIds: string[];
   selectedEdgeIds: string[];
+  /** 보고 있는 Logical 컴포넌트. View를 옮겨도 남아 그 View의 짝을 고르고 레이어 띠에 보인다 */
+  linkedIds: string[];
   pendingDelete: PendingDelete | null;
   loadError: string | null;
   /** Sprint 8 (API Flow): 가운데를 캔버스 대신 흐름 화면으로 */
@@ -331,6 +334,12 @@ export const useStudio = create<StudioState>((set, get) => {
     return true;
   };
 
+  /** 지금 선택이 가리키는 Logical 컴포넌트 */
+  const linkedTo = (nodeIds: string[], viewId = get().viewId) => {
+    const { model } = get();
+    return model ? linkedLogicalIds(model, viewId, nodeIds) : [];
+  };
+
   const runDelete = (nodeIds: string[], edgeIds: string[], deleteComponents: boolean) => {
     edit((m, vid) => {
       let next = edgeIds.length ? ops.removeEdges(m, vid, edgeIds, { deleteRelations: true }) : m;
@@ -342,6 +351,7 @@ export const useStudio = create<StudioState>((set, get) => {
       selectedNodeIds: get().selectedNodeIds.filter((id) => !nodeIds.includes(id)),
       selectedEdgeIds: get().selectedEdgeIds.filter((id) => !edgeIds.includes(id)),
     });
+    set({ linkedIds: linkedTo(get().selectedNodeIds) });
   };
 
   const addNode = (
@@ -357,7 +367,7 @@ export const useStudio = create<StudioState>((set, get) => {
       const parent = ops.findDropGroup(result.model, viewId, dropPosition, nodeId, registry);
       return parent ? ops.setParent(result.model, viewId, nodeId, parent, registry) : result.model;
     });
-    if (nodeId) set({ selectedNodeIds: [nodeId], selectedEdgeIds: [] });
+    if (nodeId) set({ selectedNodeIds: [nodeId], selectedEdgeIds: [], linkedIds: linkedTo([nodeId]) });
   };
 
   return {
@@ -378,13 +388,18 @@ export const useStudio = create<StudioState>((set, get) => {
       const { model } = get();
       if (!model || !model.views.some((v) => v.id === viewId)) return;
       if (get().viewId === viewId && get().panel === 'canvas') return;
-      set({ viewId, panel: 'canvas', selectedNodeIds: [], selectedEdgeIds: [], pendingDelete: null, focusNodeId: null });
+      const nodeIds = counterpartNodes(model, viewId, get().linkedIds);
+      set({ viewId, panel: 'canvas', selectedNodeIds: nodeIds, selectedEdgeIds: [], pendingDelete: null, focusNodeId: nodeIds[0] ?? null });
     },
 
     openFlows(flowId) {
-      const { model } = get();
-      const first = Object.keys(model?.flows ?? {})[0] ?? null;
-      const id = flowId && model?.flows?.[flowId] ? flowId : get().selectedFlowId && model?.flows?.[get().selectedFlowId!] ? get().selectedFlowId : first;
+      const { model, selectedFlowId, linkedIds } = get();
+      const kept = selectedFlowId && model?.flows?.[selectedFlowId] ? selectedFlowId : null;
+      // 보고 있는 컴포넌트가 나오는 흐름을 먼저 연다
+      const related = model ? linkedIds.flatMap((cid) => flowsWith(model, cid).map((f) => f.id)) : [];
+      const id = flowId && model?.flows?.[flowId] ? flowId
+        : kept && (!related.length || related.includes(kept)) ? kept
+          : related[0] ?? Object.keys(model?.flows ?? {})[0] ?? null;
       set({ panel: 'flows', selectedFlowId: id, highlightFlowId: id, selectedNodeIds: [], selectedEdgeIds: [], pendingDelete: null });
     },
 
@@ -417,7 +432,11 @@ export const useStudio = create<StudioState>((set, get) => {
     focusNode(viewId, nodeId) {
       const { model } = get();
       if (!model?.views.some((v) => v.id === viewId && v.nodes.some((n) => n.id === nodeId))) return;
-      set({ viewId, selectedNodeIds: [nodeId], selectedEdgeIds: [], pendingDelete: null, focusNodeId: nodeId });
+      // 여러 컴포넌트를 구현하는 노드로 가도 보고 있던 컴포넌트는 그대로 둔다
+      const { linkedIds } = get();
+      const found = linkedTo([nodeId], viewId);
+      const keep = linkedIds.length > 0 && linkedIds.every((id) => found.includes(id));
+      set({ viewId, panel: 'canvas', selectedNodeIds: [nodeId], selectedEdgeIds: [], linkedIds: keep ? linkedIds : found, pendingDelete: null, focusNodeId: nodeId });
     },
 
     addDeploymentView(variant, kind) {
@@ -493,6 +512,7 @@ export const useStudio = create<StudioState>((set, get) => {
 
     setRealizes(fromId, toId, on) {
       edit((m) => ops.setRealizes(m, get().registry, fromId, toId, on, newId));
+      set({ linkedIds: linkedTo(get().selectedNodeIds) });
     },
     saveState: 'loading',
     saveMessage: null,
@@ -505,6 +525,7 @@ export const useStudio = create<StudioState>((set, get) => {
     importUndo: null,
     selectedNodeIds: [],
     selectedEdgeIds: [],
+    linkedIds: [],
     pendingDelete: null,
     loadError: null,
     panel: 'canvas',
@@ -534,7 +555,7 @@ export const useStudio = create<StudioState>((set, get) => {
       committedModel = null;
       set({
         projectId, saveState: 'loading', loadError: null, model: null, past: [], future: [],
-        selectedNodeIds: [], selectedEdgeIds: [], pendingDelete: null,
+        selectedNodeIds: [], selectedEdgeIds: [], linkedIds: [], pendingDelete: null,
         panel: 'canvas', selectedFlowId: null, highlightFlowId: null, flowRepair: null, detachedClustersOnLoad: 0, opsRepairOnLoad: { fallbackCleared: 0, opsRemoved: 0 },
         conflictRevision: null, saveMessage: null, backupMessage: null, recovery: null, reloading: false,
         requirements: [], requirementsError: null, importing: false, importUndo: null,
@@ -624,7 +645,7 @@ export const useStudio = create<StudioState>((set, get) => {
           model: clusters.model, baseRevision: draft.revision, baseVersion: draft.baseVersion, saveState: 'saved',
           viewId: draft.model.views.some((v) => v.id === get().viewId) ? get().viewId : 'view_logical',
           placementWarnings: (draft.warnings ?? []).filter((w) => PLACEMENT_RULES.has(w.rule)),
-          conflictRevision: null, reloading: false, selectedNodeIds: [], selectedEdgeIds: [],
+          conflictRevision: null, reloading: false, selectedNodeIds: [], selectedEdgeIds: [], linkedIds: [],
           pendingDelete: null, editSeq: 0, past: [], future: [], importUndo: null,
         });
         if (clusters.model !== draft.model) commitEdit();
@@ -678,7 +699,7 @@ export const useStudio = create<StudioState>((set, get) => {
           removes.push(ch.id);
         }
       }
-      if (selection !== get().selectedNodeIds) set({ selectedNodeIds: selection });
+      if (selection !== get().selectedNodeIds) set({ selectedNodeIds: selection, linkedIds: linkedTo(selection) });
 
       if (moves.length || resizes.length || final) {
         const apply = (m: ArchitectureModel, vid: string) => {
@@ -754,7 +775,7 @@ export const useStudio = create<StudioState>((set, get) => {
         const v = model ? ops.getView(model, viewId) : undefined;
         const set_ = new Set(created);
         const roots = created.filter((id) => { const p = v?.nodes.find((x) => x.id === id)?.parentId; return !p || !set_.has(p); });
-        set({ selectedNodeIds: roots, selectedEdgeIds: [] });
+        set({ selectedNodeIds: roots, selectedEdgeIds: [], linkedIds: linkedTo(roots) });
       }
     },
 
@@ -819,7 +840,7 @@ export const useStudio = create<StudioState>((set, get) => {
     },
 
     clearSelection() {
-      set({ selectedNodeIds: [], selectedEdgeIds: [] });
+      set({ selectedNodeIds: [], selectedEdgeIds: [], linkedIds: [] });
     },
 
     async save() {
@@ -887,7 +908,7 @@ export const useStudio = create<StudioState>((set, get) => {
           placementWarnings: res.warnings.filter((w) => PLACEMENT_RULES.has(w.rule)),
           past: appendHistory(state.past, latest), future: [],
           importUndo: { model: latest, revision: res.revision, summary: built.summary },
-          selectedNodeIds: [], selectedEdgeIds: [],
+          selectedNodeIds: [], selectedEdgeIds: [], linkedIds: [],
         });
         return { status: 'saved', revision: res.revision, summary: built.summary };
       } catch (error) {
