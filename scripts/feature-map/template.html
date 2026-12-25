@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Platform 기능 지도</title>
+<style>
+  /* 색은 frontend/app/globals.css의 토큰과 같은 값 */
+  :root {
+    color-scheme: dark;
+    --bg: #151619; --surface: #1c1e22; --raised: #25282d; --pressed: #2e3238;
+    --border: #33373e; --border-strong: #7b818d;
+    --text: #eceef1; --text-2: #b0b4bd; --text-3: #989da7;
+    --ops: #c8a96e; --my: #a99cf0; --aa: #6fb3c9; --casebook: #d98fa8; --common: #989da7;
+    --success: #4ade80; --warning: #fbbf24;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --bg: #f4f5f7; --surface: #ffffff; --raised: #eceef1; --pressed: #dfe2e7;
+      --border: #dfe2e7; --border-strong: #7f8590;
+      --text: #17181b; --text-2: #4f545e; --text-3: #626772;
+      --ops: #7a591d; --my: #534ab7; --aa: #1c647a; --casebook: #9b3b5c; --common: #626772;
+      --success: #17703f; --warning: #8a5200;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 24px 48px; background: var(--bg); color: var(--text);
+    font: 14px/22px 'Pretendard Variable', Pretendard, 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
+    word-break: keep-all;
+  }
+  .page { max-width: 1560px; margin: 0 auto; }
+  h1, h2, h3, p, ul { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  h1 { font-size: 24px; line-height: 32px; font-weight: 600; }
+  h2 { font-size: 16px; line-height: 24px; font-weight: 600; }
+  h3 { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-3); }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  code { font: 12px/18px ui-monospace, Consolas, monospace; word-break: break-all; }
+  .muted { color: var(--text-3); font-size: 13px; line-height: 20px; }
+
+  .totals { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 20px 0; }
+  .totals div { display: flex; align-items: baseline; gap: 8px; }
+  .totals dd { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .totals dt { order: 1; color: var(--text-2); }
+
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 20px; }
+  .tools input { width: 260px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); }
+  .tools input::placeholder { color: var(--text-3); opacity: 1; }
+  .tools button { padding: 7px 12px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text-2); }
+  .tools button:hover { background: var(--raised); }
+  .tools button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
+  .notice { margin-left: 8px; }
+
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 640px); gap: 24px; align-items: start; }
+  .services { columns: 2; column-gap: 16px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+  .service { break-inside: avoid; margin-bottom: 16px; padding: 16px 8px 8px; }
+  .service header { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; padding: 0 8px; }
+  .service header::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+  .service header .count { margin-left: auto; }
+  .service header p { flex-basis: 100%; }
+  .service h3 { margin: 12px 8px 4px; }
+  .item {
+    display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px;
+    border: 0; border-radius: 6px; background: transparent; text-align: left;
+  }
+  .item:hover { background: var(--raised); }
+  .item[aria-current="true"] { background: var(--pressed); }
+  .item .name { flex: 1; min-width: 0; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; line-height: 18px; color: var(--text-3); white-space: nowrap; }
+  .status::before { content: ''; width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--border-strong); }
+  .status.done::before { background: var(--success); border-color: var(--success); }
+  .status.partial { color: var(--warning); }
+  .status.partial::before { border-color: var(--warning); background: linear-gradient(90deg, var(--warning) 50%, transparent 50%); }
+
+  .detail { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; padding: 20px; }
+  .detail-title { display: flex; align-items: center; gap: 12px; }
+  .detail > p { margin-top: 8px; }
+  .detail dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 12px 0 0; }
+  .detail dt { color: var(--text-3); }
+  .detail dd { margin: 0; min-width: 0; }
+
+  .flow { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px 56px; margin-top: 20px; }
+  .flow > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .flow path { fill: none; stroke: var(--border-strong); stroke-width: 1.25; opacity: .55; }
+  .flow.hot path { opacity: .12; }
+  .flow.hot path.on { opacity: 1; stroke: var(--text); }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .node { padding: 8px 10px; background: var(--raised); border: 1px solid var(--border); border-radius: 6px; }
+  .node.on { border-color: var(--text); }
+  .node summary { cursor: pointer; }
+  .node li { margin-top: 4px; font-size: 12px; line-height: 18px; color: var(--text-2); }
+  .tags { display: block; font-size: 12px; line-height: 18px; color: var(--text-3); }
+  button.node { display: block; width: 100%; text-align: left; }
+  button.node:hover { background: var(--pressed); }
+
+  .checks { margin-top: 32px; }
+  .checks-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 12px; }
+  .checks .panel { padding: 16px; }
+  .checks li { margin-top: 8px; }
+  footer { margin-top: 32px; }
+
+  @media (max-width: 1180px) {
+    .main { grid-template-columns: minmax(0, 1fr); }
+    .detail { position: static; max-height: none; order: -1; }
+  }
+  @media (max-width: 640px) {
+    body { padding: 20px 16px 32px; }
+    .services { columns: 1; }
+    .flow { column-gap: 28px; }
+    .tools input { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>AI Platform 기능 지도</h1>
+  <p class="muted">항목을 누르면 그 화면이 쓰는 API와 DB 테이블이 보인다.</p>
+  <dl class="totals" id="totals"></dl>
+  <div class="tools">
+    <input type="search" id="search" aria-label="기능 찾기" placeholder="이름, 주소, 테이블로 찾기">
+    <span id="filters" role="group" aria-label="상태로 거르기" style="display: contents"></span>
+    <span class="muted notice" id="notice" role="status"></span>
+  </div>
+  <div class="main">
+    <div class="services" id="services"></div>
+    <section class="panel detail" id="detail" aria-live="polite" aria-label="선택한 기능"></section>
+  </div>
+  <section class="checks">
+    <h2>확인할 것</h2>
+    <p class="muted">코드를 읽으며 찾은 연결 안 된 부분이다. 오류라는 뜻은 아니다.</p>
+    <div class="checks-grid" id="checks"></div>
+  </section>
+  <footer class="muted">
+    화면·API·테이블 연결은 코드에서 자동으로 읽었고, 상태와 설명은 <code>scripts/feature-map/features.json</code>에 직접 적은 값이다.
+    다시 만들기: <code>node scripts/feature-map/build.js</code>
+  </footer>
+</div>
+<script>
+const DATA = /*DATA*/null;
+const STATUS = { done: '완료', partial: '일부', planned: '미개발', unknown: '상태 미등록' };
+const TABLE_LABEL = Object.fromEntries(DATA.tables.map((t) => [t.name, t.label]));
+const $ = (id) => document.getElementById(id);
+
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else if (value !== undefined && value !== false) node.setAttribute(key, value === true ? '' : value);
+  }
+  node.append(...children.filter((c) => c !== null && c !== undefined && c !== ''));
+  return node;
+}
+const statusTag = (status) => el('span', { class: `status ${status}` }, STATUS[status]);
+
+const items = DATA.services.flatMap((s) => s.groups.flatMap((g) => g.items.map((item) => Object.assign(item, { service: s }))));
+for (const item of items) {
+  const apis = [...(item.apis ?? []), ...(item.layoutApis ?? [])].map((i) => DATA.endpoints[i]);
+  item.allTables = new Set([...(item.tables ?? []), ...apis.flatMap((a) => a.tables.map((t) => t.name))]);
+  item.text = [item.name, item.desc, item.note, item.route, item.service.name, ...apis.map((a) => a.path), ...[...item.allTables].flatMap((t) => [t, TABLE_LABEL[t]])].join(' ').toLowerCase();
+}
+
+const state = { status: null, table: null, query: '', selected: items[0] };
+
+// ── 요약 ──
+const count = (status) => items.filter((i) => i.status === status).length;
+for (const [label, value] of [
+  ['화면', items.filter((i) => i.route).length], ['API', DATA.endpoints.length], ['DB 테이블', DATA.tables.length],
+  ['완료', count('done')], ['일부', count('partial')], ['미개발', count('planned')],
+]) $('totals').append(el('div', {}, el('dt', {}, label), el('dd', {}, String(value))));
+
+// ── 거르기 ──
+const filterButtons = [[null, '전체'], ['done', '완료'], ['partial', '일부'], ['planned', '미개발']].map(([status, label]) => {
+  const button = el('button', { type: 'button', onclick: () => { state.status = status; renderList(); } }, label);
+  $('filters').append(button);
+  return [status, button];
+});
+$('search').addEventListener('input', (e) => { state.query = e.target.value.trim().toLowerCase(); renderList(); });
+
+const visible = (item) => (!state.status || item.status === state.status)
+  && (!state.table || item.allTables.has(state.table))
+  && (!state.query || item.text.includes(state.query));
+
+function renderList() {
+  for (const [status, button] of filterButtons) button.setAttribute('aria-pressed', String(status === state.status));
+  const shown = items.filter(visible).length;
+  const notice = $('notice');
+  notice.replaceChildren();
+  if (state.table) {
+    notice.append(`${TABLE_LABEL[state.table] || state.table} 테이블을 쓰는 기능 ${shown}개 `,
+      el('button', { type: 'button', onclick: () => { state.table = null; renderList(); } }, '테이블 선택 해제'));
+  } else if (state.status || state.query) notice.append(shown ? `${shown}개` : '맞는 기능이 없습니다. 검색어나 상태를 바꿔 보세요.');
+
+  $('services').replaceChildren(...DATA.services.map((service) => {
+    const all = service.groups.flatMap((g) => g.items);
+    if (!all.some(visible)) return '';
+    const built = all.filter((i) => i.status === 'done').length;
+    return el('section', { class: 'panel service', style: `--accent: var(--${service.key})` },
+      el('header', {}, el('h2', {}, service.name), el('span', { class: 'muted count' }, `완료 ${built} / ${all.length}`), el('p', { class: 'muted' }, service.desc)),
+      ...service.groups.filter((g) => g.items.some(visible)).flatMap((g) => [
+        el('h3', {}, g.name),
+        el('ul', {}, ...g.items.filter(visible).map((item) => el('li', {},
+          el('button', { type: 'button', class: 'item', 'aria-current': String(item === state.selected), onclick: () => select(item) },
+            el('span', { class: 'name' }, item.name), statusTag(item.status))))),
+      ]));
+  }).filter(Boolean));
+}
+
+function select(item) {
+  state.selected = item;
+  document.querySelectorAll('.item').forEach((b) => b.setAttribute('aria-current', 'false'));
+  renderList();
+  renderDetail();
+  if (matchMedia('(max-width: 1180px)').matches) $('detail').scrollIntoView({ block: 'start' });
+  else document.querySelector('.item[aria-current="true"]')?.focus({ preventScroll: true });
+}
+
+// ── 상세 ──
+function renderDetail() {
+  const item = state.selected;
+  const facts = [
+    ['서비스', item.service.name],
+    item.route && ['주소', el('code', {}, item.route)],
+    item.file && ['파일', el('code', {}, item.file)],
+    item.source && ['근거', item.source],
+  ].filter(Boolean);
+  $('detail').replaceChildren(
+    el('div', { class: 'detail-title' }, el('h2', {}, item.name), statusTag(item.status)),
+    ...[item.desc, item.note].filter(Boolean).map((text) => el('p', {}, text)),
+    el('dl', {}, ...facts.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
+  );
+  if (item.status === 'planned') return;
+  const flow = buildFlow(item);
+  $('detail').append(flow ?? el('p', { class: 'muted' }, '이 화면은 백엔드 API를 쓰지 않는다.'));
+  flow?.draw();
+}
+
+function buildFlow(item) {
+  const groups = new Map();
+  const add = (indexes, layout) => indexes.forEach((i) => {
+    const api = DATA.endpoints[i];
+    if (!groups.has(api.group)) groups.set(api.group, []);
+    groups.get(api.group).push({ ...api, layout });
+  });
+  add(item.apis ?? [], false);
+  add(item.layoutApis ?? [], true);
+  if (!groups.size && !item.tables?.length) return null;
+
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  const flow = el('div', { class: 'flow' }, svg, el('h3', {}, item.tables ? '자동 작업' : 'API'), el('h3', {}, 'DB 테이블'));
+  const left = el('div', { class: 'col' });
+  const right = el('div', { class: 'col' });
+  flow.append(left, right);
+  const tables = new Map();
+  const links = [];
+  const connect = (from, uses) => {
+    for (const [name, write] of uses) {
+      if (!tables.has(name)) tables.set(name, { write: false, node: null });
+      tables.get(name).write ||= write;
+      links.push({ from, name });
+    }
+  };
+
+  if (item.tables) {
+    const node = el('div', { class: 'node' }, '매일 자정 실행', el('span', { class: 'tags' }, 'AI 호출'));
+    left.append(node);
+    connect(node, item.tables.map((t) => [t, true]));
+  }
+  for (const [group, apis] of groups) {
+    const uses = new Map();
+    for (const api of apis) for (const t of api.tables) uses.set(t.name, uses.get(t.name) || t.write);
+    const node = el('details', { class: 'node', ontoggle: () => flow.draw() },
+      el('summary', {}, el('code', {}, group),
+        el('span', { class: 'tags' }, [`요청 ${apis.length}개`, apis.some((a) => a.ai) && 'AI 호출', apis.every((a) => a.layout) && '공통 레이아웃에서 호출'].filter(Boolean).join(' · '))),
+      el('ul', {}, ...apis.map((a) => el('li', {}, el('code', {}, `${a.method} ${a.path.slice(group.length) || '/'}`), a.ai ? ' AI 호출' : ''))));
+    left.append(node);
+    connect(node, uses);
+  }
+  for (const [name, table] of [...tables].sort()) {
+    table.node = el('button', { type: 'button', class: 'node', title: '이 테이블을 쓰는 기능만 보기', onclick: () => { state.table = name; renderList(); } },
+      TABLE_LABEL[name] || name, el('span', { class: 'tags' }, el('code', {}, name), ` · ${table.write ? '읽기·쓰기' : '읽기'}`));
+    right.append(table.node);
+  }
+
+  flow.draw = () => {
+    const box = flow.getBoundingClientRect();
+    svg.replaceChildren(...links.map((link) => {
+      const a = link.from.getBoundingClientRect();
+      const b = tables.get(link.name).node.getBoundingClientRect();
+      const [x1, y1, x2, y2] = [a.right - box.left, a.top + Math.min(a.height / 2, 24) - box.top, b.left - box.left, b.top + b.height / 2 - box.top];
+      const mid = (x1 + x2) / 2;
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      line.setAttribute('d', `M${x1} ${y1} C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`);
+      link.line = line;
+      return line;
+    }));
+  };
+  const highlight = (node) => {
+    flow.classList.toggle('hot', Boolean(node));
+    flow.querySelectorAll('.on').forEach((n) => n.classList.remove('on'));
+    if (!node) return;
+    for (const link of links) {
+      const target = tables.get(link.name).node;
+      if (link.from !== node && target !== node) continue;
+      for (const n of [link.line, link.from, target]) n.classList.add('on');
+    }
+  };
+  for (const node of [...left.children, ...right.children]) {
+    node.addEventListener('mouseenter', () => highlight(node));
+    node.addEventListener('mouseleave', () => highlight(null));
+    node.addEventListener('focusin', () => highlight(node));
+    node.addEventListener('focusout', () => highlight(null));
+  }
+  return flow;
+}
+addEventListener('resize', () => document.querySelector('.flow')?.draw());
+
+// ── 확인할 것 ──
+const check = (title, desc, rows) => el('div', { class: 'panel' }, el('h2', {}, `${title} ${rows.length}`), el('p', { class: 'muted' }, desc),
+  el('ul', {}, ...rows.map((r) => el('li', {}, ...r))));
+$('checks').append(
+  check('화면에서 안 쓰는 API', '만들어 두었지만 부르는 화면이 없다.', DATA.unusedApis.map((i) => [el('code', {}, `${DATA.endpoints[i].method} ${DATA.endpoints[i].path}`)])),
+  check('안 쓰는 테이블', '읽거나 쓰는 코드가 없다.', DATA.unusedTables.map((t) => [TABLE_LABEL[t] || t, ' ', el('code', {}, t)])),
+  check('코드와 DB가 다른 곳', '마이그레이션 파일과 맞지 않는 호출이다.', DATA.problems.map((p) => [p.text, el('div', { class: 'muted' }, p.note)])),
+);
+
+renderList();
+renderDetail();
+</script>
+</body>
+</html>
