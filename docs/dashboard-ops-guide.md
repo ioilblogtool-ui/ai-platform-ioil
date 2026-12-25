@@ -389,6 +389,7 @@ Content Ops 안에서는 왼쪽 메뉴의 [대시보드]
 1. 브라우저 Network 탭에서 요청이 Railway로 가는지 확인한다. Vercel의 `NEXT_PUBLIC_API_URL`을 변경했다면 Production 재배포가 필요하다.
 2. Railway의 공개 `/health`에서 `200`을 확인한다. 로그인 후 콘텐츠나 리포트 조회가 성공하는지도 확인한다.
 3. 해당 Railway 배포의 **Deploy Logs**에서 `http_request`를 검색한다. `method`, `route`, `status`, `durationMs`로 요청을 찾는다. `304`는 캐시 재사용 응답이다. `/health`와 `OPTIONS`는 이 로그에 기록하지 않는다.
+4. 서버 오류를 Slack·Discord로 받으려면 [README의 서버 오류 알림](../README.md#서버-오류-알림)대로 설정한다.
 
 ---
 

@@ -24,6 +24,7 @@ SUPABASE_SERVICE_KEY=       ← service role key (절대 공개 금지)
 ANTHROPIC_API_KEY=
 PORT=4000
 FRONTEND_URL=               ← CORS 허용 오리진 (Vercel 도메인)
+ERROR_ALERT_WEBHOOK_URL=    ← 선택. 오류 알림 웹훅 (주소 자체가 비밀값, 절대 공개 금지)
 ```
 
 **AA DB 테스트 (`backend/.env.test.local`, git 제외)** — 없으면 AA DB 테스트는 건너뛴다. CI에는 넣지 않는다.
@@ -199,6 +200,12 @@ console.log('Request body:', req.body);  // 민감 데이터 포함 가능
 console.log('[generate] jobId:', jobId, 'type:', jobType);
 console.log('[scheduler] 아이디어 생성 완료:', contentId);
 ```
+
+### 외부로 보내는 오류 알림 (`backend/lib/errorAlert.js`)
+- 웹훅으로 보내는 것은 라우트 패턴·작업 종류, 상태 코드, 오류 종류(예외 이름·코드)뿐이다. 요청 본문, 헤더, 쿼리, 실제 경로 ID, 사용자 정보는 보내지 않는다.
+- 오류의 `message`·`details`·`stack`은 보내지 않는다. DB·외부 API 오류 문구에 사용자 값이 섞일 수 있다 (예: 중복 키 오류의 이메일). `errorKind()`가 정해진 모양의 이름·코드만 통과시킨다.
+- 새 알림을 붙일 때 `alertError()`의 `where`에는 코드에 적힌 고정 문구나 `routeTemplate()` 결과만 넣는다.
+- 웹훅 주소는 로그에 남기지 않는다.
 
 ---
 

@@ -4,6 +4,7 @@ const { requireAuth } = require('../middleware/auth');
 const { aiRateLimit } = require('../middleware/aiRateLimit');
 const { askClaude, streamClaude } = require('../lib/claude');
 const { resolveChatModel, readText } = require('../lib/claudeModels');
+const { alertError, errorKind } = require('../lib/errorAlert');
 
 const router = express.Router();
 
@@ -205,6 +206,8 @@ router.post('/stream', requireAuth, aiRateLimit, async (req, res) => {
   } catch (err) {
     // 내부 오류 문구(DB/Claude API)는 서버 로그에만 남기고 클라이언트에는 일반 문구만 보낸다
     console.error('Chat stream error:', err);
+    // 스트림은 이미 200으로 시작해 5xx 알림에 걸리지 않는다. 거절은 서버 오류가 아니다
+    if (err.code !== 'AI_REFUSED') alertError({ where: 'POST /api/chat/stream (스트리밍 중)', kind: errorKind(err) });
     const error = err.code === 'AI_REFUSED' ? err.message : '응답 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
     res.write(`data: ${JSON.stringify({ error })}\n\n`);
     res.end();
