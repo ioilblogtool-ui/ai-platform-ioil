@@ -17,7 +17,7 @@
 | AI | Anthropic Claude API (기본 `claude-sonnet-5-5`, 채팅은 빠름·기본·깊게 선택) |
 | Deploy | Railway Railpack (backend) / Vercel (frontend) |
 
-`/`는 `/portal`로 이동한다. 포털에서 Content Ops, 나만의 AI, AA Workbench, Casebook을 선택한다. 개인 대시보드 라우트는 `frontend/app/(my-ai)/`, API는 `backend/routes/my-ai/`에 있다. AA Workbench(아키텍처 설계 도구)는 아래 "AA Workbench" 절을 본다. 설치 순서는 [README](README.md)를 참조한다.
+`/`는 통합 홈인 `/portal`로 이동한다. 네 서비스에서 오늘 확인할 것을 모아 보여 주고, 여기서 Content Ops, 나만의 AI, AA Workbench, Casebook을 선택한다. 개인 대시보드 라우트는 `frontend/app/(my-ai)/`, API는 `backend/routes/my-ai/`에 있다. AA Workbench(아키텍처 설계 도구)는 아래 "AA Workbench" 절을 본다. 설치 순서는 [README](README.md)를 참조한다.
 
 ---
 
@@ -201,6 +201,11 @@ AI 응답을 insert에 그대로 펼쳐 넣지 않는다 (`content_item_id` 등�
 - `maxTokens`는 생각에 쓰는 토큰까지 포함한 한도다
 - 호출할 때 `userId`와 `feature`를 반드시 넘긴다. `lib/claude.js`가 호출마다 `ai_usage`에 사용량을 남긴다 (아래 AI 사용량)
 - 채팅 요청의 `model`은 `fast`·`basic`·`deep`만 받는다. 없으면 `basic`, 다른 값은 400
+
+### 통합 홈 (`/portal`, `GET /api/home`)
+- 무엇을 보여 줄지는 `backend/lib/home.js`(순수 함수), 조회는 `routes/home.js`, 순서·문구·이동할 주소는 `frontend/lib/portal.ts`의 `KINDS`
+- 서비스마다 따로 불러오고 실패한 서비스는 `null`로 보낸다 (나머지는 그대로 보인다)
+- 금액과 메모 내용은 보이지 않는다. Casebook 개선과 새 추천 공고는 개수만 보여 준다
 
 ### AI 사용량 (`/ai-usage`, `GET /api/ai-usage`)
 - `ai_usage`: 호출마다 사용자·기능·모델·입력/출력 토큰·시각 한 행. 프롬프트·응답·콘텐츠 ID는 넣지 않는다. 기록에 실패해도 로그만 남기고 AI 기능은 계속한다 (`lib/aiUsageLog.js`)

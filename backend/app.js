@@ -17,6 +17,9 @@ const ROUTES = [
   ['/api/conversations', require('./routes/conversations')],
   ['/api/tasks',         require('./routes/tasks')],
 
+  // 통합 홈 (모든 서비스의 요약)
+  ['/api/home',          require('./routes/home')],
+
   // Content Ops
   ['/api/contents',      require('./routes/contents')],
   ['/api/documents',     require('./routes/documents')],
