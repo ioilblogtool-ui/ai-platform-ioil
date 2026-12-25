@@ -3,12 +3,19 @@ const supabase = require('../lib/supabase');
 const { requireAuth } = require('../middleware/auth');
 const { aiRateLimit } = require('../middleware/aiRateLimit');
 const { logActivity } = require('../lib/activity');
+const { expireStaleJobs } = require('../lib/generationJobs');
 const { retryGenerationJob } = require('./generate');
 
 const router = express.Router();
 
+// 조회·재시도 전에 끊긴 작업부터 실패로 바꾼다. 그래야 화면에 재시도 버튼이 나타난다
+async function expireStale(req, res, next) {
+  await expireStaleJobs(req.user.id);
+  next();
+}
+
 // GET /api/jobs?status=&content_item_id=&limit=
-router.get('/', requireAuth, async (req, res) => {
+router.get('/', requireAuth, expireStale, async (req, res) => {
   const { status, content_item_id, limit = 50, offset = 0 } = req.query;
 
   let query = supabase
@@ -29,7 +36,7 @@ router.get('/', requireAuth, async (req, res) => {
 const JOB_STATUSES = ['queued', 'running', 'done', 'failed', 'skipped'];
 
 // GET /api/jobs/stats — 상태별 전체 개수 (목록의 필터·limit과 무관). '/:id'보다 먼저 둔다
-router.get('/stats', requireAuth, async (req, res) => {
+router.get('/stats', requireAuth, expireStale, async (req, res) => {
   const results = await Promise.all(JOB_STATUSES.map(status => supabase
     .from('generation_jobs')
     .select('id', { count: 'exact', head: true })
@@ -42,7 +49,7 @@ router.get('/stats', requireAuth, async (req, res) => {
 });
 
 // GET /api/jobs/:id
-router.get('/:id', requireAuth, async (req, res) => {
+router.get('/:id', requireAuth, expireStale, async (req, res) => {
   const { data, error } = await supabase
     .from('generation_jobs')
     .select('*, content_items(title, content_type, category)')
@@ -55,7 +62,7 @@ router.get('/:id', requireAuth, async (req, res) => {
 });
 
 // POST /api/jobs/:id/skip — 실패/Queued job 스킵 처리
-router.post('/:id/skip', requireAuth, async (req, res) => {
+router.post('/:id/skip', requireAuth, expireStale, async (req, res) => {
   const { data: job } = await supabase
     .from('generation_jobs')
     .select('*')
@@ -88,7 +95,7 @@ router.post('/:id/skip', requireAuth, async (req, res) => {
 });
 
 // POST /api/jobs/:id/retry — 실패한 job 재시도
-router.post('/:id/retry', requireAuth, aiRateLimit, async (req, res) => {
+router.post('/:id/retry', requireAuth, expireStale, aiRateLimit, async (req, res) => {
   const { data: job } = await supabase
     .from('generation_jobs')
     .select('*')

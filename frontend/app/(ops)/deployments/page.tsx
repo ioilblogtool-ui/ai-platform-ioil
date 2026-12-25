@@ -55,10 +55,11 @@ export default function DeploymentsPage() {
   }
 
   async function handleMarkSuccess(depId: string) {
+    const url = prompt('배포 URL을 입력하세요 (선택사항):');
+    if (url === null) return; // 취소
     setMarkingSuccess(depId);
     try {
-      const url = prompt('배포 URL을 입력하세요 (선택사항):') || undefined;
-      await markDeploymentSuccess(depId, url);
+      await markDeploymentSuccess(depId, url || undefined);
       await loadDeployments();
     } catch (e: any) { alert(e.message); }
     setMarkingSuccess(null);

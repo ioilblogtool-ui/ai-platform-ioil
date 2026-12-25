@@ -486,7 +486,8 @@ export default function BudgetPage() {
     setFixedSaving(true); setFixedFormErr('');
     try {
       if (editItem) {
-        await updateBudgetFixed(editItem.id, { category: fixedForm.category, subcategory: fixedForm.subcategory || undefined, person: fixedForm.person || undefined, amount: amt, memo: fixedForm.memo, record_type: fixedForm.record_type });
+        // 비운 칸은 null로 보내야 예전 값이 지워진다
+        await updateBudgetFixed(editItem.id, { category: fixedForm.category, subcategory: fixedForm.subcategory || null, person: fixedForm.person || null, amount: amt, memo: fixedForm.memo, record_type: fixedForm.record_type });
       } else {
         await createBudgetFixed({ category: fixedForm.category, subcategory: fixedForm.subcategory || undefined, person: fixedForm.person || undefined, amount: amt, memo: fixedForm.memo, record_type: fixedForm.record_type });
       }

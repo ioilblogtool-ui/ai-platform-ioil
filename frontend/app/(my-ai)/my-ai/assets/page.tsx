@@ -564,7 +564,7 @@ export default function AssetsPage() {
     }
 
     try {
-      const payload = { asset_type: assetForm.asset_type, name: assetForm.name, amount: Number(assetForm.amount), recorded_at: assetForm.recorded_at, metadata: Object.keys(metadata).length ? metadata : undefined };
+      const payload = { asset_type: assetForm.asset_type, name: assetForm.name, amount: Number(assetForm.amount), recorded_at: assetForm.recorded_at, metadata };
       if (editingAsset) {
         await updateAsset(editingAsset.id, payload);
       } else {

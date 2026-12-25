@@ -86,13 +86,14 @@ export default function RealEstatePage() {
     setSaving(true);
     setFormError('');
     try {
+      // 비운 칸은 null로 보낸다. undefined는 JSON에서 빠져 예전 값이 남는다
       const payload = {
         name: form.name.trim(),
-        address:  form.address.trim()  || undefined,
-        area_sqm: form.area_sqm        ? Number(form.area_sqm) : undefined,
+        address:  form.address.trim()  || null,
+        area_sqm: form.area_sqm        ? Number(form.area_sqm) : null,
         interest: form.interest,
-        price:    form.price           ? Number(form.price)    : undefined,
-        note:     form.note.trim()     || undefined,
+        price:    form.price           ? Number(form.price)    : null,
+        note:     form.note.trim()     || null,
       };
       if (modalMode === 'add') {
         await createRealestateItem(payload);

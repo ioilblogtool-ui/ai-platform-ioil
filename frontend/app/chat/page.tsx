@@ -51,7 +51,15 @@ export default function Dashboard() {
   const [bodySearch, setBodySearch] = useState<{ query: string; matches: Record<string, string>; failed: boolean } | null>(null);
   const [exporting, setExporting] = useState(false);
   const [input, setInput] = useState('');
-  const [loading, setLoading] = useState(false);
+  // 화면에 연 대화를 바꿀 때마다 view가 1씩 커진다. 답이나 목록이 늦게 와도 지금 화면의 것인지 구분한다
+  const [view, setView] = useState(0);
+  const viewRef = useRef(0);
+  const convRef = useRef<string | null>(null);
+  const projectRef = useRef<string | undefined>(undefined);
+  const [pending, setPending] = useState<{ view: number; convId: string | null }[]>([]);
+  const loading = pending.some(p => p.view === view || (p.convId !== null && p.convId === activeConvId));
+  const [opening, setOpening] = useState(false);
+  const [openError, setOpenError] = useState(false);
   const [model, setModel] = useState<ChatModelKey>(DEFAULT_CHAT_MODEL);
   const [showNewProject, setShowNewProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
@@ -91,54 +99,90 @@ export default function Dashboard() {
   }
 
   async function loadConversations(projectId?: string) {
-    try { setConversations(await getConversations(projectId)); } catch {}
+    try {
+      const list = await getConversations(projectId);
+      if (projectRef.current === projectId) setConversations(list);
+    } catch {}
   }
 
   async function loadTasks(projectId: string) {
-    try { setTasks(await getTasks(projectId)); } catch {}
+    try {
+      const list = await getTasks(projectId);
+      if (projectRef.current === projectId) setTasks(list);
+    } catch {}
   }
 
   async function selectProject(id: string) {
     setActiveProjectId(id);
+    projectRef.current = id;
     loadConversations(id);
     loadTasks(id);
   }
 
-  async function openConversation(convId: string) {
+  /** 화면을 다른 대화(null이면 새 대화)로 바꾼다 */
+  function switchView(convId: string | null) {
+    viewRef.current += 1;
+    convRef.current = convId;
+    setView(viewRef.current);
     setActiveConvId(convId);
-    try { setMessages(await getMessages(convId)); } catch {}
+    setMessages([]);
+    setOpening(false);
+    setOpenError(false);
+    return viewRef.current;
+  }
+
+  async function openConversation(convId: string) {
+    const opened = switchView(convId);
+    setOpening(true);
+    try {
+      const saved = await getMessages(convId);
+      if (viewRef.current === opened) setMessages(saved);
+    } catch {
+      if (viewRef.current === opened) setOpenError(true);
+    } finally {
+      if (viewRef.current === opened) setOpening(false);
+    }
   }
 
   // 새 대화는 프로젝트가 있어야 만들 수 있다 (conversations.project_id NOT NULL)
   const needsProject = !activeConvId && !activeProjectId;
 
   async function handleSend() {
-    if (!input.trim() || loading || needsProject) return;
+    if (!input.trim() || loading || opening || openError || needsProject) return;
     const text = input.trim();
+    const convId = activeConvId;
+    const request = { view, convId };
+    // 보낸 뒤 다른 대화를 열었으면 그 화면에 답을 붙이지 않는다. 답은 서버에 저장돼 있어 다시 열면 보인다
+    const sameView = () => viewRef.current === view;
+    const reopened = () => !sameView() && convId !== null && convRef.current === convId;
     setInput('');
-    setLoading(true);
+    setPending(prev => [...prev, request]);
     setMessages(prev => [...prev, { role: 'user', content: text }]);
     try {
       const res = await sendMessage({
-        conversation_id: activeConvId || undefined,
+        conversation_id: convId || undefined,
         project_id: activeProjectId || undefined,
         message: text,
         model,
       });
-      if (!activeConvId) {
-        setActiveConvId(res.conversation_id);
-        loadConversations(activeProjectId || undefined);
+      if (!convId) {
+        if (sameView()) {
+          convRef.current = res.conversation_id;
+          setActiveConvId(res.conversation_id);
+        }
+        loadConversations(projectRef.current);
       }
-      setMessages(prev => [...prev, { role: 'assistant', content: res.message, tokens_used: res.tokens_used }]);
+      if (sameView()) setMessages(prev => [...prev, { role: 'assistant', content: res.message, tokens_used: res.tokens_used }]);
+      else if (reopened()) openConversation(res.conversation_id);
       setTotalTokens(t => t + (res.tokens_used || 0));
       setConvTokens(prev => ({
         ...prev,
         [res.conversation_id]: (prev[res.conversation_id] || 0) + (res.tokens_used || 0),
       }));
     } catch (err: any) {
-      setMessages(prev => [...prev, { role: 'assistant', content: `오류: ${err.message}` }]);
+      if (sameView() || reopened()) setMessages(prev => [...prev, { role: 'assistant', content: `오류: ${err.message}` }]);
     } finally {
-      setLoading(false);
+      setPending(prev => prev.filter(p => p !== request));
     }
   }
 
@@ -155,7 +199,7 @@ export default function Dashboard() {
   async function handleDeleteConv(id: string) {
     await deleteConversation(id);
     setConversations(prev => prev.filter(c => c.id !== id));
-    if (activeConvId === id) { setActiveConvId(null); setMessages([]); }
+    if (convRef.current === id) switchView(null);
   }
 
   // 화면에는 전송 오류 문구가 섞일 수 있어 저장된 메시지를 다시 받아 내보낸다
@@ -213,7 +257,7 @@ export default function Dashboard() {
     router.push('/auth');
   }
 
-  function newChat() { setActiveConvId(null); setMessages([]); }
+  function newChat() { switchView(null); }
 
   // 본문 검색: 입력이 멈추고 0.3초 뒤 서버에 묻는다
   const bodyQuery = bodySearchQuery(search);
@@ -361,7 +405,14 @@ export default function Dashboard() {
           {/* 메시지 */}
           <div style={{ flex: 1, overflow: 'auto' }}>
             <div style={{ boxSizing: 'border-box', minHeight: '100%', width: '100%', maxWidth: 800, margin: '0 auto', padding: 32, display: 'flex', flexDirection: 'column', gap: 24 }}>
-            {messages.length === 0 && (
+            {opening && <div role="status" style={{ margin: 'auto', fontSize: 13, color: 'var(--text-muted)' }}>대화를 불러오는 중…</div>}
+            {openError && activeConvId && (
+              <div role="alert" style={{ margin: 'auto', textAlign: 'center', fontSize: 13, color: 'var(--danger)' }}>
+                <div style={{ marginBottom: 12 }}>대화를 불러오지 못했습니다</div>
+                <button onClick={() => openConversation(activeConvId)} className="ui-btn ui-btn-sm">다시 시도</button>
+              </div>
+            )}
+            {messages.length === 0 && !opening && !openError && (
               <div style={{ margin: 'auto', textAlign: 'center', color: 'var(--text-muted)' }}>
                 <div style={{ marginBottom: 12 }}><Icon name="chat" size={20} /></div>
                 <div style={{ fontSize: 16, color: 'var(--text-secondary)', marginBottom: 6 }}>무엇을 도와드릴까요?</div>
@@ -419,7 +470,7 @@ export default function Dashboard() {
                   minHeight: 44, maxHeight: 120,
                 }}
               />
-              <button onClick={handleSend} disabled={loading || !input.trim() || needsProject} className="ui-btn ui-btn-primary ui-btn-lg">보내기</button>
+              <button onClick={handleSend} disabled={loading || opening || openError || !input.trim() || needsProject} className="ui-btn ui-btn-primary ui-btn-lg">보내기</button>
             </div>
             <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

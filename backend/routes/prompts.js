@@ -4,6 +4,20 @@ const { requireAuth } = require('../middleware/auth');
 
 const router = express.Router();
 
+// prompt_library의 CHECK 제약과 같은 값 (supabase/migrations/ baseline)
+const VALID_VALUES = {
+  target_model: ['claude', 'gpt', 'gemini', 'codex'],
+  usage_type: ['idea', 'plan', 'design', 'dev_request'],
+};
+
+/** 허용하지 않는 값이면 오류 문구, 괜찮으면 null (보내지 않은 칸은 보지 않는다) */
+function invalidValue(body) {
+  for (const [key, values] of Object.entries(VALID_VALUES)) {
+    if (body[key] !== undefined && !values.includes(body[key])) return `${key}은 ${values.join('|')} 중 하나입니다.`;
+  }
+  return null;
+}
+
 // GET /api/prompts?usage_type=&target_model=
 router.get('/', requireAuth, async (req, res) => {
   const { usage_type, target_model, category } = req.query;
@@ -29,6 +43,8 @@ router.post('/', requireAuth, async (req, res) => {
   if (!title || !target_model || !usage_type || !content) {
     return res.status(400).json({ error: 'title, target_model, usage_type, content는 필수입니다.' });
   }
+  const invalid = invalidValue(req.body);
+  if (invalid) return res.status(400).json({ error: invalid });
 
   const { data, error } = await supabase
     .from('prompt_library')
@@ -55,6 +71,8 @@ router.patch('/:id', requireAuth, async (req, res) => {
   for (const key of allowed) {
     if (req.body[key] !== undefined) updates[key] = req.body[key];
   }
+  const invalid = invalidValue(updates);
+  if (invalid) return res.status(400).json({ error: invalid });
 
   const { data, error } = await supabase
     .from('prompt_library')

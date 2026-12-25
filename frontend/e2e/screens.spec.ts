@@ -1,0 +1,177 @@
+// 늦게 온 응답·취소·비운 칸처럼 화면에서만 드러나는 동작을 확인한다.
+// API 응답은 브라우저에서 가짜로 답한다 (데이터를 만들지 않고, 응답 순서를 정할 수 있다).
+import { test, expect, type Page } from '@playwright/test';
+import { API_URL, BASE_URL, skipReason } from './env';
+
+test.skip(!!skipReason, skipReason || '');
+
+const cors = {
+  'access-control-allow-origin': BASE_URL,
+  'access-control-allow-credentials': 'true',
+  'access-control-allow-headers': 'authorization, content-type',
+  'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE',
+};
+
+type Call = { method: string; path: string; body: any };
+type Reply = (call: Call) => unknown | Promise<unknown>;
+
+/** `메서드 경로` → 응답. 등록하지 않은 요청은 진짜 E2E 백엔드로 간다. 받은 요청 목록을 돌려준다 */
+async function mockApi(page: Page, replies: Record<string, Reply>) {
+  const calls: Call[] = [];
+  await page.route(`${API_URL}/**`, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const reply = replies[`${request.method()} ${path}`];
+    if (!reply) return route.fallback();
+    const call = { method: request.method(), path, body: request.postDataJSON() };
+    calls.push(call);
+    try {
+      await route.fulfill({ status: 200, headers: cors, json: await reply(call) });
+    } catch {
+      await route.fulfill({ status: 500, headers: cors, json: { error: '가짜 오류' } });
+    }
+  });
+  return calls;
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => { resolve = r; });
+  return { promise, resolve };
+}
+
+const saved = (id: string, content: string) => [{ id, role: 'user', content, created_at: '2026-12-01T00:00:00Z' }];
+const answer = (conversation_id: string, message: string) => ({ conversation_id, message, tokens_used: 1 });
+const chatReplies = {
+  'GET /api/conversations/projects/list': () => [{ id: 'p1', name: '프로젝트 하나' }],
+  'GET /api/conversations/stats': () => ({ total_tokens: 0, per_conversation: {} }),
+  'GET /api/conversations': () => [{ id: 'a', title: '대화 가' }, { id: 'b', title: '대화 나' }],
+  'GET /api/tasks': () => [],
+  'GET /api/conversations/a/messages': () => saved('m1', '가의 글'),
+  'GET /api/conversations/b/messages': () => saved('m2', '나의 글'),
+};
+// 버튼 이름에는 토큰 수가 붙을 수 있어 title로 찾는다
+const openChat = (page: Page, title: string) => page.getByTitle(title, { exact: true }).click();
+async function send(page: Page, text: string) {
+  await page.getByLabel('메시지', { exact: true }).fill(text);
+  await page.getByRole('button', { name: '보내기', exact: true }).click();
+}
+
+test('채팅: 답을 기다리다 다른 대화를 열면 그 화면에 답이 붙지 않고, 돌아가면 보인다', async ({ page }) => {
+  const reply = deferred<unknown>();
+  let answered = false;
+  await mockApi(page, {
+    ...chatReplies,
+    'GET /api/conversations/a/messages': () => [...saved('m1', '가의 글'), ...(answered ? [{ id: 'm3', role: 'assistant', content: '늦은 답' }] : [])],
+    'POST /api/chat': () => reply.promise,
+  });
+  await page.goto('/chat');
+  await openChat(page, '대화 가');
+  await expect(page.getByText('가의 글')).toBeVisible();
+  await send(page, '질문');
+  await expect(page.getByLabel('답변 작성 중')).toBeVisible();
+
+  await openChat(page, '대화 나');
+  await expect(page.getByText('나의 글')).toBeVisible();
+  await expect(page.getByLabel('답변 작성 중')).toHaveCount(0);
+  answered = true;
+  const arrived = page.waitForResponse((r) => r.url().endsWith('/api/chat'));
+  reply.resolve(answer('a', '늦은 답'));
+  await arrived;
+  await page.waitForTimeout(300);
+  await expect(page.getByText('늦은 답')).toHaveCount(0);
+
+  await openChat(page, '대화 가');
+  await expect(page.getByText('늦은 답')).toHaveCount(1);
+});
+
+test('채팅: 새 대화의 답이 오기 전에 다른 대화를 열어도 보낼 대화가 바뀌지 않는다', async ({ page }) => {
+  const reply = deferred<unknown>();
+  const calls = await mockApi(page, {
+    ...chatReplies,
+    'POST /api/chat': ({ body }) => (body.conversation_id ? answer(body.conversation_id, '나의 답') : reply.promise),
+  });
+  await page.goto('/chat');
+  await openChat(page, '프로젝트 하나');
+  await send(page, '새 질문');
+  await openChat(page, '대화 나');
+  await expect(page.getByText('나의 글')).toBeVisible();
+  const arrived = page.waitForResponse((r) => r.url().endsWith('/api/chat'));
+  reply.resolve(answer('new', '새 대화의 답'));
+  await arrived;
+  await send(page, '이어서');
+  await expect(page.getByText('나의 답')).toBeVisible();
+  expect(calls.filter((c) => c.path === '/api/chat').map((c) => c.body.conversation_id)).toEqual([undefined, 'b']);
+});
+
+test('채팅: 새 대화에서 기다리면 답이 붙고 다음 글은 그 대화로 간다', async ({ page }) => {
+  const calls = await mockApi(page, { ...chatReplies, 'POST /api/chat': ({ body }) => answer('new', `답: ${body.message}`) });
+  await page.goto('/chat');
+  await openChat(page, '프로젝트 하나');
+  await send(page, '첫 글');
+  await expect(page.getByText('답: 첫 글')).toBeVisible();
+  await send(page, '둘째 글');
+  await expect(page.getByText('답: 둘째 글')).toBeVisible();
+  expect(calls.filter((c) => c.path === '/api/chat').map((c) => c.body.conversation_id)).toEqual([undefined, 'new']);
+});
+
+test('채팅: 먼저 연 대화가 늦게 와도 지금 대화를 덮지 않고, 실패하면 다시 시도할 수 있다', async ({ page }) => {
+  const slow = deferred<unknown>();
+  let fail = true;
+  await mockApi(page, {
+    ...chatReplies,
+    'GET /api/conversations/a/messages': () => slow.promise,
+    'GET /api/conversations/b/messages': () => { if (fail) throw new Error('fail'); return saved('m2', '나의 글'); },
+  });
+  await page.goto('/chat');
+  await openChat(page, '대화 가');
+  await openChat(page, '대화 나');
+  await expect(page.getByText('대화를 불러오지 못했습니다')).toBeVisible();
+  fail = false;
+  await page.getByRole('button', { name: '다시 시도' }).click();
+  await expect(page.getByText('나의 글')).toBeVisible();
+  const arrived = page.waitForResponse((r) => r.url().includes('/conversations/a/messages'));
+  slow.resolve(saved('m1', '가의 글'));
+  await arrived;
+  await page.waitForTimeout(300);
+  await expect(page.getByText('가의 글')).toHaveCount(0);
+  await expect(page.getByText('나의 글')).toBeVisible();
+});
+
+test('배포: URL 입력을 취소하면 성공 처리하지 않고, 빈 칸으로 확인하면 처리한다', async ({ page }) => {
+  const calls = await mockApi(page, {
+    'GET /api/deployments': () => ({ total: 1, data: [{ id: 'd1', platform: 'vercel', environment: 'prod', status: 'pending', created_at: '2026-12-01T00:00:00Z', content_items: { id: 'c1', title: '가상 배포 콘텐츠' } }] }),
+    'POST /api/deployments/d1/mark-success': () => ({ success: true }),
+  });
+  await page.goto('/deployments');
+  await expect(page.getByText('가상 배포 콘텐츠')).toBeVisible(); // 목록이 뜬 뒤에야 마지막 '성공'이 행의 버튼이다 (앞은 필터)
+  const button = page.getByRole('button', { name: '성공', exact: true }).last();
+  let cancel = true;
+  let dialogs = 0;
+  page.on('dialog', (d) => { dialogs += 1; return cancel ? d.dismiss() : d.accept(''); });
+  await button.click();
+  expect(dialogs).toBe(1);
+  await page.waitForTimeout(1500); // 취소했는데도 보내는 요청이 있으면 도착할 시간
+  expect(calls.filter((c) => c.method === 'POST')).toEqual([]);
+
+  cancel = false;
+  await button.click();
+  await expect.poll(() => calls.filter((c) => c.method === 'POST').length).toBe(1);
+});
+
+test('부동산: 지운 칸은 null로 보낸다', async ({ page }) => {
+  const calls = await mockApi(page, {
+    'GET /api/my-ai/modules': () => ({ data: [{ module_key: 'realestate', is_active: true }] }),
+    'GET /api/my-ai/realestate': () => ({ data: [{ id: 'r1', name: '가상 매물', address: '예전 주소', area_sqm: 84, interest: 'buy', price: 100, note: '예전 메모' }] }),
+    'PUT /api/my-ai/realestate/r1': () => ({ data: {} }),
+  });
+  await page.goto('/my-ai/realestate');
+  await page.getByText('편집', { exact: true }).first().click();
+  await page.getByPlaceholder('예: 서울 서초구 반포동').fill('');
+  await page.getByPlaceholder('84', { exact: true }).fill('');
+  await page.getByPlaceholder('예: 실거주 목적, 역세권 중요').fill('');
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect.poll(() => calls.find((c) => c.method === 'PUT')?.body).toEqual({
+    name: '가상 매물', address: null, area_sqm: null, interest: 'buy', price: 100, note: null,
+  });
+});
