@@ -9,6 +9,7 @@ import {
 } from '@/lib/api';
 import Icon from '@/components/Icon';
 import { clickable } from '@/lib/clickable';
+import { ageLabel, birthDateOf, childNames } from '@/lib/my-ai/child-age';
 
 const RECORD_TYPES = [
   { value: 'growth',    label: '성장 기록', icon: 'ruler', color: 'var(--success)', bg: 'color-mix(in srgb, var(--success) 12%, transparent)' },
@@ -18,15 +19,6 @@ const RECORD_TYPES = [
 ];
 
 function typeInfo(t: string) { return RECORD_TYPES.find(r => r.value === t) ?? RECORD_TYPES[3]; }
-
-function calcAge(birth: string | null): string {
-  if (!birth) return '';
-  const b = new Date(birth);
-  const now = new Date();
-  const months = (now.getFullYear() - b.getFullYear()) * 12 + (now.getMonth() - b.getMonth());
-  if (months < 24) return `${months}개월`;
-  return `${Math.floor(months / 12)}세 ${months % 12}개월`;
-}
 
 const emptyForm = () => ({
   child_name: '', birth_date: '', record_type: 'daily' as ParentingRecord['record_type'],
@@ -41,6 +33,7 @@ export default function ParentingPage() {
   const [generating, setGenerating] = useState(false);
   const [error, setError]         = useState('');
   const [filter, setFilter]       = useState('');
+  const [childFilter, setChildFilter] = useState('');
 
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm]           = useState(emptyForm);
@@ -71,10 +64,20 @@ export default function ParentingPage() {
 
   useEffect(() => { load(); }, []);
 
-  const childNames = Array.from(new Set(records.map(r => r.child_name).filter(Boolean))) as string[];
-  const filtered = filter ? records.filter(r => r.record_type === filter) : records;
-  const firstChild = records.find(r => r.child_name);
-  const age = firstChild ? calcAge(firstChild.birth_date) : null;
+  const today = localDateString();
+  const names = childNames(records);
+  const child = names.includes(childFilter) ? childFilter : ''; // 마지막 기록을 지운 아이는 전체로
+  const childRecords = child ? records.filter(r => r.child_name === child) : records;
+  const filtered = filter ? childRecords.filter(r => r.record_type === filter) : childRecords;
+  const ages = names.map(n => [n, ageLabel(birthDateOf(records, n), today)]).filter(([, age]) => age).map(([n, age]) => `${n} ${age}`);
+  const formName = form.child_name.trim();
+  const formBirth = formName ? birthDateOf(records, formName) : null;
+
+  function openForm() {
+    setForm({ ...emptyForm(), child_name: child });
+    setFormError('');
+    setModalOpen(true);
+  }
 
   async function handleSave() {
     if (!form.title.trim()) { setFormError('내용을 입력해주세요.'); return; }
@@ -83,7 +86,7 @@ export default function ParentingPage() {
     try {
       await createParentingRecord({
         child_name:  form.child_name.trim() || undefined,
-        birth_date:  form.birth_date        || undefined,
+        birth_date:  formBirth || (formName && form.birth_date) || undefined,
         record_type: form.record_type,
         data:        { title: form.title.trim(), detail: form.detail.trim() },
         recorded_at: form.recorded_at,
@@ -129,21 +132,31 @@ export default function ParentingPage() {
         <div>
           <div style={s.breadcrumb}>나만의 AI › 육아</div>
           <div style={s.title}><Icon name="baby" /> 육아</div>
-          <div style={s.sub}>기록 {records.length}개{age ? ` · ${age}` : ''} · 주간 AI 리포트</div>
+          <div style={s.sub}>기록 {records.length}개{ages.map(a => ` · ${a}`).join('')} · 주간 AI 리포트</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button style={s.btnSecondary} onClick={() => { setForm(emptyForm()); setFormError(''); setModalOpen(true); }}>+ 기록 추가</button>
+          <button style={s.btnSecondary} onClick={openForm}>+ 기록 추가</button>
           <button style={{ ...s.btnPrimary, opacity: generating ? 0.7 : 1 }} onClick={handleGenerate} disabled={generating}>
             {generating ? '생성 중...' : 'AI 리포트 생성'}
           </button>
         </div>
       </div>
 
+      {/* 아이 필터 (둘 이상일 때) */}
+      {names.length > 1 && (
+        <div style={{ ...s.filterRow, marginBottom: 8 }}>
+          <div style={{ ...s.filterChip, ...(child === '' ? s.filterActive : {}) }} {...clickable(() => setChildFilter(''))}>모든 아이</div>
+          {names.map(n => (
+            <div key={n} style={{ ...s.filterChip, ...(child === n ? s.filterActive : {}) }} {...clickable(() => setChildFilter(child === n ? '' : n))}>{n}</div>
+          ))}
+        </div>
+      )}
+
       {/* 유형 필터 */}
       <div style={s.filterRow}>
-        <div style={{ ...s.filterChip, ...(filter === '' ? s.filterActive : {}) }} {...clickable(() => setFilter(''))}>전체 ({records.length})</div>
+        <div style={{ ...s.filterChip, ...(filter === '' ? s.filterActive : {}) }} {...clickable(() => setFilter(''))}>전체 ({childRecords.length})</div>
         {RECORD_TYPES.map(t => {
-          const cnt = records.filter(r => r.record_type === t.value).length;
+          const cnt = childRecords.filter(r => r.record_type === t.value).length;
           return (
             <div
               key={t.value}
@@ -166,6 +179,7 @@ export default function ParentingPage() {
             filtered.map(rec => {
               const info = typeInfo(rec.record_type);
               const title = rec.data?.title || rec.record_type;
+              const age = rec.child_name ? ageLabel(birthDateOf(records, rec.child_name), rec.recorded_at) : '';
               return (
                 <div key={rec.id} style={s.recRow}>
                   <div style={{ ...s.recIcon, background: info.bg }}><Icon name={info.icon} /></div>
@@ -174,7 +188,7 @@ export default function ParentingPage() {
                     <div style={s.recMeta}>
                       <span style={{ ...s.recBadge, color: info.color, background: info.bg }}>{info.label}</span>
                       {rec.child_name && <span>· {rec.child_name}</span>}
-                      <span>· {rec.recorded_at}</span>
+                      <span>· {rec.recorded_at}{age && ` (${age})`}</span>
                     </div>
                     {rec.data?.detail && <div style={s.recDetail}>{rec.data.detail}</div>}
                   </div>
@@ -237,9 +251,9 @@ export default function ParentingPage() {
                   onChange={e => setForm(f => ({ ...f, child_name: e.target.value }))}
                   list="child-names"
                 />
-                {childNames.length > 0 && (
+                {names.length > 0 && (
                   <datalist id="child-names">
-                    {childNames.map(n => <option key={n} value={n} />)}
+                    {names.map(n => <option key={n} value={n} />)}
                   </datalist>
                 )}
               </div>
@@ -249,9 +263,9 @@ export default function ParentingPage() {
               </div>
             </div>
 
-            {!firstChild && (
+            {formName && !formBirth && (
               <div style={s.field}>
-                <label style={s.label}>생년월일 (처음 입력 시)</label>
+                <label style={s.label}>{formName}의 생년월일 (한 번만 입력하면 나이를 표시합니다)</label>
                 <input style={s.input} type="date" value={form.birth_date} onChange={e => setForm(f => ({ ...f, birth_date: e.target.value }))} />
               </div>
             )}
