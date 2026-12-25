@@ -279,5 +279,6 @@ Claude 응답의 ```json 마크다운 블록 제거 후 JSON 파싱. `generate.j
 | dompurify | 3.5.0 | 미리보기 HTML 정화 |
 | @xyflow/react | 12.12.1 | AA Studio 캔버스 (React Flow) |
 | @dagrejs/dagre | ^1.1.8 | AA Mermaid 가져오기 자동 배치 |
+| elkjs | 0.12.2 | AA Studio 자동 정렬 (Web Worker, EPL-2.0, `frontend/THIRD_PARTY_NOTICES.md`) |
 | mermaid | 11.17.2 | AA Mermaid 미리보기 (securityLevel strict) |
 | zustand | 5.1.0 | AA Studio 상태 저장소 |

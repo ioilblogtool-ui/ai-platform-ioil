@@ -57,7 +57,8 @@ describe('Inspector model edits', () => {
     assert.equal(edited.components.cmp_a.description, '**보고서** 설명');
     const graph = toFlow(edited, 'view_logical');
     assert.equal(graph.nodes.find((node) => node.id === 'nd_a').data.name, 'Reports API');
-    const { relation, ...edgeData } = graph.edges[0].data;
+    const { relation, path, ...edgeData } = graph.edges[0].data;
+    assert.ok(path.length >= 2);
     assert.deepEqual(edgeData, { relationId: 'rel_a', protocol: 'Kafka', mode: 'async', label: 'report.ready', layer: 'api', text: 'Kafka · report.ready · async', spot: edgeData.spot });   // Sprint 11: 레이어
     assert.equal(relation.id, 'rel_a');
     assert.deepEqual(validateModel(edited).errors, []);

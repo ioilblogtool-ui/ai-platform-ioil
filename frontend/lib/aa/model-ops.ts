@@ -387,6 +387,20 @@ export function addNote(
 
 // ── 이동·부모 ─────────────────────────────────────────────
 
+/** 자동 정렬 결과를 한 번에 반영한다. 달라진 것이 없으면 같은 모델 */
+export function applyPlacements(model: ArchitectureModel, viewId: string, placements: Map<string, { x: number; y: number; width?: number; height?: number }>): ArchitectureModel {
+  const view = model.views.find((v) => v.id === viewId);
+  if (!view) return model;
+  let changed = false;
+  const nodes = view.nodes.map((n) => {
+    const p = placements.get(n.id);
+    if (!p || (n.position.x === p.x && n.position.y === p.y && (p.width === undefined || (n.width === p.width && n.height === p.height)))) return n;
+    changed = true;
+    return { ...n, position: { x: p.x, y: p.y }, ...(p.width === undefined ? {} : { width: p.width, height: p.height }) };
+  });
+  return changed ? { ...model, views: model.views.map((v) => (v === view ? { ...view, nodes } : v)) } : model;
+}
+
 /** 저장 좌표(부모가 있으면 상대 좌표)를 그대로 바꾼다. 그룹을 움직여도 자식의 상대 좌표는 그대로 */
 export function moveNodes(model: ArchitectureModel, viewId: string, moves: { id: string; x: number; y: number }[]): ArchitectureModel {
   if (!moves.length) return model;

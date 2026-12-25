@@ -259,3 +259,7 @@ button.ui-row { background: none; }
   .ui-skeleton { animation: none; }
   .ui-spin { animation-duration: 3s; }
 }
+
+/* AA 캔버스: 연결점은 쓸 때만 보인다 (평소에는 화살표를 가린다) */
+.react-flow__node .react-flow__handle { opacity: 0; }
+.react-flow__node:hover > * > .react-flow__handle, .react-flow__node.selected .react-flow__handle, .react-flow__handle.connectingto, .react-flow__handle.connectingfrom { opacity: 1; }

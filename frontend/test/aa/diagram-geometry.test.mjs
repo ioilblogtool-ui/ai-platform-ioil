@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { componentSize, curvePoint, labelSize, placeLabels, textWidth, wrapText } from '../../lib/aa/diagram-geometry.ts';
 import { AI_SUGGESTED_TAG, confirmSuggestion, isAiSuggested } from '../../lib/aa/ai-suggestion.ts';
+import { pointOnPath } from '../../lib/aa/edge-routes.ts';
 import { relationText, toFlow } from '../../lib/aa/graph-mapper.ts';
 import { buildModel, initialReview } from '../../lib/aa/intake-model.ts';
 
@@ -27,8 +28,7 @@ function rects(flow, m) {
     return [n.id, { x: n.position.x, y: n.position.y, w: s.width, h: s.height }];
   }));
   const labels = flow.edges.filter((e) => e.data.text).map((e) => {
-    const a = nodes.get(e.source), b = nodes.get(e.target);
-    const p = curvePoint({ x: a.x + a.w, y: a.y + a.h / 2 }, { x: b.x, y: b.y + b.h / 2 }, e.data.spot.t);
+    const p = pointOnPath(e.data.path, e.data.spot.t);
     const s = labelSize(e.data.text);
     return { id: e.data.text, x: p.x - s.width / 2, y: p.y + e.data.spot.dy - s.height / 2, w: s.width, h: s.height };
   });
@@ -81,7 +81,7 @@ describe('구성도 크기와 글자 자리', () => {
   it("관계 글자: 이름이 있으면 'Other'는 빼고 async와 timeout을 붙인다", () => {
     assert.equal(relationText({ protocol: 'Other', label: '전송 (MQTT)', mode: 'async' }), '전송 (MQTT) · async');
     assert.equal(relationText({ protocol: 'Other' }), 'Other');
-    assert.equal(relationText({ protocol: 'HTTPS', timeoutMs: 3000 }), 'HTTPS · 3s');
+    assert.equal(relationText({ protocol: 'HTTPS', timeoutMs: 3000 }, 'technical'), 'HTTPS · 3s');
     assert.equal(relationText({ mode: 'async' }), '');
   });
 });

@@ -31,8 +31,8 @@ export function useBoundaryPrefs(projectId: string | null | undefined) {
   return { ...prefs, update };
 }
 
-export default function BoundaryBar({ model, viewId, baseViewId, prefs }: {
-  model: ArchitectureModel; viewId: string; baseViewId: string | null; prefs: ReturnType<typeof useBoundaryPrefs>;
+export default function BoundaryBar({ model, viewId, baseViewId, prefs, right }: {
+  model: ArchitectureModel; viewId: string; baseViewId: string | null; prefs: ReturnType<typeof useBoundaryPrefs>; right?: React.ReactNode;
 }) {
   const view = model.views.find((v) => v.id === viewId);
   const deps = model.views.filter((v) => v.kind === 'deployment');
@@ -64,6 +64,7 @@ export default function BoundaryBar({ model, viewId, baseViewId, prefs }: {
           <span title="구역(dep.zone)의 trust 등급이 다를 때만 경계입니다. 구역을 모르면 표시하지 않습니다."><Icon name="info" /> trust 등급이 다를 때만</span>
         </span>
       )}
+      {right}
     </div>
   );
 }

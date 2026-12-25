@@ -12,6 +12,7 @@ import type { ValidationIssue, VersionRef, ArchitectureModel, Requirement, TypeR
 import { getAaProject, getDraft, getTypeRegistry, listRequirements, modelByteSize, saveDraft, AaApiError, RevisionConflictError } from './architecture-api';
 import { newId } from './ids';
 import type { AaFlowNode } from './graph-mapper';
+import type { LayoutDirection } from './auto-layout';
 import * as ops from './model-ops';
 import * as flowOps from './flow-ops';
 import { counterpartNodes, flowsWith, linkedLogicalIds } from './layer-links';
@@ -103,6 +104,10 @@ type StudioState = {
   confirmDelete: (mode: 'nodes' | 'components') => void;
   cancelDelete: () => void;
   duplicateSelection: () => void;
+  /** 자동 정렬 중 (계산은 Web Worker) */
+  aligning: boolean;
+  /** 자동 정렬. scope가 selection이면 고른 것만 움직인다. 실패하거나 그사이 모델이 바뀌면 아무것도 바꾸지 않는다 */
+  alignView: (direction: LayoutDirection, scope: 'all' | 'selection', measured?: Map<string, { width: number; height: number }>) => Promise<AlignResult>;
   updateNoteText: (nodeId: string, text: string) => void;
   updateGroupLabel: (nodeId: string, label: string) => void;
   updateComponentText: (id: string, field: 'name' | 'technology' | 'description', value: string) => void;
@@ -147,6 +152,7 @@ type StudioState = {
   dismissImportUndo: () => void;
 };
 
+export type AlignResult = { status: 'done' } | { status: 'same' } | { status: 'stale' | 'failed'; message: string };
 export type ImportBuild = { model: ArchitectureModel; summary: ops.ImportSummary } | { error: string; ids?: string[] };
 export type ImportOutcome =
   | { status: 'saved'; revision: number; summary?: ops.ImportSummary }
@@ -375,6 +381,35 @@ export const useStudio = create<StudioState>((set, get) => {
     projectName: '',
     model: null,
     past: [], future: [],
+    aligning: false,
+    async alignView(direction, scope, measured) {
+      const { model, viewId, selectedNodeIds, registry, aligning, recovery, reloading, importing } = get();
+      if (!model || aligning || recovery || reloading || importing || changedDuringGesture) return { status: 'failed', message: '지금은 정렬할 수 없습니다. 잠시 뒤 다시 하세요.' };
+      const currentSession = session;
+      set({ aligning: true });
+      try {
+        const { layoutView, layoutProblems, LayoutError } = await import('./auto-layout.ts');
+        const { runElk } = await import('./layout-engine.ts');
+        try {
+          const placements = await layoutView(model, viewId, { direction, registry, measured, ...(scope === 'selection' ? { nodeIds: selectedNodeIds } : {}) }, runElk);
+          // 계산하는 동안 편집·View 이동·프로젝트 전환이 있었으면 낡은 결과를 버린다
+          if (session !== currentSession || get().model !== model || get().viewId !== viewId || changedDuringGesture) return { status: 'stale', message: '정렬하는 동안 설계가 바뀌어 적용하지 않았습니다. 다시 정렬하세요.' };
+          const next = ops.applyPlacements(model, viewId, placements);
+          if (next === model) return { status: 'same' };
+          if (scope === 'all') {
+            const { overlaps, outside } = layoutProblems(next, viewId, registry);
+            if (overlaps.length || outside.length) return { status: 'failed', message: '겹치지 않게 놓지 못해 기존 배치를 그대로 두었습니다.' };
+          }
+          return edit(() => next) ? { status: 'done' } : { status: 'failed', message: '지금은 정렬할 수 없습니다. 잠시 뒤 다시 하세요.' };
+        } catch (error) {
+          return { status: 'failed', message: error instanceof LayoutError ? error.message : '정렬하지 못해 기존 배치를 그대로 두었습니다.' };
+        }
+      } catch {
+        return { status: 'failed', message: '정렬 기능을 불러오지 못했습니다. 새로고침한 뒤 다시 하세요.' };
+      } finally {
+        if (session === currentSession) set({ aligning: false });
+      }
+    },
     undo: () => travelHistory('undo'),
     redo: () => travelHistory('redo'),
     viewId: 'view_logical',
@@ -558,7 +593,7 @@ export const useStudio = create<StudioState>((set, get) => {
         selectedNodeIds: [], selectedEdgeIds: [], linkedIds: [], pendingDelete: null,
         panel: 'canvas', selectedFlowId: null, highlightFlowId: null, flowRepair: null, detachedClustersOnLoad: 0, opsRepairOnLoad: { fallbackCleared: 0, opsRemoved: 0 },
         conflictRevision: null, saveMessage: null, backupMessage: null, recovery: null, reloading: false,
-        requirements: [], requirementsError: null, importing: false, importUndo: null,
+        requirements: [], requirementsError: null, importing: false, importUndo: null, aligning: false,
       });
       try {
         await inFlight.get(projectId)?.catch(() => undefined);
