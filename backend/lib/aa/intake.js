@@ -116,16 +116,17 @@ const extractJob = (row, options) => runJob(row, async (save) => {
 
 /** A 추출(이미 했으면 건너뜀) → B 구성. B가 실패해도 요구사항은 등록할 수 있게 ready로 둔다 */
 const analyzeJob = (row, options) => runJob(row, async (save, signal) => {
+  const caller = { userId: row.user_id, signal };
   let { result, usage } = row;
   if (!result?.extract) {
-    const a = await extractItems(row.source_text, signal);
+    const a = await extractItems(row.source_text, caller);
     result = cleanExtract(a.data, row.source_text, row.source_pages);
     usage = { extract: a.usage };
     if (!(await save({ result, usage }))) return;
   }
   result = { ...result, compose: null, composeError: null };
   try {
-    const b = await composeDraft(composeInput(result.extract), signal);
+    const b = await composeDraft(composeInput(result.extract), caller);
     const { compose, checks } = cleanCompose(b.data, result.extract, row.source_text);
     result = { ...result, compose, checks: { ...result.checks, ...checks } };
     usage = { ...usage, compose: b.usage };

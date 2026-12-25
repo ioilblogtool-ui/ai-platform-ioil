@@ -14,6 +14,7 @@ const NAV: NavItem[][] = [
   [
     { icon: 'sparkles', label: '프롬프트', href: '/prompt-library' },
     { icon: 'template', label: '템플릿', href: '/templates' },
+    { icon: 'chart', label: 'AI 사용량', href: '/ai-usage' },
     { icon: 'settings', label: '설정', href: '/settings' },
   ],
   [{ icon: 'chat', label: '채팅', href: '/chat' }],

@@ -445,6 +445,8 @@ ${recs.slice(0, 40).map(r => `  [${r.recorded_at}] ${r.record_type === 'income' 
     }
 
     const { text: content } = await askClaude({
+      userId: req.user.id,
+      feature: 'my_ai_report',
       maxTokens: 16000,
       // assets 모듈은 system 프롬프트(전문가 페르소나) 추가
       system: module_key === 'assets' ? systemPrompt : undefined,

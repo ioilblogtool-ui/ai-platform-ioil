@@ -113,6 +113,8 @@ router.post('/', requireAuth, aiRateLimit, async (req, res) => {
     ];
 
     const { text: assistantMessage, tokensUsed } = await askClaude({
+      userId,
+      feature: 'chat',
       ...chatModel,
       maxTokens: MAX_REPLY_TOKENS,
       system: systemPrompt,
@@ -182,7 +184,7 @@ router.post('/stream', requireAuth, aiRateLimit, async (req, res) => {
     let fullResponse = '';
 
     // 스트리밍 Claude 호출
-    const stream = streamClaude({ ...chatModel, maxTokens: MAX_REPLY_TOKENS, messages });
+    const stream = streamClaude({ userId, feature: 'chat', ...chatModel, maxTokens: MAX_REPLY_TOKENS, messages });
 
     for await (const chunk of stream) {
       if (chunk.type === 'content_block_delta' && chunk.delta.type === 'text_delta') {

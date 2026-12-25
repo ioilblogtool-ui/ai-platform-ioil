@@ -36,6 +36,7 @@ ai-platform-ioil/
 │   │   │   ├── deployments/→ /deployments
 │   │   │   ├── prompt-library/ → /prompt-library
 │   │   │   ├── templates/  → /templates
+│   │   │   ├── ai-usage/   → /ai-usage
 │   │   │   └── settings/   → /settings
 │   │   ├── chat/           → /chat (기존 채팅 UI)
 │   │   └── auth/           → /auth
@@ -68,7 +69,8 @@ ai-platform-ioil/
 │       ├── deployments.js      # 배포 기록 + mark-success
 │       ├── activity.js         # 활동 로그 조회
 │       ├── prompts.js          # 프롬프트 라이브러리 CRUD
-│       └── templates.js        # 문서 템플릿 CRUD
+│       ├── templates.js        # 문서 템플릿 CRUD
+│       └── ai-usage.js         # 기능별·월별 AI 사용량과 예상 비용
 └── supabase/
     ├── config.jsonc            # Supabase CLI 설정 (로컬 스택)
     ├── migrations/             # DB 스키마의 원본 (baseline부터 순서대로)
@@ -90,6 +92,7 @@ ai-platform-ioil/
 | `activity_logs` | 모든 변경 이벤트 로그 |
 | `prompt_library` | 재사용 가능한 프롬프트 저장소 |
 | `doc_templates` | 문서 생성 템플릿 |
+| `ai_usage` | Claude 호출별 사용량 (모든 서비스) |
 
 ### Content 파이프라인 상태 전환
 ```
@@ -138,6 +141,7 @@ ALTER TABLE generation_jobs ADD CONSTRAINT generation_jobs_status_check
 | Phase 5 | Prompt Library | `/prompt-library` | ✅ |
 | Phase 5 | Templates | `/templates` | ✅ |
 | Phase 5 | Settings | `/settings` | ✅ |
+| 운영 | AI 사용량 | `/ai-usage` | ✅ |
 
 ---
 
@@ -194,7 +198,14 @@ AI 응답을 insert에 그대로 펼쳐 넣지 않는다 (`content_item_id` 등�
 - 모델 이름은 `backend/lib/claudeModels.js`에만 적는다. 화면용 사본은 `frontend/lib/chat-models.ts`이고, 다르면 `frontend/test/chat-models.test.mjs`가 실패한다
 - 호출은 `lib/claude.js`의 `askClaude()`(스트리밍은 `streamClaude()`)만 쓴다. 응답의 첫 블록은 생각(thinking)일 수 있으므로 `content[0]`을 바로 읽지 않는다 (`readText()`)
 - `maxTokens`는 생각에 쓰는 토큰까지 포함한 한도다
+- 호출할 때 `userId`와 `feature`를 반드시 넘긴다. `lib/claude.js`가 호출마다 `ai_usage`에 사용량을 남긴다 (아래 AI 사용량)
 - 채팅 요청의 `model`은 `fast`·`basic`·`deep`만 받는다. 없으면 `basic`, 다른 값은 400
+
+### AI 사용량 (`/ai-usage`, `GET /api/ai-usage`)
+- `ai_usage`: 호출마다 사용자·기능·모델·입력/출력 토큰·시각 한 행. 프롬프트·응답·콘텐츠 ID는 넣지 않는다. 기록에 실패해도 로그만 남기고 AI 기능은 계속한다 (`lib/aiUsageLog.js`)
+- 기능 목록은 `lib/aiUsage.js`의 `AI_FEATURES`. Claude를 부르는 기능을 더하면 여기에 이름을 더하고 `test/api/aiUsage.test.js`에 케이스를 추가한다
+- 비용은 저장하지 않고 조회할 때 `claudeModels.js`의 `MODEL_PRICES`로 호출마다 계산한다. 모델을 바꾸면 공식 문서에서 단가를 확인해 같이 고친다. 단가가 없는 모델은 비용을 비워 둔다
+- 이 테이블이 생기기 전의 `messages.tokens_used`·`generation_jobs.tokens_used`는 입력+출력 합계뿐이라 비용으로 바꾸지 않는다
 
 ### AI 호출 제한 (aiRateLimit)
 Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들웨어를 붙인다.
