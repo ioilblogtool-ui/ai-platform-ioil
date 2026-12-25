@@ -1,7 +1,9 @@
+const { createHash } = require('node:crypto');
 const express = require('express');
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
 const { monthRange } = require('../../lib/monthRange');
+const { readAll } = require('../../lib/readAll');
 
 const router = express.Router();
 
@@ -9,15 +11,21 @@ const router = express.Router();
 
 async function getMonthSummary(userId, year, month) {
   const { from, to } = monthRange(year, month);
-  const { data } = await supabase
+  const data = await readAll(() => supabase
     .from('budget_records')
-    .select('record_type, amount')
+    .select('id, record_type, amount')
     .eq('user_id', userId)
     .gte('recorded_at', from)
-    .lte('recorded_at', to);
-  const income  = (data || []).filter(r => r.record_type === 'income' ).reduce((s, r) => s + Number(r.amount), 0);
-  const expense = (data || []).filter(r => r.record_type === 'expense').reduce((s, r) => s + Number(r.amount), 0);
+    .lte('recorded_at', to));
+  const income  = data.filter(r => r.record_type === 'income' ).reduce((s, r) => s + Number(r.amount), 0);
+  const expense = data.filter(r => r.record_type === 'expense').reduce((s, r) => s + Number(r.amount), 0);
   return { income, expense, balance: income - expense };
+}
+
+/** 고정비 항목과 달로 정해지는 기록 id (UUID 모양). 동시에 두 번 적용해도 기본 키가 같아 한 번만 저장된다 */
+function fixedRecordId(itemId, from) {
+  const h = createHash('sha256').update(`budget-fixed:${itemId}:${from}`).digest('hex');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
 // ─── 고정비 CRUD (순서 중요: /:id 보다 먼저 등록) ─────────────────────────────
@@ -41,29 +49,31 @@ router.post('/fixed/apply', requireAuth, async (req, res) => {
 
   const { from, to } = monthRange(year, month);
 
-  const { data: existing } = await supabase
+  const existing = await readAll(() => supabase
     .from('budget_records')
-    .select('fixed_item_id')
+    .select('id, fixed_item_id')
     .eq('user_id', req.user.id)
     .gte('recorded_at', from)
     .lte('recorded_at', to)
-    .not('fixed_item_id', 'is', null);
+    .not('fixed_item_id', 'is', null));
 
-  const appliedIds = new Set((existing || []).map(r => r.fixed_item_id));
+  const appliedIds = new Set(existing.map(r => r.fixed_item_id));
 
-  const { data: fixedItems } = await supabase
+  const { data: fixedItems, error: fixedError } = await supabase
     .from('budget_fixed_items')
     .select('*')
     .eq('user_id', req.user.id)
     .eq('is_active', true);
 
-  if (!fixedItems || fixedItems.length === 0) {
+  if (fixedError) return res.status(500).json({ error: fixedError.message });
+  if (fixedItems.length === 0) {
     return res.status(400).json({ error: '적용할 고정비 항목이 없습니다.' });
   }
 
   const toInsert = fixedItems
     .filter(item => !appliedIds.has(item.id))
     .map(item => ({
+      id:            fixedRecordId(item.id, from),
       user_id:       req.user.id,
       record_type:   item.record_type,
       category:      item.category,
@@ -79,7 +89,7 @@ router.post('/fixed/apply', requireAuth, async (req, res) => {
 
   const { data: inserted, error } = await supabase
     .from('budget_records')
-    .insert(toInsert)
+    .upsert(toInsert, { onConflict: 'id', ignoreDuplicates: true })
     .select();
 
   if (error) return res.status(500).json({ error: error.message });
@@ -149,20 +159,18 @@ router.get('/yearly', requireAuth, async (req, res) => {
   const from = `${year}-01-01`;
   const to   = `${year}-12-31`;
 
-  const { data, error } = await supabase
+  const data = await readAll(() => supabase
     .from('budget_records')
-    .select('record_type, amount, recorded_at')
+    .select('id, record_type, amount, recorded_at')
     .eq('user_id', req.user.id)
     .gte('recorded_at', from)
-    .lte('recorded_at', to);
-
-  if (error) return res.status(500).json({ error: error.message });
+    .lte('recorded_at', to));
 
   const months = Array.from({ length: 12 }, (_, i) => ({
     month: i + 1, income: 0, expense: 0, balance: 0,
   }));
 
-  (data || []).forEach(r => {
+  data.forEach(r => {
     const m = Number(r.recorded_at.slice(5, 7)) - 1;
     if (r.record_type === 'income')  months[m].income  += Number(r.amount);
     if (r.record_type === 'expense') months[m].expense += Number(r.amount);
@@ -203,20 +211,20 @@ router.get('/compare', requireAuth, async (req, res) => {
 router.get('/', requireAuth, async (req, res) => {
   const { year, month, record_type } = req.query;
 
-  let query = supabase
-    .from('budget_records')
-    .select('*')
-    .eq('user_id', req.user.id)
-    .order('recorded_at', { ascending: false });
+  const data = await readAll(() => {
+    let query = supabase
+      .from('budget_records')
+      .select('*')
+      .eq('user_id', req.user.id)
+      .order('recorded_at', { ascending: false });
 
-  if (record_type) query = query.eq('record_type', record_type);
-  if (year && month) {
-    const { from, to } = monthRange(year, month);
-    query = query.gte('recorded_at', from).lte('recorded_at', to);
-  }
-
-  const { data, error } = await query;
-  if (error) return res.status(500).json({ error: error.message });
+    if (record_type) query = query.eq('record_type', record_type);
+    if (year && month) {
+      const { from, to } = monthRange(year, month);
+      query = query.gte('recorded_at', from).lte('recorded_at', to);
+    }
+    return query;
+  });
 
   const summary = {
     income:  data.filter(r => r.record_type === 'income' ).reduce((s, r) => s + Number(r.amount), 0),

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { getActivity } from '@/lib/api';
-import Card, { EmptyState } from '@/components/Card';
+import Card, { EmptyState, LoadError } from '@/components/Card';
 import Icon from '@/components/Icon';
 import { CONTENT_STATUS } from '@/components/StatusBadge';
 
@@ -88,6 +88,7 @@ export default function ContentActivityPage() {
 
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
 
@@ -97,6 +98,7 @@ export default function ContentActivityPage() {
 
   async function loadData(offset: number) {
     setLoading(true);
+    setLoadError('');
     try {
       const res = await getActivity({ content_item_id: id, limit: PAGE_SIZE + 1, offset });
       const items: ActivityItem[] = Array.isArray(res) ? res : (res?.data ?? []);
@@ -107,7 +109,7 @@ export default function ContentActivityPage() {
       }
       setHasMore(items.length > PAGE_SIZE);
       setPage(offset);
-    } catch {}
+    } catch (e: any) { setLoadError(e.message || '잠시 후 다시 시도하세요'); }
     setLoading(false);
   }
 
@@ -124,6 +126,8 @@ export default function ContentActivityPage() {
 
       {loading && activities.length === 0 ? (
         <Card><EmptyState icon="clock" text="로딩 중..." /></Card>
+      ) : loadError && activities.length === 0 ? (
+        <Card><LoadError what="활동 기록을" message={loadError} onRetry={() => loadData(0)} /></Card>
       ) : activities.length === 0 ? (
         <Card><EmptyState icon="clock" text="아직 활동 기록이 없습니다." /></Card>
       ) : (
@@ -186,7 +190,8 @@ export default function ContentActivityPage() {
             ))}
           </div>
 
-          {hasMore && (
+          {loadError && <LoadError what="다음 기록을" message={loadError} onRetry={() => loadData(page + PAGE_SIZE)} />}
+          {hasMore && !loadError && (
             <div style={{ marginTop: 8, textAlign: 'center' }}>
               <button
                 onClick={() => loadData(page + PAGE_SIZE)}

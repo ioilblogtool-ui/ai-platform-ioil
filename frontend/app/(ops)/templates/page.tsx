@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { getTemplates, createTemplate, updateTemplate, deleteTemplate } from '@/lib/api';
-import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
+import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import PageHeader from '@/components/PageHeader';
 import Icon from '@/components/Icon';
+import { useLatest } from '@/hooks/useLatest';
 import { clickable } from '@/lib/clickable';
 
 type DocType = 'plan' | 'design' | 'dev_request';
@@ -27,6 +28,7 @@ const EMPTY_FORM = { name: '', doc_type: 'plan' as DocType, content_type: '' as 
 export default function TemplatesPage() {
   const [templates, setTemplates] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [docTypeFilter, setDocTypeFilter] = useState<DocType | 'all'>('all');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
@@ -35,17 +37,21 @@ export default function TemplatesPage() {
   const [selected, setSelected] = useState<any | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const begin = useLatest();
+
   useEffect(() => { loadTemplates(); }, [docTypeFilter]);
 
   async function loadTemplates() {
+    const isLatest = begin();
     setLoading(true);
+    setLoadError('');
     try {
       const params: any = {};
       if (docTypeFilter !== 'all') params.doc_type = docTypeFilter;
       const data = await getTemplates(params);
-      setTemplates(Array.isArray(data) ? data : []);
-    } catch {}
-    setLoading(false);
+      if (isLatest()) setTemplates(Array.isArray(data) ? data : []);
+    } catch (e: any) { if (isLatest()) setLoadError(e.message || '잠시 후 다시 시도하세요'); }
+    if (isLatest()) setLoading(false);
   }
 
   async function handleSave() {
@@ -194,6 +200,8 @@ export default function TemplatesPage() {
           <div style={{ flex: 1, overflow: 'auto', padding: '16px 32px', display: 'flex', flexDirection: 'column', gap: 8 }}>
             {loading ? (
               <EmptyState icon="template" text="로딩 중..." />
+            ) : loadError ? (
+              <LoadError what="템플릿을" message={loadError} onRetry={loadTemplates} />
             ) : displayTemplates.length === 0 ? (
               <EmptyState icon="template" text="템플릿이 없습니다" />
             ) : (

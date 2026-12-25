@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { getDeployments, createDeployment, updateDeployment, markDeploymentSuccess } from '@/lib/api';
-import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
+import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import { DeployStatusDot } from '@/components/StatusBadge';
 import Icon from '@/components/Icon';
@@ -45,6 +45,7 @@ export default function ContentDeployPage() {
 
   const [deployments, setDeployments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
@@ -54,10 +55,11 @@ export default function ContentDeployPage() {
   useEffect(() => { loadData(); }, [id]);
 
   async function loadData() {
+    setLoadError('');
     try {
       const res = await getDeployments({ content_item_id: id });
       setDeployments(Array.isArray(res) ? res : (res?.data ?? []));
-    } catch {}
+    } catch (e: any) { setLoadError(e.message || '잠시 후 다시 시도하세요'); }
     setLoading(false);
   }
 
@@ -217,6 +219,8 @@ export default function ContentDeployPage() {
       {/* Deployments List */}
       {loading ? (
         <Card><EmptyState icon="external" text="로딩 중..." /></Card>
+      ) : loadError ? (
+        <Card><LoadError what="배포 이력을" message={loadError} onRetry={loadData} /></Card>
       ) : deployments.length === 0 ? (
         <Card><EmptyState icon="external" text="배포 이력이 없습니다. 배포 후 등록하세요." /></Card>
       ) : (

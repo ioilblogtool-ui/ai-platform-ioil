@@ -1,6 +1,7 @@
 const express = require('express');
 const supabase = require('../lib/supabase');
 const { requireAuth } = require('../middleware/auth');
+const { readAll } = require('../lib/readAll');
 const { escapeLike, normalizeQuery, makeSnippet } = require('../lib/messageSearch');
 
 const SEARCH_MESSAGE_LIMIT = 300; // 맞은 메시지를 이만큼까지만 본다
@@ -11,18 +12,14 @@ const router = express.Router();
 router.get('/', requireAuth, async (req, res) => {
   const { project_id } = req.query;
 
-  let query = supabase
-    .from('conversations')
-    .select('id, title, agent_type, created_at, updated_at')
-    .eq('user_id', req.user.id)
-    .order('updated_at', { ascending: false });
-
-  if (project_id) query = query.eq('project_id', project_id);
-
-  const { data, error } = await query;
-  if (error) return res.status(500).json({ error: error.message });
-
-  res.json(data);
+  res.json(await readAll(() => {
+    const query = supabase
+      .from('conversations')
+      .select('id, title, agent_type, created_at, updated_at')
+      .eq('user_id', req.user.id)
+      .order('updated_at', { ascending: false });
+    return project_id ? query.eq('project_id', project_id) : query;
+  }));
 });
 
 // GET /api/conversations/search?q= — 내 대화 본문 검색. 대화마다 가장 최근에 맞은 메시지 한 줄
@@ -60,15 +57,11 @@ router.get('/:id/messages', requireAuth, async (req, res) => {
 
   if (!conv) return res.status(404).json({ error: '대화를 찾을 수 없습니다.' });
 
-  const { data, error } = await supabase
+  res.json(await readAll(() => supabase
     .from('messages')
     .select('id, role, content, tokens_used, created_at')
     .eq('conversation_id', req.params.id)
-    .order('created_at', { ascending: true });
-
-  if (error) return res.status(500).json({ error: error.message });
-
-  res.json(data);
+    .order('created_at', { ascending: true })));
 });
 
 // DELETE /api/conversations/:id — 대화 삭제
@@ -99,32 +92,19 @@ router.get('/projects/list', requireAuth, async (req, res) => {
 
 // GET /api/conversations/stats — 전체 토큰 통계
 router.get('/stats', requireAuth, async (req, res) => {
-  // 내 대화 ID 목록
-  const { data: convs, error: convErr } = await supabase
-    .from('conversations')
-    .select('id')
-    .eq('user_id', req.user.id);
+  const [convs, msgs] = await Promise.all([
+    readAll(() => supabase.from('conversations').select('id').eq('user_id', req.user.id)),
+    readAll(() => supabase
+      .from('messages')
+      .select('id, tokens_used, conversation_id, conversations!inner(user_id)')
+      .eq('conversations.user_id', req.user.id)),
+  ]);
 
-  if (convErr) return res.status(500).json({ error: convErr.message });
-
-  if (!convs || convs.length === 0) {
-    return res.json({ total_tokens: 0, conversation_count: 0 });
-  }
-
-  const convIds = convs.map(c => c.id);
-
-  const { data: msgs, error: msgErr } = await supabase
-    .from('messages')
-    .select('tokens_used, conversation_id')
-    .in('conversation_id', convIds);
-
-  if (msgErr) return res.status(500).json({ error: msgErr.message });
-
-  const total_tokens = (msgs || []).reduce((sum, m) => sum + (m.tokens_used || 0), 0);
+  const total_tokens = msgs.reduce((sum, m) => sum + (m.tokens_used || 0), 0);
 
   // 대화별 토큰 집계
   const per_conversation = {};
-  (msgs || []).forEach(m => {
+  msgs.forEach(m => {
     if (!per_conversation[m.conversation_id]) per_conversation[m.conversation_id] = 0;
     per_conversation[m.conversation_id] += m.tokens_used || 0;
   });

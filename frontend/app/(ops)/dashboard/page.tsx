@@ -6,7 +6,7 @@ import {
   getContentStats, getContents, getJobs, getDeployments, getDocuments, autoGenerateIdeas, retryJob,
 } from '@/lib/api';
 import PageHeader from '@/components/PageHeader';
-import Card, { CardHeader, CardTitle, LinkButton, EmptyState } from '@/components/Card';
+import Card, { CardHeader, CardTitle, LinkButton, EmptyState, LoadError } from '@/components/Card';
 import { JOB_TYPE_LABEL, ContentStatusBadge, DocStatusBadge, DeployStatusDot, JobStatusBadge, CONTENT_STATUS, StatusText } from '@/components/StatusBadge';
 import Button from '@/components/Button';
 import { SkeletonStat, SkeletonTableRows } from '@/components/Skeleton';
@@ -17,6 +17,8 @@ type ContentStatus = 'idea' | 'planned' | 'designed' | 'ready_dev' | 'in_dev' | 
 
 const PIPELINE_ORDER: ContentStatus[] = ['idea', 'planned', 'designed', 'ready_dev', 'in_dev', 'deployed'];
 
+const NOT_LOADED = '불러오지 못했습니다';
+
 export default function DashboardPage() {
   const router = useRouter();
   const [stats, setStats] = useState<Record<string, number>>({});
@@ -25,6 +27,8 @@ export default function DashboardPage() {
   const [failedJobs, setFailedJobs] = useState<any[]>([]);
   const [recentDeploys, setRecentDeploys] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  // 불러오지 못한 부분. '없습니다'나 0으로 보이지 않게 구분한다
+  const [failed, setFailed] = useState<Set<string>>(new Set());
   const [generating, setGenerating] = useState(false);
   const [autoResult, setAutoResult] = useState<any>(null);
   const [retrying, setRetrying] = useState<string | null>(null);
@@ -40,6 +44,8 @@ export default function DashboardPage() {
       getJobs({ status: 'failed', limit: 5 }),
       getDeployments({ limit: 5 }),
     ]);
+    setFailed(new Set(Object.entries({ stats: statsRes, contents: contentsRes, docs: docsRes, jobs: jobsRes, deploys: deploysRes })
+      .filter(([, res]) => res.status === 'rejected').map(([name]) => name)));
     if (statsRes.status === 'fulfilled') setStats(statsRes.value || {});
     if (contentsRes.status === 'fulfilled') setRecentContents((contentsRes.value?.data || []).slice(0, 5));
     if (docsRes.status === 'fulfilled') setRecentDocs((docsRes.value?.data || []).slice(0, 4));
@@ -77,7 +83,7 @@ export default function DashboardPage() {
     <>
       <PageHeader
         title="대시보드"
-        badge={`진행 중 ${totalActive}개`}
+        badge={failed.has('stats') ? undefined : `진행 중 ${totalActive}개`}
         actions={
           <div style={{ display: 'flex', gap: 8 }}>
             <Button variant="secondary" onClick={handleAutoGenerate} disabled={generating}>
@@ -165,6 +171,10 @@ export default function DashboardPage() {
         )}
 
 
+        {!loading && failed.size > 0 && (
+          <Card style={{ padding: 0, marginBottom: 20 }}><LoadError what="일부 정보를" onRetry={loadAll} /></Card>
+        )}
+
         {/* KPI Cards */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginBottom: 20 }}>
           {PIPELINE_ORDER.map((status) => {
@@ -176,7 +186,7 @@ export default function DashboardPage() {
                 {loading ? (
                   <SkeletonStat />
                 ) : (
-                  <div style={{ marginTop: 8, fontSize: 24, lineHeight: '32px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{count}</div>
+                  <div style={{ marginTop: 8, fontSize: 24, lineHeight: '32px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{failed.has('stats') ? '–' : count}</div>
                 )}
               </Card>
             );
@@ -249,7 +259,7 @@ export default function DashboardPage() {
                   <div key={i} className="ui-skeleton" style={{ height: 32, borderRadius: 8, opacity: 1 - i * 0.15 }} />
                 ))}
               </div>
-            ) : recentDocs.length === 0 ? <EmptyState icon="file" text="문서가 없습니다" /> : (
+            ) : recentDocs.length === 0 ? <EmptyState icon="file" text={failed.has('docs') ? NOT_LOADED : '문서가 없습니다'} /> : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                 {recentDocs.map(doc => {
                   const label = ({ plan: '기획', design: '설계', dev_request: '개발 요청' } as Record<string, string>)[doc.doc_type] ?? doc.doc_type;
@@ -279,7 +289,9 @@ export default function DashboardPage() {
                 전체 보기 <Icon name="arrow-right" />
               </LinkButton>
             </CardHeader>
-            {failedJobs.length === 0 ? (
+            {loading || failed.has('jobs') ? (
+              <EmptyState icon="clock" text={loading ? '불러오는 중' : NOT_LOADED} />
+            ) : failedJobs.length === 0 ? (
               <EmptyState icon="check" text="실패한 작업이 없습니다" positive />
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -318,7 +330,7 @@ export default function DashboardPage() {
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <tbody><SkeletonTableRows rows={5} cols={5} /></tbody>
               </table>
-            ) : recentContents.length === 0 ? <EmptyState icon="list" text="콘텐츠를 추가해보세요" /> : (
+            ) : recentContents.length === 0 ? <EmptyState icon="list" text={failed.has('contents') ? NOT_LOADED : '콘텐츠를 추가해보세요'} /> : (
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)' }}>
@@ -353,7 +365,7 @@ export default function DashboardPage() {
             <CardTitle>최근 배포</CardTitle>
             <LinkButton onClick={() => router.push('/deployments')}>전체 보기 <Icon name="arrow-right" /></LinkButton>
           </CardHeader>
-          {recentDeploys.length === 0 ? <EmptyState icon="upload" text="배포 이력이 없습니다" /> : (
+          {recentDeploys.length === 0 ? <EmptyState icon="upload" text={loading ? '불러오는 중' : failed.has('deploys') ? NOT_LOADED : '배포 이력이 없습니다'} /> : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               {recentDeploys.map(dep => (
                 <div key={dep.id} style={{

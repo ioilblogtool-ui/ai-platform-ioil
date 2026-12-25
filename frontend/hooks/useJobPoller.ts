@@ -3,8 +3,6 @@ import { getJob } from '@/lib/api';
 
 const POLL_INTERVAL = 3000; // 3초
 
-type JobStatus = 'queued' | 'running' | 'done' | 'failed';
-
 interface PollCallbacks {
   onDone: () => void;
   onFailed: (errorMessage: string) => void;
@@ -50,6 +48,9 @@ export function useJobPoller(
         } else if (job.status === 'failed') {
           stopPolling();
           onFailed(job.error_message || '생성 실패');
+        } else if (job.status === 'skipped') {
+          stopPolling();
+          onFailed('작업 화면에서 건너뛴 작업입니다');
         }
         // queued / running → 다음 interval 대기
       } catch {

@@ -3,12 +3,13 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { getDeployments, markDeploymentSuccess } from '@/lib/api';
-import Card, { EmptyState } from '@/components/Card';
+import Card, { EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import { DeployStatusDot } from '@/components/StatusBadge';
 import PageHeader from '@/components/PageHeader';
 import { SkeletonRows } from '@/components/Skeleton';
 import Icon from '@/components/Icon';
+import { useLatest } from '@/hooks/useLatest';
 import { clickable } from '@/lib/clickable';
 
 type Platform = 'cloudflare' | 'vercel' | 'railway' | 'other';
@@ -38,20 +39,25 @@ export default function DeploymentsPage() {
   const router = useRouter();
   const [deployments, setDeployments] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [statusFilter, setStatusFilter] = useState<DeployStatus | 'all'>('all');
   const [markingSuccess, setMarkingSuccess] = useState<string | null>(null);
+
+  const begin = useLatest();
 
   useEffect(() => { loadDeployments(); }, [statusFilter]);
 
   async function loadDeployments() {
+    const isLatest = begin();
     setLoading(true);
+    setLoadError('');
     try {
       const params: any = { limit: 100 };
       if (statusFilter !== 'all') params.status = statusFilter;
       const res = await getDeployments(params);
-      setDeployments(Array.isArray(res) ? res : (res?.data ?? []));
-    } catch {}
-    setLoading(false);
+      if (isLatest()) setDeployments(Array.isArray(res) ? res : (res?.data ?? []));
+    } catch (e: any) { if (isLatest()) setLoadError(e.message || '잠시 후 다시 시도하세요'); }
+    if (isLatest()) setLoading(false);
   }
 
   async function handleMarkSuccess(depId: string) {
@@ -133,6 +139,8 @@ export default function DeploymentsPage() {
           <Card style={{ padding: 0, overflow: 'hidden' }}>
             <SkeletonRows rows={7} cols={5} />
           </Card>
+        ) : loadError ? (
+          <Card><LoadError what="배포 이력을" message={loadError} onRetry={loadDeployments} /></Card>
         ) : deployments.length === 0 ? (
           <Card><EmptyState icon="external" text="배포 이력이 없습니다" /></Card>
         ) : (

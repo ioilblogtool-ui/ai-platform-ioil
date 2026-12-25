@@ -115,7 +115,10 @@ router.post('/:id/retry', requireAuth, expireStale, aiRateLimit, async (req, res
   } catch (err) {
     return res.status(500).json({ error: err.message });
   }
-  if (!started) {
+  if (started === 'conflict') {
+    return res.status(409).json({ error: '이미 재시도 중이거나 작업 상태가 바뀌었습니다. 새로고침 후 확인하세요.' });
+  }
+  if (started !== 'started') {
     return res.status(400).json({ error: '이 Job은 재시도할 수 없습니다. 콘텐츠가 삭제됐거나 지원하지 않는 작업 유형입니다.' });
   }
 
