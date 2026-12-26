@@ -252,9 +252,10 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
   - 주인을 지우면 내부 구성과 거기에만 있던 컴포넌트도 지운다. 주인은 Logical에서 노드만 뺄 수 없다
 - 휴대폰 보기(`StudioViewer.tsx`): `StudioEntry.tsx`가 폭 720px 이하나 눕힌 휴대폰이면 연다. 편집 스토어의 `load()`는 끊긴 연결을 고쳐 저장할 수 있어 쓰지 않고, 읽기 API만 부른다. 캔버스 노드는 편집 Studio와 함께 쓰므로, 노드에 편집 동작을 더하면 `useViewer()`가 있을 때 막는다
 - 장애 영향(Inspector의 [장애 영향 보기])은 `lib/aa/failure-impact.ts`가 고른 노드에서 관계를 거슬러 올라가며 계산하고 저장하지 않는다. 정도는 멈춤·영향·영향 가능·일부 영향이고 관계의 `onFailure`로 정한다. 일부 영향에서는 더 번지지 않는다. 배치안에서 고르면 그 실행 구성(`layerCoverage`의 plan) 안에 남은 구현체만 여유분으로 센다
-- AWS 노드의 사양 글자와 계정·VPC·AZ 상자의 합계는 `lib/aa/aws-capacity.ts`가 속성에서 계산하고 저장하지 않는다. 규격에서 vCPU·메모리를 계산하는 것은 비율이 일정한 c·m·r 5세대 이상뿐이고, 나머지는 직접 적는다
+- AWS·VM·K8s 노드의 사양·수량 글자와 상자(계정·VPC·AZ·환경·구역)의 합계는 `lib/aa/aws-capacity.ts`가 속성에서 계산하고 저장하지 않는다. 규격에서 vCPU·메모리를 계산하는 것은 비율이 일정한 c·m·r 5세대 이상뿐이고, 나머지는 직접 적는다
 - 자동 정렬은 `lib/aa/auto-layout.ts`(ELK 입력·AZ 줄 맞춤·검사)와 `layout-engine.ts`(Web Worker, 처음 누를 때 불러옴). store의 `alignView`가 되돌리기 한 번으로 넣고, 실패하거나 그사이 모델이 바뀌면 결과를 버린다. 선 경로는 `edge-routes.ts`가 상자 위치에서 계산하고 저장하지 않는다
 - 표현 수준(개요·상세·기술)은 `detail-level.ts`. 브라우저에만 저장하고 모델에 넣지 않는다. 정렬은 가장 큰 기술 수준 크기로 계산한다
+- Excel 목록 내보내기(Studio의 Excel)는 브라우저에서만 만든다. 시트 4개의 내용은 `inventory.ts`, 파일은 `xlsx.ts`(+`zip.ts`)다. 글자 칸은 모두 `inlineStr`로 넣어 수식이 되지 않게 한다. `xlsx.ts`를 고치면 실제 Excel에서 복구 경고 없이 열리는지 확인한다
 - 이미지·PPTX 내보내기(Studio의 이미지·PPT)는 브라우저에서만 만든다. `diagram-scene.ts`가 `toFlow` 결과를 도형 목록으로 바꾸고 `diagram-export.ts`(SVG·PNG)와 `pptx.ts`(+`zip.ts`)가 같은 목록을 그린다. 캔버스 노드의 모양을 바꾸면 `diagram-scene.ts`도 같이 고친다. 상자 색은 `palette-meta.ts`의 `containerLook()`, 선은 `edge-look.ts`를 캔버스와 함께 쓴다. PPTX의 관계는 상자에 붙은 연결선이고, 꺾임이 0·2·4번이 아니면 자유형이다. PPTX 구조를 고치면 실제 PowerPoint에서 복구 경고 없이 열리는지 확인한다
 - 설계 점검(Studio의 점검, `lib/aa/design-check.ts`)은 적힌 값에서 한 대뿐인 구성·인증·timeout·모델 대체 경로·배치 누락·요구사항 미대응을 찾는다. 저장·발행을 막지 않고 결과를 저장하지 않는다. 적힌 값이 문제면 `risk`, 값이 없어 모르면 `blank`로 나눈다. 모양 검사와 서버 경고(V11·V16·V19)는 `architecture-validator.js`에 두고 여기서 다시 만들지 않는다. '확인함'은 항목 id로 브라우저에만 남으므로 id를 바꾸지 않는다
 - API `backend/routes/aa/`. `/api/aa/projects/:projectId/*`는 `loadProject`가 소유권을 확인한다(없거나 남의 것 → 404). 하위 라우터는 `projects.js` 안에 붙인다

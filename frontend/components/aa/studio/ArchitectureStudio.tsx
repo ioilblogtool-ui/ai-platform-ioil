@@ -35,6 +35,7 @@ import PatternModal from './PatternModal';
 import DesignCheckPanel from './DesignCheckPanel';
 import { relationEdge } from '@/lib/aa/design-check';
 import ExportImageModal from './ExportImageModal';
+import ExportExcelModal from './ExportExcelModal';
 import AskAiModal from '../AskAiModal';
 import PasteAnswerModal from '../PasteAnswerModal';
 import PublishModal from '../PublishModal';
@@ -121,7 +122,7 @@ function Studio({ projectId }: { projectId: string }) {
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [importOpen, setImportOpen] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);   // 하단 토스트 (가져오기·리뷰 저장 안내)
-  const [modal, setModal] = useState<null | 'askai' | 'paste' | 'publish' | 'coverage' | 'pattern' | 'image'>(null);
+  const [modal, setModal] = useState<null | 'askai' | 'paste' | 'publish' | 'coverage' | 'pattern' | 'image' | 'excel'>(null);
   const [checkOpen, setCheckOpen] = useState(false);
   // 점검·장애 영향은 팔레트 자리에 열린다. 그때 팔레트 버튼은 칸을 닫고 팔레트를 보인다
   const togglePalette = useCallback(() => {
@@ -381,6 +382,10 @@ function Studio({ projectId }: { projectId: string }) {
           disabled={!view?.nodes.length || Boolean(s.recovery) || s.saveState === 'loading'} title="지금 구성도를 PNG·SVG·PPTX 파일로 저장">
           이미지·PPT
         </button>
+        <button onClick={() => { edits.flush(); setModal('excel'); }} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-excel-open"
+          disabled={!s.model || Boolean(s.recovery) || s.saveState === 'loading'} title="기술·서버 사양·인터페이스·요구사항 목록을 Excel로 저장">
+          Excel
+        </button>
         <button onClick={() => setModal('paste')} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-paste-open" title="외부 AI 답변을 리뷰로 저장">
           답변 붙여넣기
         </button>
@@ -560,6 +565,7 @@ function Studio({ projectId }: { projectId: string }) {
       {modal === 'coverage' && <LayerCoverageModal onClose={closeModal} />}
       {modal === 'image' && s.model && view && <ExportImageModal projectName={s.projectName} model={s.model} viewId={s.viewId} registry={s.registry} level={display.level}
         showMarks={boundaryPrefs.show} baseViewId={baseViewId} hiddenLayers={showOpsBar ? hiddenLayers : NO_LAYERS} onClose={closeModal} />}
+      {modal === 'excel' && s.model && <ExportExcelModal model={s.model} onClose={closeModal} />}
       {modal === 'pattern' && <PatternModal projectId={projectId} flushEdits={() => edits.flush()} onClose={closeModal} onInserted={closeModal} />}
       {modal === 'publish' && (
         <PublishModal projectId={projectId} onClose={() => setModal(null)}
