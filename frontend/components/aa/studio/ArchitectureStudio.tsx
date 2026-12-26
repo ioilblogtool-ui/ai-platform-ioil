@@ -30,6 +30,7 @@ import ViewTabs from './ViewTabs';
 import LayerStrip from './LayerStrip';
 import LayerCoverageModal from './LayerCoverageModal';
 import PatternModal from './PatternModal';
+import ExportImageModal from './ExportImageModal';
 import AskAiModal from '../AskAiModal';
 import PasteAnswerModal from '../PasteAnswerModal';
 import PublishModal from '../PublishModal';
@@ -51,6 +52,7 @@ import { ServiceBrand, SwitchService } from '@/components/ServiceNav';
 // React Flow가 렌더마다 새로 만들지 않도록 컴포넌트 밖에 둔다
 const nodeTypes = { component: ComponentNode, group: GroupNode, note: NoteNode, container: ContainerNode };
 const edgeTypes = { relation: RelationEdge };
+const NO_LAYERS: ReadonlySet<RelationLayer> = new Set();
 const MODEL_WARN_BYTES = 900 * 1024;
 // 팔레트 묶음 순서. View 종류에 맞지 않는 묶음은 항목이 없어 숨겨진다 (Sprint 7: deployment 추가)
 const CATEGORY_ORDER = PALETTE_CATEGORY_ORDER;
@@ -115,7 +117,7 @@ function Studio({ projectId }: { projectId: string }) {
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [importOpen, setImportOpen] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);   // 하단 토스트 (가져오기·리뷰 저장 안내)
-  const [modal, setModal] = useState<null | 'askai' | 'paste' | 'publish' | 'coverage' | 'pattern'>(null);
+  const [modal, setModal] = useState<null | 'askai' | 'paste' | 'publish' | 'coverage' | 'pattern' | 'image'>(null);
   const closeModal = useCallback(() => setModal(null), []);
 
   const edits = useMemo(() => createInspectorEdits(), [projectId]);
@@ -352,6 +354,10 @@ function Studio({ projectId }: { projectId: string }) {
           disabled={!s.model || s.saveState === 'loading'} title="외부 AI에 붙여넣을 검토 자료 · Mermaid 내보내기">
           내보내기
         </button>
+        <button onClick={() => { edits.flush(); setModal('image'); }} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-image-open"
+          disabled={!view?.nodes.length || Boolean(s.recovery) || s.saveState === 'loading'} title="지금 구성도를 PNG·SVG·PPTX 파일로 저장">
+          이미지·PPT
+        </button>
         <button onClick={() => setModal('paste')} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-paste-open" title="외부 AI 답변을 리뷰로 저장">
           답변 붙여넣기
         </button>
@@ -527,6 +533,8 @@ function Studio({ projectId }: { projectId: string }) {
           onClose={() => setModal(null)} />
       )}
       {modal === 'coverage' && <LayerCoverageModal onClose={closeModal} />}
+      {modal === 'image' && s.model && view && <ExportImageModal projectName={s.projectName} model={s.model} viewId={s.viewId} registry={s.registry} level={display.level}
+        showMarks={boundaryPrefs.show} baseViewId={baseViewId} hiddenLayers={showOpsBar ? hiddenLayers : NO_LAYERS} onClose={closeModal} />}
       {modal === 'pattern' && <PatternModal projectId={projectId} flushEdits={() => edits.flush()} onClose={closeModal} onInserted={closeModal} />}
       {modal === 'publish' && (
         <PublishModal projectId={projectId} onClose={() => setModal(null)}

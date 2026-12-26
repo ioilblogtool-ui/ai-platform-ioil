@@ -252,6 +252,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - AWS 노드의 사양 글자와 계정·VPC·AZ 상자의 합계는 `lib/aa/aws-capacity.ts`가 속성에서 계산하고 저장하지 않는다. 규격에서 vCPU·메모리를 계산하는 것은 비율이 일정한 c·m·r 5세대 이상뿐이고, 나머지는 직접 적는다
 - 자동 정렬은 `lib/aa/auto-layout.ts`(ELK 입력·AZ 줄 맞춤·검사)와 `layout-engine.ts`(Web Worker, 처음 누를 때 불러옴). store의 `alignView`가 되돌리기 한 번으로 넣고, 실패하거나 그사이 모델이 바뀌면 결과를 버린다. 선 경로는 `edge-routes.ts`가 상자 위치에서 계산하고 저장하지 않는다
 - 표현 수준(개요·상세·기술)은 `detail-level.ts`. 브라우저에만 저장하고 모델에 넣지 않는다. 정렬은 가장 큰 기술 수준 크기로 계산한다
+- 이미지·PPTX 내보내기(Studio의 이미지·PPT)는 브라우저에서만 만든다. `diagram-scene.ts`가 `toFlow` 결과를 도형 목록으로 바꾸고 `diagram-export.ts`(SVG·PNG)와 `pptx.ts`(+`zip.ts`)가 같은 목록을 그린다. 캔버스 노드의 모양을 바꾸면 `diagram-scene.ts`도 같이 고친다. 상자 색은 `palette-meta.ts`의 `containerLook()`, 선은 `edge-look.ts`를 캔버스와 함께 쓴다. PPTX의 관계는 상자에 붙은 연결선이고, 꺾임이 0·2·4번이 아니면 자유형이다. PPTX 구조를 고치면 실제 PowerPoint에서 복구 경고 없이 열리는지 확인한다
 - API `backend/routes/aa/`. `/api/aa/projects/:projectId/*`는 `loadProject`가 소유권을 확인한다(없거나 남의 것 → 404). 하위 라우터는 `projects.js` 안에 붙인다
 - 검증·정규화·해시·Diff·내보내기는 `backend/lib/aa/`. 컴포넌트 타입 정의는 `type-registry.json` 한 곳 (`/api/aa/meta/types`가 같은 객체를 `no-cache`로 내보냄)
 - 타입을 더할 때는 `type-registry.json`만 고친다: `iconName`(`components/Icon.tsx`의 이름), `category`, `technologies`(추천 목록이고 직접 입력도 받는다. 버전·지원 종료일은 넣지 않는다). `version`을 올리고 `validator.test.js`의 개수를 맞춘다. 새 분류를 만들 때만 `palette-meta.ts`(순서·색)와 `globals.css`(`--aa-*`)도 고친다

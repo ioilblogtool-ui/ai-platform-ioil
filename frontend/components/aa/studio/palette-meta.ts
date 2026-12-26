@@ -19,6 +19,24 @@ export const TRUST_COLOR: Record<string, string> = {
   external: 'var(--aa-general)', dmz: 'var(--aa-networking)', internal: 'var(--aa-deployment)', data: 'var(--aa-data)',
 };
 
+export type ContainerLook = { color: string; border: string; dashed: boolean; borderWidth: number; fill: { color: string; percent: number } };
+/** 상자(계정·VPC·서브넷·구역 등)의 색과 테두리. 캔버스와 이미지 내보내기가 같이 쓴다 */
+export function containerLook({ type, tier, trust }: { type: string; tier?: string; trust?: string }, category: string): ContainerLook {
+  const subnet = type === 'aws.subnet';
+  const isZone = type === 'dep.zone' || type === 'dep.environment';
+  const color = subnet ? (tier === 'public' ? 'var(--success)' : 'var(--info)')
+    : type === 'aws.vpc' ? 'var(--text-secondary)'
+      : type === 'aws.az' ? 'var(--text-muted)'
+        : type === 'dep.zone' && trust ? TRUST_COLOR[trust] ?? CATEGORY_COLOR.deployment : CATEGORY_COLOR[category];
+  return {
+    color, border: type.startsWith('aws.') && !subnet ? 'var(--border-strong)' : color, dashed: isZone, borderWidth: isZone ? 1.5 : 1,
+    fill: subnet ? { color, percent: 10 } : isZone ? { color: 'var(--surface)', percent: 100 } : { color: 'var(--aa-deployment)', percent: 6 },
+  };
+}
+/** 상자 이름 옆의 작은 글자 */
+export const containerKind = ({ type, tier, trust, technology }: { type: string; tier?: string; trust?: string; technology?: string }) =>
+  (type === 'dep.zone' ? `zone · ${trust ?? ''}` : tier || technology || type.replace(/^dep\./, ''));
+
 // icon은 components/Icon의 이름. 레지스트리의 icon(특수문자)은 Mermaid·문서용이라 화면에는 쓰지 않는다
 export const TYPE_FALLBACK: Record<string, { icon: string; category: string }> = {
   client: { icon: 'monitor', category: 'application' },
