@@ -323,6 +323,7 @@ test('뉴스: 자료 기간과 출처를 보이고, 만들지 못한 이유를 �
   };
   await page.route(`${API_URL}/api/my-ai/reports/generate`, (route) => route.fulfill({ status: 422, headers: cors, json: { error: '출처가 있는 소식을 찾지 못해 저장하지 않았습니다.' } }));
   await mockApi(page, {
+    'GET /api/my-ai/modules': () => ({ data: [{ module_key: 'news', is_active: true }] }),
     'GET /api/my-ai/keywords': () => ({ data: [{ id: 'k', keyword: '가상 키워드', category: '경제' }] }),
     'GET /api/my-ai/reports': () => ({ data: [report], total: 1 }),
     'GET /api/my-ai/reports/n1': () => ({ data: report }),
