@@ -44,3 +44,10 @@ export async function discardIntake(id: string) {
   const res = await fetch(`${API_URL}/api/aa/intakes/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${await getToken()}` } });
   if (![204, 404, 409].includes(res.status)) throw new Error(`자료 삭제 실패 ${res.status}: ${await res.text()}`);
 }
+
+/** 기술 현황의 확인 기록 삭제. 테스트가 만든 버전만 지운다 */
+export async function deleteTechRecords(version: string) {
+  const headers = { Authorization: `Bearer ${await getToken()}` };
+  const { data } = await (await fetch(`${API_URL}/api/aa/tech`, { headers })).json();
+  for (const r of data.rows) if (r.version === version && r.lifecycle) await fetch(`${API_URL}/api/aa/tech/lifecycles/${r.lifecycle.id}`, { method: 'DELETE', headers });
+}

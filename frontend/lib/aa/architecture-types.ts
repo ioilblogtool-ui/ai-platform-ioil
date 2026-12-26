@@ -514,3 +514,35 @@ export interface ArchitecturePattern {
   checklist: string[];
   modelFragment: ArchitectureModel;
 }
+
+// ── 기술 현황·지원 종료일 ──
+export type TechStatus = 'check' | 'review' | 'done';
+export type TechNeighborKind = 'caller' | 'callee' | 'realizes' | 'realizedBy' | 'host' | 'hosted';
+export interface TechUse {
+  projectId: string; componentId: string; name: string; type: string; layer: string;
+  /** 설계에 적힌 글자 그대로 */
+  text: string;
+  neighbors: { id: string; name: string; how: TechNeighborKind }[];
+}
+export interface TechLifecycle {
+  id: string; productKey: string; productName: string; version: string;
+  supportEnd: string | null; extendedEnd: string | null; sourceUrl: string | null; checkedAt: string | null;
+  status: TechStatus; note: string; evidence: Record<string, string>; updatedAt: string;
+}
+export type TechLifecycleInput = Omit<TechLifecycle, 'id' | 'updatedAt'> & { updatedAt: string | null };
+export interface TechRow {
+  id: string; key: string; product: string;
+  /** 설계에 버전이 없으면 빈 글자 */
+  version: string;
+  /** 날짜 후보를 물어볼 수 있는 endoflife.date 제품 이름 */
+  sources: string[];
+  checks: { id: string; text: string }[];
+  uses: TechUse[];
+  lifecycle: TechLifecycle | null;
+}
+export interface TechOverview { projects: { id: string; name: string }[]; rows: TechRow[] }
+export interface TechRelease { name: string; label: string; supportEnd: string | null; extendedEnd: string | null; ended: boolean }
+export interface TechReleases {
+  source: string; label: string; pageUrl: string; policyUrl: string | null;
+  supportLabel: string | null; extendedLabel: string | null; releases: TechRelease[];
+}
