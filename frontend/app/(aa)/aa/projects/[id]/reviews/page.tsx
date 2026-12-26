@@ -98,7 +98,7 @@ function Reviews({ id }: { id: string }) {
     <>
       <PageHeader title="리뷰" badge={name || undefined}
         breadcrumbs={[{ label: 'AA Workbench', href: '/aa/projects' }, { label: name || '프로젝트', href: base }]}
-        actions={<div style={{ display: 'flex', gap: 8 }}>
+        actions={<div className="ui-page-actions">
           <Button onClick={() => router.push(`${base}/architecture`)}>Studio</Button>
           <Button onClick={() => setModal('askai')} data-testid="aa-reviews-askai">검토 자료 복사</Button>
           <Button variant="primary" onClick={() => setModal('paste')} data-testid="aa-reviews-paste">답변 붙여넣기</Button>

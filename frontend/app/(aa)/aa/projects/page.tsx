@@ -66,7 +66,7 @@ export default function AaProjectsPage() {
       />
       <div style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="프로젝트 검색" aria-label="프로젝트 검색" style={{
-          width: 280, background: 'var(--surface-raised)', border: '1px solid var(--border-strong)', borderRadius: 8,
+          width: 304, maxWidth: '100%', boxSizing: 'border-box', background: 'var(--surface-raised)', border: '1px solid var(--border-strong)', borderRadius: 8,
           padding: '8px 11px', color: 'var(--text)', fontSize: 13, 
         }} />
 
@@ -82,19 +82,19 @@ export default function AaProjectsPage() {
             </div>
           )}
           {!error && !!projects?.length && (
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <table className="ui-stack-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead><tr><th style={th}>이름</th><th style={th}>Draft</th><th style={th}>Draft 수정</th><th style={th}>만든 날</th><th style={{ ...th, width: 44 }} aria-label="메뉴" /></tr></thead>
               <tbody>
                 {projects.map((p) => (
                   <tr key={p.id} {...clickableRow(() => router.push(`/aa/projects/${p.id}`))} className="ui-row">
-                    <td style={td}>
+                    <td className="ui-cell-main" style={td}>
                       <div style={{ fontWeight: 600 }}>{p.name}</div>
                       {p.description && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{p.description}</div>}
                     </td>
-                    <td style={{ ...td, color: 'var(--text-secondary)' }}>rev {p.draftRevision ?? '–'}</td>
-                    <td style={{ ...td, color: 'var(--text-secondary)' }}>{ago(p.draftUpdatedAt)}</td>
-                    <td style={{ ...td, color: 'var(--text-muted)' }}>{new Date(p.createdAt).toLocaleDateString('ko-KR')}</td>
-                    <td style={{ ...td, position: 'relative' }} onClick={(e) => e.stopPropagation()}>
+                    <td data-label="Draft" style={{ ...td, color: 'var(--text-secondary)' }}>rev {p.draftRevision ?? '–'}</td>
+                    <td data-label="수정" style={{ ...td, color: 'var(--text-secondary)' }}>{ago(p.draftUpdatedAt)}</td>
+                    <td data-label="만든 날" style={{ ...td, color: 'var(--text-muted)' }}>{new Date(p.createdAt).toLocaleDateString('ko-KR')}</td>
+                    <td className="ui-cell-corner" style={{ ...td, position: 'relative' }} onClick={(e) => e.stopPropagation()}>
                       <button aria-label={`${p.name} 메뉴`} aria-haspopup="menu" aria-expanded={menuFor === p.id} data-testid={`aa-project-menu-${p.id}`}
                         onClick={(e) => { e.stopPropagation(); setMenuFor(menuFor === p.id ? null : p.id); }}
                         style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 16, padding: '2px 8px', borderRadius: 8 }}><Icon name="more" /></button>

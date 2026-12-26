@@ -6,12 +6,14 @@ import { useEffect, useRef, useState } from 'react';
 import { NodeResizer, type NodeProps } from '@xyflow/react';
 import type { AaGroupFlowNode } from '@/lib/aa/graph-mapper';
 import { useStudio } from '@/lib/aa/studio-store';
+import { useViewer } from './viewer-context';
 import { GROUP_MIN_SIZE } from '@/lib/aa/model-ops';
 
 const LABEL_MAX = 120;
 
 export default function GroupNode({ id, data, selected }: NodeProps<AaGroupFlowNode>) {
   const updateGroupLabel = useStudio((s) => s.updateGroupLabel);
+  const viewer = useViewer();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(data.label);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -29,7 +31,7 @@ export default function GroupNode({ id, data, selected }: NodeProps<AaGroupFlowN
       borderStyle: 'dashed', borderWidth: 1.5,
       borderTopColor: border, borderRightColor: border, borderBottomColor: border, borderLeftColor: border,
     }}>
-      <NodeResizer isVisible={selected} minWidth={GROUP_MIN_SIZE} minHeight={GROUP_MIN_SIZE} color="var(--text)"
+      <NodeResizer isVisible={selected && !viewer} minWidth={GROUP_MIN_SIZE} minHeight={GROUP_MIN_SIZE} color="var(--text)"
         handleStyle={{ width: 8, height: 8, borderRadius: 2 }} />
       <div style={{ position: 'absolute', top: 6, left: 10, right: 10, fontSize: 12, fontWeight: 600, letterSpacing: '0.02em', color: 'var(--text-secondary)' }}>
         {editing ? (
@@ -46,7 +48,7 @@ export default function GroupNode({ id, data, selected }: NodeProps<AaGroupFlowN
               borderStyle: 'solid', borderWidth: 1, borderColor: 'var(--border-strong)', 
             }} />
         ) : (
-          <span onDoubleClick={(e) => { e.stopPropagation(); setEditing(true); }} title="더블클릭해서 이름 바꾸기" style={{ cursor: 'text' }}>
+          <span onDoubleClick={(e) => { e.stopPropagation(); if (!viewer) setEditing(true); }} title="더블클릭해서 이름 바꾸기" style={{ cursor: 'text' }}>
             {data.label || 'Boundary'}
           </span>
         )}

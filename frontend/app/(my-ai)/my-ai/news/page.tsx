@@ -94,7 +94,7 @@ export default function NewsPage() {
 
   return (
     <div>
-      <div style={s.pageHeader}>
+      <div className="ui-head" style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 뉴스 브리핑</div>
           <div style={s.title}><Icon name="news" /> 뉴스 브리핑</div>
@@ -157,7 +157,7 @@ export default function NewsPage() {
       {/* 키워드 추가 모달 */}
       {addOpen && (
         <div style={s.overlay} onClick={e => { if (e.target === e.currentTarget) setAddOpen(false); }}>
-          <div style={s.modal}>
+          <div className="ui-dialog" style={s.modal}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>키워드 추가</span>
               <span style={s.modalClose} {...clickable(() => setAddOpen(false))}>×</span>
@@ -181,7 +181,7 @@ export default function NewsPage() {
                 {CATEGORIES.map(cat => (
                   <div
                     key={cat}
-                    style={{ ...s.catChip, ...(newCat === cat ? s.catChipActive : {}) }}
+                    className="ui-chip" style={{ ...s.catChip, ...(newCat === cat ? s.catChipActive : {}) }}
                     {...clickable(() => setNewCat(prev => prev === cat ? '' : cat))}
                   >
                     {cat}

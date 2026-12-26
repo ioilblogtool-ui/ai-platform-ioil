@@ -78,7 +78,7 @@ export default function DocumentsPage() {
       <div style={{ flex: 1, overflow: 'auto', padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {/* Stats */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+        <div className="ui-grid ui-grid-2" style={{ '--cols': 'repeat(3, 1fr)', gap: 10 }}>
           {[
             { label: '전체', value: stats.total, color: 'var(--text)' },
             { label: '승인됨', value: stats.approved, color: 'var(--success)' },
@@ -148,10 +148,10 @@ export default function DocumentsPage() {
         ) : filtered.length === 0 ? (
           <Card><EmptyState icon="file" text={docs.length === 0 ? '문서가 없습니다' : '조건에 맞는 문서가 없습니다'} /></Card>
         ) : (
-          <Card style={{ padding: 0, overflowX: 'auto', flexShrink: 0 }}><div style={{ minWidth: 560 }}>
+          <Card style={{ padding: 0, overflowX: 'auto', flexShrink: 0 }}><div className="ui-list" style={{ '--list-min': '560px' }}>
             {/* Header */}
-            <div style={{
-              display: 'grid', gridTemplateColumns: COLUMNS,
+            <div className="ui-list-row ui-list-head" style={{
+              '--cols': COLUMNS,
               padding: '10px 18px', borderBottom: '1px solid var(--border)',
               fontSize: 12, color: 'var(--text-muted)',
               position: 'sticky', top: 0, zIndex: 1, background: 'var(--surface)',
@@ -161,8 +161,8 @@ export default function DocumentsPage() {
             {filtered.map((doc, i) => {
               const tm = DOC_TYPE_META[doc.doc_type as DocType] || { label: doc.doc_type, icon: 'dot', color: 'var(--text-secondary)' };
               return (
-                <div key={doc.id} style={{
-                  display: 'grid', gridTemplateColumns: COLUMNS,
+                <div key={doc.id} className="ui-list-row" style={{
+                  '--cols': COLUMNS,
                   padding: '12px 18px', alignItems: 'center',
                   borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none',
                   background: i % 2 === 0 ? 'transparent' : 'var(--surface)',
@@ -172,6 +172,7 @@ export default function DocumentsPage() {
                     <span style={{ fontSize: 12, color: tm.color }}>{tm.label}</span>
                   </div>
                   <div
+                    className="ui-cell-main"
                     {...clickable(doc.content_item_id && (() => router.push(`/contents/${doc.content_item_id}/${doc.doc_type === 'dev_request' ? 'dev-request' : doc.doc_type}`)))}
                     style={{ minWidth: 0, fontSize: 13, color: 'var(--text)', cursor: doc.content_item_id ? 'pointer' : 'default', paddingRight: 12 }}
                   >

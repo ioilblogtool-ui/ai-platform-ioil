@@ -74,7 +74,7 @@ export default function CaseDetailPage() {
         {c && detail && (
           <>
             <CaseInfo c={c} lists={lists} onPatch={patchCase} />
-            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: 16, alignItems: 'start' }}>
+            <div className="ui-grid" style={{ '--cols': 'minmax(0, 3fr) minmax(0, 2fr)', gap: 16, alignItems: 'start' }}>
               <Timeline caseId={id} events={detail.events} lists={lists} onChange={load} />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 <StepMinutes events={detail.events} lists={lists} />
@@ -94,7 +94,7 @@ function CaseInfo({ c, lists, onPatch }: { c: CbCase; lists: CodeLists; onPatch:
   const raw = rawDeleteState(c, today);
   return (
     <Card style={{ padding: '16px 20px' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 14, alignItems: 'end' }}>
+      <div className="ui-grid ui-grid-2" style={{ '--cols': 'repeat(6, minmax(0, 1fr))', gap: 14, alignItems: 'end' }}>
         <Info label="종류"><Pill text={KIND_LABEL[c.kind]} color={KIND_COLOR[c.kind]} /></Info>
         <Info label="패키지"><CodeText lists={lists} listKey="package" code={c.package_code} /></Info>
         <Field label="단계">
@@ -203,7 +203,7 @@ function Timeline({ caseId, events, lists, onChange }: { caseId: string; events:
           ))}
         </ol>
       )}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8, marginTop: 14, alignItems: 'end' }}>
+      <div className="ui-grid ui-grid-2" style={{ '--cols': 'repeat(4, minmax(0, 1fr))', gap: 8, marginTop: 14, alignItems: 'end' }}>
         <Field label="스텝 *"><CodeSelect lists={lists} listKey="step" value={form.step_code} onChange={(v) => set('step_code', v)} /></Field>
         <Field label="분"><input type="number" min={0} max={10000} value={form.minutes} onChange={(e) => set('minutes', e.target.value)} style={inputStyle} /></Field>
         <Field label="결과"><CodeSelect lists={lists} listKey="result" value={form.result_code} allowEmpty onChange={(v) => set('result_code', v)} /></Field>

@@ -128,7 +128,7 @@ export default function ParentingPage() {
 
   return (
     <div>
-      <div style={s.pageHeader}>
+      <div className="ui-head" style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 육아</div>
           <div style={s.title}><Icon name="baby" /> 육아</div>
@@ -145,22 +145,22 @@ export default function ParentingPage() {
       {/* 아이 필터 (둘 이상일 때) */}
       {names.length > 1 && (
         <div style={{ ...s.filterRow, marginBottom: 8 }}>
-          <div style={{ ...s.filterChip, ...(child === '' ? s.filterActive : {}) }} {...clickable(() => setChildFilter(''))}>모든 아이</div>
+          <div className="ui-chip" style={{ ...s.filterChip, ...(child === '' ? s.filterActive : {}) }} {...clickable(() => setChildFilter(''))}>모든 아이</div>
           {names.map(n => (
-            <div key={n} style={{ ...s.filterChip, ...(child === n ? s.filterActive : {}) }} {...clickable(() => setChildFilter(child === n ? '' : n))}>{n}</div>
+            <div key={n} className="ui-chip" style={{ ...s.filterChip, ...(child === n ? s.filterActive : {}) }} {...clickable(() => setChildFilter(child === n ? '' : n))}>{n}</div>
           ))}
         </div>
       )}
 
       {/* 유형 필터 */}
       <div style={s.filterRow}>
-        <div style={{ ...s.filterChip, ...(filter === '' ? s.filterActive : {}) }} {...clickable(() => setFilter(''))}>전체 ({childRecords.length})</div>
+        <div className="ui-chip" style={{ ...s.filterChip, ...(filter === '' ? s.filterActive : {}) }} {...clickable(() => setFilter(''))}>전체 ({childRecords.length})</div>
         {RECORD_TYPES.map(t => {
           const cnt = childRecords.filter(r => r.record_type === t.value).length;
           return (
             <div
               key={t.value}
-              style={{ ...s.filterChip, ...(filter === t.value ? s.filterActive : {}) }}
+              className="ui-chip" style={{ ...s.filterChip, ...(filter === t.value ? s.filterActive : {}) }}
               {...clickable(() => setFilter(prev => prev === t.value ? '' : t.value))}
             >
               <Icon name={t.icon} /> {t.label} ({cnt})
@@ -169,7 +169,7 @@ export default function ParentingPage() {
         })}
       </div>
 
-      <div style={s.twoCol}>
+      <div className="ui-cols-2" style={s.twoCol}>
         {/* 기록 목록 */}
         <div style={s.card}>
           <div style={s.cardTitle}>육아 기록</div>
@@ -220,7 +220,7 @@ export default function ParentingPage() {
       {/* 기록 추가 모달 */}
       {modalOpen && (
         <div style={s.overlay} onClick={e => { if (e.target === e.currentTarget) setModalOpen(false); }}>
-          <div style={s.modal}>
+          <div className="ui-dialog" style={s.modal}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>육아 기록 추가</span>
               <span style={s.modalClose} {...clickable(() => setModalOpen(false))}>×</span>
@@ -232,7 +232,7 @@ export default function ParentingPage() {
                 {RECORD_TYPES.map(t => (
                   <div
                     key={t.value}
-                    style={{ ...s.typeChip, ...(form.record_type === t.value ? { background: t.bg, borderColor: t.color, color: t.color, fontWeight: 600 } : {}) }}
+                    className="ui-chip" style={{ ...s.typeChip, ...(form.record_type === t.value ? { background: t.bg, borderColor: t.color, color: t.color, fontWeight: 600 } : {}) }}
                     {...clickable(() => setForm(f => ({ ...f, record_type: t.value as ParentingRecord['record_type'] })))}
                   >
                     <Icon name={t.icon} /> {t.label}
@@ -241,7 +241,7 @@ export default function ParentingPage() {
               </div>
             </div>
 
-            <div style={s.twoFieldRow}>
+            <div className="ui-cols-2" style={s.twoFieldRow}>
               <div>
                 <label style={s.label}>아이 이름</label>
                 <input
@@ -316,7 +316,7 @@ const s: Record<string, React.CSSProperties> = {
   filterRow:      { display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' as const },
   filterChip:     { fontSize: 12, padding: '5px 12px', borderRadius: 12, border: '1px solid var(--border)', color: 'var(--text-secondary)', cursor: 'pointer', background: 'var(--surface)' },
   filterActive:   { background: 'var(--surface-raised)', borderColor: 'var(--text)', color: 'var(--text)', fontWeight: 600 },
-  twoCol:         { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 },
+  twoCol:         { gap: 14 },
   card:           { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px' },
   cardTitle:      { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   empty:          { fontSize: 13, color: 'var(--text-muted)', textAlign: 'center' as const, padding: '20px 0', lineHeight: 1.8 },
@@ -341,7 +341,7 @@ const s: Record<string, React.CSSProperties> = {
   modalClose:     { fontSize: 20, color: 'var(--text-muted)', cursor: 'pointer', lineHeight: 1 },
   typeGrid:       { display: 'grid', gridTemplateColumns: 'repeat(2,1fr)', gap: 8, marginBottom: 0 },
   typeChip:       { padding: '8px 12px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer', textAlign: 'center' as const, background: 'var(--bg)' },
-  twoFieldRow:    { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 },
+  twoFieldRow:    { gap: 12, marginBottom: 14 },
   field:          { marginBottom: 14 },
   label:          { display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 500 },
   input:          { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: 13, color: 'var(--text)', boxSizing: 'border-box' as const, background: 'var(--surface)' },

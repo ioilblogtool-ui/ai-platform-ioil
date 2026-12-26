@@ -168,7 +168,7 @@ function ContentsInner() {
 
         {/* Table */}
         <Card style={{ padding: 0, overflowX: 'auto' }}>
-          <table style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse' }}>
+          <table className="ui-stack-table" style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface)' }}>
                 {['제목', '유형', '카테고리', '상태', '기획', '설계', '개발 요청', '우선순위', '수정일'].map(h => (
@@ -196,7 +196,7 @@ function ContentsInner() {
                     {...clickableRow(() => router.push(`/contents/${item.id}/overview`))}
                     className="ui-row" style={{ borderBottom: '1px solid var(--border)' }}
                   >
-                    <td style={{ padding: '11px 14px', maxWidth: 260 }}>
+                    <td className="ui-cell-main" style={{ padding: '11px 14px', maxWidth: 260 }}>
                       <span style={{ fontSize: 13, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>
                         {item.title}
                       </span>
@@ -207,10 +207,10 @@ function ContentsInner() {
                     <td style={{ padding: '11px 14px', fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{TYPE_LABEL[item.content_type] ?? item.content_type}</td>
                     <td style={{ padding: '11px 14px', fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{item.category}</td>
                     <td style={{ padding: '11px 14px' }}><ContentStatusBadge value={item.status} size="sm" /></td>
-                    <td style={{ padding: '11px 14px' }}><DocDot exists={hasPlan} /></td>
-                    <td style={{ padding: '11px 14px' }}><DocDot exists={hasDesign} /></td>
-                    <td style={{ padding: '11px 14px' }}><DocDot exists={hasDevReq} /></td>
-                    <td style={{ padding: '11px 14px' }}>
+                    <td data-label="기획" style={{ padding: '11px 14px' }}><DocDot exists={hasPlan} /></td>
+                    <td data-label="설계" style={{ padding: '11px 14px' }}><DocDot exists={hasDesign} /></td>
+                    <td data-label="개발 요청" style={{ padding: '11px 14px' }}><DocDot exists={hasDevReq} /></td>
+                    <td data-label="우선순위" style={{ padding: '11px 14px' }}>
                       <span style={{ fontSize: 12, color: pri.color }}>{pri.label}</span>
                     </td>
                     <td style={{ padding: '11px 14px', fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>

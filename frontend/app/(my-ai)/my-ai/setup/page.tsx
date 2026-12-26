@@ -181,7 +181,7 @@ export default function SetupPage() {
       {step === 2 && (
         <div style={s.stepContent}>
           <div style={s.sectionTitle}>관심 있는 모듈을 선택하세요 (복수 선택 가능)</div>
-          <div style={s.moduleGrid}>
+          <div className="ui-cols-cards" style={s.moduleGrid}>
             {MODULES.map(mod => {
               const isOn = selected.has(mod.key);
               return (
@@ -281,7 +281,7 @@ const s: Record<string, React.CSSProperties> = {
   infoBox:     { background: 'var(--surface-raised)', border: '1px solid var(--border)', borderRadius: 8, padding: '12px 14px', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.7, display: 'flex', gap: 8, alignItems: 'flex-start' },
   infoIcon:    { color: P, fontSize: 14, flexShrink: 0, marginTop: 1 },
 
-  moduleGrid:  { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, marginBottom: 10 },
+  moduleGrid:  { gap: 10, marginBottom: 10 },
   modCard:     { border: '1px solid var(--border)', borderRadius: 12, padding: '14px 12px', cursor: 'pointer', position: 'relative' as const, background: 'var(--surface)', transition: 'all 0.15s' },
   modCardOn:   { border: `1.5px solid ${P}`, background: 'var(--surface-raised)' },
   checkMark:   { position: 'absolute' as const, top: 10, right: 10, width: 18, height: 18, borderRadius: '50%', background: P, color: 'var(--on-action)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12 },

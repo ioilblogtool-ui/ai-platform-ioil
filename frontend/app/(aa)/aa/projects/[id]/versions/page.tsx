@@ -108,7 +108,7 @@ function Versions({ id }: { id: string }) {
     <>
       <PageHeader title="버전" badge={name || undefined}
         breadcrumbs={[{ label: 'AA Workbench', href: '/aa/projects' }, { label: name || '프로젝트', href: base }]}
-        actions={<div style={{ display: 'flex', gap: 8 }}>
+        actions={<div className="ui-page-actions">
           <Button onClick={() => router.push(`${base}/reviews`)}>리뷰</Button>
           <Button variant="primary" onClick={() => router.push(`${base}/architecture`)}>Studio 열기 <Icon name="chevron-right" /></Button>
         </div>}

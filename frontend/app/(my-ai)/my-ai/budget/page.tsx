@@ -284,7 +284,7 @@ function SavingsDonut({ rate, income, expense }: { rate: number; income: number;
   const end   = start + pct * 2 * Math.PI;
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+    <div className="ui-wrap" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <svg width={108} height={108} style={{ flexShrink: 0 }}>
         <path d={arc(start, start + 2 * Math.PI - 0.001)} fill="var(--surface-raised)" />
         {pct > 0.005 && <path d={arc(start, end)} fill={color} opacity={0.9} />}
@@ -546,7 +546,7 @@ export default function BudgetPage() {
   return (
     <div>
       {/* ── 헤더 */}
-      <div style={s.pageHeader}>
+      <div className="ui-head" style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 가계부</div>
           <div style={s.title}><Icon name="chart" /> 가계부</div>
@@ -568,7 +568,7 @@ export default function BudgetPage() {
       {/* ── 탭 바 */}
       <div style={s.tabBar}>
         {([['monthly','월별'], ['yearly','연간 요약'], ['fixed','고정비 관리']] as [TabId, string][]).map(([id, label]) => (
-          <div key={id} style={{ ...s.tabItem, ...(tab === id ? s.tabActive : {}) }} {...clickable(() => setTab(id))}>{label}</div>
+          <div key={id} className="ui-chip" style={{ ...s.tabItem, ...(tab === id ? s.tabActive : {}) }} {...clickable(() => setTab(id))}>{label}</div>
         ))}
       </div>
 
@@ -578,7 +578,7 @@ export default function BudgetPage() {
         : error   ? <div style={s.center} onClick={loadMonthly} role="button"><Icon name="alert" /> {error} — 다시 시도</div>
         : <>
           {/* 4 stat 카드 */}
-          <div style={s.fourCol}>
+          <div className="ui-cols-4" style={s.fourCol}>
             <div style={s.statCard}>
               <div style={s.statLabel}>총 수입</div>
               <div style={{ ...s.statValue, color: 'var(--success)' }}>+{fmt(summary.income)}</div>
@@ -615,18 +615,18 @@ export default function BudgetPage() {
           </div>
 
           {/* 차트 + AI 리포트 */}
-          <div style={s.twoCol}>
+          <div className="ui-cols-2" style={s.twoCol}>
             {/* 도넛 차트 + 범례 */}
             <div style={s.card}>
               <div style={s.cardTitle}>카테고리별 지출</div>
               {catGroups.length === 0 ? (
                 <div style={s.empty}>이번 달 지출 내역이 없습니다.</div>
               ) : (
-                <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-                  <div style={{ flexShrink: 0 }}>
+                <div className="ui-chart-row">
+                  <div>
                     <DonutChart groups={catGroups} total={summary.expense} />
                   </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                  <div>
                     {catGroups.slice(0, 8).map((g, i) => {
                       const pct = summary.expense > 0 ? (g.sum / summary.expense * 100) : 0;
                       return (
@@ -708,11 +708,11 @@ export default function BudgetPage() {
 
           {/* 내역 목록 */}
           <div style={s.card}>
-            <div style={s.cardTitle}>
+            <div className="ui-head" style={s.cardTitle}>
               수입·지출 내역 <span style={{ color: 'var(--text-muted)', fontWeight: 400, fontSize: 12 }}>{records.length}건</span>
               <div style={{ display: 'flex', gap: 6 }}>
                 {(['all','income','expense'] as const).map(t => (
-                  <span key={t} style={{ ...s.typeTab, ...(typeFilter === t ? s.typeTabActive : {}) }} {...clickable(() => setTypeFilter(t))}>
+                  <span key={t} className="ui-chip" style={{ ...s.typeTab, ...(typeFilter === t ? s.typeTabActive : {}) }} {...clickable(() => setTypeFilter(t))}>
                     {t === 'all' ? '전체' : t === 'income' ? '수입' : '지출'}
                   </span>
                 ))}
@@ -758,7 +758,7 @@ export default function BudgetPage() {
           </div>
           {yearlyLoading ? <div style={s.center}>불러오는 중...</div> : yearlyError ? <LoadError what="연간 내역을" message={yearlyError} onRetry={loadYearly} /> : !yearlyData ? null : (
             <>
-              <div style={s.fourCol}>
+              <div className="ui-cols-4" style={s.fourCol}>
                 <div style={s.statCard}>
                   <div style={s.statLabel}>연간 총 수입</div>
                   <div style={{ ...s.statValue, color: 'var(--success)' }}>+{fmt(yearlyData.total.income)}</div>
@@ -843,7 +843,7 @@ export default function BudgetPage() {
       {/* ══ 탭: 고정비 관리 ══ */}
       {tab === 'fixed' && (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <div className="ui-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
             <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
               활성 고정비 합계: <strong style={{ color: 'var(--danger)' }}>-{fmtFull(fixedTotal)}</strong>
               <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>(매월 자동 반복 항목)</span>
@@ -898,7 +898,7 @@ export default function BudgetPage() {
       {/* ── 내역 추가 모달 */}
       {recModal && (
         <div style={s.overlay} onClick={e => { if (e.target === e.currentTarget) setRecModal(false); }}>
-          <div style={s.modal}>
+          <div className="ui-dialog" style={s.modal}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>내역 추가</span>
               <span style={s.modalClose} {...clickable(() => setRecModal(false))}>×</span>
@@ -918,7 +918,7 @@ export default function BudgetPage() {
                   ? ['식비','교통','쇼핑','의료','교육','문화·여가','통신','주거·관리비','보험','기타']
                   : INCOME_CATS
                 ).map(cat => (
-                  <div key={cat} style={{ ...s.catChip, ...(recForm.category === cat ? s.catChipActive : {}) }}
+                  <div key={cat} className="ui-chip" style={{ ...s.catChip, ...(recForm.category === cat ? s.catChipActive : {}) }}
                     {...clickable(() => setRecForm(f => ({ ...f, category: f.category === cat ? '' : cat })))}>
                     {cat}
                   </div>
@@ -933,7 +933,7 @@ export default function BudgetPage() {
                 <div style={s.amountPreview}>{fmtFull(Number(recForm.amount))}</div>
               )}
             </div>
-            <div style={s.twoFieldRow}>
+            <div className="ui-cols-2" style={s.twoFieldRow}>
               <div>
                 <label style={s.label}>메모</label>
                 <input style={s.input} placeholder="예: 스타벅스" value={recForm.memo} onChange={e => setRecForm(f => ({ ...f, memo: e.target.value }))} />
@@ -955,7 +955,7 @@ export default function BudgetPage() {
       {/* ── 고정비 추가/편집 모달 */}
       {fixedModal && (
         <div style={s.overlay} onClick={e => { if (e.target === e.currentTarget) { setFixedModal(false); setEditItem(null); } }}>
-          <div style={s.modal}>
+          <div className="ui-dialog" style={s.modal}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>{editItem ? '고정비 수정' : '고정비 추가'}</span>
               <span style={s.modalClose} {...clickable(() => { setFixedModal(false); setEditItem(null); })}>×</span>
@@ -975,20 +975,20 @@ export default function BudgetPage() {
                   ? ['식비','교통','쇼핑','의료','교육','문화·여가','통신','주거·관리비','보험','대출','세금·공과금','기타']
                   : INCOME_CATS
                 ).map(cat => (
-                  <div key={cat} style={{ ...s.catChip, ...(fixedForm.category === cat ? s.catChipActive : {}) }}
+                  <div key={cat} className="ui-chip" style={{ ...s.catChip, ...(fixedForm.category === cat ? s.catChipActive : {}) }}
                     {...clickable(() => setFixedForm(f => ({ ...f, category: f.category === cat ? '' : cat })))}>
                     {cat}
                   </div>
                 ))}
               </div>
             </div>
-            <div style={s.twoFieldRow}>
+            <div className="ui-cols-2" style={s.twoFieldRow}>
               <div>
                 <label style={s.label}>소분류</label>
                 <input style={s.input} placeholder="예: DB손해보험(종합)" value={fixedForm.subcategory} onChange={e => setFixedForm(f => ({ ...f, subcategory: e.target.value }))} />
               </div>
             </div>
-            <div style={s.twoFieldRow}>
+            <div className="ui-cols-2" style={s.twoFieldRow}>
               <div>
                 <label style={s.label}>항목명 *</label>
                 <input style={s.input} placeholder="예: 승스 종합보험" value={fixedForm.memo} onChange={e => setFixedForm(f => ({ ...f, memo: e.target.value }))} />
@@ -1030,16 +1030,16 @@ const s: Record<string, React.CSSProperties> = {
   monthBtn:      { fontSize: 16, color: 'var(--text)', cursor: 'pointer', lineHeight: 1, userSelect: 'none' },
   monthLabel:    { fontSize: 13, fontWeight: 600, color: 'var(--text)', minWidth: 52, textAlign: 'center' },
   tabBar:        { display: 'flex', marginBottom: 20, borderBottom: '2px solid var(--border)' },
-  tabItem:       { fontSize: 13, padding: '9px 18px', cursor: 'pointer', color: 'var(--text-muted)', borderBottom: '2px solid transparent', marginBottom: -2, fontWeight: 500 },
+  tabItem:       { fontSize: 13, padding: '9px 18px', cursor: 'pointer', color: 'var(--text-muted)', borderBottomWidth: 2, borderBottomStyle: 'solid', borderBottomColor: 'transparent', marginBottom: -2, fontWeight: 500 },
   tabActive:     { color: 'var(--text)', borderBottomColor: 'var(--text)', fontWeight: 600 },
-  fourCol:       { display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12, marginBottom: 16 },
+  fourCol:       { gap: 12, marginBottom: 16 },
   statCard:      { background: 'var(--surface)', borderRadius: 12, padding: '14px 16px', border: '1px solid var(--border)' },
   statLabel:     { fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 },
   statValue:     { fontSize: 20, fontWeight: 600, marginBottom: 4 },
   statSub:       { fontSize: 12, color: 'var(--text-muted)' },
   statMeta:      { display: 'flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', marginTop: 2 },
   cmpLabel:      { fontSize: 12, color: 'var(--text-muted)', marginLeft: 2 },
-  twoCol:        { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 },
+  twoCol:        { gap: 14, marginBottom: 14 },
   card:          { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px', marginBottom: 14 },
   cardTitle:     { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   empty:         { fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: '16px 0' },
@@ -1084,7 +1084,7 @@ const s: Record<string, React.CSSProperties> = {
   catGrid:       { display: 'flex', flexWrap: 'wrap', gap: 6 },
   catChip:       { padding: '5px 11px', borderRadius: 12, fontSize: 12, border: '1px solid var(--border)', color: 'var(--text-secondary)', cursor: 'pointer', background: 'var(--bg)' },
   catChipActive: { background: 'var(--surface-raised)', borderColor: 'var(--text)', color: 'var(--text)', fontWeight: 600 },
-  twoFieldRow:   { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 },
+  twoFieldRow:   { gap: 12, marginBottom: 14 },
   formError:     { fontSize: 12, color: 'var(--danger)', marginBottom: 12, background: 'color-mix(in srgb, var(--danger) 12%, transparent)', padding: '8px 12px', borderRadius: 8 },
   modalFooter:   { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 20 },
   table:         { width: '100%', borderCollapse: 'collapse', fontSize: 13 },

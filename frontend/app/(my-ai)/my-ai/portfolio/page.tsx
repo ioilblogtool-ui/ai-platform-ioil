@@ -72,7 +72,7 @@ export default function PortfolioPage() {
 
   return (
     <div>
-      <div style={s.pageHeader}>
+      <div className="ui-head" style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 투자 포트폴리오</div>
           <div style={s.title}><Icon name="trend-up" /> 투자 포트폴리오</div>
@@ -85,7 +85,7 @@ export default function PortfolioPage() {
       </div>
 
       {/* 통계 */}
-      <div style={s.threeCol}>
+      <div className="ui-cols-3" style={s.threeCol}>
         {[
           { label: '총 투자금액', value: totalInvest > 0 ? `${Math.round(totalInvest / 10000).toLocaleString()}만` : '—', sub: '평균단가 기준' },
           { label: '총 평가금액', value: totalCur > 0    ? `${Math.round(totalCur    / 10000).toLocaleString()}만` : '—', sub: '현재가 기준' },
@@ -99,7 +99,7 @@ export default function PortfolioPage() {
         ))}
       </div>
 
-      <div style={s.twoCol}>
+      <div className="ui-cols-2" style={s.twoCol}>
         {/* 종목 리스트 */}
         <div style={s.card}>
           <div style={s.cardTitle}>보유 종목<span style={s.cardAction} {...clickable(() => { setForm(emptyForm()); setFormError(''); setModalOpen(true); })}>+ 추가</span></div>
@@ -131,14 +131,14 @@ export default function PortfolioPage() {
 
       {modalOpen && (
         <div style={s.overlay} onClick={e => { if (e.target === e.currentTarget) setModalOpen(false); }}>
-          <div style={s.modal}>
+          <div className="ui-dialog" style={s.modal}>
             <div style={s.modalHeader}><span style={s.modalTitle}>종목 추가</span><span style={s.modalClose} {...clickable(() => setModalOpen(false))}>×</span></div>
             <div style={s.field}><label style={s.label}>종목명 *</label><input style={s.input} placeholder="예: 삼성전자, KODEX 200" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} /></div>
-            <div style={s.twoField}>
+            <div className="ui-cols-2" style={s.twoField}>
               <div><label style={s.label}>유형</label><select style={s.input} value={form.asset_type} onChange={e => setForm(f => ({ ...f, asset_type: e.target.value }))}>{ASSET_TYPES.map(t => <option key={t}>{t}</option>)}</select></div>
               <div><label style={s.label}>수량</label><input style={s.input} type="number" placeholder="100" value={form.qty} onChange={e => setForm(f => ({ ...f, qty: e.target.value }))} /></div>
             </div>
-            <div style={s.twoField}>
+            <div className="ui-cols-2" style={s.twoField}>
               <div><label style={s.label}>평균단가 (원) *</label><input style={s.input} type="number" placeholder="75000" value={form.avg_price} onChange={e => setForm(f => ({ ...f, avg_price: e.target.value }))} /></div>
               <div><label style={s.label}>현재가 (원)</label><input style={s.input} type="number" placeholder="현재가 입력" value={form.cur_price} onChange={e => setForm(f => ({ ...f, cur_price: e.target.value }))} /></div>
             </div>
@@ -159,12 +159,12 @@ const s: Record<string, React.CSSProperties> = {
   sub: { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
   btnPrimary: { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: 'var(--action)', color: 'var(--on-action)', cursor: 'pointer' },
   btnSecondary: { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer' },
-  threeCol: { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, marginBottom: 16 },
+  threeCol: { gap: 12, marginBottom: 16 },
   statCard: { background: 'var(--surface)', borderRadius: 12, padding: '14px 16px', border: '1px solid var(--border)' },
   statLabel: { fontSize: 12, color: 'var(--text-muted)', marginBottom: 5 },
   statValue: { fontSize: 20, fontWeight: 600, color: 'var(--text)' },
   statSub: { fontSize: 12, color: 'var(--text-muted)', marginTop: 3 },
-  twoCol: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 },
+  twoCol: { gap: 14 },
   card: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px' },
   cardTitle: { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   cardAction: { fontSize: 12, color: 'var(--text)', cursor: 'pointer', fontWeight: 400 },
@@ -186,7 +186,7 @@ const s: Record<string, React.CSSProperties> = {
   modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
   modalTitle: { fontSize: 16, fontWeight: 600, color: 'var(--text)' },
   modalClose: { fontSize: 20, color: 'var(--text-muted)', cursor: 'pointer', lineHeight: 1 },
-  twoField: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 },
+  twoField: { gap: 12, marginBottom: 14 },
   field: { marginBottom: 14 },
   label: { display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 500 },
   input: { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: 13, color: 'var(--text)', boxSizing: 'border-box' as const, background: 'var(--surface)' },

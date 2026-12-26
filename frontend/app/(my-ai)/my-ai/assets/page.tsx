@@ -660,7 +660,7 @@ export default function AssetsPage() {
   return (
     <div>
       {/* ── 헤더 ─────────────────────────────────────────────────────────────── */}
-      <div style={s.pageHeader}>
+      <div className="ui-head" style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 자산 관리</div>
           <div style={s.title}><Icon name="wallet" /> 자산 관리</div>
@@ -682,7 +682,7 @@ export default function AssetsPage() {
 
       {/* ── 연간 목표 배너 ───────────────────────────────────────────────────── */}
       {annualGoal && (
-        <div style={s.goalBanner}>
+        <div className="ui-meter-row" style={s.goalBanner}>
           <div style={s.goalBannerLeft}>
             <div style={s.goalBannerLabel}><Icon name="target" /> {annualGoal.target_year}년 목표</div>
             <div style={s.goalBannerName}>{annualGoal.name}</div>
@@ -692,7 +692,7 @@ export default function AssetsPage() {
                 : `달성까지 ${formatCompact(annualRemain ?? 0)} 남음 · 남은 ${remainMonths}개월 · 월 ${formatCompact(monthlyNeeded ?? 0)} 필요`}
             </div>
           </div>
-          <div style={s.goalBannerRight}>
+          <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
               <span style={s.goalBannerPct}>{annualPct?.toFixed(1)}%</span>
               <span style={s.goalBannerTarget}>{formatCompact(Number(annualGoal.target_amount))}</span>
@@ -705,7 +705,7 @@ export default function AssetsPage() {
       )}
 
       {/* ── 통계 4칸 ─────────────────────────────────────────────────────────── */}
-      <div style={s.fourCol}>
+      <div className="ui-cols-4" style={s.fourCol}>
         {[
           {
             label: '총 순자산',
@@ -742,7 +742,7 @@ export default function AssetsPage() {
       {/* ── 이달 가계부 현금흐름 참고 ────────────────────────────────────────── */}
       {budgetSummary !== null && (
         <div style={{ ...s.card, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 24, flexWrap: 'wrap' as const }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', flexShrink: 0 }}>
+          <div className="ui-wide" style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', flexShrink: 0 }}>
             이달 현금흐름 ({new Date().getFullYear()}년 {new Date().getMonth() + 1}월)
           </div>
           <div style={{ display: 'flex', gap: 20, flex: 1, flexWrap: 'wrap' as const }}>
@@ -781,7 +781,7 @@ export default function AssetsPage() {
       )}
 
       {/* ── 자산 구성 + 자산 항목 ────────────────────────────────────────────── */}
-      <div style={s.twoCol}>
+      <div className="ui-cols-2" style={s.twoCol}>
         {/* 자산 구성 바 차트 */}
         <div style={s.card}>
           <div style={s.cardTitle}>
@@ -936,7 +936,7 @@ export default function AssetsPage() {
       {stats && <YearSummaryCard firstDate={stats.first_snapshot.date} lastDate={stats.latest_snapshot.date} milestones={milestones} />}
 
       {/* ── 장기 목표 + 마일스톤 ─────────────────────────────────────────────── */}
-      <div style={s.twoCol}>
+      <div className="ui-cols-2" style={s.twoCol}>
         {/* 장기 목표 */}
         <div style={s.card}>
           <div style={s.cardTitle}>
@@ -1005,9 +1005,9 @@ export default function AssetsPage() {
         {reports.length === 0 ? (
           <div style={s.empty}>아직 생성된 리포트가 없습니다. 위 버튼으로 생성해보세요.</div>
         ) : (
-          <div style={{ display: 'flex', gap: 0, minHeight: 400 }}>
+          <div className="ui-reader">
             {/* 리포트 목록 */}
-            <div style={{ width: 220, flexShrink: 0, borderRight: '1px solid var(--border)', paddingRight: 0, overflowY: 'auto', maxHeight: 560 }}>
+            <div className="ui-reader-list">
               {reports.map(r => (
                 <div
                   key={r.id}
@@ -1032,7 +1032,7 @@ export default function AssetsPage() {
             </div>
 
             {/* 리포트 뷰어 */}
-            <div style={{ flex: 1, paddingLeft: 24, minWidth: 0 }}>
+            <div className="ui-reader-body">
               {selectedReport ? (
                 <>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
@@ -1056,7 +1056,7 @@ export default function AssetsPage() {
                   </div>
                 </>
               ) : (
-                <div style={s.empty}>좌측에서 리포트를 선택하세요.</div>
+                <div style={s.empty}>목록에서 리포트를 선택하세요.</div>
               )}
             </div>
           </div>
@@ -1066,7 +1066,7 @@ export default function AssetsPage() {
       {/* ────────────────── 스냅샷 입력 모달 ───────────────────────────────── */}
       {snapModal && (
         <div style={s.overlay} onClick={e => { if (e.target === e.currentTarget) setSnapModal(false); }}>
-          <div style={{ ...s.modal, width: 520, maxHeight: '88vh', overflowY: 'auto' }}>
+          <div className="ui-dialog" style={{ ...s.modal, width: 520, maxHeight: '88vh', overflowY: 'auto' }}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>{editingSnap ? '스냅샷 편집' : '스냅샷 추가'}</span>
               <span style={s.modalClose} {...clickable(() => setSnapModal(false))}>×</span>
@@ -1088,7 +1088,7 @@ export default function AssetsPage() {
             </div>
 
             <div style={s.sectionLabel}>자산</div>
-            <div style={s.twoColForm}>
+            <div className="ui-cols-2" style={s.twoColForm}>
               {SNAPSHOT_FIELDS.filter(f => !f.isDebt).map(f => (
                 <div key={f.key} style={s.field2}>
                   <label style={s.label}><Icon name={f.icon} /> {f.label}</label>
@@ -1107,7 +1107,7 @@ export default function AssetsPage() {
             </div>
 
             <div style={{ ...s.sectionLabel, color: 'var(--danger)' }}>부채</div>
-            <div style={s.twoColForm}>
+            <div className="ui-cols-2" style={s.twoColForm}>
               {SNAPSHOT_FIELDS.filter(f => f.isDebt).map(f => (
                 <div key={f.key} style={s.field2}>
                   <label style={s.label}><Icon name={f.icon} /> {f.label}</label>
@@ -1149,7 +1149,7 @@ export default function AssetsPage() {
       {/* ────────────────── 목표 입력 모달 ─────────────────────────────────── */}
       {goalModal && (
         <div style={s.overlay} onClick={e => { if (e.target === e.currentTarget) setGoalModal(false); }}>
-          <div style={s.modal}>
+          <div className="ui-dialog" style={s.modal}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>{editingGoal ? '올해 목표 수정' : '자산 목표 추가'}</span>
               <span style={s.modalClose} {...clickable(() => setGoalModal(false))}>×</span>
@@ -1185,7 +1185,7 @@ export default function AssetsPage() {
               />
             </div>
 
-            <div style={s.twoColForm}>
+            <div className="ui-cols-2" style={s.twoColForm}>
               <div style={s.field2}>
                 <label style={s.label}>목표 금액 (원)</label>
                 <input
@@ -1235,7 +1235,7 @@ export default function AssetsPage() {
       {/* ────────────────── 자산 항목 모달 ─────────────────────────────────── */}
       {assetModal && (
         <div style={s.overlay} onClick={e => { if (e.target === e.currentTarget) setAssetModal(false); }}>
-          <div style={s.modal}>
+          <div className="ui-dialog" style={s.modal}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>{editingAsset ? '자산 편집' : '자산 항목 추가'}</span>
               <span style={s.modalClose} {...clickable(() => setAssetModal(false))}>×</span>
@@ -1275,7 +1275,7 @@ export default function AssetsPage() {
             {ASSET_TYPES.find(t => t.value === assetForm.asset_type)?.isDebt && (
               <>
                 <div style={{ ...s.sectionLabel, color: 'var(--danger)', marginTop: 12 }}>부채 상세 정보</div>
-                <div style={s.twoColForm}>
+                <div className="ui-cols-2" style={s.twoColForm}>
                   <div style={s.field2}>
                     <label style={s.label}>금리 (%/년)</label>
                     <input
@@ -1295,7 +1295,7 @@ export default function AssetsPage() {
                 </div>
 
                 {assetForm.asset_type === 'loan_mortgage' && (
-                  <div style={s.twoColForm}>
+                  <div className="ui-cols-2" style={s.twoColForm}>
                     <div style={s.field2}>
                       <label style={s.label}>상환 방법</label>
                       <select
@@ -1348,9 +1348,8 @@ const s: Record<string, React.CSSProperties> = {
   btnPrimary:   { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: 'var(--action)', color: 'var(--on-action)', cursor: 'pointer' },
 
   // 연간 목표 배너
-  goalBanner:      { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '18px 24px', marginBottom: 16, display: 'flex', gap: 24, alignItems: 'center' },
+  goalBanner:      { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '18px 24px', marginBottom: 16 },
   goalBannerLeft:  { flex: 1, minWidth: 0 },
-  goalBannerRight: { width: 280, flexShrink: 0 },
   goalBannerLabel: { fontSize: 12, color: 'var(--text-secondary)', marginBottom: 4 },
   goalBannerName:  { fontSize: 16, fontWeight: 600, color: 'var(--text)', marginBottom: 4 },
   goalBannerSub:   { fontSize: 12, color: 'var(--text-secondary)' },
@@ -1360,14 +1359,14 @@ const s: Record<string, React.CSSProperties> = {
   goalGaugeFill:   { height: '100%', background: 'var(--text)', borderRadius: 4, transition: 'width 0.5s ease' },
 
   // 통계
-  fourCol:    { display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12, marginBottom: 16 },
+  fourCol:    { gap: 12, marginBottom: 16 },
   statCard:   { background: 'var(--surface)', borderRadius: 12, padding: '14px 16px', border: '1px solid var(--border)' },
   statLabel:  { fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 },
   statValue:  { fontSize: 20, fontWeight: 600 },
   statSub:    { fontSize: 12, color: 'var(--text-muted)', marginTop: 4 },
 
   // 카드
-  twoCol:     { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 16 },
+  twoCol:     { gap: 14, marginBottom: 16 },
   card:       { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '18px', marginBottom: 16 },
   cardTitle:  { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   cardSub:    { fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 },
@@ -1421,7 +1420,7 @@ const s: Record<string, React.CSSProperties> = {
   modalTitle:  { fontSize: 16, fontWeight: 600, color: 'var(--text)' },
   modalClose:  { fontSize: 20, color: 'var(--text-muted)', cursor: 'pointer', lineHeight: 1 },
   sectionLabel:{ fontSize: 12, fontWeight: 600, color: 'var(--text)', letterSpacing: '0.05em', marginBottom: 10, marginTop: 4 },
-  twoColForm:  { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 },
+  twoColForm:  { gap: 12 },
   field:       { marginBottom: 14 },
   field2:      { marginBottom: 12 },
   label:       { display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 5, fontWeight: 500 },

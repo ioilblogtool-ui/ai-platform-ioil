@@ -70,7 +70,7 @@ export default function LoanPrepayCard({ loans }: { loans: UserAsset[] }) {
   return (
     <div style={st.card}>
       <div style={st.title}>대출 추가 상환 계산</div>
-      <div style={st.grid}>
+      <div className="ui-cols-4" style={st.grid}>
         <div>
           <label htmlFor={`${id}-loan`} style={st.label}>대출 불러오기</label>
           <select id={`${id}-loan`} className="ui-input" value={loanId} onChange={e => pickLoan(e.target.value)}>
@@ -95,7 +95,7 @@ export default function LoanPrepayCard({ loans }: { loans: UserAsset[] }) {
         <div style={st.empty}>남은 원금·연 금리·남은 기간·추가 상환액을 넣으면 줄어드는 이자와 기간을 계산합니다.</div>
       ) : (
         <>
-          <table style={st.table}>
+          <div className="ui-table-scroll"><table style={st.table}>
             <thead>
               <tr>
                 <th style={st.th}>방식</th>
@@ -116,7 +116,7 @@ export default function LoanPrepayCard({ loans }: { loans: UserAsset[] }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
           <div style={st.note}>
             {result.fee > 0 && <>중도상환수수료 {won(result.fee)}를 빼면 기간 단축 시 실제 절감액은 {won(result.base.totalInterest - result.shorten.totalInterest - result.fee)}입니다. </>}
             고정 금리·매달 같은 날 납입을 가정한 추정치이며, 실제 금액은 은행 계산과 다를 수 있습니다. 입력값은 저장하지 않습니다.
@@ -130,7 +130,7 @@ export default function LoanPrepayCard({ loans }: { loans: UserAsset[] }) {
 const st: Record<string, React.CSSProperties> = {
   card:   { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '18px', marginBottom: 16 },
   title:  { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14 },
-  grid:   { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, marginBottom: 16 },
+  grid:   { gap: 12, marginBottom: 16 },
   label:  { display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 5, fontWeight: 500 },
   empty:  { fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: '16px 0', lineHeight: 1.8 },
   table:  { width: '100%', borderCollapse: 'collapse', fontSize: 13 },

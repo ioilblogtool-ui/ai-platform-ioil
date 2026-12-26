@@ -97,7 +97,7 @@ export default function ContentGitPage() {
             <button onClick={cancelForm} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 14 }}><Icon name="x" /></button>
           </CardHeader>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 12 }}>
               <FormField label="브랜치 이름" placeholder="feature/my-content" value={form.branch_name} onChange={v => setForm(f => ({ ...f, branch_name: v }))} monospace />
               <FormField label="커밋 SHA" placeholder="a1b2c3d..." value={form.commit_sha} onChange={v => setForm(f => ({ ...f, commit_sha: v }))} monospace />
             </div>

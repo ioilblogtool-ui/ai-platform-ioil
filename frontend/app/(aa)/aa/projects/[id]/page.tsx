@@ -78,7 +78,7 @@ function ProjectOverview({ id }: { id: string }) {
     <>
       <PageHeader title={name || '프로젝트 개요'}
         breadcrumbs={[{ label: 'AA Workbench', href: '/aa/projects' }]}
-        actions={<div style={{ display: 'flex', gap: 8 }}>
+        actions={<div className="ui-page-actions">
           <Button onClick={() => setShowReadme(true)} data-testid="aa-overview-readme">README.md</Button>
           <Button onClick={() => router.push(`${base}/requirements`)}>요구사항</Button>
           <Button onClick={() => router.push(`${base}/reviews`)} data-testid="aa-overview-reviews">리뷰</Button>
@@ -90,7 +90,7 @@ function ProjectOverview({ id }: { id: string }) {
         {project.status === 'loading'
           ? <Card><span style={muted}>프로젝트를 불러오는 중…</span></Card>
           : <ReadmeCard key={project.data.updatedAt} project={project.data} onSaved={(data) => setProject({ status: 'ok', data: { ...project.data, ...data } })} />}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 260px', gap: 16, alignItems: 'start' }}>
+        <div className="ui-grid" style={{ '--cols': 'minmax(0, 1fr) 260px', gap: 16, alignItems: 'start' }}>
           <Card>
             <h2 style={heading}>아키텍처 미리보기 · Logical (읽기 전용)</h2>
             <DraftPreview draft={draft} onOpen={() => router.push(`${base}/architecture`)} />
@@ -155,7 +155,7 @@ function ReadmeCard({ project, onSaved }: { project: AaProjectDetail; onSaved: (
       {error && <div role="alert" style={{ color: 'var(--danger)', fontSize: 13, marginBottom: 10 }}>{error}</div>}
       {tooLarge && <div role="alert" style={{ color: 'var(--danger)', fontSize: 13, marginBottom: 10 }}>개요는 UTF-8 기준 64KB 이하여야 합니다.</div>}
       {editing ? (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 12 }}>
           <textarea aria-label="프로젝트 개요 Markdown" style={textarea} value={text} onChange={(event) => setText(event.target.value)} />
           <div aria-label="개요 미리보기" style={{ minHeight: 320, padding: '4px 4px 4px 12px', borderLeft: '1px solid var(--border)', overflow: 'auto' }}>
             {text.trim() ? <MarkdownPreview content={text} /> : <span style={muted}>미리볼 내용이 없습니다.</span>}

@@ -69,7 +69,7 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
   const nextTab = TABS.find(t => t.href === NEXT_TAB[content?.status]);
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div className="ui-content-detail">
 
       {/* Content Header */}
       <div style={{
@@ -78,7 +78,7 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
         flexShrink: 0,
       }}>
         {/* Breadcrumb + Title row */}
-        <div style={{ padding: '14px 32px 0', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
+        <div className="ui-content-head">
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
               <button onClick={() => router.push('/contents')} style={{ fontSize: 12, color: 'var(--text-muted)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>콘텐츠</button>
@@ -121,7 +121,7 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
 
         {/* Pipeline Stepper */}
         {content && (
-          <div style={{ padding: '12px 32px 0' }}>
+          <div className="ui-content-pad">
             <PipelineStepperFull
               current={content.status}
               onTransition={handleTransition}
@@ -131,7 +131,7 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
         )}
 
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: 0, padding: '12px 32px 0', overflowX: 'auto' }}>
+        <div className="ui-content-pad" style={{ display: 'flex', overflowX: 'auto' }}>
           {TABS.map(tab => {
             const isActive = activeTab === tab.href;
             return (
@@ -149,7 +149,7 @@ export default function ContentDetailLayout({ children }: { children: React.Reac
       </div>
 
       {/* Tab Content */}
-      <div style={{ flex: 1, overflow: 'auto' }}>
+      <div className="ui-content-body">
         {children}
       </div>
     </div>

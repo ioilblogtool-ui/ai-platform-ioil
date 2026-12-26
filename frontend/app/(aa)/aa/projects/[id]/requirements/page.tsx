@@ -227,7 +227,7 @@ function ProjectRequirements({ id }: { id: string }) {
   return (
     <>
       <PageHeader title="요구사항" breadcrumbs={[{ label: 'AA Workbench', href: '/aa/projects' }, ...(project ? [{ label: project, href: detail }] : [])]}
-        actions={<div style={rowStyle}>
+        actions={<div className="ui-page-actions">
           <Button onClick={() => router.push(`${detail}/architecture`)}>Studio</Button>
           <Button variant="primary" disabled={busy} onClick={() => { setEditor(null); setMeasurement({}); setActionError(''); setConfirmDelete(null); setInUse(null); }}>＋ 요구사항 등록</Button>
         </div>}
@@ -279,7 +279,7 @@ function ProjectRequirements({ id }: { id: string }) {
           {!listError && !list && <div role="status" style={{ padding: 14 }}>불러오는 중…</div>}
           {list?.data.length === 0 && <EmptyState icon="grid" text="등록된 요구사항이 없습니다." />}
           {!!list?.data.length && (
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <table className="ui-stack-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead><tr>{['코드', ...(numbers.size ? ['원문 번호'] : []), '요구사항', '분류', '우선순위', '상태', '남은 일', '작업'].map((heading) => <th key={heading} scope="col" style={{ ...cell, whiteSpace: 'nowrap' }}>{heading}</th>)}</tr></thead>
               {groups.map((group) => (
                 <tbody key={group.key}>
@@ -290,15 +290,15 @@ function ProjectRequirements({ id }: { id: string }) {
                   {group.items.map((item) => (
                     <tr key={item.id}>
                       <td style={{ ...cell, whiteSpace: 'nowrap' }}>{item.code}</td>
-                      {!!numbers.size && <td style={{ ...cell, whiteSpace: 'nowrap', color: 'var(--text-secondary)' }} data-testid="aa-requirement-source-number">{numbers.get(item.id) ?? '—'}</td>}
-                      <td style={cell}>
+                      {!!numbers.size && <td data-label="원문 번호" style={{ ...cell, whiteSpace: 'nowrap', color: 'var(--text-secondary)' }} data-testid="aa-requirement-source-number">{numbers.get(item.id) ?? '—'}</td>}
+                      <td className="ui-cell-main" style={cell}>
                         <a href={`${detail}/requirements/${item.id}`} style={{ color: 'var(--text)', fontWeight: 600, textDecoration: 'none' }} data-testid="aa-requirement-trace-link">{item.title}</a>
                         {item.target && <div style={{ color: 'var(--text-secondary)', marginTop: 3 }}>{item.target}</div>}
                       </td>
                       <td style={{ ...cell, whiteSpace: 'nowrap' }}>{item.category ? categories[item.category] : '—'}</td>
-                      <td style={{ ...cell, whiteSpace: 'nowrap' }}>{priorities[item.priority]}</td>
+                      <td data-label="우선순위" style={{ ...cell, whiteSpace: 'nowrap' }}>{priorities[item.priority]}</td>
                       <td style={{ ...cell, whiteSpace: 'nowrap' }}>{statuses[item.status]}</td>
-                      <td style={cell}><TraceBadge item={item} model={model} href={`${detail}/requirements/${item.id}`} /></td>
+                      <td data-label="남은 일" style={cell}><TraceBadge item={item} model={model} href={`${detail}/requirements/${item.id}`} /></td>
                       <td style={cell}><div style={{ ...rowStyle, flexWrap: 'nowrap' }}>
                         <Button size="sm" disabled={busy} aria-label={`${item.code} 편집`} onClick={() => {
                           setEditor(item); setMeasurement({ ...(item.measurement ?? {}) }); setActionError(''); setConfirmDelete(null); setInUse(null);

@@ -118,7 +118,7 @@ export default function DashboardPage() {
               오늘의 카테고리: <span style={{ color: 'var(--text)', fontWeight: 500 }}>{autoResult.today_category}</span>
               <span style={{ marginLeft: 'auto', cursor: 'pointer', color: 'var(--text-muted)' }} {...clickable(() => setAutoResult(null))}><Icon name="x" /></span>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 12 }}>
               {autoResult.items?.map((r: any) => (
                 <div key={r.item.id} style={{ padding: '18px 20px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)', cursor: 'pointer' }}
                   {...clickable(() => router.push(`/contents/${r.item.id}/overview`))}>
@@ -139,7 +139,7 @@ export default function DashboardPage() {
                   )}
                   {/* 점수 */}
                   {r.scores && (
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginBottom: 10 }}>
+                    <div className="ui-grid ui-grid-2" style={{ '--cols': 'repeat(4, 1fr)', gap: 6, marginBottom: 10 }}>
                       {[
                         { key: 'search',        label: '검색성', color: 'var(--info)' },
                         { key: 'revenue',       label: '수익화', color: 'var(--success)' },
@@ -194,7 +194,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Pipeline + Quick Actions */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: 16, marginBottom: 16 }}>
+        <div className="ui-split ui-split-side" style={{ marginBottom: 16 }}>
 
           <Card>
             <CardHeader>
@@ -246,7 +246,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Recent Docs + Failed Jobs */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, marginBottom: 16 }}>
+        <div className="ui-split" style={{ marginBottom: 16 }}>
 
           <Card>
             <CardHeader>
@@ -327,11 +327,11 @@ export default function DashboardPage() {
             <LinkButton onClick={() => router.push('/contents')}>전체 보기 <Icon name="arrow-right" /></LinkButton>
           </CardHeader>
           {loading ? (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <table className="ui-stack-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <tbody><SkeletonTableRows rows={5} cols={5} /></tbody>
               </table>
             ) : recentContents.length === 0 ? <EmptyState icon="list" text={failed.has('contents') ? NOT_LOADED : '콘텐츠를 추가해보세요'} /> : (
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <table className="ui-stack-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid var(--border)' }}>
                   {['제목', '유형', '카테고리', '상태', '수정일'].map(h => (
@@ -343,7 +343,7 @@ export default function DashboardPage() {
                 {recentContents.map(c => (
                   <tr key={c.id} {...clickableRow(() => router.push(`/contents/${c.id}/overview`))}
                     className="ui-row" style={{ borderBottom: '1px solid var(--border)' }}>
-                    <td style={{ padding: '9px 10px', fontSize: 13, color: 'var(--text)', maxWidth: 240 }}>
+                    <td className="ui-cell-main" style={{ padding: '9px 10px', fontSize: 13, color: 'var(--text)', maxWidth: 240 }}>
                       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'block' }}>{c.title}</span>
                     </td>
                     <td style={{ padding: '9px 10px', fontSize: 12, color: 'var(--text-muted)' }}>{c.content_type === 'report' ? '리포트' : '계산기'}</td>

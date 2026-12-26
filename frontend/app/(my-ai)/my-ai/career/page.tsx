@@ -71,7 +71,7 @@ export default function CareerPage() {
 
   return (
     <div>
-      <div style={s.pageHeader}>
+      <div className="ui-head" style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 커리어</div>
           <div style={s.title}><Icon name="briefcase" /> 커리어</div>
@@ -85,15 +85,15 @@ export default function CareerPage() {
 
       {/* 유형 필터 */}
       <div style={s.filterRow}>
-        <div style={{ ...s.filterChip, ...(filter === '' ? s.filterActive : {}) }} {...clickable(() => setFilter(''))}>전체 ({records.length})</div>
+        <div className="ui-chip" style={{ ...s.filterChip, ...(filter === '' ? s.filterActive : {}) }} {...clickable(() => setFilter(''))}>전체 ({records.length})</div>
         {REC_TYPES.map(t => {
           const cnt = records.filter(r => r.record_type === t).length;
           if (!cnt && filter !== t) return null;
-          return <div key={t} style={{ ...s.filterChip, ...(filter === t ? s.filterActive : {}) }} {...clickable(() => setFilter(p => p === t ? '' : t))}>{t} ({cnt})</div>;
+          return <div key={t} className="ui-chip" style={{ ...s.filterChip, ...(filter === t ? s.filterActive : {}) }} {...clickable(() => setFilter(p => p === t ? '' : t))}>{t} ({cnt})</div>;
         })}
       </div>
 
-      <div style={s.twoCol}>
+      <div className="ui-cols-2" style={s.twoCol}>
         {/* 기록 목록 */}
         <div style={s.card}>
           <div style={s.cardTitle}>커리어 기록</div>
@@ -125,15 +125,15 @@ export default function CareerPage() {
 
       {modalOpen && (
         <div style={s.overlay} onClick={e => { if (e.target === e.currentTarget) setModalOpen(false); }}>
-          <div style={s.modal}>
+          <div className="ui-dialog" style={s.modal}>
             <div style={s.modalHeader}><span style={s.modalTitle}>커리어 기록 추가</span><span style={s.modalClose} {...clickable(() => setModalOpen(false))}>×</span></div>
             <div style={s.field}>
               <label style={s.label}>유형</label>
-              <div style={s.typeGrid}>{REC_TYPES.map(t => { const tc = TYPE_COLORS[t]; return <div key={t} style={{ ...s.typeChip, ...(form.record_type === t ? { background: tc.bg, borderColor: tc.color, color: tc.color, fontWeight: 600 } : {}) }} {...clickable(() => setForm(f => ({ ...f, record_type: t })))}>{t}</div>; })}</div>
+              <div style={s.typeGrid}>{REC_TYPES.map(t => { const tc = TYPE_COLORS[t]; return <div key={t} className="ui-chip" style={{ ...s.typeChip, ...(form.record_type === t ? { background: tc.bg, borderColor: tc.color, color: tc.color, fontWeight: 600 } : {}) }} {...clickable(() => setForm(f => ({ ...f, record_type: t })))}>{t}</div>; })}</div>
             </div>
             <div style={s.field}><label style={s.label}>내용 *</label><input style={s.input} placeholder="예: Next.js 마스터, 팀장 승진 목표, AWS SAA 취득" value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} /></div>
             <div style={s.field}><label style={s.label}>상세 내용</label><textarea style={{ ...s.input, height: 64, resize: 'vertical' as const }} placeholder="구체적인 계획이나 결과를 기록하세요" value={form.detail} onChange={e => setForm(f => ({ ...f, detail: e.target.value }))} /></div>
-            <div style={s.twoField}>
+            <div className="ui-cols-2" style={s.twoField}>
               <div><label style={s.label}>현재 연봉 (원, 선택)</label><input style={s.input} type="number" placeholder="50000000" value={form.salary} onChange={e => setForm(f => ({ ...f, salary: e.target.value }))} /></div>
               <div><label style={s.label}>날짜</label><input style={s.input} type="date" value={form.recorded_at} onChange={e => setForm(f => ({ ...f, recorded_at: e.target.value }))} /></div>
             </div>
@@ -157,7 +157,7 @@ const s: Record<string, React.CSSProperties> = {
   filterRow: { display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' as const },
   filterChip: { fontSize: 12, padding: '5px 12px', borderRadius: 12, border: '1px solid var(--border)', color: 'var(--text-secondary)', cursor: 'pointer', background: 'var(--surface)' },
   filterActive: { background: 'var(--surface-raised)', borderColor: 'var(--text)', color: 'var(--text)', fontWeight: 600 },
-  twoCol: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 },
+  twoCol: { gap: 14 },
   card: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px' },
   cardTitle: { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   empty: { fontSize: 13, color: 'var(--text-muted)', textAlign: 'center' as const, padding: '20px 0' },
@@ -180,7 +180,7 @@ const s: Record<string, React.CSSProperties> = {
   modalClose: { fontSize: 20, color: 'var(--text-muted)', cursor: 'pointer', lineHeight: 1 },
   typeGrid: { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 7 },
   typeChip: { padding: '7px', borderRadius: 8, border: '1px solid var(--border)', fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer', textAlign: 'center' as const, background: 'var(--bg)' },
-  twoField: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 },
+  twoField: { gap: 12, marginBottom: 14 },
   field: { marginBottom: 14 },
   label: { display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 500 },
   input: { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: 13, color: 'var(--text)', boxSizing: 'border-box' as const, background: 'var(--surface)' },

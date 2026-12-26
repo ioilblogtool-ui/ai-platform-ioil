@@ -161,7 +161,7 @@ export default function ContentDeployPage() {
             </div>
 
             {/* Environment + Status */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 14 }}>
               <div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>환경</div>
                 <div style={{ display: 'flex', gap: 6 }}>

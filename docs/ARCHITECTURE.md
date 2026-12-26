@@ -184,7 +184,7 @@ PipelineStepperFull (클릭)
 ### AA Studio 저장·발행
 
 ```
-Studio (studio-store, Zustand)
+Studio (studio-store, Zustand)   ※ 휴대폰은 StudioViewer(보기 전용)가 열리고 읽기 API만 부른다
   → 모든 모델 변경은 lib/aa/model-ops.ts 순수 함수로
   → autosave: PUT /api/aa/projects/{id}/architecture/draft  { baseRevision, model }   (본문 한도 2MB, 모델 1MB)
       ├── loadProject: 소유권 확인 (router.param)

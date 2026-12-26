@@ -137,7 +137,7 @@ export default function RealEstatePage() {
 
   return (
     <div>
-      <div style={s.pageHeader}>
+      <div className="ui-head" style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 부동산</div>
           <div style={s.title}><Icon name="home" /> 부동산 관심 매물</div>
@@ -151,7 +151,7 @@ export default function RealEstatePage() {
         </div>
       </div>
 
-      <div style={s.twoCol}>
+      <div className="ui-cols-2" style={s.twoCol}>
         {/* 관심 매물 목록 */}
         <div style={s.card}>
           <div style={s.cardTitle}>
@@ -208,7 +208,7 @@ export default function RealEstatePage() {
       {/* 매물 입력 모달 */}
       {modalOpen && (
         <div style={s.overlay} onClick={e => { if (e.target === e.currentTarget) setModalOpen(false); }}>
-          <div style={s.modal}>
+          <div className="ui-dialog" style={s.modal}>
             <div style={s.modalHeader}>
               <span style={s.modalTitle}>{modalMode === 'add' ? '매물 추가' : '매물 편집'}</span>
               <span style={s.modalClose} {...clickable(() => setModalOpen(false))}>×</span>
@@ -224,7 +224,7 @@ export default function RealEstatePage() {
               <input style={s.input} placeholder="예: 서울 서초구 반포동" value={form.address} onChange={e => setForm(f => ({ ...f, address: e.target.value }))} />
             </div>
 
-            <div style={s.twoFieldRow}>
+            <div className="ui-cols-2" style={s.twoFieldRow}>
               <div style={{ flex: 1 }}>
                 <label style={s.label}>면적 (㎡)</label>
                 <input style={s.input} type="number" placeholder="84" value={form.area_sqm} onChange={e => setForm(f => ({ ...f, area_sqm: e.target.value }))} />
@@ -274,7 +274,7 @@ const s: Record<string, React.CSSProperties> = {
   sub:            { fontSize: 12, color: 'var(--text-muted)', marginTop: 2 },
   btnPrimary:     { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: 'none', background: 'var(--action)', color: 'var(--on-action)', cursor: 'pointer' },
   btnSecondary:   { fontSize: 12, padding: '7px 14px', borderRadius: 8, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', cursor: 'pointer' },
-  twoCol:         { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 },
+  twoCol:         { gap: 14, marginBottom: 14 },
   card:           { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px' },
   cardTitle:      { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   cardAction:     { fontSize: 12, color: 'var(--text)', cursor: 'pointer', fontWeight: 400 },
@@ -302,7 +302,7 @@ const s: Record<string, React.CSSProperties> = {
   modalHeader:    { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
   modalTitle:     { fontSize: 16, fontWeight: 600, color: 'var(--text)' },
   modalClose:     { fontSize: 20, color: 'var(--text-muted)', cursor: 'pointer', lineHeight: 1 },
-  twoFieldRow:    { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 },
+  twoFieldRow:    { gap: 12, marginBottom: 14 },
   field:          { marginBottom: 14 },
   label:          { display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 6, fontWeight: 500 },
   input:          { width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: 13, color: 'var(--text)', boxSizing: 'border-box' as const, background: 'var(--surface)' },

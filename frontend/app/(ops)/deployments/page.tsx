@@ -90,7 +90,7 @@ export default function DeploymentsPage() {
       <div style={{ flex: 1, overflow: 'auto', padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {/* Stats row */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
+        <div className="ui-grid ui-grid-2" style={{ '--cols': 'repeat(4, 1fr)', gap: 10 }}>
           {[
             { label: '전체', value: stats.total, color: 'var(--text)' },
             { label: '성공', value: stats.success, color: 'var(--success)' },
@@ -106,7 +106,7 @@ export default function DeploymentsPage() {
 
         {/* Platform breakdown */}
         {Object.keys(byPlatform).length > 0 && (
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="ui-wrap" style={{ display: 'flex', gap: 8 }}>
             {Object.entries(byPlatform).map(([platform, count]) => {
               const m = PLATFORM_META[platform] || PLATFORM_META.other;
               return (
@@ -120,7 +120,7 @@ export default function DeploymentsPage() {
         )}
 
         {/* Filters + Refresh */}
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="ui-wrap" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {(['all', 'success', 'pending', 'failed'] as const).map(f => (
             <button key={f} onClick={() => setStatusFilter(f)} style={{
               padding: '5px 12px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
@@ -144,9 +144,9 @@ export default function DeploymentsPage() {
         ) : deployments.length === 0 ? (
           <Card><EmptyState icon="external" text="배포 이력이 없습니다" /></Card>
         ) : (
-          <Card style={{ padding: 0, overflowX: 'auto', flexShrink: 0 }}><div style={{ minWidth: 560 }}>
-            <div style={{
-              display: 'grid', gridTemplateColumns: COLUMNS,
+          <Card style={{ padding: 0, overflowX: 'auto', flexShrink: 0 }}><div className="ui-list" style={{ '--list-min': '560px' }}>
+            <div className="ui-list-row ui-list-head" style={{
+              '--cols': COLUMNS,
               padding: '10px 18px', borderBottom: '1px solid var(--border)',
               fontSize: 12, color: 'var(--text-muted)',
             }}>
@@ -156,13 +156,13 @@ export default function DeploymentsPage() {
               const pm = PLATFORM_META[dep.platform] || PLATFORM_META.other;
               const em = ENV_META[dep.environment] || ENV_META.prod;
               return (
-                <div key={dep.id} style={{
-                  display: 'grid', gridTemplateColumns: COLUMNS,
+                <div key={dep.id} className="ui-list-row" style={{
+                  '--cols': COLUMNS,
                   padding: '12px 18px', alignItems: 'center',
                   borderBottom: i < deployments.length - 1 ? '1px solid var(--border)' : 'none',
                   background: i % 2 === 0 ? 'transparent' : 'var(--surface)',
                 }}>
-                  <div style={{ minWidth: 0, paddingRight: 12 }}>
+                  <div className="ui-cell-main" style={{ minWidth: 0, paddingRight: 12 }}>
                     <div
                       {...clickable(dep.content_item_id && (() => router.push(`/contents/${dep.content_item_id}/deploy`)))}
                       style={{ ...ellipsis, fontSize: 13, color: 'var(--text)', cursor: dep.content_item_id ? 'pointer' : 'default' }}

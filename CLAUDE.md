@@ -176,7 +176,8 @@ ALTER TABLE generation_jobs ADD CONSTRAINT generation_jobs_status_check
 - 상태 표시는 `StatusBadge.tsx`의 `StatusText`(점 + 글자). 메뉴와 버튼은 한국어, 고유명사와 기술 용어는 영어
 - 차트에서 항목 구분은 무채색 농도 + 이름, 자산 증감은 `--gain`(빨강)·`--loss`(파랑)와 부호
 - 예외: AA 캔버스의 분류 색(`--aa-*`)은 아이콘에만 쓴다. Mermaid·README로 내보내는 글 안의 기호는 바꾸지 않는다
-- 모바일 대응 없음, 데스크톱 전용
+- 데스크톱이 기본이다. 720px 이하는 공통 틀만 맞춘다: 메뉴 서랍(`Sidebar.tsx`), 제목 줄 줄바꿈, 44px 버튼, 16px 입력 글자. 규칙은 `globals.css`의 "좁은 화면" 한 곳에 두고, 폭 기준을 바꾸면 `hooks/useDrawer.ts`와 `hooks/usePhoneDetail.ts`의 `matchMedia`도 고친다. AA Studio 편집은 데스크톱 전용이고, 휴대폰에서는 보기 화면이 열린다
+  - 새 화면의 틀은 `ui-shell`·`PageHeader`·`ui-page-actions`, 두 칸 카드는 `ui-split`을 쓴다. 나만의 AI의 칸 나누기는 `ui-cols-*`, 입력창은 `ui-dialog`, 목록과 상세는 `ui-pair`와 `hooks/usePhoneDetail.ts`(좁으면 하나씩 보이고 뒤로 가기로 목록에 돌아온다)를 쓴다. 칸 비율을 화면이 정할 때는 `ui-grid`와 `--cols`, 표는 `ui-stack-table`(제목 칸에 `ui-cell-main`, 값만 보고 알 수 없는 칸에 `data-label`), 칸으로 만든 목록은 `ui-list`·`ui-list-row`를 쓴다. 메뉴 서랍의 동작은 `hooks/useDrawer.ts`에 있다. 좁아져도 버튼이 화면 밖으로 나가지 않게 하고, 넓은 표는 `overflow: auto` 안에 둔다 (`frontend/e2e/mobile.spec.ts`)
 
 ### Content [id] 탭 레이아웃
 - `frontend/app/(ops)/contents/[id]/layout.tsx` 에서 탭 네비게이션 + 상태 전환 관리
@@ -249,6 +250,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 내부 구성(Drill-down)은 `ownerComponentId`가 있는 kind `logical` View다. 최상위는 `view_logical` 하나이고 한 단계만 있다(V20). Logical View를 찾을 때 `kind === 'logical'`이 아니라 id `view_logical`을 쓴다. 이름·주인 규칙은 `backend/lib/aa/detail-views.js`와 `frontend/lib/aa/detail-views.ts`에 있고, 바꾸면 둘 다 고친다(`frontend/test/aa/detail-views.test.mjs`가 견준다)
   - 내부에만 그려진 컴포넌트는 주인과 함께 배포된다고 보고 실행 위치·구현 집계에서 뺀다. 요구사항 연결은 이은 컴포넌트에만 두고 부모로 옮기지 않는다
   - 주인을 지우면 내부 구성과 거기에만 있던 컴포넌트도 지운다. 주인은 Logical에서 노드만 뺄 수 없다
+- 휴대폰 보기(`StudioViewer.tsx`): `StudioEntry.tsx`가 폭 720px 이하나 눕힌 휴대폰이면 연다. 편집 스토어의 `load()`는 끊긴 연결을 고쳐 저장할 수 있어 쓰지 않고, 읽기 API만 부른다. 캔버스 노드는 편집 Studio와 함께 쓰므로, 노드에 편집 동작을 더하면 `useViewer()`가 있을 때 막는다
 - AWS 노드의 사양 글자와 계정·VPC·AZ 상자의 합계는 `lib/aa/aws-capacity.ts`가 속성에서 계산하고 저장하지 않는다. 규격에서 vCPU·메모리를 계산하는 것은 비율이 일정한 c·m·r 5세대 이상뿐이고, 나머지는 직접 적는다
 - 자동 정렬은 `lib/aa/auto-layout.ts`(ELK 입력·AZ 줄 맞춤·검사)와 `layout-engine.ts`(Web Worker, 처음 누를 때 불러옴). store의 `alignView`가 되돌리기 한 번으로 넣고, 실패하거나 그사이 모델이 바뀌면 결과를 버린다. 선 경로는 `edge-routes.ts`가 상자 위치에서 계산하고 저장하지 않는다
 - 표현 수준(개요·상세·기술)은 `detail-level.ts`. 브라우저에만 저장하고 모델에 넣지 않는다. 정렬은 가장 큰 기술 수준 크기로 계산한다

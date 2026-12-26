@@ -94,7 +94,7 @@ export default function MyAiShell({ children }: { children: React.ReactNode }) {
               })}
             </nav>
             <div className="ui-topbar-side">
-              {userName && <span style={{ fontSize: 12, color: 'var(--text-muted)', marginRight: 8 }}>{userName}</span>}
+              {userName && <span className="ui-topbar-user">{userName}</span>}
               <Link href="/my-ai/setup" className="ui-btn ui-btn-ghost ui-btn-icon" aria-label="모듈 설정" title="모듈 설정"><Icon name="settings" /></Link>
               <SwitchService className="ui-btn ui-btn-ghost" />
             </div>
@@ -102,7 +102,7 @@ export default function MyAiShell({ children }: { children: React.ReactNode }) {
         )}
       </header>
       {signedIn && (
-        <main style={{ flex: 1, boxSizing: 'border-box', width: '100%', maxWidth: 1152, margin: '0 auto', padding: '32px 24px 48px' }}>
+        <main className="ui-page">
           {children}
         </main>
       )}
