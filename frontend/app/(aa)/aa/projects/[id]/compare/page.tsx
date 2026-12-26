@@ -106,7 +106,7 @@ function Compare({ id }: { id: string }) {
     <>
       <PageHeader title="버전 비교" badge={name || undefined}
         breadcrumbs={[{ label: 'AA Workbench', href: '/aa/projects' }, { label: name || '프로젝트', href: base }, { label: '버전', href: `${base}/versions` }]}
-        actions={<div style={{ display: 'flex', gap: 8 }}>
+        actions={<div className="ui-page-actions">
           <Button onClick={() => router.push(`${base}/versions`)}>버전</Button>
           <Button variant="primary" onClick={() => router.push(`${base}/architecture`)}>Studio 열기 <Icon name="chevron-right" /></Button>
         </div>}

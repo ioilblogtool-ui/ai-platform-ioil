@@ -74,14 +74,14 @@ export default function CasesPage() {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+        <div className="ui-grid ui-grid-2" style={{ '--cols': 'repeat(4, 1fr)', gap: 12 }}>
           <Stat label="케이스" value={`${rows.length}건`} />
           {KINDS.map(k => <Stat key={k} label={KIND_LABEL[k]} value={`${rows.filter(c => c.kind === k).length}건`} color={KIND_COLOR[k]} />)}
         </div>
 
         {showForm && <NewCaseForm lists={lists} onCreated={(c) => router.push(`/casebook/cases/${c.id}`)} />}
 
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div className="ui-wrap" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {!dueOnly && <>
           <select value={filter.kind} onChange={(e) => setFilter(f => ({ ...f, kind: e.target.value }))} style={selectStyle} aria-label="종류">
             <option value="">모든 종류</option>
@@ -97,11 +97,11 @@ export default function CasesPage() {
         </div>
 
         <ErrorLine message={error} />
-        <Card style={{ padding: 0, overflow: 'hidden' }}>
+        <Card style={{ padding: 0, overflow: 'auto', flex: 'none' }}>
           {!loading && rows.length === 0 ? (
             <EmptyState icon="list" text="케이스가 없습니다" />
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <table className="ui-stack-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr>
                   {['시작 월', '종류', '패키지', '단계', '구간', '그룹', 'AI', '이벤트', '소요', '원문'].map(h => <th key={h} style={thStyle}>{h}</th>)}
@@ -112,16 +112,16 @@ export default function CasesPage() {
                   const raw = RAW_STATE[rawDeleteState(c, today)];
                   return (
                     <tr key={c.id} {...clickableRow(() => router.push(`/casebook/cases/${c.id}`))} style={{ cursor: 'pointer' }}>
-                      <td style={tdStyle}>{c.started_month}</td>
+                      <td className="ui-cell-main" style={tdStyle}>{c.started_month}</td>
                       <td style={tdStyle}><Pill text={KIND_LABEL[c.kind]} color={KIND_COLOR[c.kind]} /></td>
                       <td style={tdStyle}><CodeText lists={lists} listKey="package" code={c.package_code} /></td>
                       <td style={tdStyle}><CodeText lists={lists} listKey="stage" code={c.stage} /></td>
-                      <td style={tdStyle}><CodeText lists={lists} listKey="career_band" code={c.career_band} /></td>
-                      <td style={tdStyle}><CodeText lists={lists} listKey="role_group" code={c.role_group} /></td>
-                      <td style={tdStyle}>{c.ai_used ? '사용' : '—'}</td>
-                      <td style={tdStyle}>{c.event_count ?? 0}</td>
-                      <td style={tdStyle}>{formatMinutes(c.total_minutes ?? 0)}</td>
-                      <td style={tdStyle}>
+                      <td data-label="구간" style={tdStyle}><CodeText lists={lists} listKey="career_band" code={c.career_band} /></td>
+                      <td data-label="그룹" style={tdStyle}><CodeText lists={lists} listKey="role_group" code={c.role_group} /></td>
+                      <td data-label="AI" style={tdStyle}>{c.ai_used ? '사용' : '—'}</td>
+                      <td data-label="이벤트" style={tdStyle}>{c.event_count ?? 0}</td>
+                      <td data-label="소요" style={tdStyle}>{formatMinutes(c.total_minutes ?? 0)}</td>
+                      <td data-label="원문" style={tdStyle}>
                         {raw ? <Pill text={raw.text} color={raw.color} /> : (c.raw_delete_due_at ?? '—')}
                         {dueOnly && <div style={{ marginTop: 4, color: 'var(--text-muted)' }}>{c.raw_delete_due_at}</div>}
                       </td>
@@ -176,7 +176,7 @@ function NewCaseForm({ lists, onCreated }: { lists: ReturnType<typeof useCodeLis
   return (
     <Card style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>원문·개인정보는 적지 않습니다. 코드와 월 단위 날짜만 기록합니다.</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
+      <div className="ui-grid ui-grid-2" style={{ '--cols': 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
         <Field label="종류">
           <select value={form.kind} onChange={(e) => set('kind', e.target.value as CaseKind)} style={selectStyle}>
             {KINDS.map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}

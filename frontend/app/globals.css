@@ -216,6 +216,73 @@ body:has([data-theme]) { background: var(--bg); }
   .ui-topbar-nav { order: 1; flex: 1 0 100%; height: 44px; margin-left: -12px; }
 }
 
+/* ── 서비스 화면 틀: 왼쪽 메뉴 + 본문 ── */
+.ui-shell { display: flex; min-height: 100vh; min-height: 100dvh; }
+.ui-shell-fixed { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+.ui-sidebar {
+  flex: none; box-sizing: border-box; width: 240px; height: 100vh; height: 100dvh; padding: 20px 12px 16px; overflow: hidden auto;
+  position: sticky; top: 0; display: flex; flex-direction: column; background: var(--bg); border-right: 1px solid var(--border);
+}
+.ui-sidebar[data-collapsed] { width: 64px; }
+.ui-mobilebar, .ui-btn.ui-sidebar-close { display: none; }
+.ui-topbar-user { margin-right: 8px; font-size: 12px; color: var(--text-muted); }
+.ui-page { flex: 1; box-sizing: border-box; width: 100%; max-width: 1152px; margin: 0 auto; padding: 32px 24px 48px; }
+
+.ui-page-header {
+  flex: none; box-sizing: border-box; min-height: 72px; padding: 12px 32px; background: var(--bg);
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.ui-page-header h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-breadcrumbs { display: flex; gap: 6px; font-size: 12px; line-height: 16px; color: var(--text-muted); }
+.ui-page-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+
+/* 콘텐츠 상세: 머리말은 고정하고 탭 내용만 스크롤한다 */
+.ui-content-detail { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.ui-content-head { padding: 14px 32px 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.ui-content-pad { padding: 12px 32px 0; }
+.ui-content-body { flex: 1; overflow: auto; }
+
+/* 두 칸으로 놓는 카드. 좁은 화면에서는 한 줄로 내려온다 */
+.ui-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.ui-split-side { grid-template-columns: minmax(0, 1fr) 300px; }
+
+/* 나만의 AI의 칸 나누기. 간격은 화면이 정하고, 좁은 화면에서 줄어드는 규칙은 아래 "좁은 화면"에 있다 */
+.ui-cols-2, .ui-cols-3, .ui-cols-4, .ui-cols-lead, .ui-cols-cards { display: grid; }
+.ui-cols-2 { grid-template-columns: 1fr 1fr; }
+.ui-cols-3, .ui-cols-cards { grid-template-columns: repeat(3, 1fr); }
+.ui-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ui-cols-lead { grid-template-columns: 2fr 1fr 1fr; }
+.ui-meter-row { display: flex; align-items: center; gap: 24px; }
+.ui-meter-row > :last-child { flex: none; width: 280px; }
+.ui-chart-row { display: flex; align-items: flex-start; gap: 16px; }
+.ui-chart-row > :first-child { flex: none; }
+.ui-chart-row > :last-child { flex: 1; min-width: 0; }
+.ui-reader { display: flex; min-height: 400px; }
+.ui-reader-list { flex: none; width: 220px; max-height: 560px; overflow-y: auto; border-right: 1px solid var(--border); }
+.ui-reader-body { flex: 1; min-width: 0; padding-left: 24px; }
+.ui-table-scroll { overflow-x: auto; }
+
+/* 목록과 상세를 나란히 놓는 화면. 좁은 화면에서는 하나씩 보인다 (hooks/usePhoneDetail.ts) */
+.ui-cols-recruit { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.ui-job-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 64px 32px; gap: 10px; align-items: center; }
+.ui-job-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-phone-only { display: none; }
+.ui-phone-only.ui-btn { display: none; }
+
+/* 화면이 --cols로 칸 비율을 정하는 칸 나누기와 목록 */
+.ui-grid, .ui-list-row { display: grid; grid-template-columns: var(--cols); }
+.ui-list { min-width: var(--list-min); }
+.ui-code-row { display: grid; grid-template-columns: 1fr 1.4fr auto auto auto; gap: 6px; align-items: center; }
+
+/* 채팅 */
+.ui-sidebar-chat { padding: 0; overflow: hidden; }
+.ui-chat-list { flex: 1; overflow: auto; padding: 0 12px; }
+.ui-chat-head { display: flex; align-items: center; flex: none; height: 56px; padding: 0 32px; border-bottom: 1px solid var(--border); }
+.ui-chat-body { padding: 32px; }
+.ui-chat-input { padding: 0 32px 24px; }
+.ui-board { flex: 1; overflow: auto; padding: 24px; display: flex; gap: 16px; align-items: flex-start; }
+.ui-board-col { flex: none; width: 280px; }
+
 /* ── 단계별 개수 칸 ── */
 .ui-stage {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px;
@@ -274,5 +341,124 @@ button.ui-row { background: none; }
 }
 
 /* AA 캔버스: 연결점은 쓸 때만 보인다 (평소에는 화살표를 가린다) */
+/* 휴대폰용 Studio 보기 (StudioViewer): 고른 항목의 정보는 아래, 눕히면 옆 */
+.ui-viewer-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ui-viewer-sheet { flex: none; max-height: 46%; border-top: 1px solid var(--border-strong); }
+@media (orientation: landscape) {
+  .ui-viewer-body { flex-direction: row; }
+  .ui-viewer-sheet { width: 45%; max-height: none; border-top: 0; border-left: 1px solid var(--border-strong); }
+}
+
 .react-flow__node .react-flow__handle { opacity: 0; }
 .react-flow__node:hover > * > .react-flow__handle, .react-flow__node.selected .react-flow__handle, .react-flow__handle.connectingto, .react-flow__handle.connectingfrom { opacity: 1; }
+
+/* ── 좁은 화면(720px 이하). 폭 기준은 Sidebar.tsx의 matchMedia와 같다 ── */
+@media (max-width: 720px) {
+  .ui-shell { flex-direction: column; }
+  .ui-mobilebar {
+    display: flex; align-items: center; gap: 4px; flex: none; box-sizing: border-box; height: 52px; padding: 0 16px 0 6px;
+    position: sticky; top: 0; z-index: 100; background: var(--bg); border-bottom: 1px solid var(--border);
+  }
+  .ui-backdrop { position: fixed; inset: 0; z-index: 110; background: var(--overlay); }
+  .ui-sidebar {
+    position: fixed; inset: 0 auto 0 0; z-index: 111; width: min(280px, 84vw); padding-top: 12px;
+    visibility: hidden; transform: translateX(-100%); transition: transform 160ms, visibility 160ms;
+  }
+  .ui-sidebar[data-open] { visibility: visible; transform: none; transition: transform 160ms; }
+  .ui-btn.ui-sidebar-close { display: inline-flex; }
+  .ui-sidebar-fold { display: none; }
+
+  .ui-topbar { padding: 0 8px 0 16px; column-gap: 8px; }
+  .ui-topbar-user, .ui-topbar-side .ui-btn span { display: none; }
+  .ui-page { padding: 20px 16px 40px; }
+
+  /* 버튼이 제목을 덮지 않게 둘째 줄로 내린다 */
+  .ui-page-header, .ui-content-head { flex-wrap: wrap; gap: 8px 16px; }
+  .ui-page-header { min-height: 0; padding: 12px 16px; }
+  .ui-page-header h1 { white-space: normal; overflow-wrap: anywhere; }
+  .ui-breadcrumbs, .ui-page-actions { flex-wrap: wrap; }
+  .ui-page-actions { flex: 0 1 auto; }
+  .ui-split, .ui-cols-2 { grid-template-columns: minmax(0, 1fr); }
+  .ui-cols-3, .ui-cols-4, .ui-cols-lead, .ui-cols-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ui-cols-3 > :first-child, .ui-cols-lead > :first-child { grid-column: 1 / -1; }
+  .ui-head { flex-wrap: wrap; gap: 12px; }
+  .ui-head > div, .ui-wrap { flex-wrap: wrap; }
+  .ui-meter-row, .ui-chart-row, .ui-reader { flex-direction: column; align-items: stretch; }
+  .ui-meter-row { gap: 12px; }
+  .ui-meter-row > :last-child { width: auto; }
+  .ui-chart-row > :first-child { align-self: center; }
+  .ui-chart-row > :last-child, .ui-reader-body { flex: none; }
+  .ui-reader { min-height: 0; }
+  .ui-reader-list { width: auto; max-height: 176px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .ui-reader-body { padding: 16px 0 0; }
+  .ui-table-scroll table { white-space: nowrap; }
+  .ui-dialog { box-sizing: border-box; max-width: calc(100vw - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
+  .ui-desktop-only { display: none; }
+  .ui-phone-only.ui-btn { display: inline-flex; margin: -8px 0 8px -12px; }
+
+  /* 화면마다 inline으로 적은 너비와 높이보다 앞서야 한다 */
+  .ui-wide { flex: 1 1 100% !important; }
+  .ui-form-row { flex-wrap: wrap; }
+  .ui-form-row > .ui-wide { order: 1; }
+
+  .ui-cols-recruit { grid-template-columns: minmax(0, 1fr); }
+  .ui-pair [data-scroll], .ui-pair > [data-scroll] { height: auto !important; max-height: none !important; }
+  .ui-pair:not([data-open]) > :last-child, .ui-pair[data-open] > :first-child { display: none !important; }
+  .ui-pair-page[data-open] > :not(.ui-pair) { display: none !important; }
+  .ui-job-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .ui-job-title { white-space: normal; overflow-wrap: anywhere; }
+  .ui-phone-only { display: block; }
+  .ui-pair > * { flex: 1 1 auto !important; min-width: 0; border-right: 0 !important; }
+
+  .ui-grid { grid-template-columns: minmax(0, 1fr); }
+  .ui-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ui-code-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ui-code-row > :nth-child(2) { grid-column: span 2; }
+
+  /* 표 한 줄을 이름 + 나머지 값으로 접는다. 값만 보고 알 수 없는 칸은 data-label로 이름을 붙인다 */
+  .ui-stack-table, .ui-stack-table tbody { display: block; min-width: 0 !important; }
+  .ui-stack-table thead, .ui-list-head { display: none; }
+  .ui-stack-table tr, .ui-list-row:not(.ui-list-head) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; position: relative; }
+  .ui-stack-table tr { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .ui-stack-table :is(td, th) { display: flex; align-items: center; gap: 6px; width: auto; max-width: none !important; padding: 0 !important; border: 0 !important; background: none !important; }
+  .ui-stack-table td[data-label]::before { content: attr(data-label); flex: none; font: 400 12px/16px var(--font-sans); color: var(--text-muted); }
+  .ui-stack-table :is(td[colspan], th[colspan], .ui-cell-main, .ui-cell-wide) { display: block; flex: 1 1 100%; min-width: 0; }
+  .ui-stack-table td:has(.ui-skeleton) { display: block; flex: 1 1 60px; }
+  .ui-cell-main { flex: 1 1 100%; min-width: 0; order: -1; }
+  .ui-stack-table .ui-cell-corner { position: absolute !important; top: 4px; right: 4px; }
+  .ui-stack-table tr:has(.ui-cell-corner) .ui-cell-main { padding-right: 44px !important; }
+  .ui-list { min-width: 0; }
+  .ui-list-row > :last-child { margin-left: auto; }
+
+  .ui-sidebar-chat { overflow: hidden auto; }
+  .ui-chat-list { flex: 1 0 auto; overflow: visible; }
+  .ui-chat-head { height: auto; min-height: 44px; padding: 0 16px; }
+  .ui-chat-head[data-empty] { display: none; }
+  .ui-chat-body { padding: 20px 16px; }
+  .ui-chat-input { padding: 0 16px 12px; }
+  .ui-board { flex-direction: column; align-items: stretch; padding: 16px; }
+  .ui-board-col { width: auto; }
+
+  /* 머리말이 길어 탭 내용이 좁아지므로 화면 전체를 스크롤한다 */
+  .ui-content-detail { overflow: auto; }
+  .ui-content-head { padding: 12px 16px 0; }
+  .ui-content-pad { padding: 12px 16px 0; }
+  .ui-content-body { flex: 1 0 auto; overflow: visible; }
+
+  /* 손가락으로 누를 수 있는 크기 */
+  .ui-btn, .ui-btn-sm, .ui-nav, .ui-input { height: 44px; }
+  .ui-btn-icon, .ui-btn-icon.ui-btn-sm { width: 44px; }
+  .ui-tab { min-height: 44px; }
+  .ui-page button:not(.ui-link) { min-height: 44px; }
+  /* Studio 캔버스의 도구는 크기가 정해져 있어 뺀다 */
+  .ui-shell:not(:has(.react-flow)) button:not([class*="ui-"]) { min-height: 44px; }
+  .ui-shell:not(:has(.react-flow)) button[aria-label]:not([class*="ui-"]) { min-width: 44px; }
+  .ui-page span[role="button"], .ui-chip { display: inline-flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-width: 44px; min-height: 44px; }
+  textarea.ui-input { height: auto; }
+  /* iOS는 16px보다 작은 입력칸을 누르면 화면을 확대한다. 화면마다 inline으로 적은 크기보다 앞서야 한다 */
+  [data-theme] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) { font-size: 16px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-sidebar, .ui-sidebar[data-open] { transition: none; }
+}

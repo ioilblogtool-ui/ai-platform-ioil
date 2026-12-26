@@ -54,7 +54,7 @@ export default function YearSummaryCard({ firstDate, lastDate, milestones }: {
         : !summary ? <div style={st.empty}>{year}년에는 저장한 스냅샷이 없습니다.</div>
         : (
           <>
-            <div style={st.stats}>
+            <div className="ui-cols-4" style={st.stats}>
               {[
                 { label: '순자산 변화', value: signed(summary.change), color: changeColor(summary.change), sub: summary.changePct === null ? null : `${summary.changePct > 0 ? '+' : ''}${summary.changePct.toFixed(1)}%` },
                 { label: '자산 변화', value: signed(summary.assetChange) },
@@ -68,7 +68,7 @@ export default function YearSummaryCard({ firstDate, lastDate, milestones }: {
                 </div>
               ))}
             </div>
-            <table style={st.table}>
+            <div className="ui-table-scroll"><table style={st.table}>
               <thead>
                 <tr>
                   <th style={st.th}>월</th>
@@ -89,7 +89,7 @@ export default function YearSummaryCard({ firstDate, lastDate, milestones }: {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
             <div style={st.note}>
               {summary.change === null
                 ? '비교할 기록이 하나 더 있으면 변화를 계산합니다.'
@@ -107,7 +107,7 @@ const st: Record<string, React.CSSProperties> = {
   card:  { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '18px', marginBottom: 16 },
   head:  { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   title: { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' },
-  stats: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, marginBottom: 14 },
+  stats: { gap: 12, marginBottom: 14 },
   label: { fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 },
   value: { fontSize: 20, fontWeight: 600, fontFamily: 'var(--font-mono)', margin: '2px 0' },
   empty: { fontSize: 13, color: 'var(--text-muted)', textAlign: 'center', padding: '16px 0' },

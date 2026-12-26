@@ -4,12 +4,12 @@
 import { use } from 'react';
 import dynamic from 'next/dynamic';
 
-const ArchitectureStudio = dynamic(() => import('@/components/aa/studio/ArchitectureStudio'), {
+const StudioEntry = dynamic(() => import('@/components/aa/studio/StudioEntry'), {
   ssr: false,
   loading: () => <div style={{ height: '100vh', background: 'var(--bg)', color: 'var(--text-muted)', padding: 24, fontSize: 13 }}>Studio 불러오는 중…</div>,
 });
 
 export default function ArchitecturePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  return <ArchitectureStudio projectId={id} />;
+  return <StudioEntry projectId={id} />;
 }

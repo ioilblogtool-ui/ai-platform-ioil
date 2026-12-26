@@ -51,7 +51,7 @@ export default function AiUsagePage() {
 
         {selected && (
           <>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>
+            <div className="ui-grid ui-grid-2" style={{ '--cols': 'repeat(4, 1fr)', gap: 10 }}>
               <Stat label="예상 비용" value={formatUsd(selected.cost_usd)} />
               <Stat label="호출" value={`${formatCount(selected.calls)}회`} />
               <Stat label="입력 토큰" value={formatCount(selected.input_tokens)} />
@@ -91,7 +91,7 @@ function UsageTable({ title, name, rows }: { title: string; name: string; rows: 
     <Card>
       <CardHeader><CardTitle>{title}</CardTitle></CardHeader>
       {/* 표마다 열 너비가 같아야 위아래로 비교하기 쉽다 */}
-      <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
+      <table className="ui-stack-table" style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
         <thead>
           <tr>
             <th style={{ ...thStyle, textAlign: 'left', width: '36%' }}>{name}</th>
@@ -101,11 +101,11 @@ function UsageTable({ title, name, rows }: { title: string; name: string; rows: 
         <tbody>
           {rows.map((r) => (
             <tr key={r.key}>
-              <td style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit' }}>{r.name}</td>
-              <td style={tdStyle}>{formatCount(r.calls)}회</td>
-              <td style={tdStyle}>{formatCount(r.input_tokens)}</td>
-              <td style={tdStyle}>{formatCount(r.output_tokens)}</td>
-              <td style={{ ...tdStyle, fontWeight: 600 }}>{formatUsd(r.cost_usd)}</td>
+              <td className="ui-cell-main" style={{ ...tdStyle, textAlign: 'left', fontFamily: 'inherit' }}>{r.name}</td>
+              <td data-label="호출" style={tdStyle}>{formatCount(r.calls)}회</td>
+              <td data-label="입력" style={tdStyle}>{formatCount(r.input_tokens)}</td>
+              <td data-label="출력" style={tdStyle}>{formatCount(r.output_tokens)}</td>
+              <td data-label="비용" style={{ ...tdStyle, fontWeight: 600 }}>{formatUsd(r.cost_usd)}</td>
             </tr>
           ))}
         </tbody>

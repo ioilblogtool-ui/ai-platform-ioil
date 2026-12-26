@@ -13,6 +13,7 @@ import Link from 'next/link';
 import Brand from '@/components/Brand';
 import Icon from '@/components/Icon';
 import { SwitchService } from '@/components/ServiceNav';
+import { useDrawer } from '@/hooks/useDrawer';
 import { clickable } from '@/lib/clickable';
 import { bodySearchQuery, conversationToMarkdown, markdownFileName, withBodyMatches } from '@/lib/chat-export';
 import { CHAT_MODELS, DEFAULT_CHAT_MODEL, loadChatModel, saveChatModel, toChatModel, type ChatModelKey } from '@/lib/chat-models';
@@ -41,6 +42,7 @@ export default function Dashboard() {
 
   const [user, setUser] = useState<any>(null);
   const [tab, setTab] = useState<Tab>('chat');
+  const { open: menuOpen, show: showMenu, close: closeMenu, dismiss: dismissMenu, drawer, menuButton } = useDrawer('chat');
   const [projects, setProjects] = useState<Project[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
@@ -275,16 +277,29 @@ export default function Dashboard() {
   const bodySearching = Boolean(bodyQuery) && !currentBody;
   const shownConversations = withBodyMatches(conversations, search, currentBody?.matches ?? {});
 
+  const viewTitle = tab === 'chat'
+    ? (activeConvId ? conversations.find(c => c.id === activeConvId)?.title || '대화' : '새 대화')
+    : (activeProjectId ? projects.find(p => p.id === activeProjectId)?.name : '프로젝트 보드');
   const fmtTokens = (n: number) => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : `${n}`;
 
   return (
-    <div style={{ display: 'flex', height: '100vh', background: 'var(--bg)', color: 'var(--text)', fontFamily: 'var(--font-sans)', fontSize: 14 }}>
+    <div className="ui-shell ui-shell-fixed" style={{ background: 'var(--bg)', color: 'var(--text)', fontFamily: 'var(--font-sans)', fontSize: 14 }}>
+
+      <div className="ui-mobilebar">
+        <button ref={menuButton} type="button" className="ui-btn ui-btn-ghost ui-btn-icon" aria-label="메뉴 열기" aria-expanded={menuOpen} aria-controls="chat-menu" onClick={showMenu}><Icon name="menu" size={20} /></button>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 16, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{viewTitle}</span>
+        {tab === 'chat' && <button type="button" onClick={newChat} className="ui-btn ui-btn-ghost ui-btn-icon" aria-label="새 대화 시작"><Icon name="plus" size={20} /></button>}
+      </div>
+      {menuOpen && <div className="ui-backdrop" aria-hidden="true" onClick={closeMenu} />}
 
       {/* 사이드바 */}
-      <aside style={{ width: 240, flexShrink: 0, background: 'var(--bg)', borderRight: '1px solid var(--border)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+      <aside ref={drawer} id="chat-menu" className="ui-sidebar ui-sidebar-chat" data-open={menuOpen || undefined}>
 
         <div style={{ padding: '20px 22px 12px' }}>
-          <Brand />
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            <Brand />
+            <button type="button" className="ui-btn ui-btn-ghost ui-btn-icon ui-sidebar-close" aria-label="메뉴 닫기" onClick={closeMenu}><Icon name="x" size={20} /></button>
+          </div>
           <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, lineHeight: '20px', color: 'var(--text-secondary)' }}>
             <Icon name="chat" /> AI 채팅
           </div>
@@ -302,7 +317,7 @@ export default function Dashboard() {
         {/* 새 대화 버튼 (채팅 탭일 때만) */}
         {tab === 'chat' && (
           <div style={{ padding: '10px 12px 6px' }}>
-            <button onClick={newChat} className="ui-btn" style={{ width: '100%' }}><Icon name="plus" /> 새 대화</button>
+            <button onClick={() => { newChat(); dismissMenu(); }} className="ui-btn" style={{ width: '100%' }}><Icon name="plus" /> 새 대화</button>
           </div>
         )}
 
@@ -310,7 +325,7 @@ export default function Dashboard() {
         <div style={{ padding: tab === 'chat' ? '0 12px 8px' : '10px 12px 8px' }}>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '4px 4px 6px' }}>프로젝트</div>
           {projects.map(p => (
-            <button key={p.id} onClick={() => selectProject(p.id)} className="ui-nav" aria-current={activeProjectId === p.id ? 'page' : undefined} title={p.name}>
+            <button key={p.id} onClick={() => { selectProject(p.id); if (tab === 'board') dismissMenu(); }} className="ui-nav" aria-current={activeProjectId === p.id ? 'page' : undefined} title={p.name}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
             </button>
           ))}
@@ -333,7 +348,7 @@ export default function Dashboard() {
 
         {/* 대화 목록 (채팅 탭) */}
         {tab === 'chat' && (
-          <div style={{ flex: 1, overflow: 'auto', padding: '0 12px' }}>
+          <div className="ui-chat-list">
             <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '4px 4px 6px' }}>대화</div>
             {conversations.length > 0 && (
               <input
@@ -353,7 +368,7 @@ export default function Dashboard() {
             )}
             {shownConversations.map(({ item: c, snippet }) => (
               <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                <button onClick={() => openConversation(c.id)} className="ui-nav" aria-current={activeConvId === c.id ? 'page' : undefined} title={c.title} style={{ minWidth: 0 }}>
+                <button onClick={() => { openConversation(c.id); dismissMenu(); }} className="ui-nav" aria-current={activeConvId === c.id ? 'page' : undefined} title={c.title} style={{ minWidth: 0 }}>
                   <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.title}</span>
                     {snippet && <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis' }}>{snippet}</span>}
@@ -384,10 +399,8 @@ export default function Dashboard() {
       {tab === 'chat' ? (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           {/* 상단바 */}
-          <div style={{ height: 56, flex: 'none', padding: '0 32px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 16, fontWeight: 500 }}>
-              {activeConvId ? conversations.find(c => c.id === activeConvId)?.title || '대화' : '새 대화'}
-            </span>
+          <div className="ui-chat-head" data-empty={!activeConvId || undefined} style={{ justifyContent: 'space-between' }}>
+            <span className="ui-desktop-only" style={{ fontSize: 16, fontWeight: 500 }}>{viewTitle}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               {activeConvId && convTokens[activeConvId] > 0 && (
                 <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
@@ -404,7 +417,7 @@ export default function Dashboard() {
 
           {/* 메시지 */}
           <div style={{ flex: 1, overflow: 'auto' }}>
-            <div style={{ boxSizing: 'border-box', minHeight: '100%', width: '100%', maxWidth: 800, margin: '0 auto', padding: 32, display: 'flex', flexDirection: 'column', gap: 24 }}>
+            <div className="ui-chat-body" style={{ boxSizing: 'border-box', minHeight: '100%', width: '100%', maxWidth: 800, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 24 }}>
             {opening && <div role="status" style={{ margin: 'auto', fontSize: 13, color: 'var(--text-muted)' }}>대화를 불러오는 중…</div>}
             {openError && activeConvId && (
               <div role="alert" style={{ margin: 'auto', textAlign: 'center', fontSize: 13, color: 'var(--danger)' }}>
@@ -450,17 +463,18 @@ export default function Dashboard() {
           </div>
 
           {/* 입력창 */}
-          <div style={{ boxSizing: 'border-box', width: '100%', maxWidth: 800, margin: '0 auto', padding: '0 32px 24px' }}>
+          <div className="ui-chat-input" style={{ boxSizing: 'border-box', width: '100%', maxWidth: 800, margin: '0 auto' }}>
             {needsProject && (
               <div role="status" style={{ fontSize: 12, color: 'var(--text)', marginBottom: 8 }}>
-                왼쪽에서 프로젝트를 선택하거나 새로 만든 뒤 대화를 시작하세요.
+                메뉴에서 프로젝트를 선택하거나 새로 만든 뒤 대화를 시작하세요.
               </div>
             )}
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end' }}>
               <textarea
                 value={input}
                 onChange={e => setInput(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
+                // 휴대폰 자판에는 Shift+Enter가 없어 Enter를 줄바꿈으로 둔다
+                onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !window.matchMedia('(pointer: coarse)').matches) { e.preventDefault(); handleSend(); } }}
                 placeholder="메시지를 입력하세요" aria-label="메시지"
                 rows={1}
                 style={{
@@ -485,17 +499,15 @@ export default function Dashboard() {
                 </select>
                 <span>{CHAT_MODELS.find(m => m.key === model)?.hint}</span>
               </label>
-              <span>Enter로 보내고 Shift+Enter로 줄을 바꿉니다.</span>
+              <span className="ui-desktop-only">Enter로 보내고 Shift+Enter로 줄을 바꿉니다.</span>
             </div>
           </div>
         </div>
       ) : (
         /* 칸반 보드 */
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div style={{ height: 56, flex: 'none', padding: '0 32px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontSize: 16, fontWeight: 500 }}>
-              {activeProjectId ? projects.find(p => p.id === activeProjectId)?.name : '프로젝트 보드'}
-            </span>
+          <div className="ui-chat-head" data-empty={!activeProjectId || undefined} style={{ gap: 10 }}>
+            <span className="ui-desktop-only" style={{ fontSize: 16, fontWeight: 500 }}>{viewTitle}</span>
             {activeProjectId && (
               <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                 {tasks.length}개 할 일
@@ -506,14 +518,14 @@ export default function Dashboard() {
           {!activeProjectId ? (
             <div style={{ margin: 'auto', textAlign: 'center', color: 'var(--text-muted)' }}>
               <div style={{ marginBottom: 12 }}><Icon name="grid" size={20} /></div>
-              <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>왼쪽에서 프로젝트를 선택하세요</div>
+              <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>메뉴에서 프로젝트를 선택하세요</div>
             </div>
           ) : (
-            <div style={{ flex: 1, overflow: 'auto', padding: 24, display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+            <div className="ui-board">
               {COLUMNS.map(col => {
                 const colTasks = tasks.filter(t => t.status === col.key);
                 return (
-                  <div key={col.key} style={{ width: 280, flexShrink: 0, background: 'var(--surface)', borderRadius: 8, border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                  <div key={col.key} className="ui-board-col" style={{ background: 'var(--surface)', borderRadius: 8, border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
                     {/* 컬럼 헤더 */}
                     <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{col.label}</span>

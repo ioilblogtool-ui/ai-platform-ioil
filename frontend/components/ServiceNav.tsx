@@ -38,7 +38,7 @@ export function ServiceBrandStacked({ name, compact }: { name: string; compact?:
 export function SwitchService({ compact, className }: { compact?: boolean; className?: string }) {
   return (
     <Link href="/portal" className={className ?? (compact ? 'ui-nav ui-nav-icon' : 'ui-nav')} aria-label="서비스 전환" title="서비스 전환">
-      <Icon name="swap" />{!compact && '서비스 전환'}
+      <Icon name="swap" />{!compact && <span>서비스 전환</span>}
     </Link>
   );
 }

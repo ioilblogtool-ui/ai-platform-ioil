@@ -7,6 +7,7 @@ import Button from '@/components/Button';
 import PageHeader from '@/components/PageHeader';
 import Icon from '@/components/Icon';
 import { useLatest } from '@/hooks/useLatest';
+import { usePhoneDetail } from '@/hooks/usePhoneDetail';
 import { clickable } from '@/lib/clickable';
 
 type AIModel = 'claude' | 'gpt' | 'gemini' | 'codex';
@@ -36,6 +37,7 @@ export default function PromptLibraryPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [selected, setSelected] = useState<any | null>(null);
+  const phone = usePhoneDetail(() => setSelected(null));
   const [copied, setCopied] = useState(false);
 
   const begin = useLatest();
@@ -76,7 +78,7 @@ export default function PromptLibraryPage() {
     try {
       await deletePrompt(id);
       setPrompts(prev => prev.filter(p => p.id !== id));
-      if (selected?.id === id) setSelected(null);
+      if (selected?.id === id) { setSelected(null); phone.close(); }
     } catch (e: any) { alert(e.message); }
   }
 
@@ -91,6 +93,7 @@ export default function PromptLibraryPage() {
     setEditingId(prompt.id);
     setShowForm(true);
     setSelected(null);
+    phone.close();
   }
 
   function resetForm() {
@@ -106,14 +109,14 @@ export default function PromptLibraryPage() {
   });
 
   return (
-    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div className="ui-pair-page" data-open={phone.open || undefined} style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       <PageHeader
         title="프롬프트"
         badge={`${prompts.length}개`}
         actions={<Button variant="primary" size="sm" onClick={() => { resetForm(); setShowForm(true); }}>+ 프롬프트 추가</Button>}
       />
 
-      <div style={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
+      <div className={selected ? 'ui-pair' : undefined} data-open={phone.open || undefined} style={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
         {/* Left: List */}
         <div style={{ flex: selected ? '0 0 420px' : 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderRight: selected ? '1px solid var(--border)' : 'none' }}>
 
@@ -154,7 +157,7 @@ export default function PromptLibraryPage() {
           {showForm && (
             <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', background: 'var(--surface-raised)' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 10 }}>
                   <div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 5 }}>제목 *</div>
                     <input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="프롬프트 이름" style={inputSm} />
@@ -164,7 +167,7 @@ export default function PromptLibraryPage() {
                     <input value={form.category} onChange={e => setForm(f => ({ ...f, category: e.target.value }))} placeholder="예: system, user..." style={inputSm} />
                   </div>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 10 }}>
                   <div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 5 }}>모델</div>
                     <div style={{ display: 'flex', gap: 5 }}>
@@ -212,7 +215,7 @@ export default function PromptLibraryPage() {
                 const mm = MODEL_META[prompt.target_model as AIModel] || { label: prompt.target_model, color: 'var(--text-secondary)' };
                 const isSelected = selected?.id === prompt.id;
                 return (
-                  <div key={prompt.id} {...clickable(() => setSelected(isSelected ? null : prompt))} style={{
+                  <div key={prompt.id} {...clickable(() => { setSelected(isSelected ? null : prompt); if (!isSelected) phone.show(); })} style={{
                     padding: '12px 14px', borderRadius: 8, cursor: 'pointer',
                     background: isSelected ? 'var(--surface-raised)' : 'var(--surface)',
                     border: isSelected ? '1px solid var(--border)' : '1px solid var(--border)',
@@ -238,7 +241,8 @@ export default function PromptLibraryPage() {
         {/* Right: Detail panel */}
         {selected && (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div className="ui-phone-only" style={{ padding: '12px 20px 0' }}><button ref={phone.backRef} type="button" className="ui-btn ui-btn-ghost ui-phone-only" onClick={phone.close}><Icon name="arrow-left" /> 목록</button></div>
+            <div className="ui-head" style={{ padding: '16px 20px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{selected.title}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
@@ -252,7 +256,7 @@ export default function PromptLibraryPage() {
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => startEdit(selected)}>수정</Button>
                 <Button variant="danger" size="sm" onClick={() => handleDelete(selected.id)}>삭제</Button>
-                <button onClick={() => setSelected(null)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 16 }}><Icon name="x" /></button>
+                <button onClick={() => setSelected(null)} className="ui-desktop-only" aria-label="상세 닫기" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 16 }}><Icon name="x" /></button>
               </div>
             </div>
             <div style={{ flex: 1, overflow: 'auto', padding: '20px' }}>

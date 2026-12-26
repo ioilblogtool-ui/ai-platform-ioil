@@ -101,12 +101,12 @@ export default function ContentOverviewPage() {
     <div style={{ padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
       {/* Info + Next Action Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: 16 }}>
+      <div className="ui-grid" style={{ '--cols': '1fr 280px', gap: 16 }}>
 
         {/* Basic Info */}
         <Card>
           <CardHeader><CardTitle>기본 정보</CardTitle></CardHeader>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 12 }}>
             {[
               { label: '제목',    value: content.title },
               { label: '유형',     value: content.content_type === 'report' ? '리포트' : '계산기' },
@@ -166,7 +166,7 @@ export default function ContentOverviewPage() {
       {/* Document Status */}
       <Card>
         <CardHeader><CardTitle>문서 상태</CardTitle></CardHeader>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+        <div className="ui-grid ui-grid-2" style={{ '--cols': 'repeat(3, 1fr)', gap: 12 }}>
           {[
             { type: 'plan', label: '기획', icon: 'file', href: 'plan', doc: planDoc, color: 'var(--info)' },
             { type: 'design', label: '설계', icon: 'grid', href: 'design', doc: designDoc, color: 'var(--text-secondary)' },
@@ -207,7 +207,7 @@ export default function ContentOverviewPage() {
 
             {/* Scores */}
             {autoScores && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+              <div className="ui-grid ui-grid-2" style={{ '--cols': 'repeat(4, 1fr)', gap: 12 }}>
                 {[
                   { key: 'search',        label: '검색량',    color: 'var(--info)' },
                   { key: 'revenue',       label: '수익성',    color: 'var(--success)' },
@@ -242,7 +242,7 @@ export default function ContentOverviewPage() {
             )}
 
             {/* Keywords + Titles row */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 12 }}>
               {topIdea?.seo_keywords?.length > 0 && (
                 <div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>SEO 키워드</div>
@@ -285,7 +285,7 @@ export default function ContentOverviewPage() {
       )}
 
       {/* Git + Deploy */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+      <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 16 }}>
         <Card>
           <CardHeader>
             <CardTitle>Git</CardTitle>

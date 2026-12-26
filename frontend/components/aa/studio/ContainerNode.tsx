@@ -9,10 +9,13 @@ import { textWidth } from '@/lib/aa/diagram-geometry';
 import { GROUP_MIN_SIZE } from '@/lib/aa/model-ops';
 import Icon from '@/components/Icon';
 import { useStudio } from '@/lib/aa/studio-store';
+import { useViewer } from './viewer-context';
 import { containerKind, containerLook, typeMeta } from './palette-meta';
 
 export default function ContainerNode({ data, selected, width }: NodeProps<AaContainerFlowNode>) {
-  const meta = typeMeta(data.type, useStudio((s) => s.registry));
+  const viewer = useViewer();
+  const registry = useStudio((s) => s.registry);
+  const meta = typeMeta(data.type, viewer?.registry ?? registry);
   const { color, border: tone, dashed, borderWidth, fill } = containerLook(data, meta.category);
   const border = selected ? 'var(--text)' : tone;
   const isZone = data.type === 'dep.zone' || data.type === 'dep.environment';
@@ -33,7 +36,7 @@ export default function ContainerNode({ data, selected, width }: NodeProps<AaCon
       borderStyle: dashed ? 'dashed' : 'solid', borderWidth,
       borderTopColor: border, borderRightColor: border, borderBottomColor: border, borderLeftColor: border,
     }}>
-      <NodeResizer isVisible={selected} minWidth={GROUP_MIN_SIZE} minHeight={GROUP_MIN_SIZE} color="var(--text)"
+      <NodeResizer isVisible={selected && !viewer} minWidth={GROUP_MIN_SIZE} minHeight={GROUP_MIN_SIZE} color="var(--text)"
         handleStyle={{ width: 8, height: 8, borderRadius: 2 }} />
       {/* 플랫폼·VM은 LB 등과 연결될 수 있다 */}
       {!isZone && <Handle type="target" position={Position.Left} style={handle} />}

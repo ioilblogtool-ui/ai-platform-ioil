@@ -180,7 +180,7 @@ export default function ContentDesignPage() {
               <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{initialLoading ? '불러오는 중' : '설계 문서가 없습니다'}</span>
             )}
           </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div className="ui-page-actions">
             {!generating && (
               <div style={{ display: 'flex', border: '1px solid var(--border)', borderRadius: 8, overflow: 'hidden' }}>
                 {(['edit', 'split', 'preview'] as const).map(m => (

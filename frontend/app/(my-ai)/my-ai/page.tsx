@@ -123,7 +123,7 @@ export default function MyAiHomePage() {
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 24 }}>
+      <div className="ui-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 24 }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 20, lineHeight: '28px', fontWeight: 600 }}>{userName ? `${userName}님의 기록` : '내 기록'}</h1>
           <div style={{ marginTop: 4, color: 'var(--text-muted)' }}>
@@ -136,7 +136,7 @@ export default function MyAiHomePage() {
       </div>
 
       {/* 순자산을 가장 크게 */}
-      <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 12, marginBottom: 32 }}>
+      <div className="ui-cols-lead" style={{ gap: 12, marginBottom: 32 }}>
         <Stat label="총 순자산" note={netWorth?.date ? `${netWorth.date} 스냅샷 기준` : '자산에서 부채를 뺀 금액'} value={netWorth === null ? '–' : formatAmount(netWorth.value)} large />
         <Stat label="이번 달 지출" note="가계부 기준" value={monthExpense === null ? '–' : formatAmount(monthExpense)} />
         <Stat label="리포트" note="누계" value={loading ? '–' : `${reportTotal}개`} />
@@ -174,11 +174,11 @@ export default function MyAiHomePage() {
           </div>
         )}
         {reports.map((r, i) => (
-          <Link key={r.id} href="/my-ai/reports" className="ui-row" style={{
-            display: 'flex', alignItems: 'center', gap: 16, padding: '14px 20px', color: 'inherit', textDecoration: 'none',
+          <Link key={r.id} href="/my-ai/reports" className="ui-row ui-wrap" style={{
+            display: 'flex', alignItems: 'center', columnGap: 16, rowGap: 4, padding: '14px 20px', color: 'inherit', textDecoration: 'none',
             borderTop: i ? '1px solid var(--border)' : 0,
           }}>
-            <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</span>
+            <span className="ui-wide" style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.title}</span>
             <span style={{ width: 120, fontSize: 13, color: 'var(--text-secondary)' }}>{MODULE_META[r.module_key]?.name ?? r.module_key} · {CYCLE[r.report_type] ?? '월간'}</span>
             <span style={{ width: 72, textAlign: 'right', fontSize: 13, color: 'var(--text-muted)' }}>{timeAgo(r.generated_at)}</span>
             <Icon name="chevron-right" color="var(--text-muted)" />

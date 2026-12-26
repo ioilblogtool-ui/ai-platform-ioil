@@ -149,7 +149,7 @@ export default function NewContentPage() {
                     placeholder="콘텐츠 제목을 입력하세요" style={inputStyle} />
                 </Field>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 16 }}>
                   <Field label="타입 *">
                     <div style={{ display: 'flex', gap: 8 }}>
                       {(['report', 'calculator'] as const).map(t => (
@@ -178,7 +178,7 @@ export default function NewContentPage() {
                   </Field>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 16 }}>
                   <Field label="카테고리 *">
                     <select value={form.category} onChange={e => set('category', e.target.value)} style={{ ...inputStyle, cursor: 'pointer' }}>
                       <option value="">선택하세요</option>
@@ -192,7 +192,7 @@ export default function NewContentPage() {
                   </Field>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+                <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 16 }}>
                   <Field label="대상 저장소">
                     <input value={form.target_repo} onChange={e => set('target_repo', e.target.value)}
                       placeholder="예: blog-tool" style={inputStyle} />
@@ -315,7 +315,7 @@ export default function NewContentPage() {
                   <div style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.6 }}>{generatedIdea.result_summary}</div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 14 }}>
                   {generatedIdea.suggested_titles?.length > 0 && (
                     <div style={{ padding: '14px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)' }}>
                       <div style={{ fontSize: 12, color: 'var(--info)', marginBottom: 8 }}>추천 제목</div>
@@ -349,7 +349,7 @@ export default function NewContentPage() {
                 </div>
 
                 {generatedIdea.strengths && (
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 12 }}>
                     <div style={{ padding: '10px 14px', borderRadius: 8, background: 'color-mix(in srgb, var(--success) 10%, transparent)', border: '1px solid color-mix(in srgb, var(--success) 35%, transparent)', fontSize: 12, color: 'var(--text-secondary)' }}>
                       <span style={{ color: 'var(--success)', fontSize: 12, display: 'block', marginBottom: 4 }}>강점</span>
                       {generatedIdea.strengths}

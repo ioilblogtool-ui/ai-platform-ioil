@@ -5,11 +5,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { NodeProps } from '@xyflow/react';
 import type { AaNoteFlowNode } from '@/lib/aa/graph-mapper';
 import { useStudio } from '@/lib/aa/studio-store';
+import { useViewer } from './viewer-context';
 
 const TEXT_MAX = 2000;
 
 export default function NoteNode({ id, data, selected }: NodeProps<AaNoteFlowNode>) {
   const updateNoteText = useStudio((s) => s.updateNoteText);
+  const viewer = useViewer();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(data.text);
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -26,7 +28,7 @@ export default function NoteNode({ id, data, selected }: NodeProps<AaNoteFlowNod
   const border = selected ? 'var(--text)' : 'color-mix(in srgb, var(--warning) 35%, transparent)';
 
   return (
-    <div data-testid="aa-note" onDoubleClick={(e) => { e.stopPropagation(); setEditing(true); }} style={{
+    <div data-testid="aa-note" onDoubleClick={(e) => { e.stopPropagation(); if (!viewer) setEditing(true); }} style={{
       width: 200, minHeight: 64, boxSizing: 'border-box', padding: '8px 10px', borderRadius: 8,
       background: 'color-mix(in srgb, var(--warning) 12%, transparent)',
       borderStyle: 'solid', borderWidth: 1,

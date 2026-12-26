@@ -61,7 +61,7 @@ function Trace({ id, reqId }: { id: string; reqId: string }) {
     <>
       <PageHeader title={req ? `${req.code} 추적` : 'Requirement Trace'} badge={name || undefined}
         breadcrumbs={[{ label: 'AA Workbench', href: '/aa/projects' }, { label: name || '프로젝트', href: base }, { label: '요구사항', href: `${base}/requirements` }]}
-        actions={<div style={{ display: 'flex', gap: 8 }}>
+        actions={<div className="ui-page-actions">
           <Button onClick={() => router.push(`${base}/requirements`)}>요구사항</Button>
           <Button variant="primary" onClick={() => router.push(`${base}/architecture`)}>Studio 열기 <Icon name="chevron-right" /></Button>
         </div>}

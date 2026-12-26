@@ -8,6 +8,7 @@ import {
   FILTERS, FilterKey, IndexedJob, MARK_LABEL, Mark, RecruitData, RecruitJob, SortKey, careerLabel, daysLeft, deadlineLabel, indexJobs, isClosed,
   isNew, isSoon, isStale, kstToday, lastSuccess, markInitial, matches, passes, searchTerms, sortJobs, splitMatches,
 } from '@/lib/my-ai/recruit';
+import { usePhoneDetail } from '@/hooks/usePhoneDetail';
 import { Company, companyFacts, findCompany, mapUrl } from '@/lib/my-ai/company';
 import companyData from '@/lib/my-ai/companies.json';
 
@@ -46,6 +47,7 @@ export default function RecruitPage() {
   const searchRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const ready = useRef(false);
+  const phone = usePhoneDetail();
 
   const load = useCallback(async () => {
     try {
@@ -178,8 +180,8 @@ export default function RecruitPage() {
   const warned = data.sources.filter((x) => !x.error && x.warning);
 
   return (
-    <div>
-      <div style={s.header}>
+    <div className="ui-pair-page" data-open={phone.open || undefined}>
+      <div className="ui-head" style={s.header}>
         <div>
           <h1 style={s.title}>채용</h1>
           <div style={s.sub}>
@@ -213,19 +215,19 @@ export default function RecruitPage() {
       {showSources && (
         <div style={{ ...s.panel, marginBottom: 12, padding: '4px 16px' }}>
           {data.sources.map((x) => (
-            <div key={x.source_key} style={s.sourceRow}>
+            <div key={x.source_key} className="ui-wrap" style={s.sourceRow}>
               <a href={x.page_url} target="_blank" rel="noopener noreferrer" style={{ width: 130 }}>{x.name}</a>
               <span style={{ width: 60, color: x.error ? 'var(--danger)' : x.warning ? 'var(--warning)' : 'var(--success)' }}>{x.error ? '실패' : x.warning ? '주의' : '정상'}</span>
               <span style={{ width: 60, textAlign: 'right' }}>{x.item_count ?? '-'}건</span>
-              <span style={{ flex: 1, minWidth: 0, color: 'var(--text-muted)' }}>{x.error || x.warning || `마지막 성공 ${formatTime(x.last_success_at)}`}</span>
+              <span className="ui-wide" style={{ flex: 1, minWidth: 0, color: 'var(--text-muted)' }}>{x.error || x.warning || `마지막 성공 ${formatTime(x.last_success_at)}`}</span>
             </div>
           ))}
           {warned.length > 0 && <div style={{ ...s.sub, padding: '8px 0' }}>주의는 일부 공고나 상세를 읽지 못했다는 뜻이며 나머지 결과는 유효합니다.</div>}
         </div>
       )}
 
-      <div style={s.searchRow}>
-        <div style={{ position: 'relative', flex: 1 }}>
+      <div className="ui-wrap" style={s.searchRow}>
+        <div className="ui-wide" style={{ position: 'relative', flex: 1 }}>
           <span style={s.searchIcon}><Icon name="search" /></span>
           <input
             ref={searchRef} className="ui-input" type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off"
@@ -253,16 +255,16 @@ export default function RecruitPage() {
         <span aria-live="polite">{visible.length}건</span>
         {outside > 0 && <button type="button" className="ui-link" onClick={() => { setFilters(new Set()); setCompany(''); }}>필터 밖에 {outside}건 더 있음 · 필터 풀기</button>}
         {undo && <span>숨겼습니다: {undo.job.title.slice(0, 30)} <button type="button" className="ui-link" onClick={() => { setSelectedId(undo.job.id); setMark(undo.job, undo.mark); }}>되돌리기</button></span>}
-        <span style={{ marginLeft: 'auto' }}>/ 검색 · ↑↓ 이동 · Enter 원문 · S 관심 · H 숨김</span>
+        <span className="ui-desktop-only" style={{ marginLeft: 'auto' }}>/ 검색 · ↑↓ 이동 · Enter 원문 · S 관심 · H 숨김</span>
       </div>
 
-      <div style={s.columns}>
-        <div ref={listRef} style={{ ...s.panel, ...s.list }}>
+      <div className="ui-pair ui-cols-recruit" data-open={phone.open || undefined} style={s.columns}>
+        <div ref={listRef} data-scroll style={{ ...s.panel, ...s.list }}>
           {visible.map((job) => (
-            <button key={job.id} type="button" data-id={job.id} className="ui-row" aria-pressed={job === selected} onClick={() => setSelectedId(job.id)} onDoubleClick={() => openOriginal(job)}
+            <button key={job.id} type="button" data-id={job.id} className="ui-row ui-job-row" aria-pressed={job === selected} onClick={() => { setSelectedId(job.id); phone.show(); }} onDoubleClick={() => openOriginal(job)}
               style={{ ...s.row, boxShadow: job === selected ? 'inset 3px 0 0 var(--text)' : 'none' }}>
               <span style={{ minWidth: 0 }}>
-                <span style={s.rowTitle}>{splitMatches(job.title, terms).map((p, i) => (p.hit ? <mark key={i} style={s.mark}>{p.text}</mark> : p.text))}</span>
+                <span className="ui-job-title" style={s.rowTitle}>{splitMatches(job.title, terms).map((p, i) => (p.hit ? <mark key={i} style={s.mark}>{p.text}</mark> : p.text))}</span>
                 <span style={s.rowMeta}>
                   {splitMatches(job.company, terms).map((p, i) => (p.hit ? <mark key={i} style={s.mark}>{p.text}</mark> : p.text))}
                   {' · '}{careerLabel(job)}{job.location && ` · ${job.location}`}
@@ -280,8 +282,9 @@ export default function RecruitPage() {
             <div style={s.empty}>{jobs.length === 0 ? '아직 수집한 공고가 없습니다.' : '조건에 맞는 공고가 없습니다. 검색어나 필터를 바꿔 보세요.'}</div>
           )}
         </div>
-        <div style={{ ...s.panel, ...s.detail }}>
-          {selected ? <Detail job={selected} today={today} onMark={(m) => toggleMark(selected, m)} /> : <div style={s.empty}>공고를 고르면 자세한 내용이 나옵니다.</div>}
+        <div data-scroll style={{ ...s.panel, ...s.detail }}>
+          <button ref={phone.backRef} type="button" className="ui-btn ui-btn-ghost ui-phone-only" onClick={phone.close}><Icon name="arrow-left" /> 목록</button>
+          {selected ? <Detail job={selected} today={today} onMark={(m) => { toggleMark(selected, m); if (m === 'hidden') phone.close(); }} /> : <div style={s.empty}>공고를 고르면 자세한 내용이 나옵니다.</div>}
         </div>
       </div>
 
@@ -417,11 +420,11 @@ const s: Record<string, React.CSSProperties> = {
   searchIcon: { position: 'absolute', left: 12, top: 11, color: 'var(--text-muted)', pointerEvents: 'none' },
   filterRow: { display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   countRow: { display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 12, color: 'var(--text-muted)', marginBottom: 6, alignItems: 'center' },
-  columns: { display: 'grid', gridTemplateColumns: 'minmax(0, 1.35fr) minmax(0, 1fr)', gap: 12, alignItems: 'start' },
+  columns: { gap: 12, alignItems: 'start' },
   list: { height: PANE_HEIGHT, overflowY: 'auto' },
   detail: { maxHeight: PANE_HEIGHT, overflowY: 'auto', padding: 20, boxSizing: 'border-box' },
-  row: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto 64px 32px', gap: 10, alignItems: 'center', width: '100%', padding: '10px 14px', border: 0, borderBottom: '1px solid var(--border)', color: 'var(--text)', textAlign: 'left', contentVisibility: 'auto', containIntrinsicSize: 'auto 62px' },
-  rowTitle: { display: 'block', fontSize: 14, lineHeight: '20px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+  row: { width: '100%', padding: '10px 14px', border: 0, borderBottom: '1px solid var(--border)', color: 'var(--text)', textAlign: 'left', contentVisibility: 'auto', containIntrinsicSize: 'auto 62px' },
+  rowTitle: { display: 'block', fontSize: 14, lineHeight: '20px', fontWeight: 500 },
   rowMeta: { display: 'block', fontSize: 12, lineHeight: '18px', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   rowTags: { display: 'flex', gap: 8, fontSize: 12, whiteSpace: 'nowrap' },
   rowDue: { fontSize: 12, color: 'var(--text-secondary)', textAlign: 'right', whiteSpace: 'nowrap' },

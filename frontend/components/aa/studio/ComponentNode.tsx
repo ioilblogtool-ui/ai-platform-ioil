@@ -7,13 +7,16 @@ import { NODE_LINE, NODE_WIDTH } from '@/lib/aa/diagram-geometry';
 import { useStudio } from '@/lib/aa/studio-store';
 import { CATEGORY_COLOR, typeMeta } from './palette-meta';
 import { useComponentNoteCounts } from './StudioNotes';
+import { useViewer } from './viewer-context';
 import Icon from '@/components/Icon';
 
 const chip: React.CSSProperties = { position: 'absolute', left: 10, bottom: -15, height: 20, padding: '0 8px', fontSize: 12, zIndex: 1 };
 
 export default function ComponentNode({ data, selected }: NodeProps<AaComponentFlowNode>) {
   const notes = useComponentNoteCounts(data.componentId);
-  const meta = typeMeta(data.type, useStudio((s) => s.registry));
+  const viewer = useViewer();
+  const registry = useStudio((s) => s.registry);
+  const meta = typeMeta(data.type, viewer?.registry ?? registry);
   const color = CATEGORY_COLOR[meta.category] ?? 'var(--text-muted)';
   const edge = selected ? 'var(--text)' : data.warning ? 'var(--warning)' : 'var(--border-strong)';
   const handle: React.CSSProperties = { width: 8, height: 8, background: 'var(--action)', borderStyle: 'solid', borderWidth: 2, borderColor: 'var(--border)' };
@@ -42,7 +45,7 @@ export default function ComponentNode({ data, selected }: NodeProps<AaComponentF
         {notes.openQuestions > 0 && <span aria-label={`열린 질문 ${notes.openQuestions}개`}> · ?{notes.openQuestions}</span>}
       </div>}
       {/* 아래 테두리에 걸쳐 두어 노드 크기와 글자 자리가 바뀌지 않는다 */}
-      {data.innerCount !== undefined && <button className="ui-btn ui-btn-sm nodrag" data-testid="aa-node-detail" style={chip} aria-label={`${data.name} 내부 구성 열기`}
+      {data.innerCount !== undefined && <button className="ui-btn ui-btn-sm nodrag" data-testid="aa-node-detail" style={viewer ? { ...chip, pointerEvents: 'none' } : chip} tabIndex={viewer ? -1 : undefined} aria-label={`${data.name} 내부 구성 열기`}
         onClick={(e) => { e.stopPropagation(); useStudio.getState().openDetail(data.componentId); }}><Icon name="layers" size={12} /> 내부 {data.innerCount}</button>}
       {data.outside && <span data-testid="aa-node-outside" title="Logical에 있는 컴포넌트입니다. 이 내부 구성의 바깥입니다"
         style={{ ...chip, lineHeight: '18px', background: 'var(--surface)', borderStyle: 'dashed', borderWidth: 1, borderColor: 'var(--border-strong)', borderRadius: 8, color: 'var(--text-secondary)' }}>바깥</span>}

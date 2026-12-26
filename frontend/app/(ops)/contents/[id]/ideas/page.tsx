@@ -113,7 +113,7 @@ export default function ContentIdeasPage() {
       </Card>
 
       {ideas.length > 0 ? (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(320px, 0.85fr)', gap: 16, alignItems: 'start' }}>
+        <div className="ui-grid" style={{ '--cols': 'minmax(0, 1.15fr) minmax(320px, 0.85fr)', gap: 16, alignItems: 'start' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
             {ideas.map((idea, index) => {
               const isSelected = selected === index;
@@ -342,7 +342,7 @@ export default function ContentIdeasPage() {
                   )}
 
                   {(selectedIdea.strengths || selectedIdea.weaknesses) && (
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                    <div className="ui-grid" style={{ '--cols': '1fr 1fr', gap: 12 }}>
                       <InsightCard title="강점" color="var(--success)" text={selectedIdea.strengths || 'None'} />
                       <InsightCard title="약점" color="var(--danger)" text={selectedIdea.weaknesses || 'None'} />
                     </div>

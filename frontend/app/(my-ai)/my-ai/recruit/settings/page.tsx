@@ -108,7 +108,7 @@ export default function RecruitSettingsPage() {
 
   return (
     <div>
-      <div style={s.header}>
+      <div className="ui-head" style={s.header}>
         <div>
           <Link href="/my-ai/recruit" className="ui-link"><Icon name="arrow-left" /> 채용</Link>
           <h1 style={s.title}>관심 조건</h1>
@@ -140,9 +140,9 @@ export default function RecruitSettingsPage() {
           <h2 style={s.h2}>{sec.title}</h2>
           <p style={s.help}>{sec.help}</p>
           {form.rows[sec.kind].map((r) => (
-            <div key={r.id} style={s.row}>
+            <div key={r.id} className="ui-form-row" style={s.row}>
               <input className="ui-input" aria-label={`${sec.title} 이름`} placeholder="이름" value={r.name} onChange={(e) => setRow(sec.kind, r.id, { name: e.target.value })} style={{ width: 170 }} />
-              <input className="ui-input" aria-label={`${r.name || sec.title} 단어`} placeholder="단어, 단어" value={r.words} onChange={(e) => setRow(sec.kind, r.id, { words: e.target.value })} style={{ flex: 1, width: 'auto', minWidth: 0 }} />
+              <input className="ui-input ui-wide" aria-label={`${r.name || sec.title} 단어`} placeholder="단어, 단어" value={r.words} onChange={(e) => setRow(sec.kind, r.id, { words: e.target.value })} style={{ flex: 1, width: 'auto', minWidth: 0 }} />
               {sec.value && <input className="ui-input" aria-label={`${r.name || sec.title} ${sec.value}`} title={sec.value} inputMode="numeric" value={r.value} onChange={(e) => setRow(sec.kind, r.id, { value: e.target.value })} style={{ width: 64 }} />}
               {sec.kind === 'roles' && <label style={s.check}><input type="checkbox" checked={r.core} onChange={(e) => setRow(sec.kind, r.id, { core: e.target.checked })} /> 우선</label>}
               <button type="button" className="ui-btn ui-btn-ghost ui-btn-icon" aria-label={`${r.name || sec.title} 줄 지우기`} onClick={() => setRows(sec.kind, form.rows[sec.kind].filter((x) => x.id !== r.id))}><Icon name="x" /></button>
@@ -174,10 +174,10 @@ export default function RecruitSettingsPage() {
         {form.links.map((l, i) => {
           const setLink = (patch: Partial<typeof l>) => set({ links: form.links.map((x, n) => (n === i ? { ...x, ...patch } : x)) });
           return (
-            <div key={i} style={s.row}>
+            <div key={i} className="ui-form-row" style={s.row}>
               <input className="ui-input" aria-label="직접 확인할 곳 이름" placeholder="이름" value={l.name} onChange={(e) => setLink({ name: e.target.value })} style={{ width: 170 }} />
-              <input className="ui-input" aria-label="직접 확인할 곳 주소" placeholder="https://" value={l.url} onChange={(e) => setLink({ url: e.target.value })} style={{ flex: 1, width: 'auto', minWidth: 0 }} />
-              <input className="ui-input" aria-label="직접 확인하는 이유" placeholder="이유" value={l.why} onChange={(e) => setLink({ why: e.target.value })} style={{ width: 260 }} />
+              <input className="ui-input ui-wide" aria-label="직접 확인할 곳 주소" placeholder="https://" value={l.url} onChange={(e) => setLink({ url: e.target.value })} style={{ flex: 1, width: 'auto', minWidth: 0 }} />
+              <input className="ui-input ui-wide" aria-label="직접 확인하는 이유" placeholder="이유" value={l.why} onChange={(e) => setLink({ why: e.target.value })} style={{ width: 260 }} />
               <button type="button" className="ui-btn ui-btn-ghost ui-btn-icon" aria-label={`${l.name || '링크'} 지우기`} onClick={() => set({ links: form.links.filter((_, n) => n !== i) })}><Icon name="x" /></button>
             </div>
           );

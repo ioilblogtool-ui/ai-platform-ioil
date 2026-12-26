@@ -13,10 +13,10 @@ export default function AaShell({ children }: { children: React.ReactNode }) {
   const user = useRequireUser();
   if (!user) return <div style={{ minHeight: '100vh' }} />;
   if (/^\/aa\/projects\/[^/]+\/architecture/.test(pathname)) {
-    return <div style={{ height: '100vh', overflow: 'hidden' }}>{children}</div>;
+    return <div style={{ height: '100dvh', overflow: 'hidden' }}>{children}</div>;
   }
   return (
-    <div style={{ display: 'flex', minHeight: '100vh' }}>
+    <div className="ui-shell">
       <Sidebar service="AA Workbench" sections={NAV} userEmail={user.email} />
       <main style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>{children}</main>
     </div>

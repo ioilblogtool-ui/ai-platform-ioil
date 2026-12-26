@@ -49,7 +49,7 @@ export default function CasebookSettingsPage() {
         </div>
         <ErrorLine message={error} />
         {draft && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
+          <div className="ui-grid" style={{ '--cols': 'repeat(3, minmax(0, 1fr))', gap: 16 }}>
             {CODE_LIST_KEYS.map(k => <CodeListEditor key={k} title={CODE_LIST_LABEL[k]} items={draft[k]} onChange={(items) => update(k, items)} />)}
           </div>
         )}
@@ -72,7 +72,7 @@ function CodeListEditor({ title, items, onChange }: { title: string; items: Code
       <CardHeader><CardTitle>{title}</CardTitle><span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{items.length}개</span></CardHeader>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         {items.map((it, i) => (
-          <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr auto auto auto', gap: 6, alignItems: 'center' }}>
+          <div key={i} className="ui-code-row">
             <input value={it.code} placeholder="code" onChange={(e) => set(i, { code: e.target.value })} style={inputStyle} aria-label={`${title} 코드`} />
             <input value={it.label} placeholder="라벨" maxLength={40} onChange={(e) => set(i, { label: e.target.value })} style={inputStyle} aria-label={`${title} 라벨`} />
             <button onClick={() => move(i, -1)} style={iconBtn} aria-label="위로"><Icon name="arrow-up" /></button>

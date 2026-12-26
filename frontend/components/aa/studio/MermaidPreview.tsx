@@ -20,9 +20,9 @@ function loadMermaid() {
   return loader;
 }
 
-export default function MermaidPreview({ source, label, fallbackSource }: { source: string; label: string; fallbackSource?: string }) {
+export default function MermaidPreview({ source, label, fallbackSource, actualSize }: { source: string; label: string; fallbackSource?: string; /** 줄이지 않고 원래 크기로 (옆으로 밀어 볼 때) */ actualSize?: boolean }) {
   const rawId = useId();
-  const [state, setState] = useState<{ src: string | null; error: string | null; loading: boolean }>({ src: null, error: null, loading: true });
+  const [state, setState] = useState<{ src: string | null; width?: number; error: string | null; loading: boolean }>({ src: null, error: null, loading: true });
 
   useEffect(() => {
     let alive = true;
@@ -32,7 +32,7 @@ export default function MermaidPreview({ source, label, fallbackSource }: { sour
       .then((mermaid) => mermaid.render(renderId, source))
       .then(({ svg }) => {
         if (!alive) return;
-        setState({ src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, error: null, loading: false });
+        setState({ src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, width: Number(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/.exec(svg)?.[1]) || undefined, error: null, loading: false });
       })
       .catch((e: unknown) => {
         if (!alive) return;
@@ -52,5 +52,5 @@ export default function MermaidPreview({ source, label, fallbackSource }: { sour
   }
   if (!state.src) return <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>{state.loading ? '다이어그램을 그리는 중…' : ''}</div>;
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={state.src} alt={label} data-testid="aa-flow-preview" style={{ maxWidth: '100%', height: 'auto', display: 'block', background: 'var(--surface)', borderRadius: 8 }} />;
+  return <img src={state.src} alt={label} data-testid="aa-flow-preview" style={{ ...(actualSize && state.width ? { width: state.width } : { maxWidth: '100%' }), height: 'auto', display: 'block', background: 'var(--surface)', borderRadius: 8 }} />;
 }

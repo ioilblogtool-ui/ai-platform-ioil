@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { getMyAiReports, getMyAiReport, AiReport } from '@/lib/api';
 import Icon from '@/components/Icon';
+import { usePhoneDetail } from '@/hooks/usePhoneDetail';
 import { clickable } from '@/lib/clickable';
 
 function MdView({ content }: { content: string }) {
@@ -158,6 +159,9 @@ export default function ReportsPage() {
     setDetailContent('');
   }
 
+  const closeDetail = () => { setSelected(null); setDetailContent(''); };
+  const phone = usePhoneDetail(closeDetail);
+
   async function openDetail(report: AiReport) {
     setSelected(report);
     setDetailContent('');
@@ -176,8 +180,8 @@ export default function ReportsPage() {
   const currentPage = Math.floor(offset / PAGE_SIZE) + 1;
 
   return (
-    <div>
-      <div style={s.pageHeader}>
+    <div className="ui-pair-page" data-open={phone.open || undefined}>
+      <div className="ui-head" style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 리포트 아카이브</div>
           <div style={s.title}><Icon name="clipboard" /> 리포트 아카이브</div>
@@ -201,7 +205,7 @@ export default function ReportsPage() {
         })}
       </div>
 
-      <div style={selected ? s.splitLayout : {}}>
+      <div className={selected ? 'ui-cols-2 ui-pair' : undefined} data-open={phone.open || undefined} style={selected ? s.splitLayout : {}}>
         {/* 리포트 목록 */}
         <div style={selected ? s.listPanel : {}}>
           {loading ? (
@@ -225,7 +229,7 @@ export default function ReportsPage() {
                     <div
                       key={r.id}
                       style={{ ...s.reportItem, ...(isActive ? s.reportItemActive : {}) }}
-                      {...clickable(() => openDetail(r))}
+                      {...clickable(() => { phone.show(); openDetail(r); })}
                     >
                       <div style={{ ...s.reportDot, background: meta?.dot ?? 'var(--action)' }} />
                       <div style={s.reportMeta}>
@@ -265,6 +269,7 @@ export default function ReportsPage() {
         {/* 상세 패널 */}
         {selected && (
           <div style={s.detailPanel}>
+            <button ref={phone.backRef} type="button" className="ui-btn ui-btn-ghost ui-phone-only" onClick={phone.close}><Icon name="arrow-left" /> 목록</button>
             <div style={s.detailHeader}>
               <div>
                 <div style={s.detailModule}>
@@ -277,9 +282,9 @@ export default function ReportsPage() {
                 <div style={s.detailTitle}>{selected.title}</div>
                 <div style={s.detailDate}>{new Date(selected.generated_at).toLocaleString('ko-KR')}</div>
               </div>
-              <span style={s.detailClose} {...clickable(() => { setSelected(null); setDetailContent(''); })}>×</span>
+              {!phone.open && <span style={s.detailClose} {...clickable(closeDetail)}>×</span>}
             </div>
-            <div style={s.detailContent}>
+            <div data-scroll style={s.detailContent}>
               {detailLoading
                 ? <div style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>불러오는 중...</div>
                 : <MdView content={detailContent} />
@@ -301,7 +306,7 @@ const s: Record<string, React.CSSProperties> = {
   tabRow:          { display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' as const },
   tab:             { fontSize: 12, padding: '6px 13px', borderRadius: 999, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text-secondary)', cursor: 'pointer' },
   tabActive:       { background: 'var(--action)', color: 'var(--on-action)', borderColor: 'var(--text)', fontWeight: 600 },
-  splitLayout:     { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, alignItems: 'start' },
+  splitLayout:     { gap: 16, alignItems: 'start' },
   listPanel:       {},
   reportList:      { display: 'flex', flexDirection: 'column' as const, gap: 6 },
   reportItem:      { display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, cursor: 'pointer' },

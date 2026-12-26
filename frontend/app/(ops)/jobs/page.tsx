@@ -95,7 +95,7 @@ function Jobs({ initialFilter }: { initialFilter: JobStatus | 'all' }) {
       <div style={{ flex: 1, overflow: 'auto', padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {/* Stats row */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 10 }}>
+        <div className="ui-grid ui-grid-2" style={{ '--cols': 'repeat(5, 1fr)', gap: 10 }}>
           {STATUSES.map(s => {
             const m = JOB_STATUS[s];
             return (
@@ -114,7 +114,7 @@ function Jobs({ initialFilter }: { initialFilter: JobStatus | 'all' }) {
 
         {/* Controls */}
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-          <div style={{ display: 'flex', gap: 6 }}>
+          <div className="ui-wrap" style={{ display: 'flex', gap: 6 }}>
             {(['all', 'queued', 'running', 'done', 'failed', 'skipped'] as const).map(f => (
               <button key={f} onClick={() => setFilter(f)} style={{
                 padding: '5px 12px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
@@ -142,10 +142,10 @@ function Jobs({ initialFilter }: { initialFilter: JobStatus | 'all' }) {
         ) : jobs.length === 0 ? (
           <Card><EmptyState icon="clock" text="작업이 없습니다" /></Card>
         ) : (
-          <Card style={{ padding: 0, overflowX: 'auto', flexShrink: 0 }}><div style={{ minWidth: 760 }}>
+          <Card style={{ padding: 0, overflowX: 'auto', flexShrink: 0 }}><div className="ui-list" style={{ '--list-min': '760px' }}>
             {/* Table header */}
-            <div style={{
-              display: 'grid', gridTemplateColumns: COLUMNS,
+            <div className="ui-list-row ui-list-head" style={{
+              '--cols': COLUMNS,
               padding: '10px 18px', borderBottom: '1px solid var(--border)',
               fontSize: 12, color: 'var(--text-muted)',
               position: 'sticky', top: 0, zIndex: 1, background: 'var(--surface)',
@@ -153,14 +153,15 @@ function Jobs({ initialFilter }: { initialFilter: JobStatus | 'all' }) {
               <span>상태</span><span>콘텐츠</span><span>유형</span><span>모델</span><span>시간</span><span></span>
             </div>
             {jobs.map((job, i) => (
-              <div key={job.id} style={{
-                display: 'grid', gridTemplateColumns: COLUMNS,
-                padding: '12px 18px', alignItems: 'center', gap: 0,
+              <div key={job.id} className="ui-list-row" style={{
+                '--cols': COLUMNS,
+                padding: '12px 18px', alignItems: 'center',
                 borderBottom: i < jobs.length - 1 ? '1px solid var(--border)' : 'none',
                 background: i % 2 === 0 ? 'transparent' : 'var(--surface)',
               }}>
                 <div><JobStatusBadge value={job.status} size="sm" /></div>
                 <div
+                  className="ui-cell-main"
                   {...clickable(() => job.content_item_id && router.push(`/contents/${job.content_item_id}/overview`))}
                   style={{ fontSize: 12, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: job.content_item_id ? 'pointer' : 'default', paddingRight: 12 }}
                 >
