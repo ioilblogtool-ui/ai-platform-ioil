@@ -270,6 +270,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 새 출처는 robots.txt와 약관을 확인하고 로그인·차단 우회 없이 응답하는 곳만 넣는다. `recruiter.co.kr`이나 그리팅(greetinghr)을 쓰는 회사는 `sources.js`의 `recruiter()`·`greeting()` 한 줄로 더한다
 - 관심 조건(직무·기술·지역·연차)은 DB `recruit_settings`(화면: `/my-ai/recruit/settings`)에만 둔다. 저장소가 공개라 코드·테스트에는 가상의 값만 쓴다
 - API `backend/routes/my-ai/recruit.js`. 화면은 공고 전체를 받아 브라우저에서 거르며, 검색·필터 규칙은 `frontend/lib/my-ai/recruit.ts`
+- 회사 정보(본사·임직원·매출·영업이익·복지)는 `frontend/lib/my-ai/companies.json`에 손으로 정리한다. 수집하지 않는다. `name`은 공고의 `company`와 같아야 하고, 값마다 직접 열어 본 출처와 기준 시점을 적는다. 출처끼리 크게 다르거나 확인하지 못한 값은 `null`로 두고 `note`에 이유를 적는다. 고치면 `checkedAt`도 바꾼다. 표시 규칙은 `lib/my-ai/company.ts`
 - DB `recruit_*`는 API 전용. 수집할 때 `mark`(관심·지원·숨김)는 쓰지 않는다 (화면에서 바꾼 값을 덮지 않게)
 
 ### Casebook (`/casebook`)

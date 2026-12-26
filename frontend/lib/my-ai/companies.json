@@ -1,0 +1,1163 @@
+{
+  "checkedAt": "2026-12-26",
+  "companies": [
+    {
+      "name": "토스",
+      "hq": {
+        "value": "서울 강남구 테헤란로 142 (아크플레이스)",
+        "source": "https://toss.im/career/faq/1197"
+      },
+      "employees": null,
+      "revenue": {
+        "value": 26983,
+        "year": 2025,
+        "basis": "연결",
+        "label": "영업수익",
+        "source": "https://news.mtn.co.kr/news-detail/2026033116371714860"
+      },
+      "operatingProfit": {
+        "value": 3359,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://news.mtn.co.kr/news-detail/2026033116371714860"
+      },
+      "benefits": [
+        "자율 출퇴근·승인 없는 재택과 휴가",
+        "3년 근속마다 1개월 리프레시 휴가",
+        "식비·업무용 개인 법인카드 지급",
+        "무이자 주택자금 최대 1억(고용형태별 상이)",
+        "AI 도구 구독료와 교육비 지원",
+        "매월 체력단련비·통신비 지원",
+        "어린이집 운영, 연 1회 건강검진",
+        "사내 카페·편의점·헤어살롱 무료"
+      ],
+      "benefitsSource": "https://toss.im/career/faq/1197",
+      "note": "법인명은 비바리퍼블리카입니다. 임직원 수는 출처마다 1,200~2,000명으로 달라 비워 두었습니다. 실적은 계열사를 합친 값입니다."
+    },
+    {
+      "name": "토스뱅크",
+      "hq": {
+        "value": "서울 강남구 테헤란로 131, 13층 (한국지식재산센터)",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/JZ3432"
+      },
+      "employees": {
+        "value": 806,
+        "asOf": "2025-12",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/JZ3432"
+      },
+      "revenue": {
+        "value": 17270,
+        "year": 2025,
+        "basis": "",
+        "label": "영업수익",
+        "source": "https://news.mtn.co.kr/news-detail/2026033116371714860"
+      },
+      "operatingProfit": {
+        "value": 1055,
+        "year": 2025,
+        "basis": "",
+        "source": "https://www.catch.co.kr/Comp/CompInfo/JZ3432"
+      },
+      "benefits": [
+        "자율 출퇴근·승인 없는 재택과 휴가",
+        "3년 근속마다 1개월 리프레시 휴가",
+        "식비·업무용 개인 법인카드 지급",
+        "주택 대출 이자 지원",
+        "AI 서비스 구독 지원",
+        "매월 체력단련비·통신비 지원",
+        "어린이집 운영, 연 1회 건강검진",
+        "사내 카페·편의점·헤어살롱 무료"
+      ],
+      "benefitsSource": "https://toss.im/tossfeed/article/employee-benefits",
+      "note": "복지는 토스 계열사 공통 안내 기준입니다."
+    },
+    {
+      "name": "토스증권",
+      "hq": {
+        "value": "서울 강남구 테헤란로 133, 7층 (한국타이어빌딩)",
+        "source": "https://www.tossinvest.com/"
+      },
+      "employees": {
+        "value": 485,
+        "asOf": "2025-12",
+        "source": "https://ceoscoredaily.com/page/view/2026031715402230471"
+      },
+      "revenue": {
+        "value": 8826,
+        "year": 2025,
+        "basis": "연결",
+        "label": "영업수익",
+        "source": "https://www.ibtomato.com/ExternalView.aspx?no=18313&type=1"
+      },
+      "operatingProfit": {
+        "value": 4458,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://www.ibtomato.com/ExternalView.aspx?no=18313&type=1"
+      },
+      "benefits": [
+        "자율 출퇴근·승인 없는 재택과 휴가",
+        "3년 근속마다 1개월 리프레시 휴가",
+        "식비·업무용 개인 법인카드 지급",
+        "무이자 주택자금 최대 1억(고용형태별 상이)",
+        "AI 도구 구독료와 교육비 지원",
+        "매월 체력단련비·통신비 지원",
+        "어린이집 운영, 연 1회 건강검진",
+        "사내 카페·편의점·헤어살롱 무료"
+      ],
+      "benefitsSource": "https://toss.im/career/faq/1197",
+      "note": "복지는 토스 계열사 공통 안내 기준입니다."
+    },
+    {
+      "name": "토스플레이스",
+      "hq": {
+        "value": "서울 서초구 강남대로 459, 4·5층",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/OY4503"
+      },
+      "employees": {
+        "value": 205,
+        "asOf": "2025-12",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/OY4503"
+      },
+      "revenue": {
+        "value": 479,
+        "year": 2025,
+        "basis": "연결",
+        "label": "영업수익",
+        "source": "https://tossplace.com/announce/announce_2025.pdf"
+      },
+      "operatingProfit": {
+        "value": -759,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://tossplace.com/announce/announce_2025.pdf"
+      },
+      "benefits": [
+        "자율 출퇴근·승인 없는 재택과 휴가",
+        "3년 근속마다 1개월 리프레시 휴가",
+        "식비·업무용 개인 법인카드 지급",
+        "무이자 주택자금 최대 1억(고용형태별 상이)",
+        "AI 도구 구독료와 교육비 지원",
+        "매월 체력단련비·통신비 지원",
+        "어린이집 운영, 연 1회 건강검진",
+        "사내 카페·편의점·헤어살롱 무료"
+      ],
+      "benefitsSource": "https://toss.im/career/faq/1197",
+      "note": "복지는 토스 계열사 공통 안내 기준입니다. 별도 기준으로는 영업수익 543억원, 영업손실 713억원입니다."
+    },
+    {
+      "name": "토스인슈어런스",
+      "hq": {
+        "value": "서울 구로구 경인로 662, 디큐브시티 37층 (신도림동)",
+        "source": "https://toss.im/career/job-detail?gh_jid=8220724003"
+      },
+      "employees": {
+        "value": 67,
+        "asOf": "2025-12",
+        "source": "https://m.jobkorea.co.kr/Recruit/Co_Read/C/tosscorp"
+      },
+      "revenue": {
+        "value": 2009,
+        "year": 2025,
+        "basis": "",
+        "label": "매출",
+        "source": "https://m.jobkorea.co.kr/Recruit/Co_Read/C/tosscorp"
+      },
+      "operatingProfit": {
+        "value": 92,
+        "year": 2025,
+        "basis": "",
+        "source": "https://m.jobkorea.co.kr/Recruit/Co_Read/C/tosscorp"
+      },
+      "benefits": [
+        "주택자금 대출 이자 지원",
+        "토스 공동 어린이집 이용"
+      ],
+      "benefitsSource": "https://toss.im/tossfeed/article/employee-benefits",
+      "note": "임직원 수는 출처마다 33~85명으로 다르고 보험설계사는 빠져 있습니다. 복지는 이 회사가 대상이라고 적힌 것만 옮겼습니다."
+    },
+    {
+      "name": "토스인컴",
+      "hq": {
+        "value": "서울 강남구 테헤란로 134, 7층 (역삼동, 포스코타워 역삼)",
+        "source": "https://www.saramin.co.kr/zf_user/company-info/view?csn=Y1lpRncxOE9HZ0RNT2hoci9XcUVJdz09"
+      },
+      "employees": {
+        "value": 63,
+        "asOf": "2026",
+        "source": "https://www.saramin.co.kr/zf_user/company-info/view?csn=Y1lpRncxOE9HZ0RNT2hoci9XcUVJdz09"
+      },
+      "revenue": {
+        "value": 623,
+        "year": 2025,
+        "basis": "",
+        "label": "매출",
+        "source": "https://www.saramin.co.kr/zf_user/company-info/view-inner-finance/csn/Y1lpRncxOE9HZ0RNT2hoci9XcUVJdz09/company_nm/%ED%86%A0%EC%8A%A4%EC%9D%B8%EC%BB%B4(%EC%A3%BC)"
+      },
+      "operatingProfit": {
+        "value": 85,
+        "year": 2025,
+        "basis": "",
+        "source": "https://www.saramin.co.kr/zf_user/company-info/view-inner-finance/csn/Y1lpRncxOE9HZ0RNT2hoci9XcUVJdz09/company_nm/%ED%86%A0%EC%8A%A4%EC%9D%B8%EC%BB%B4(%EC%A3%BC)"
+      },
+      "benefits": [
+        "자율 출퇴근·승인 없는 재택과 휴가",
+        "3년 근속마다 1개월 리프레시 휴가",
+        "식비·업무용 개인 법인카드 지급",
+        "무이자 주택자금 최대 1억(고용형태별 상이)",
+        "AI 도구 구독료와 교육비 지원",
+        "매월 체력단련비·통신비 지원",
+        "어린이집 운영, 연 1회 건강검진",
+        "사내 카페·편의점·헤어살롱 무료"
+      ],
+      "benefitsSource": "https://toss.im/career/faq/1197",
+      "note": "복지는 토스 계열사 공통 안내 기준입니다."
+    },
+    {
+      "name": "토스씨엑스",
+      "hq": {
+        "value": "서울 강남구 테헤란로 133",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/PO0313"
+      },
+      "employees": null,
+      "revenue": {
+        "value": 330,
+        "year": 2025,
+        "basis": "",
+        "label": "매출",
+        "source": "https://www.catch.co.kr/Comp/CompInfo/PO0313"
+      },
+      "operatingProfit": {
+        "value": 5,
+        "year": 2025,
+        "basis": "",
+        "source": "https://www.catch.co.kr/Comp/CompInfo/PO0313"
+      },
+      "benefits": [
+        "매월 통신비 지원(월 15일 이상 근무)",
+        "매월 체력단련비 지원(본인 신청)",
+        "입사 6개월 후 평가 기반 인센티브",
+        "오후조 22시 이후 야간근로수당",
+        "23시 이후 퇴근 시 택시비 지원"
+      ],
+      "benefitsSource": "https://toss.im/career/job-detail?gh_jid=8237609003",
+      "note": "임직원 수는 출처마다 300~600명으로 달라 비워 두었습니다. 공고의 근무지는 마곡(원그로브)입니다. 복지는 상담 직군 공고 기준입니다."
+    },
+    {
+      "name": "토스페이먼츠",
+      "hq": {
+        "value": "서울 강남구 테헤란로 131, 14층 (역삼동, 한국지식재산센터)",
+        "source": "https://www.tosspayments.com/about/company"
+      },
+      "employees": {
+        "value": 450,
+        "asOf": "2026-02",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/LN4941"
+      },
+      "revenue": {
+        "value": 9251,
+        "year": 2025,
+        "basis": "",
+        "label": "영업수익",
+        "source": "https://news.mtn.co.kr/news-detail/2026033114124446671"
+      },
+      "operatingProfit": {
+        "value": -13,
+        "year": 2025,
+        "basis": "",
+        "source": "https://news.mtn.co.kr/news-detail/2026033114124446671"
+      },
+      "benefits": [
+        "자율 출퇴근·승인 없는 재택과 휴가",
+        "3년 근속마다 1개월 리프레시 휴가",
+        "식비·업무용 개인 법인카드 지급",
+        "무이자 주택자금 최대 1억(고용형태별 상이)",
+        "AI 도구 구독료와 교육비 지원",
+        "매월 체력단련비·통신비 지원",
+        "어린이집 운영, 연 1회 건강검진",
+        "사내 카페·편의점·헤어살롱 무료"
+      ],
+      "benefitsSource": "https://toss.im/career/faq/1197",
+      "note": "복지는 토스 계열사 공통 안내 기준입니다."
+    },
+    {
+      "name": "SK inc.(AX)",
+      "hq": {
+        "value": "경기 성남시 분당구 성남대로343번길 9",
+        "source": "https://www.skax.co.kr/company"
+      },
+      "employees": {
+        "value": 3500,
+        "asOf": "2023-08",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/A90BF"
+      },
+      "revenue": {
+        "value": 27467,
+        "year": 2025,
+        "basis": "별도",
+        "label": "매출",
+        "source": "https://www.sedaily.com/article/20021083"
+      },
+      "operatingProfit": {
+        "value": 2098,
+        "year": 2025,
+        "basis": "별도",
+        "source": "https://www.sedaily.com/article/20021083"
+      },
+      "benefits": [
+        "주택자금 최대 6천만원·생활자금 대출",
+        "자녀 학자금 유치원~대학, 자녀 수 제한 없음",
+        "복지포인트 연 100만원, 임직원몰 월 20만원",
+        "10·15·20·25·30년 장기근속 포상",
+        "나이별 25만~40만원 건강검진, 단체보험",
+        "사내 의무실·상담실·헬스센터·수면실",
+        "학습비 지원, mySUNI, 사내 도서관"
+      ],
+      "benefitsSource": "https://skax.skcareers.com/page/HR/Welfare",
+      "note": "실적은 지주회사 전체가 아니라 AX 부문만의 값입니다. 임직원 수는 오래된 값이고, 최근 추정은 3,900명 안팎입니다."
+    },
+    {
+      "name": "Tmap Mobility",
+      "hq": {
+        "value": "서울 중구 충무로 15 SK-C타워 7~9층",
+        "source": "https://tmapmobility.com/"
+      },
+      "employees": {
+        "value": 345,
+        "asOf": "2025-12",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/MB8295"
+      },
+      "revenue": {
+        "value": 2835,
+        "year": 2025,
+        "basis": "연결",
+        "label": "매출",
+        "source": "https://www.hankyung.com/amp/202602242191i"
+      },
+      "operatingProfit": {
+        "value": -141,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://www.hankyung.com/amp/202602242191i"
+      },
+      "benefits": [
+        "4주 단위 유연근무(주 40시간), 비포괄임금",
+        "매월 셋째 금요일 휴무(해피프라이데이)",
+        "3년마다 30일 유급 리프레시 휴가",
+        "트렌드리드 포인트 연 300만원",
+        "통신비 월 10만원 지원",
+        "의료비 본인 100%(연 5천만원), 가족 50%",
+        "자녀 학자금 유치원~대학",
+        "주택 대출이자 지원"
+      ],
+      "benefitsSource": "https://tmapmobility.com/people/culture/detail/28"
+    },
+    {
+      "name": "SK telecom",
+      "hq": {
+        "value": "서울 중구 을지로 65 SK T-타워",
+        "source": "https://www.jobkorea.co.kr/Company/1619214/Info"
+      },
+      "employees": {
+        "value": 5316,
+        "asOf": "2025-12",
+        "source": "https://www.koreastocknews.com/news/articleView.html?idxno=122447"
+      },
+      "revenue": {
+        "value": 170992,
+        "year": 2025,
+        "basis": "연결",
+        "label": "매출",
+        "source": "https://news.sktelecom.com/221619"
+      },
+      "operatingProfit": {
+        "value": 10732,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://news.sktelecom.com/221619"
+      },
+      "benefits": [
+        "의료비 100% 지원(일부 가족 포함)·건강검진",
+        "자녀 학자금 유치원~대학",
+        "주거안정자금 지원",
+        "월간 근무시간 설계, 일 단위 유연근무",
+        "둘째·넷째 금요일 포커스 데이",
+        "근속 5년마다 리프레시 휴가",
+        "사내 어린이집",
+        "통신비 지원, 3년마다 새 노트북"
+      ],
+      "benefitsSource": "https://careers.sktelecom.com/skEnjoy/support"
+    },
+    {
+      "name": "SK on",
+      "hq": {
+        "value": "서울 종로구 인사동7길 32",
+        "source": "https://www.jobkorea.co.kr/company/48644803"
+      },
+      "employees": {
+        "value": 3257,
+        "asOf": "2026-06",
+        "source": "https://www.jobkorea.co.kr/company/48644803"
+      },
+      "revenue": {
+        "value": 69782,
+        "year": 2025,
+        "basis": "",
+        "label": "매출",
+        "source": "https://www.ajunews.com/view/20260128165639972"
+      },
+      "operatingProfit": {
+        "value": -9319,
+        "year": 2025,
+        "basis": "",
+        "source": "https://www.ajunews.com/view/20260128165639972"
+      },
+      "benefits": [
+        "본인·가족 의료비 지원, 건강검진",
+        "사내 대출, 경조사 지원",
+        "통신비 지원, 복지카드·포인트",
+        "주요 제품·계열사 제품 임직원 할인",
+        "기숙사, 사내식당(중·석식)",
+        "하계휴가, 창립기념일 휴무"
+      ],
+      "benefitsSource": "https://m.saramin.co.kr/job-search/view?rec_idx=50346307",
+      "note": "실적은 배터리 사업의 잠정 발표값입니다. 2025년에 합병한 회사까지 더한 법인 매출은 20조원대로 나옵니다. 복지는 2025년 대전 연구직 공고 기준입니다."
+    },
+    {
+      "name": "SK ecoplant",
+      "hq": {
+        "value": "서울 종로구 율곡로2길 19",
+        "source": "https://www.skecoplant.com/contents/contents?menuCode=M7100"
+      },
+      "employees": {
+        "value": 3708,
+        "asOf": "2025-12",
+        "source": "https://bullstory.io/blog/news-b97d420873e997d3-mpdgmm6t-2"
+      },
+      "revenue": {
+        "value": 121916,
+        "year": 2025,
+        "basis": "연결",
+        "label": "매출",
+        "source": "https://www.heraldk.com/article/2026033115163441825"
+      },
+      "operatingProfit": {
+        "value": 3159,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://www.heraldk.com/article/2026033115163441825"
+      },
+      "benefits": [
+        "시차출퇴근·직무별 재택, 금요일 16시 퇴근",
+        "장기근속 특별휴가, 하계휴가 5일",
+        "육아휴직 최대 2년, 본사 어린이집",
+        "단체 상해·치과·통원 의료보험",
+        "사내 치과·피트니스, 배우자 건강검진",
+        "아침·점심·저녁 식비 지원",
+        "복지포인트, 통신비 지원"
+      ],
+      "benefitsSource": "https://sustainability.skecoplant.com/2025/en/generaltopic/s/humanresourcemanagement",
+      "note": "2027년에 서울 영등포구 양평동으로 본사를 옮길 계획이라고 보도됐습니다. 복지 일부는 본사만 해당합니다."
+    },
+    {
+      "name": "현대오토에버",
+      "hq": {
+        "value": "서울 강남구 테헤란로 510 (루첸타워)",
+        "source": "https://job.incruit.com/jobdb_info/jobpost.asp?job=2603040002229"
+      },
+      "employees": {
+        "value": 5871,
+        "asOf": "2026",
+        "source": "https://job.incruit.com/jobdb_info/jobpost.asp?job=2603040002229"
+      },
+      "revenue": {
+        "value": 42521,
+        "year": 2025,
+        "basis": "연결",
+        "label": "매출",
+        "source": "https://news.bizwatch.co.kr/article/mobile/2026/01/30/0030"
+      },
+      "operatingProfit": {
+        "value": 2553,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://news.bizwatch.co.kr/article/mobile/2026/01/30/0030"
+      },
+      "benefits": [
+        "본인·가족 종합검진과 의료비 지원",
+        "자녀 학자금 유치원~대학",
+        "주택 구입·임차 사내 대출",
+        "복지포인트, 통신비 월 최대 6만원",
+        "하계휴가 5일 추가와 휴가비",
+        "사내 어린이집, 리조트 이용 지원",
+        "현대차그룹 차량 구입 최대 30% 할인"
+      ],
+      "benefitsSource": "https://career.hyundai-autoever.com/ko/life"
+    },
+    {
+      "name": "현대자동차",
+      "hq": {
+        "value": "서울 서초구 헌릉로 12",
+        "source": "https://www.hyundai.com/kr/ko/brand/business-network/korea/head-office"
+      },
+      "employees": {
+        "value": 73335,
+        "asOf": "2025-12",
+        "source": "https://www.kmib.co.kr/article/view.asp?arcid=9000002712&code=11151400&sid1=eco"
+      },
+      "revenue": {
+        "value": 1862545,
+        "year": 2025,
+        "basis": "연결",
+        "label": "매출",
+        "source": "https://www.hyundaimotorgroup.com/ko/news/hyundai-motor-company-2025-earnings-announcement"
+      },
+      "operatingProfit": {
+        "value": 114679,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://www.hyundaimotorgroup.com/ko/news/hyundai-motor-company-2025-earnings-announcement"
+      },
+      "benefits": [
+        "선택근무제, 거점오피스·재택근무",
+        "장기 저리 주택대출, 사택·기숙사",
+        "자녀 학자금 지원",
+        "차량 구입·정비 할인",
+        "본인·가족 의료비, 건강검진, 사내 의원",
+        "통근버스, 사내식당 식비 지원",
+        "여가 포인트, 휴양시설"
+      ],
+      "benefitsSource": "https://talent.hyundai.com/eng/about/life.hc",
+      "note": "임직원 수는 국내 인원입니다. 복지는 직군에 따라 다를 수 있습니다."
+    },
+    {
+      "name": "현대건설",
+      "hq": {
+        "value": "서울 종로구 율곡로 75",
+        "source": "https://www.hdec.kr/kr/career/benefit.aspx"
+      },
+      "employees": {
+        "value": 6877,
+        "asOf": "2026-06",
+        "source": "https://www.jobkorea.co.kr/Recruit/Co_Read/C/751185"
+      },
+      "revenue": {
+        "value": 310629,
+        "year": 2025,
+        "basis": "연결",
+        "label": "매출",
+        "source": "https://sateconomy.co.kr/news/view/1065606039115117"
+      },
+      "operatingProfit": {
+        "value": 6530,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://sateconomy.co.kr/news/view/1065606039115117"
+      },
+      "benefits": [
+        "자녀 학자금 지원",
+        "건강검진, 가족 단체상해보험·의료비",
+        "복지카드 포인트 지급",
+        "차량 구입 할인",
+        "휴양시설 이용",
+        "사내근로복지기금 대출",
+        "현장 부임 이사비·귀향 교통비"
+      ],
+      "benefitsSource": "https://www.hdec.kr/kr/career/benefit.aspx",
+      "note": "실적은 회사가 발표한 잠정치입니다."
+    },
+    {
+      "name": "CJ대한통운",
+      "hq": {
+        "value": "서울 종로구 종로5길 7 (타워8)",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/710083"
+      },
+      "employees": {
+        "value": 6808,
+        "asOf": "2026-06",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/710083"
+      },
+      "revenue": {
+        "value": 122847,
+        "year": 2025,
+        "basis": "연결",
+        "label": "매출",
+        "source": "https://byline.network/2026/02/10_cjlogis/"
+      },
+      "operatingProfit": {
+        "value": 5081,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://byline.network/2026/02/10_cjlogis/"
+      },
+      "benefits": [
+        "근속 시점별 최대 4주 자기계발 휴가",
+        "연 100만원 상당 복지포인트",
+        "건강검진과 난임 등 의료비 지원",
+        "경조금·휴가·동호회 지원"
+      ],
+      "benefitsSource": "https://cjlrecruit.com/lifeandbenefit",
+      "note": "실적은 회사가 발표한 잠정치입니다."
+    },
+    {
+      "name": "CJ올리브네트웍스",
+      "hq": {
+        "value": "서울 용산구 한강대로 366 트윈시티 10층",
+        "source": "https://career.cjolivenetworks.co.kr/"
+      },
+      "employees": {
+        "value": 1500,
+        "asOf": "2026",
+        "source": "https://m.jobkorea.co.kr/company/1637769"
+      },
+      "revenue": {
+        "value": 7947,
+        "year": 2025,
+        "basis": "",
+        "label": "매출",
+        "source": "https://m.jobkorea.co.kr/company/1637769"
+      },
+      "operatingProfit": {
+        "value": 821,
+        "year": 2025,
+        "basis": "",
+        "source": "https://m.jobkorea.co.kr/company/1637769"
+      },
+      "benefits": [
+        "연 100만원 복지포인트",
+        "선택근무제와 수도권 거점 오피스",
+        "근속 3·5·7·10년 2주 유급휴가",
+        "주택대출 2천만원까지 이자 지원",
+        "CJ 계열사 임직원 40% 할인",
+        "종합건강검진·의료비 지원",
+        "자녀 학자금·보육수당 지원",
+        "어학 응시료·직무교육·자격증 지원"
+      ],
+      "benefitsSource": "https://career.cjolivenetworks.co.kr/742cd01d-8e31-4ba8-aef0-94a98ea15072"
+    },
+    {
+      "name": "CJ제일제당",
+      "hq": {
+        "value": "서울 중구 동호로 330 CJ제일제당센터",
+        "source": "https://www.cj.co.kr/en/sustainability/hr"
+      },
+      "employees": {
+        "value": 8059,
+        "asOf": "2026-06",
+        "source": "https://m.jobkorea.co.kr/company/1436838"
+      },
+      "revenue": {
+        "value": 273426,
+        "year": 2025,
+        "basis": "연결",
+        "label": "매출",
+        "source": "https://dealsite.co.kr/articles/156695"
+      },
+      "operatingProfit": {
+        "value": 12336,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://dealsite.co.kr/articles/156695"
+      },
+      "benefits": [
+        "유연근무제 운영",
+        "거점 오피스 운영",
+        "사무직 연차 사용 촉진",
+        "업무시간 후 PC 자동 종료"
+      ],
+      "benefitsSource": "https://www.cj.co.kr/en/sustainability/hr",
+      "note": "실적에는 CJ대한통운이 들어 있습니다. 빼면 매출 17조 7,549억원, 영업이익 8,612억원입니다."
+    },
+    {
+      "name": "CJ 4DPLEX",
+      "hq": {
+        "value": "서울 용산구 한강대로23길 55 아이파크몰",
+        "source": "https://job.incruit.com/jobdb_info/jobpost.asp?job=2612170000683"
+      },
+      "employees": {
+        "value": 275,
+        "asOf": "2025-12",
+        "source": "https://m.jobkorea.co.kr/company/1586508"
+      },
+      "revenue": {
+        "value": 1464,
+        "year": 2025,
+        "basis": "",
+        "label": "매출",
+        "source": "https://www.mt.co.kr/article/2026020317224661459"
+      },
+      "operatingProfit": {
+        "value": 113,
+        "year": 2025,
+        "basis": "",
+        "source": "https://www.mt.co.kr/article/2026020317224661459"
+      },
+      "benefits": [
+        "CJ 계열사 브랜드 40% 할인",
+        "연 1,000 카페테리아 포인트",
+        "건강검진·의료비 지원",
+        "무이자 주택자금 2천만원 대출",
+        "유치원~대학 자녀 학자금",
+        "제휴 콘도 등 여가 지원"
+      ],
+      "benefitsSource": "https://recruit.cj.net/recruit/ko/cj_hr/cj_hr/welfare.fo",
+      "note": "실적은 모회사 CJ CGV가 발표한 4DPLEX 사업 수치입니다. 복지는 CJ그룹 공통 안내 기준입니다."
+    },
+    {
+      "name": "CJ푸드빌",
+      "hq": {
+        "value": "서울 중구 마른내로 34 (초동, 케이티앤지을지로타워) 3~11층",
+        "source": "https://www.jobkorea.co.kr/recruit/co_read/c/cjfoodvill"
+      },
+      "employees": {
+        "value": 4864,
+        "asOf": "2025-12",
+        "source": "https://www.jobkorea.co.kr/recruit/co_read/c/cjfoodvill"
+      },
+      "revenue": {
+        "value": 10208,
+        "year": 2025,
+        "basis": "연결",
+        "label": "매출",
+        "source": "https://www.hankyung.com/article/202604037462g"
+      },
+      "operatingProfit": {
+        "value": 501,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://www.hankyung.com/article/202604037462g"
+      },
+      "benefits": [
+        "CJ 계열 최대 40%, 자사 추가 10% 할인",
+        "연 약 100만원 복지포인트",
+        "선택근무·시간 단위 연차·7~10시 출근",
+        "근속 3·5·7·10·15·20년 2주 휴가",
+        "매주 월요일 아침 베이커리·음료 제공",
+        "건강검진·의료비·상담 지원",
+        "2년 이상 재직자 주택대출 지원"
+      ],
+      "benefitsSource": "https://recruit.cj.net/recruit/ko/recruit/recruit/bestDetail.fo?direct=N&zz_jo_num=J20261224041195",
+      "note": "임직원 수는 출처마다 1,800~4,900명으로 다릅니다. 매장 인력을 넣는지에 따른 차이로 보입니다."
+    },
+    {
+      "name": "TVING",
+      "hq": {
+        "value": "서울 마포구 상암산로 34 15층",
+        "source": "https://m.jobkorea.co.kr/company/46797308"
+      },
+      "employees": {
+        "value": 294,
+        "asOf": "2025-12",
+        "source": "https://m.jobkorea.co.kr/company/46797308"
+      },
+      "revenue": {
+        "value": 4059,
+        "year": 2025,
+        "basis": "",
+        "label": "매출",
+        "source": "https://m.jobkorea.co.kr/company/46797308"
+      },
+      "operatingProfit": {
+        "value": -698,
+        "year": 2025,
+        "basis": "",
+        "source": "https://m.jobkorea.co.kr/company/46797308"
+      },
+      "benefits": [
+        "CJ 계열사 약 40% 할인",
+        "연간 복지포인트",
+        "주택자금 대출·이자 지원",
+        "매주 4시간 자율 트렌드 탐구(팀장 제외)",
+        "근속 포상 휴가(Creative Week)",
+        "유연·자율근무, 개발직 재택",
+        "통근·셔틀버스와 식사 지원",
+        "의료비·건강검진·상담 지원"
+      ],
+      "benefitsSource": "https://team.tving.com/1572d1a8-9f4c-81d0-98f1-d69409b2ff82",
+      "note": "공고의 근무지는 강남구 선릉로 428로, 본사 주소와 다릅니다."
+    },
+    {
+      "name": "CJ올리브영",
+      "hq": {
+        "value": "서울 용산구 한강대로 372 (동자동, KDB타워) 24층",
+        "source": "https://career.oliveyoung.com/ko/benefit"
+      },
+      "employees": {
+        "value": 19766,
+        "asOf": "2025-12",
+        "source": "https://www.jobkorea.co.kr/company/16154546"
+      },
+      "revenue": {
+        "value": 58335,
+        "year": 2025,
+        "basis": "별도",
+        "label": "매출",
+        "source": "https://byline.network/2026/03/19_cjoliveyoung-2/"
+      },
+      "operatingProfit": {
+        "value": 7447,
+        "year": 2025,
+        "basis": "별도",
+        "source": "https://byline.network/2026/03/19_cjoliveyoung-2/"
+      },
+      "benefits": [
+        "올리브영·CJ 계열사 40% 할인",
+        "카페테리아·헬스케어 포인트",
+        "선택근무제와 시간 단위 연차",
+        "Creative Week 유급휴가",
+        "자녀 학자금·난임·육아 지원",
+        "주택자금 대출 이자 지원",
+        "의료비·헬스장 비용·심리상담 지원",
+        "통근버스와 거점 오피스"
+      ],
+      "benefitsSource": "https://career.oliveyoung.com/ko/benefit",
+      "note": "임직원 수는 매장 인력까지 센 값으로 보입니다. 다른 출처는 5,600~15,400명입니다."
+    },
+    {
+      "name": "CJ ENM",
+      "hq": {
+        "value": "서울 마포구 상암산로 66",
+        "source": "https://www.cjenm.com/ko/"
+      },
+      "employees": null,
+      "revenue": {
+        "value": 51345,
+        "year": 2025,
+        "basis": "연결",
+        "label": "매출",
+        "source": "https://www.ddaily.co.kr/page/view/2026020516334532051"
+      },
+      "operatingProfit": {
+        "value": 1329,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://www.ddaily.co.kr/page/view/2026020516334532051"
+      },
+      "benefits": [
+        "사내식당 무료 식사와 피트니스",
+        "사내 의무실 운영",
+        "CJ 브랜드 할인과 티빙·웨이브 구독",
+        "연 6회 CGV 관람권과 복지포인트",
+        "근속 유급휴가와 자기계발비",
+        "주택 구입·전세 우대 대출",
+        "건강검진·의료비 지원",
+        "직장 어린이집·보육수당·학자금"
+      ],
+      "benefitsSource": "https://corp.cjonstyle.com/en/careers/benefit",
+      "note": "엔터부문 주소이며 커머스부문(CJ온스타일)은 서초구 과천대로 870-13입니다. 복지는 커머스부문 기준입니다. 임직원 수는 출처를 열어 확인하지 못했습니다."
+    },
+    {
+      "name": "카카오페이",
+      "hq": {
+        "value": "경기 성남시 분당구 판교역로 166 (백현동) 카카오판교아지트 B동 15층",
+        "source": "https://m.jobkorea.co.kr/Recruit/Co_Read/C/kakaopayrecruit"
+      },
+      "employees": {
+        "value": 1279,
+        "asOf": "2026-06",
+        "source": "https://m.jobkorea.co.kr/Recruit/Co_Read/C/kakaopayrecruit"
+      },
+      "revenue": {
+        "value": 9584,
+        "year": 2025,
+        "basis": "연결",
+        "label": "영업수익",
+        "source": "https://news.tf.co.kr/read/economy/2290590.htm"
+      },
+      "operatingProfit": {
+        "value": 504,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://news.tf.co.kr/read/economy/2290590.htm"
+      },
+      "benefits": [
+        "월 근무시간 내 완전 자율 근무",
+        "카카오페이 포인트 연 360만 원",
+        "명절마다 페이머니 30만 원",
+        "3년마다 1개월 유급휴가와 200만 원",
+        "매월 마지막 금요일 리프레시 데이",
+        "최대 3억 원 주택자금 대출 이자 지원",
+        "판교 사내 어린이집 3곳",
+        "가족 실손보험·연 1회 종합검진"
+      ],
+      "benefitsSource": "https://careers.kakaopay.com/benefit",
+      "note": "임직원 수와 주소는 채용 사이트 기준입니다. 판교역로 152(알파돔타워)로 적은 곳도 있습니다."
+    },
+    {
+      "name": "카카오뱅크",
+      "hq": {
+        "value": "경기 성남시 분당구 분당내곡로 131, 11층 (백현동, 판교테크원)",
+        "source": "https://recruit.kakaobank.com/welfare"
+      },
+      "employees": {
+        "value": 1816,
+        "asOf": "2026-06",
+        "source": "https://m.catch.co.kr/Comp/CompSummary/HM8410"
+      },
+      "revenue": {
+        "value": 30863,
+        "year": 2025,
+        "basis": "",
+        "label": "영업수익",
+        "source": "https://m.catch.co.kr/Comp/CompSummary/HM8410"
+      },
+      "operatingProfit": {
+        "value": 6494,
+        "year": 2025,
+        "basis": "",
+        "source": "https://news.tf.co.kr/read/economy/2289223.htm"
+      },
+      "benefits": [
+        "코어타임 11~16시 유연근무",
+        "3년마다 1개월 유급휴가와 휴가비 300만 원",
+        "2시간 단위 연차 사용",
+        "본인·가족 1인 종합검진 전액 지원",
+        "어린이집·보육비·대학 학자금 지원",
+        "자기계발 마일리지 연 600만 원",
+        "실거주 주택 대출 이자 지원",
+        "본인·가족 단체상해보험"
+      ],
+      "benefitsSource": "https://recruit.kakaobank.com/welfare"
+    },
+    {
+      "name": "NH투자증권",
+      "hq": {
+        "value": "서울 영등포구 여의대로 108 (파크원 타워2)",
+        "source": "https://kind.krx.co.kr/external/2024/07/29/000157/20240726001454/2024%20NH%ED%88%AC%EC%9E%90%EC%A6%9D%EA%B6%8C%20%ED%86%B5%ED%95%A9%EB%B3%B4%EA%B3%A0%EC%84%9C.pdf"
+      },
+      "employees": {
+        "value": 3135,
+        "asOf": "2025-12",
+        "source": "https://www.khan.co.kr/article/202605271403001/"
+      },
+      "revenue": {
+        "value": 153631,
+        "year": 2025,
+        "basis": "연결",
+        "label": "영업수익",
+        "source": "https://news.bizwatch.co.kr/article/market/2026/01/30/0034"
+      },
+      "operatingProfit": {
+        "value": 14206,
+        "year": 2025,
+        "basis": "연결",
+        "source": "https://news.bizwatch.co.kr/article/market/2026/01/30/0034"
+      },
+      "benefits": [
+        "복지카드 연 350만 원",
+        "명절·가정의 달 지원금 연 150만 원",
+        "본인 의료비 무제한, 가족 연 600만 원",
+        "유연근무제·PC-OFF",
+        "5년마다 안식년 휴가와 포상금",
+        "국내외 자녀 학자금 지원",
+        "전국 휴양소 50여 곳·사내 동호회",
+        "직원 상담 프로그램(EAP)"
+      ],
+      "benefitsSource": "https://cse.snu.ac.kr/ko/community/notice/25635",
+      "note": "실적은 감사 전 잠정치입니다. 복지는 대학 게시판에 올라온 회사 채용 공고 기준입니다."
+    },
+    {
+      "name": "케이뱅크",
+      "hq": {
+        "value": "서울 중구 을지로 170, 6층 (을지트윈타워)",
+        "source": "https://www.jobkorea.co.kr/recruit/co_read/c/kbank2016"
+      },
+      "employees": {
+        "value": 637,
+        "asOf": "2026-06",
+        "source": "https://www.jobkorea.co.kr/recruit/co_read/c/kbank2016"
+      },
+      "revenue": {
+        "value": 13348,
+        "year": 2025,
+        "basis": "",
+        "label": "영업수익",
+        "source": "https://www.jobkorea.co.kr/recruit/co_read/c/kbank2016"
+      },
+      "operatingProfit": {
+        "value": 1171,
+        "year": 2025,
+        "basis": "",
+        "source": "https://www.jobkorea.co.kr/recruit/co_read/c/kbank2016"
+      },
+      "benefits": [
+        "근로시간을 정하는 유연근무제",
+        "근속 3년마다 휴가와 보상금",
+        "복지포인트 연 520만 원",
+        "연 3일 자기계발 휴가",
+        "본인·가족 1인 종합검진과 검진휴가",
+        "본인·배우자·자녀 단체보험",
+        "휴양시설 이용 지원",
+        "교육·자격증 지원"
+      ],
+      "benefitsSource": "https://kbank.recruiter.co.kr/career/benefits"
+    },
+    {
+      "name": "현대해상",
+      "hq": {
+        "value": "서울 종로구 세종대로 163 (세종로, 현대해상빌딩)",
+        "source": "https://m.jobkorea.co.kr/company/1909000"
+      },
+      "employees": {
+        "value": 3918,
+        "asOf": "2026-06",
+        "source": "https://m.jobkorea.co.kr/company/1909000"
+      },
+      "revenue": {
+        "value": 175000,
+        "year": 2025,
+        "basis": "",
+        "label": "영업수익",
+        "source": "https://m.jobkorea.co.kr/company/1909000"
+      },
+      "operatingProfit": {
+        "value": 7269,
+        "year": 2025,
+        "basis": "",
+        "source": "https://m.jobkorea.co.kr/company/1909000"
+      },
+      "benefits": [
+        "직원 복지카드 지급",
+        "법정휴가 외 체력단련휴가 5일",
+        "생일 당일 근로 면제",
+        "PC On/Off 제도",
+        "개인연금 보험료 지원",
+        "직장 어린이집 운영",
+        "고교·대학 자녀 학자금",
+        "연 1회 검진(휴가)·의료비 지원"
+      ],
+      "benefitsSource": "https://hi.recruiter.co.kr/career/welfare"
+    },
+    {
+      "name": "신한은행",
+      "hq": {
+        "value": "서울 중구 세종대로9길 20 (태평로2가, 대경빌딩)",
+        "source": "https://m.incruit.com/jobdb_info/jobpost.asp?job=2611120000317"
+      },
+      "employees": {
+        "value": 11773,
+        "asOf": "2026-06",
+        "source": "https://m.jobkorea.co.kr/company/1443426"
+      },
+      "revenue": {
+        "value": 366000,
+        "year": 2025,
+        "basis": "",
+        "label": "영업수익",
+        "source": "https://m.jobkorea.co.kr/company/1443426"
+      },
+      "operatingProfit": {
+        "value": 45241,
+        "year": 2025,
+        "basis": "",
+        "source": "https://m.jobkorea.co.kr/company/1443426"
+      },
+      "benefits": [
+        "자율출퇴근·주 40시간 스마트 근무",
+        "휴가비·워라밸 지원비 지급",
+        "전국 77개 연수·휴양시설",
+        "대여주택·합숙소 제공",
+        "직장 어린이집 운영",
+        "자녀 학자금 지원",
+        "본인·가족 검진·의료비·단체보험",
+        "본인·가족 심리상담, 휘트니스"
+      ],
+      "benefitsSource": "https://shinhan.recruiter.co.kr/career/welfare_"
+    },
+    {
+      "name": "카카오페이손해보험",
+      "hq": {
+        "value": "경기 성남시 분당구 판교역로 152, 알파돔타워 4층",
+        "source": "https://career.kakaopayinscorp.co.kr/ko/intro"
+      },
+      "employees": {
+        "value": 230,
+        "asOf": "2025-12",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/OQ9089"
+      },
+      "revenue": {
+        "value": 622,
+        "year": 2025,
+        "basis": "",
+        "label": "영업수익",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/OQ9089"
+      },
+      "operatingProfit": null,
+      "benefits": [],
+      "benefitsSource": null,
+      "note": "영업이익과 복지는 공개된 자료에서 찾지 못했습니다. 2025년 순손실은 524억원으로 보도됐습니다."
+    },
+    {
+      "name": "BNK시스템",
+      "hq": {
+        "value": "부산 남구 남동천로 128, 26층",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/H60158"
+      },
+      "employees": {
+        "value": 300,
+        "asOf": "2025-12",
+        "source": "https://www.catch.co.kr/Comp/CompSummary/H60158"
+      },
+      "revenue": {
+        "value": 806,
+        "year": 2025,
+        "basis": "",
+        "label": "매출",
+        "source": "https://m.catch.co.kr/Comp/CompInfo/H60158"
+      },
+      "operatingProfit": {
+        "value": 23,
+        "year": 2025,
+        "basis": "",
+        "source": "https://m.catch.co.kr/Comp/CompInfo/H60158"
+      },
+      "benefits": [
+        "자녀 학자금 지원",
+        "해외연수·석사 학위 취득 지원",
+        "종합검진·의료비 지원",
+        "단체상해보험·퇴직연금",
+        "연차 외 특별휴가",
+        "콘도 이용·동호회 활동비",
+        "입사·출산·명절 선물"
+      ],
+      "benefitsSource": "https://zighang.com/recruitment/d0d4c2b4-c267-4af9-a47c-3d1c19228239",
+      "note": "복지는 채용 사이트에 올라온 2026년 하반기 회사 공고 기준입니다."
+    },
+    {
+      "name": "부산은행",
+      "hq": {
+        "value": "부산 남구 문현금융로 30 (문현동)",
+        "source": "https://m.jobkorea.co.kr/company/1880905"
+      },
+      "employees": {
+        "value": 2975,
+        "asOf": "2026-06",
+        "source": "https://m.jobkorea.co.kr/company/1880905"
+      },
+      "revenue": {
+        "value": 40595,
+        "year": 2025,
+        "basis": "",
+        "label": "영업수익",
+        "source": "https://m.jobkorea.co.kr/company/1880905"
+      },
+      "operatingProfit": {
+        "value": 5578,
+        "year": 2025,
+        "basis": "",
+        "source": "https://m.jobkorea.co.kr/company/1880905"
+      },
+      "benefits": [
+        "임차사택·독신자 합숙소",
+        "생활안정자금 대출 지원",
+        "유치원비·중고대 자녀 학자금",
+        "일반·종합검진, 의료비 지원",
+        "복지연금 신탁 정액 지원",
+        "복지포인트·중식 및 교통비",
+        "휴양시설·콘도 회원권",
+        "사내 어린이집"
+      ],
+      "benefitsSource": "https://www.busanbank.co.kr/ib20/mnu/BHPBKI442005001"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import { getRecruit, getRecruitStatus, markRecruitJob, startRecruitCollect } from '@/lib/api';
@@ -8,7 +8,10 @@ import {
   FILTERS, FilterKey, IndexedJob, MARK_LABEL, Mark, RecruitData, RecruitJob, SortKey, careerLabel, daysLeft, deadlineLabel, indexJobs, isClosed,
   isNew, isSoon, isStale, kstToday, lastSuccess, markInitial, matches, passes, searchTerms, sortJobs, splitMatches,
 } from '@/lib/my-ai/recruit';
+import { Company, companyFacts, findCompany, mapUrl } from '@/lib/my-ai/company';
+import companyData from '@/lib/my-ai/companies.json';
 
+const COMPANIES = companyData.companies as Company[];
 const POLL_MS = 4000;
 const SORTS: { key: SortKey; label: string }[] = [
   { key: 'score', label: '점수 높은 순' }, { key: 'due', label: '마감 빠른 순' }, { key: 'new', label: '새 공고 순' },
@@ -350,9 +353,46 @@ function Detail({ job, today, onMark }: { job: RecruitJob; today: string; onMark
           {j.score !== null && j.known < 100 && <div style={s.sub}>100점 중 {j.known}점만큼 확인된 항목으로 환산한 점수입니다.</div>}
         </>
       )}
+      <CompanyInfo name={job.company} />
       {job.changes.length > 0 && <Notes title="바뀐 내용" lines={[...job.changes].reverse().map((c) => `${formatDate(c.at)} ${c.what}`)} />}
     </div>
   );
+}
+
+function CompanyInfo({ name }: { name: string }) {
+  const company = findCompany(COMPANIES, name);
+  if (!company) return <div style={{ ...s.sub, ...s.company }}>회사 정보를 아직 정리하지 않은 회사입니다.</div>;
+  return (
+    <section aria-label="회사 정보" style={s.company}>
+      <h3 style={s.companyTitle}>회사 정보</h3>
+      <dl style={s.facts}>
+        {companyFacts(company).map((f) => (
+          <Fragment key={f.label}>
+            <dt style={s.dt}>{f.label}</dt>
+            <dd style={{ ...s.dd, ...(f.source ? {} : { color: 'var(--text-muted)' }) }}>
+              {f.value}
+              {f.when && <span style={{ ...s.sub, marginLeft: 6 }}>{f.when}</span>}
+              {f.label === '본사' && f.source && <SourceLink href={mapUrl(f.value)} text="지도" label={`${name} 본사 지도`} />}
+              {f.source && <SourceLink href={f.source} text="출처" label={`${f.label} 출처`} />}
+            </dd>
+          </Fragment>
+        ))}
+        <dt style={s.dt}>복지</dt>
+        <dd style={s.dd}>
+          {company.benefits.length > 0
+            ? <ul style={{ margin: 0, paddingLeft: 16 }}>{company.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
+            : <span style={{ color: 'var(--text-muted)' }}>확인하지 못함</span>}
+          {company.benefitsSource && <SourceLink href={company.benefitsSource} text="복지 출처" label={`${name} 복지 출처`} />}
+        </dd>
+      </dl>
+      {company.note && <p style={{ ...s.sub, marginTop: 8 }}>{company.note}</p>}
+      <p style={{ ...s.sub, marginTop: 8 }}>{companyData.checkedAt} 확인. 복지는 직군과 고용 형태에 따라 다를 수 있습니다.</p>
+    </section>
+  );
+}
+
+function SourceLink({ href, text, label }: { href: string; text: string; label: string }) {
+  return <a href={href} target="_blank" rel="noopener noreferrer" aria-label={label} style={{ fontSize: 12, marginLeft: 8, whiteSpace: 'nowrap' }}>{text}</a>;
 }
 
 function Notes({ title, lines }: { title: string; lines: string[] }) {
@@ -392,6 +432,8 @@ const s: Record<string, React.CSSProperties> = {
   facts: { display: 'grid', gridTemplateColumns: '72px minmax(0, 1fr)', rowGap: 6, margin: 0, fontSize: 13 },
   dt: { color: 'var(--text-muted)' },
   dd: { margin: 0 },
+  company: { borderTop: '1px solid var(--border)', marginTop: 16, paddingTop: 12 },
+  companyTitle: { margin: '0 0 8px', fontSize: 13, lineHeight: '20px', fontWeight: 600 },
   verdict: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: 13, borderTop: '1px solid var(--border)', marginTop: 16, paddingTop: 12 },
   item: { fontSize: 13, marginTop: 10 },
   itemNote: { fontSize: 12, lineHeight: '18px', color: 'var(--text-secondary)', marginLeft: 68, overflowWrap: 'anywhere' },
