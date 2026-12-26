@@ -1,0 +1,235 @@
+// 설계 점검: 적어 둔 값만으로 알 수 있는 빈틈을 모은다. 저장·발행을 막지 않고, 결과도 저장하지 않는다.
+// 모양이 틀린 모델은 backend/lib/aa/architecture-validator.js가 막는다. 여기서는 모양은 맞지만 확인할 것만 찾는다.
+// 위험(risk)은 적힌 값이 문제인 것, 미기재(blank)는 값이 없어 판단하지 못한 것. 둘을 섞지 않는다.
+import type { ArchitectureModel, Component, Relation, Requirement, ValidationIssue, View, ViewNode } from './architecture-types';
+import { edgeMarks } from './boundary.ts';
+import { componentPath, ROOT_VIEW } from './detail-views.ts';
+import { layerCoverage, type RunLayer } from './layer-links.ts';
+import { eksPlacements } from './model-ops.ts';
+
+export const CHECK_RULES = [
+  { key: 'spof', label: '한 대뿐인 구성', hint: '멈추면 대신할 것이 없는 곳입니다. 개발·스테이징 환경은 보지 않습니다.' },
+  { key: 'auth', label: '인증·암호화', hint: '개인·민감 데이터가 오가거나 신뢰 경계를 넘는 호출만 봅니다.' },
+  { key: 'timeout', label: 'Timeout', hint: '응답을 기다리는 동기 호출만 봅니다. 화면에서 시작하는 호출은 뺍니다.' },
+  { key: 'model', label: 'AI 모델 대체 경로', hint: '모델이 멈추거나 한도를 넘었을 때의 동작입니다.' },
+  { key: 'placement', label: '배치 누락', hint: 'Logical 컴포넌트가 어디에서 도는지 이어져 있는지 봅니다.' },
+  { key: 'requirement', label: '요구사항 미대응', hint: '컴포넌트·관계·API Flow·배포 기준 어디에도 연결하지 않은 요구사항입니다.' },
+] as const;
+export type CheckRule = (typeof CHECK_RULES)[number]['key'];
+export type CheckLevel = 'risk' | 'blank';
+export type CheckTarget =
+  | { kind: 'node'; viewId: string; nodeId: string }
+  | { kind: 'relation'; relationId: string }
+  | { kind: 'requirement'; id: string };
+/** id는 같은 문제면 다시 계산해도 같다. '확인함' 표시가 이 값을 쓴다 */
+export type CheckItem = { id: string; rule: CheckRule; level: CheckLevel; title: string; message: string; target?: CheckTarget };
+
+type Options = {
+  layers?: readonly RunLayer[];
+  /** 경계 기준 배치안 (캔버스의 방패와 같은 기준) */
+  baseViewId?: string | null;
+  /** 불러오지 못했으면 null. 이때는 요구사항을 점검하지 않는다 */
+  requirements?: Pick<Requirement, 'id' | 'code' | 'title' | 'priority' | 'status'>[] | null;
+  /** 마지막 저장 때 서버가 준 배치 경고 (V11·V16·V19) */
+  placementWarnings?: ValidationIssue[];
+};
+
+const num = (v: unknown) => (typeof v === 'number' ? v : undefined);
+
+/** 노드 자신과 조상의 컴포넌트를 가까운 것부터 */
+function chain(model: ArchitectureModel, view: View, node: ViewNode): { node: ViewNode; component: Component }[] {
+  const byId = new Map(view.nodes.map((n) => [n.id, n]));
+  const out: { node: ViewNode; component: Component }[] = [];
+  const seen = new Set<string>();
+  for (let cur: ViewNode | undefined = node; cur && !seen.has(cur.id); cur = cur.parentId ? byId.get(cur.parentId) : undefined) {
+    seen.add(cur.id);
+    const component = cur.componentId ? model.components[cur.componentId] : undefined;
+    if (component) out.push({ node: cur, component });
+  }
+  return out;
+}
+
+const NOT_PROD = new Set(['local', 'dev', 'staging']);
+const notProd = (c: Component) => (c.type === 'dep.environment' && NOT_PROD.has(String(c.properties?.stage))) || (c.type === 'aws.account' && NOT_PROD.has(String(c.properties?.purpose)));
+
+/** 실행 요소의 대수. undefined = 적지 않음, null = 대수로 따지지 않는 것(관리형 서비스 등) */
+function countOf(model: ArchitectureModel, c: Component): number | null | undefined {
+  if (c.type === 'dep.process') return num(c.properties?.instances);
+  if (c.type === 'aws.ec2') return num(c.properties?.count);
+  if (c.type !== 'k8s.deployment') return null;
+  // HPA가 붙어 있으면 최소 개수가 실제로 유지되는 수다
+  const hpa = Object.values(model.relations).flatMap((r) => (r.from === c.id ? [r.to] : r.to === c.id ? [r.from] : [])).map((id) => model.components[id]).find((x) => x?.type === 'k8s.hpa');
+  return num(hpa?.properties?.min) ?? num(c.properties?.replicas);
+}
+
+function singlePoints(model: ArchitectureModel, layers: readonly RunLayer[]): CheckItem[] {
+  const out: CheckItem[] = [];
+  const views = new Map(model.views.map((v) => [v.id, v]));
+  const eks = new Map(eksPlacements(model).map((p) => [p.componentId, p]));
+  const { plans, rows } = layerCoverage(model, layers);
+  const counted = new Set<string>();   // 배치안에서 대수를 확인한 컴포넌트
+
+  for (const row of rows) {
+    const c = model.components[row.id];
+    // 화면과 정해진 시각에 한 번 도는 작업은 한 대여도 된다
+    if (row.external || c.type === 'client' || c.properties?.trigger === 'schedule') continue;
+    row.spots.forEach((spots, i) => {
+      const found = spots.flatMap((s) => {
+        const view = views.get(s.viewId)!;
+        const node = view.nodes.find((n) => n.id === s.nodeId)!;
+        const up = chain(model, view, node);
+        const cluster = view.clusterRef ? eks.get(view.clusterRef) : undefined;
+        const home = cluster && views.get(cluster.viewId);
+        const outer = home ? chain(model, home, home.nodes.find((n) => n.id === cluster!.nodeId)!) : [];
+        if ([...up, ...outer].some((x) => notProd(x.component))) return [];
+        const vm = up.find((x) => x.component.type === 'dep.vm');
+        const count = countOf(model, up[0].component);
+        const hosts = num(vm?.component.properties?.count);
+        return [{ spot: s, count: typeof count === 'number' ? count * (hosts ?? 1) : count, vm, hosts }];
+      });
+      if (!found.length || found.some((f) => f.count === null)) return;
+      const base = { rule: 'spof' as const, title: c.name, target: { kind: 'node' as const, viewId: found[0].spot.viewId, nodeId: found[0].spot.nodeId } };
+      const id = `spof:${c.id}:${plans[i].key}`;
+      const total = found.reduce((sum, f) => sum + (f.count ?? 1), 0);
+      const known = found.every((f) => f.count !== undefined);
+      if (known) counted.add(c.id);
+      const host = found[0].vm;
+      if (total === 0 && known) return;   // 0대로 꺼 둔 배치는 장애 지점이 아니다
+      if (total > 1 && host && host.component && found.every((f) => f.vm?.node.id === host.node.id) && found[0].hosts === 1) {
+        out.push({ ...base, id: `${id}:host`, level: 'risk', message: `${plans[i].label}: ${total}개가 모두 VM 한 대(${host.component.name})에 있습니다.` });
+      } else if (total === 1) {
+        out.push(known
+          ? { ...base, id, level: 'risk', message: `${plans[i].label}: 1대로 적혀 있습니다.` }
+          : { ...base, id: `${id}:blank`, level: 'blank', message: `${plans[i].label}: 대수를 적지 않아 한 대로 보입니다.` });
+      }
+    });
+  }
+
+  for (const c of Object.values(model.components)) {
+    if (c.layer !== 'logical') continue;
+    const p = c.properties ?? {};
+    const message = c.type === 'database' && p.ha === 'none' ? '고가용성이 “none”입니다.'
+      : c.type === 'data.broker' && p.replication === 1 ? '복제 수가 1입니다. 브로커 하나가 멈추면 메시지를 잃을 수 있습니다.'
+        : c.type === 'service' && p.replicas === 1 && !counted.has(c.id) ? 'Replicas가 1입니다.' : null;
+    if (message) out.push({ id: `spof:${c.id}`, rule: 'spof', level: 'risk', title: componentPath(model, c.id), message, target: nodeTarget(model, c.id) });
+  }
+  return out;
+}
+
+/** 컴포넌트를 보여 줄 자리. 최상위 Logical이 먼저 */
+function nodeTarget(model: ArchitectureModel, componentId: string): CheckTarget | undefined {
+  const views = [...model.views].sort((a, b) => Number(b.id === ROOT_VIEW) - Number(a.id === ROOT_VIEW));
+  for (const v of views) {
+    const node = v.nodes.find((n) => n.componentId === componentId);
+    if (node) return { kind: 'node', viewId: v.id, nodeId: node.id };
+  }
+  return undefined;
+}
+
+const MESSAGING = new Set(['Kafka', 'AMQP']);
+const waits = (r: Relation) => r.mode !== 'async' && !MESSAGING.has(r.protocol ?? '');
+/** 재시도까지 합친 가장 긴 대기 시간 (재시도 사이 쉬는 시간은 넣지 않는다) */
+const longest = (r: Relation) => r.timeoutMs! * (1 + (r.retry?.max ?? 0));
+const seconds = (ms: number) => (ms >= 1000 ? `${Number((ms / 1000).toFixed(1))}초` : `${ms}ms`);
+
+function calls(model: ArchitectureModel, baseViewId: string | null | undefined): CheckItem[] {
+  const out: CheckItem[] = [];
+  const marks = new Map(model.views.filter((v) => v.kind === 'logical').flatMap((v) => [...edgeMarks(model, v.id, baseViewId)]));
+  const drawn = new Set(model.views.flatMap((v) => v.edges.map((e) => e.relationId)));
+  // 배치안의 실행 요소끼리 이은 선은 같은 호출을 다시 그린 것이라 Logical 호출만 본다
+  const list = Object.values(model.relations).filter((r) => r.type === 'calls' && drawn.has(r.id) && model.components[r.from]?.layer === 'logical' && model.components[r.to]?.layer === 'logical');
+  const outgoing = new Map<string, Relation[]>();
+  for (const r of list) outgoing.set(r.from, [...(outgoing.get(r.from) ?? []), r]);
+
+  for (const r of list) {
+    const from = model.components[r.from], to = model.components[r.to];
+    const title = `${from.name} → ${to.name}`;
+    const add = (rule: CheckRule, key: string, level: CheckLevel, message: string) => out.push({ id: `${key}:${r.id}`, rule, level, title, message, target: { kind: 'relation', relationId: r.id } });
+
+    const boundary = marks.get(r.id)?.boundary;
+    const secret = r.dataClass === 'personal' || r.dataClass === 'sensitive';
+    if (secret || boundary) {
+      const why = [secret ? `${r.dataClass} 데이터` : '', boundary ? (boundary === 'possible' ? '경계를 넘을 수 있는 호출' : '경계를 넘는 호출') : ''].filter(Boolean).join(' · ');
+      if (r.credential === 'none') add('auth', 'auth', 'risk', `${why}인데 자격증명이 “none”입니다.`);
+      else if (!r.credential) add('auth', 'auth-blank', 'blank', `${why}인데 자격증명 유형을 적지 않았습니다.`);
+      if (r.protocol === 'HTTP') add('auth', 'plain', 'risk', `${why}인데 암호화하지 않는 HTTP입니다.`);
+    }
+
+    if (waits(r)) {
+      if (r.timeoutMs === undefined) {
+        if (from.type !== 'client') add('timeout', 'timeout-blank', 'blank', '동기 호출에 timeout이 없습니다. 받는 쪽이 느려지면 함께 멈출 수 있습니다.');
+      } else {
+        const slow = (outgoing.get(r.to) ?? []).filter((n) => waits(n) && n.timeoutMs !== undefined && longest(n) > r.timeoutMs!).sort((a, b) => longest(b) - longest(a))[0];
+        if (slow) add('timeout', 'timeout-short', 'risk', `${seconds(r.timeoutMs)}만 기다리는데, 다음 호출(${to.name} → ${model.components[slow.to].name})은 ${slow.retry?.max ? '재시도까지 ' : ''}${seconds(longest(slow))} 걸릴 수 있습니다.`);
+      }
+    }
+
+    // 부르는 쪽이 모델을 하나만 알면 그 모델이 멈출 때 갈 곳이 없다
+    if (to.type === 'ai.model' && (outgoing.get(r.from) ?? []).filter((n) => model.components[n.to].type === 'ai.model').length === 1) {
+      if (!r.onFailure) add('model', 'model-blank', 'blank', '다른 모델로 가는 길이 없고, 실패 시 동작도 적지 않았습니다.');
+      else if (r.onFailure === 'propagate') add('model', 'model', 'risk', '다른 모델로 가는 길이 없고, 실패하면 오류를 그대로 전합니다.');
+    }
+  }
+  return out;
+}
+
+function placement(model: ArchitectureModel, layers: readonly RunLayer[], warnings: ValidationIssue[]): CheckItem[] {
+  const out: CheckItem[] = [];
+  const { plans, rows } = layerCoverage(model, layers);
+  const own = rows.filter((r) => !r.external);
+  if (!plans.length) {
+    if (own.length) out.push({ id: 'placement:none', rule: 'placement', level: 'blank', title: '배치안 없음', message: `컴포넌트 ${own.length}개가 어디에서 도는지 그린 배치안이 아직 없습니다.` });
+  } else for (const row of own) {
+    const missing = plans.filter((_, i) => !row.spots[i].length);
+    if (!missing.length) continue;
+    const all = missing.length === plans.length;
+    out.push({
+      id: `placement:${row.id}${all ? '' : `:${missing.map((p) => p.key).join(',')}`}`, rule: 'placement', level: all && model.components[row.id].type !== 'client' ? 'risk' : 'blank', title: row.name, target: nodeTarget(model, row.id),
+      message: all ? '어느 배치안에도 실행 위치가 없습니다.' : `${missing.map((p) => p.label).join(', ')}에는 실행 위치가 없습니다.`,
+    });
+  }
+  // 저장한 뒤 지운 노드의 경고는 버린다
+  for (const w of warnings) {
+    const view = model.views.find((v) => v.id === w.viewId);
+    const node = view?.nodes.find((n) => n.id === w.nodeId);
+    if (!view || (w.nodeId && !node)) continue;
+    const name = node?.componentId ? model.components[node.componentId]?.name : undefined;
+    out.push({
+      id: `placement:${w.rule}:${w.viewId}:${w.nodeId ?? ''}:${w.message}`, rule: 'placement', level: 'risk', title: name ?? view.variant ?? view.name, message: w.message,
+      ...(node ? { target: { kind: 'node' as const, viewId: view.id, nodeId: node.id } } : {}),
+    });
+  }
+  return out;
+}
+
+function unmetRequirements(model: ArchitectureModel, requirements: NonNullable<Options['requirements']>): CheckItem[] {
+  const linked = new Set<string>();
+  const add = (ids: string[] | undefined) => ids?.forEach((id) => linked.add(id.toLowerCase()));
+  for (const c of Object.values(model.components)) add(c.requirementIds);
+  for (const r of Object.values(model.relations)) add(r.requirementIds);
+  for (const f of Object.values(model.flows ?? {})) add(f.requirementIds);
+  for (const v of model.views) for (const g of v.strategy?.gates ?? []) add(g.requirementIds);
+  return requirements.filter((r) => r.status === 'active' && !linked.has(r.id.toLowerCase())).map((r) => ({
+    id: `requirement:${r.id}`, rule: 'requirement', level: r.priority === 'must' ? 'risk' : 'blank', title: `${r.code} ${r.title}`,
+    message: r.priority === 'must' ? '꼭 필요한 요구사항인데 설계에 연결한 곳이 없습니다.' : '설계에 연결한 곳이 없습니다.', target: { kind: 'requirement', id: r.id },
+  }));
+}
+
+/** 전체 점검. 규칙 순서대로, 같은 규칙 안에서는 위험을 먼저 */
+export function designChecks(model: ArchitectureModel, { layers = ['deployment', 'aws', 'kubernetes'], baseViewId = null, requirements = null, placementWarnings = [] }: Options = {}): CheckItem[] {
+  const order = new Map<string, number>(CHECK_RULES.map((r, i) => [r.key, i]));
+  // 내부 구성의 컴포넌트는 주인과 함께 배포되므로 layerCoverage가 이미 뺐다
+  const items = [...singlePoints(model, layers), ...calls(model, baseViewId), ...placement(model, layers, placementWarnings), ...(requirements ? unmetRequirements(model, requirements) : [])];
+  return items.map((item, i) => ({ item, i })).sort((a, b) => order.get(a.item.rule)! - order.get(b.item.rule)! || Number(b.item.level === 'risk') - Number(a.item.level === 'risk') || a.i - b.i).map((x) => x.item);
+}
+
+/** 관계를 보여 줄 View. 지금 View에 있으면 그대로, 없으면 최상위 Logical부터 */
+export function relationEdge(model: ArchitectureModel, relationId: string, currentViewId: string): { viewId: string; edgeId: string; nodeIds: string[] } | null {
+  const rank = (v: View) => (v.id === currentViewId ? 0 : v.id === ROOT_VIEW ? 1 : 2);
+  const r = model.relations[relationId];
+  for (const v of [...model.views].sort((a, b) => rank(a) - rank(b))) {
+    const edge = v.edges.find((e) => e.relationId === relationId);
+    if (edge) return { viewId: v.id, edgeId: edge.id, nodeIds: v.nodes.filter((n) => n.componentId === r?.from || n.componentId === r?.to).map((n) => n.id) };
+  }
+  return null;
+}

@@ -30,6 +30,8 @@ import ViewTabs from './ViewTabs';
 import LayerStrip from './LayerStrip';
 import LayerCoverageModal from './LayerCoverageModal';
 import PatternModal from './PatternModal';
+import DesignCheckPanel from './DesignCheckPanel';
+import { relationEdge } from '@/lib/aa/design-check';
 import ExportImageModal from './ExportImageModal';
 import AskAiModal from '../AskAiModal';
 import PasteAnswerModal from '../PasteAnswerModal';
@@ -118,6 +120,7 @@ function Studio({ projectId }: { projectId: string }) {
   const [importOpen, setImportOpen] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);   // 하단 토스트 (가져오기·리뷰 저장 안내)
   const [modal, setModal] = useState<null | 'askai' | 'paste' | 'publish' | 'coverage' | 'pattern' | 'image'>(null);
+  const [checkOpen, setCheckOpen] = useState(false);
   const closeModal = useCallback(() => setModal(null), []);
 
   const edits = useMemo(() => createInspectorEdits(), [projectId]);
@@ -165,12 +168,12 @@ function Studio({ projectId }: { projectId: string }) {
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); st.requestDelete(); }
       else if (e.key === 'Escape') st.clearSelection();
       else if (e.key === 'f' || e.key === 'F') fitView({ maxZoom: 1, duration: 200 });
-      else if (e.key === '[') setPaletteOpen((v) => !v);
+      else if (e.key === '[') { setPaletteOpen((v) => checkOpen || !v); setCheckOpen(false); }
       else if (e.key === ']') setInspectorOpen((v) => !v);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [fitView, saveWithInspector, edits, modal, importOpen]);
+  }, [fitView, saveWithInspector, edits, modal, importOpen, checkOpen]);
 
   // 저장 안 한 변경이 있으면 이탈 경고
   useEffect(() => {
@@ -227,7 +230,11 @@ function Studio({ projectId }: { projectId: string }) {
   useEffect(() => {
     if (!s.focusNodeId) return;
     // View를 옮기면 짝이 여러 개일 수 있다. 고른 노드가 모두 보이게 맞춘다
-    const nodes = useStudio.getState().selectedNodeIds.map((id) => ({ id }));
+    const st = useStudio.getState();
+    // 선을 골랐으면 양 끝이 보이게 맞춘다
+    const relationId = st.model?.views.find((v) => v.id === st.viewId)?.edges.find((e) => e.id === st.selectedEdgeIds[0])?.relationId;
+    const ends = st.model && relationId ? relationEdge(st.model, relationId, st.viewId)?.nodeIds ?? [] : [];
+    const nodes = (st.selectedNodeIds.length ? st.selectedNodeIds : ends).map((id) => ({ id }));
     const t = setTimeout(() => { fitView({ ...(nodes.length ? { nodes } : {}), maxZoom: 1, duration: 250 }); useStudio.setState({ focusNodeId: null }); }, 60);
     return () => clearTimeout(t);
   }, [s.focusNodeId, s.viewId, fitView]);
@@ -335,12 +342,16 @@ function Studio({ projectId }: { projectId: string }) {
         <SwitchService className="ui-btn ui-btn-ghost ui-btn-icon" compact />
       </div>
       <ViewTabs edits={edits} right={<>
-        <button onClick={() => setPaletteOpen((v) => !v)} title="팔레트 접기·펴기 ([)" aria-label="팔레트 접기·펴기" className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"><Icon name="panel-left" /></button>
+        <button onClick={() => { setPaletteOpen((v) => checkOpen || !v); setCheckOpen(false); }} title="팔레트 접기·펴기 ([)" aria-label="팔레트 접기·펴기" className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"><Icon name="panel-left" /></button>
         <button onClick={() => router.push(`/aa/projects/${projectId}`)} className="ui-btn ui-btn-ghost ui-btn-sm">
           개요
         </button>
         <button onClick={() => router.push(`/aa/projects/${projectId}/requirements`)} className="ui-btn ui-btn-ghost ui-btn-sm">
           요구사항
+        </button>
+        <button onClick={() => { edits.flush(); setCheckOpen((v) => !v || s.panel !== 'canvas'); if (s.panel !== 'canvas') useStudio.setState({ panel: 'canvas' }); }} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-check-open"
+          aria-pressed={checkOpen && s.panel === 'canvas'} disabled={!s.model || s.saveState === 'loading'} title="한 대뿐인 구성, 빠진 인증·timeout, 배치와 요구사항 누락 찾기">
+          점검
         </button>
         <button onClick={() => { edits.flush(); setImportNotice(null); setModal('pattern'); }} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-pattern-open"
           disabled={!s.model || Boolean(s.recovery) || s.saveState === 'loading'} title="자주 쓰는 구성을 골라 지금 설계 옆에 넣기">
@@ -425,7 +436,7 @@ function Studio({ projectId }: { projectId: string }) {
       <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
         {s.panel === 'flows' && s.model ? <FlowPanel edits={edits} /> : <>
         {/* Palette */}
-        {paletteOpen && (
+        {checkOpen ? <DesignCheckPanel key={projectId} projectId={projectId} baseViewId={baseViewId} edits={edits} onClose={() => setCheckOpen(false)} /> : paletteOpen && (
           <div style={{ width: 240, flexShrink: 0, borderRight: '1px solid var(--border)', background: 'var(--bg)', padding: 12, overflowY: 'auto' }}>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="검색 (postgres, redis, kafka…)" data-testid="aa-palette-search"
               onKeyDown={(e) => { if (e.key === 'Escape') setQuery(''); if (e.key === 'Enter' && items[0]) addAtCenter(items[0]); }}

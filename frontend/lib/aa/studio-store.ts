@@ -17,6 +17,7 @@ import { detailViewOf } from './detail-views';
 import * as ops from './model-ops';
 import * as flowOps from './flow-ops';
 import { counterpartNodes, flowsWith, linkedLogicalIds } from './layer-links';
+import { relationEdge } from './design-check';
 import { confirmSuggestion } from './ai-suggestion';
 import { createClient } from '../supabase';
 import { createAutosave } from './autosave';
@@ -130,6 +131,8 @@ type StudioState = {
   setView: (viewId: string) => void;
   /** 다른 View의 노드로 이동해 선택 (realizes 왕복) */
   focusNode: (viewId: string, nodeId: string) => void;
+  /** 관계가 그려진 View로 가서 그 선을 고른다. 지금 View에 있으면 옮기지 않는다 */
+  focusRelation: (relationId: string) => void;
   /** 오류 문구를 돌려준다 (성공이면 null) */
   addDeploymentView: (variant: string, kind?: ops.InfrastructureViewKind) => string | null;
   duplicateDeploymentView: (variant: string) => string | null;
@@ -479,6 +482,13 @@ export const useStudio = create<StudioState>((set, get) => {
       const found = linkedTo([nodeId], viewId);
       const keep = linkedIds.length > 0 && linkedIds.every((id) => found.includes(id));
       set({ viewId, panel: 'canvas', selectedNodeIds: [nodeId], selectedEdgeIds: [], linkedIds: keep ? linkedIds : found, pendingDelete: null, focusNodeId: nodeId });
+    },
+
+    focusRelation(relationId) {
+      const { model, viewId } = get();
+      const found = model && relationEdge(model, relationId, viewId);
+      if (!found) return;
+      set({ viewId: found.viewId, panel: 'canvas', selectedNodeIds: [], selectedEdgeIds: [found.edgeId], linkedIds: [], pendingDelete: null, focusNodeId: found.nodeIds[0] ?? null });
     },
 
     addDeploymentView(variant, kind) {

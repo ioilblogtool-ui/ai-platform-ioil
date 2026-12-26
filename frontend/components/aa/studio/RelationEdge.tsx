@@ -54,7 +54,7 @@ export default function RelationEdge(props: EdgeProps<AaFlowEdge>) {
             }}>
             {shield && <span aria-label={BOUNDARY_LABEL[boundary!]}><Icon name="shield" size={12} />{boundary === 'possible' ? '?' : ''}</span>}
             {label && <span>{label}</span>}
-            {mark?.dataClass && dataColor && <span style={{ color: dataColor }}>{mark.dataClass}</span>}
+            {mark?.dataClass && dataColor && <span style={{ color: dataColor, flexShrink: 0, overflowWrap: 'normal' }}>{mark.dataClass}</span>}
           </div>
         </EdgeLabelRenderer>
       )}
