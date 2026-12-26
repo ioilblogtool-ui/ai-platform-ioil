@@ -78,7 +78,7 @@ export default function ImportMermaidModal({ onClose, flushEdits, onApplied }: {
   }, [text, s.registry]);
 
   const ok = parsed && !isImportError(parsed) ? parsed : null;
-  const candidates = useMemo(() => (ok && s.model ? ops.importCandidates(s.model, ok) : {}), [ok, s.model]);
+  const candidates = useMemo(() => (ok && s.model ? ops.importCandidates(s.model, ok, s.viewId) : {}), [ok, s.model, s.viewId]);
 
   // 파싱 결과가 바뀌면 기본 선택을 다시 잡되, 사용자가 이미 고른 값은 유효하면 유지한다
   useEffect(() => {

@@ -1,6 +1,7 @@
 // Requirement Trace 계산 (Sprint 8 · TRC-01·02 Phase 2 부분 · 04 SCR-13). React·런타임 import 없음 — node --test로 검증한다.
 // 기준은 Draft 모델. 설계 결정·검증·결과(ADR·Validation·Evidence)는 Phase 3 — 여기서는 다루지 않는다(화면이 빈칸으로 표시).
 import type { ArchitectureModel, Requirement, RequirementMeasurement } from './architecture-types';
+import { componentPath, innerOwners } from './detail-views.ts';
 
 export type TraceGap = 'no-component' | 'no-flow' | 'no-measurement' | 'measurement-flow-missing';
 /** 남은 할 일을 한 줄로: "API 흐름·측정 기준 필요". 할 일이 없으면 빈 문자열 */
@@ -24,11 +25,12 @@ export interface TraceResult {
 
 export function computeTrace(req: Pick<Requirement, 'id' | 'kind'> & { measurement?: RequirementMeasurement | null }, model: ArchitectureModel | null): TraceResult {
   const m = model ?? { components: {}, relations: {}, views: [], flows: {} } as unknown as ArchitectureModel;
-  const name = (cid: string) => m.components[cid]?.name ?? '?';
+  const owners = innerOwners(m);
+  const name = (cid: string) => componentPath(m, cid, owners);   // 내부 구성 안이면 "주인 › 이름"
   const logical = m.views.find((v) => v.id === 'view_logical');
   const components = Object.values(m.components)
     .filter((c) => c.requirementIds?.includes(req.id))
-    .map((c) => ({ id: c.id, name: c.name, type: c.type, nodeId: logical?.nodes.find((n) => n.componentId === c.id)?.id ?? m.views.flatMap((v) => v.nodes).find((n) => n.componentId === c.id)?.id }))
+    .map((c) => ({ id: c.id, name: name(c.id), type: c.type, nodeId: logical?.nodes.find((n) => n.componentId === c.id)?.id ?? m.views.flatMap((v) => v.nodes).find((n) => n.componentId === c.id)?.id }))
     .sort((a, b) => a.name.localeCompare(b.name, 'ko'));
   const relations = Object.values(m.relations)
     .filter((r) => r.requirementIds?.includes(req.id))

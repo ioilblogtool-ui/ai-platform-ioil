@@ -7,8 +7,9 @@ import { useRouter } from 'next/navigation';
 import { ReactFlow, ReactFlowProvider, Background, Controls, MiniMap, useReactFlow, type Node } from '@xyflow/react';
 import { useStudio, type SaveState } from '@/lib/aa/studio-store';
 import { toFlow } from '@/lib/aa/graph-mapper';
-import { referenceCandidates } from '@/lib/aa/model-ops';
+import { clearSpot, referenceCandidates } from '@/lib/aa/model-ops';
 import { flowHighlight } from '@/lib/aa/flow-ops';
+import { isDetailView, viewTitle } from '@/lib/aa/detail-views';
 import FlowPanel from './FlowPanel';
 import { edgeMarks, resolveBaseView } from '@/lib/aa/boundary';
 import BoundaryBar, { useBoundaryPrefs } from './BoundaryBar';
@@ -225,7 +226,7 @@ function Studio({ projectId }: { projectId: string }) {
     if (!s.focusNodeId) return;
     // View를 옮기면 짝이 여러 개일 수 있다. 고른 노드가 모두 보이게 맞춘다
     const nodes = useStudio.getState().selectedNodeIds.map((id) => ({ id }));
-    const t = setTimeout(() => { fitView({ nodes, maxZoom: 1, duration: 250 }); useStudio.setState({ focusNodeId: null }); }, 60);
+    const t = setTimeout(() => { fitView({ ...(nodes.length ? { nodes } : {}), maxZoom: 1, duration: 250 }); useStudio.setState({ focusNodeId: null }); }, 60);
     return () => clearTimeout(t);
   }, [s.focusNodeId, s.viewId, fitView]);
   const edges = useMemo(() => flow.edges.map((e) => ({ ...e, selected: s.selectedEdgeIds.includes(e.id) })), [flow.edges, s.selectedEdgeIds]);
@@ -248,13 +249,15 @@ function Studio({ projectId }: { projectId: string }) {
     const r = canvasRef.current?.getBoundingClientRect();
     const off = DROP_OFFSET[item.nodeKind] ?? DROP_OFFSET.component;
     const pos = r ? screenToFlowPosition({ x: r.left + r.width / 2 - off.x, y: r.top + r.height / 2 - off.y }) : { x: 0, y: 0 };
-    addItem(item, pos);
+    const { model, viewId } = useStudio.getState();
+    addItem(item, model && item.nodeKind === 'component' ? clearSpot(model, viewId, pos) : pos);
   }, [addItem, screenToFlowPosition]);
 
   const addRefAtCenter = useCallback((componentId: string) => {
     const r = canvasRef.current?.getBoundingClientRect();
     const pos = r ? screenToFlowPosition({ x: r.left + r.width / 2 - DROP_OFFSET.component.x, y: r.top + r.height / 2 - DROP_OFFSET.component.y }) : { x: 0, y: 0 };
-    useStudio.getState().addReference(componentId, pos);
+    const { model, viewId, addReference } = useStudio.getState();
+    addReference(componentId, model ? clearSpot(model, viewId, pos) : pos);
   }, [screenToFlowPosition]);
 
   const onDrop = useCallback((e: React.DragEvent) => {
@@ -498,7 +501,7 @@ function Studio({ projectId }: { projectId: string }) {
           )}
           {s.model && flow.nodes.length === 0 && (
             <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', color: 'var(--text-muted)', fontSize: 13 }}>
-              왼쪽 팔레트에서 컴포넌트를 끌어다 놓으세요
+              {isDetailView(view) ? `왼쪽 팔레트에서 ${s.model.components[view!.ownerComponentId!]?.name ?? '이 컴포넌트'} 안에 들어갈 컴포넌트를 끌어다 놓으세요` : '왼쪽 팔레트에서 컴포넌트를 끌어다 놓으세요'}
             </div>
           )}
         </div>
@@ -519,6 +522,7 @@ function Studio({ projectId }: { projectId: string }) {
       {modal === 'askai' && (
         <AskAiModal projectId={projectId} projectName={s.projectName}
           selectedComponentIds={selectedComponentIds(s.model, s.viewId, s.selectedNodeIds)}
+          detailView={s.model && view && isDetailView(view) ? { id: view.id, title: viewTitle(s.model, view) } : null}
           unsaved={s.saveState === 'dirty' || s.saveState === 'error' || s.saveState === 'saving'}
           onClose={() => setModal(null)} />
       )}
@@ -561,15 +565,17 @@ function DeleteDialog() {
         <div id="aa-del-title" style={{ fontWeight: 600, fontSize: 14 }}>컴포넌트도 삭제할까요?</div>
         <div style={{ marginTop: 10, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           컴포넌트 {p.componentCount}개{p.relationCount ? `와 연결된 관계 ${p.relationCount}개도 함께 삭제됩니다.` : '가 삭제됩니다.'}<br />
+          {p.detailCount > 0 && <><b style={{ color: 'var(--warning)' }} data-testid="aa-delete-details">내부 구성 {p.detailCount}개와 그 안의 컴포넌트 {p.innerCount}개도 사라집니다.</b><br /></>}
           {p.otherViewCount > 0 && <><b style={{ color: 'var(--warning)' }}>다른 View {p.otherViewCount}곳에서도 사라집니다.</b><br /></>}
           {p.flowCount > 0 && <>API Flow {p.flowCount}개의 참여에서 빠집니다(본문은 고쳐야 한다고 표시됩니다).<br /></>}
           {p.flowsUnderTwo.length > 0 && <b style={{ color: 'var(--danger)' }} data-testid="aa-delete-flows-under-two">참여가 2개 미만이 되는 흐름 {p.flowsUnderTwo.length}개({p.flowsUnderTwo.join(', ')})는 함께 삭제됩니다.<br /></b>}
           {p.detachedClusters > 0 && <>K8s View {p.detachedClusters}개의 연결이 해제됩니다. 워크로드는 보존됩니다.<br /></>}
-          {!p.includesEks && <>“노드만 제거”는 화면에서만 지우고 컴포넌트·관계는 남깁니다 (저장 시 경고).</>}
+          {p.keepsDetail && <>내부 구성이 있어 노드만 뺄 수 없습니다. 먼저 내부 구성을 지우세요.</>}
+          {!p.includesEks && !p.keepsDetail && <>“노드만 제거”는 화면에서만 지우고 컴포넌트·관계는 남깁니다 (저장 시 경고).</>}
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 18 }}>
           <button className="ui-btn ui-btn-sm" onClick={cancelDelete}>취소</button>
-          {!p.includesEks && <button className="ui-btn ui-btn-sm" onClick={() => confirmDelete('nodes')} data-testid="aa-delete-nodes">노드만 제거</button>}
+          {!p.includesEks && !p.keepsDetail && <button className="ui-btn ui-btn-sm" onClick={() => confirmDelete('nodes')} data-testid="aa-delete-nodes">노드만 제거</button>}
           <button autoFocus style={{ ...btn(), background: 'var(--danger)', borderColor: 'var(--danger)', color: 'var(--text)', fontWeight: 600 }} onClick={() => confirmDelete('components')} data-testid="aa-delete-components">{p.flowsUnderTwo.length ? '컴포넌트·흐름 함께 삭제' : '컴포넌트 삭제'}</button>
         </div>
       </div>

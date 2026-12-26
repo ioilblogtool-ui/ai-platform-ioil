@@ -8,6 +8,7 @@
 // - Logical: 컴포넌트의 등급 집합 = 경계 기준 배치안에서 그 컴포넌트를 realizes하는 구현체들의 등급.
 //   서로소면 'inferred'(추론), 다르지만 겹치면 'possible'(가능), 같으면 없음. 한쪽이라도 모르면 판단하지 않는다.
 import type { ArchitectureModel, DataClass, View } from './architecture-types';
+import { innerOwners } from './detail-views.ts';
 
 export type BoundaryKind = 'confirmed' | 'inferred' | 'possible';
 export interface EdgeMark { boundary?: BoundaryKind; reason?: string; dataClass?: DataClass }
@@ -45,6 +46,8 @@ export function logicalTrustSets(model: ArchitectureModel, baseViewId: string | 
     if (!out.has(r.to)) out.set(r.to, new Set());
     out.get(r.to)!.add(trust);
   }
+  // 내부 구성의 컴포넌트는 주인과 같은 곳에서 돈다
+  for (const [id, owner] of innerOwners(model)) if (!out.has(id) && out.has(owner)) out.set(id, out.get(owner)!);
   return out;
 }
 

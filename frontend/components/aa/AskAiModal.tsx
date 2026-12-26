@@ -26,19 +26,19 @@ interface Settings { format: AskAiFormat; basis: BasisValue; scopeType: ScopeTyp
 // Ask AI는 05 §7.6대로 latest를 쓰지 않는다 — Draft(기본) 또는 버전
 const sourceOf = (b: BasisValue) => (b === 'draft' || b === 'latest' ? { type: 'draft' as const } : { type: 'version' as const, versionId: b });
 
-function buildScope(s: Settings, componentIds: string[]): AskAiScope {
-  if (s.scopeType === 'view') return { type: 'view', viewId: 'view_logical' };
+function buildScope(s: Settings, componentIds: string[], viewId: string): AskAiScope {
+  if (s.scopeType === 'view') return { type: 'view', viewId };
   if (s.scopeType === 'components') return { type: 'components', componentIds };
   if (s.scopeType === 'requirement') return { type: 'requirement', requirementId: s.requirementId };
   if (s.scopeType === 'flow') return { type: 'flow', flowId: s.flowId };
   return { type: 'project' };
 }
 
-async function requestExport(projectId: string, s: Settings, componentIds: string[], ack: string | null): Promise<ExportOutcome<AskAiExportResult>> {
+async function requestExport(projectId: string, s: Settings, componentIds: string[], viewId: string, ack: string | null): Promise<ExportOutcome<AskAiExportResult>> {
   try {
     const body = s.format === 'mermaid'
       ? { format: s.format, source: sourceOf(s.basis), acknowledgedScan: ack }
-      : { format: s.format, source: sourceOf(s.basis), scope: buildScope(s, componentIds), template: s.template, question: s.question.trim(), noteIds: s.noteIds, acknowledgedScan: ack };
+      : { format: s.format, source: sourceOf(s.basis), scope: buildScope(s, componentIds, viewId), template: s.template, question: s.question.trim(), noteIds: s.noteIds, acknowledgedScan: ack };
     return { kind: 'ok', result: await exportAskAi(projectId, body) };
   } catch (error) {
     if (error instanceof AaApiError && error.status === 422) {
@@ -49,11 +49,13 @@ async function requestExport(projectId: string, s: Settings, componentIds: strin
   }
 }
 
-export default function AskAiModal({ projectId, projectName, selectedComponentIds: initialSelection, unsaved = false, onClose, onCopied }: {
+export default function AskAiModal({ projectId, projectName, selectedComponentIds: initialSelection, detailView, unsaved = false, onClose, onCopied }: {
   projectId: string;
   projectName: string;
   /** Studio에서 선택한 컴포넌트 — 있으면 '선택한 컴포넌트' 범위를 고를 수 있다 */
   selectedComponentIds?: string[];   // 열 때 한 번만 읽는다
+  /** Studio에서 보고 있는 내부 구성 — 있으면 'View' 범위가 그것을 가리킨다. 열 때 한 번만 읽는다 */
+  detailView?: { id: string; title: string } | null;
   /** Studio에 저장 안 된 변경이 있음 — 검토 자료에는 저장된 Draft만 들어간다 */
   unsaved?: boolean;
   onClose: () => void;
@@ -69,6 +71,7 @@ export default function AskAiModal({ projectId, projectName, selectedComponentId
   const [noteLimit, setNoteLimit] = useState(100);
   const [requirements, setRequirements] = useState<Requirement[]>([]);
   const [selectedComponentIds] = useState<string[]>(() => initialSelection ?? []);
+  const [scopeView] = useState(() => detailView ?? { id: 'view_logical', title: 'Logical View' });
   const [preview, setPreview] = useState<AskAiExportResult | null>(null);
   const [scan, setScan] = useState<SensitiveScanDetails | null>(null);
   const [ack, setAck] = useState<string | null>(null);
@@ -103,7 +106,7 @@ export default function AskAiModal({ projectId, projectName, selectedComponentId
     const { targetType, targetRef } = note;
     if (settings.scopeType === 'project' && !['project', 'stage'].includes(targetType)) return 0;
     if (settings.scopeType === 'components' && targetType === 'component' && selectedComponentIds.includes(targetRef ?? '')) return 0;
-    if (settings.scopeType === 'view' && targetType === 'view' && targetRef === 'view_logical') return 0;
+    if (settings.scopeType === 'view' && targetType === 'view' && targetRef === scopeView.id) return 0;
     if (settings.scopeType === 'requirement' && targetType === 'requirement' && targetRef === settings.requirementId) return 0;
     if (settings.scopeType === 'flow' && (targetType === 'flow' && targetRef === settings.flowId ||
       targetType === 'component' && flows?.find((flow) => flow.id === settings.flowId)?.participantIds.includes(targetRef ?? ''))) return 0;
@@ -121,11 +124,11 @@ export default function AskAiModal({ projectId, projectName, selectedComponentId
   const load = useCallback(async (next: Settings, useAck: string | null) => {
     const my = ++seq.current;
     setBusy(true);
-    const outcome = await requestExport(projectId, next, selectedComponentIds, useAck);
+    const outcome = await requestExport(projectId, next, selectedComponentIds, scopeView.id, useAck);
     if (my !== seq.current) return;
     show(outcome, useAck);
     setBusy(false);
-  }, [projectId, selectedComponentIds, show]);
+  }, [projectId, selectedComponentIds, scopeView, show]);
 
   // 질문 입력은 잠시 멈춘 뒤 미리보기를 다시 만든다. 다른 설정은 바로.
   useEffect(() => {
@@ -142,7 +145,7 @@ export default function AskAiModal({ projectId, projectName, selectedComponentId
     const my = ++seq.current;
     setBusy(true);
     setNotice(null);
-    const outcome = await requestExport(projectId, settings, selectedComponentIds, ack);
+    const outcome = await requestExport(projectId, settings, selectedComponentIds, scopeView.id, ack);
     if (my !== seq.current) return;
     setBusy(false);
     const decision = recheckDecision(preview, outcome);
@@ -186,7 +189,7 @@ export default function AskAiModal({ projectId, projectName, selectedComponentId
         basis: result.basis.source === 'version'
           ? { source: 'version', versionId: result.basis.versionId, label: result.basis.label }
           : { source: 'draft', revision: result.basis.revision },
-        scopeLabel: result.scopeLabel ?? '', scope: buildScope(settings, selectedComponentIds),
+        scopeLabel: result.scopeLabel ?? '', scope: buildScope(settings, selectedComponentIds, scopeView.id),
         template: settings.template, question: settings.question.trim(), bundleMd: result.content,
       }) : false;
       done += saved ? ' AI 답변을 받으면 [답변 붙여넣기]로 저장하세요.' : ' (이 탭에 번들을 기억하지 못했습니다 — 답변은 번들 없이 저장됩니다.)';
@@ -197,7 +200,7 @@ export default function AskAiModal({ projectId, projectName, selectedComponentId
 
   const scopeOptions: [ScopeType, string, boolean][] = [
     ['project', '프로젝트 전체 (Logical)', true],
-    ['view', 'Logical View', true],
+    ['view', scopeView.title, true],
     ['components', `선택한 컴포넌트와 이웃${selectedComponentIds.length ? ` (${selectedComponentIds.length})` : ''}`, selectedComponentIds.length > 0],
     ['requirement', '요구사항 하나', requirements.length > 0],
     ['flow', 'API Flow 하나', Boolean(flows?.length)],

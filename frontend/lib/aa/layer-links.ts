@@ -1,6 +1,7 @@
 // 레이어 연결: Logical 컴포넌트 하나가 Deployment·AWS·K8s·API Flow의 어디에 있는지 계산한다.
 // 저장하는 값은 없다. realizes, clusterRef(EKS → K8s View), 흐름의 참여 컴포넌트에서 읽기만 한다.
 import type { ArchitectureModel, View } from './architecture-types';
+import { innerOwners } from './detail-views.ts';
 import { eksPlacements, isOpsDesignView, realizesTargets, runLocations, type RunLocation } from './model-ops.ts';
 
 export type RunLayer = 'deployment' | 'aws' | 'kubernetes';
@@ -10,15 +11,16 @@ const findView = (model: ArchitectureModel, viewId: string) => model.views.find(
 /** 우리가 만들지 않는 시스템은 실행 위치를 따지지 않는다 */
 export const needsRunLocation = (component: { layer: string; type: string }) => component.layer === 'logical' && component.type !== 'external';
 
-/** 고른 노드가 가리키는 Logical 컴포넌트: Logical이면 자신, 구현체면 구현 대상 */
+/** 고른 노드가 가리키는 Logical 컴포넌트: Logical이면 자신(내부 구성 안이면 그 주인), 구현체면 구현 대상 */
 export function linkedLogicalIds(model: ArchitectureModel, viewId: string, nodeIds: string[]): string[] {
   const picked = new Set(nodeIds);
+  const inner = innerOwners(model);
   const out = new Set<string>();
   for (const node of findView(model, viewId)?.nodes ?? []) {
     const component = picked.has(node.id) && node.componentId ? model.components[node.componentId] : undefined;
     if (!component) continue;
-    if (component.layer === 'logical') out.add(component.id);
-    else for (const id of realizesTargets(model, component.id)) out.add(id);
+    if (component.layer === 'logical') out.add(inner.get(component.id) ?? component.id);
+    else for (const id of realizesTargets(model, component.id)) out.add(inner.get(id) ?? id);
   }
   return [...out];
 }
@@ -57,8 +59,11 @@ export function layerSpots(model: ArchitectureModel, logicalId: string): LayerSp
   return out;
 }
 
-export const flowsWith = (model: ArchitectureModel, logicalId: string) =>
-  Object.values(model.flows ?? {}).filter((f) => f.participantIds.includes(logicalId)).map((f) => ({ id: f.id, name: f.name }));
+/** 이 컴포넌트나 그 내부 구성의 컴포넌트가 나오는 흐름 */
+export function flowsWith(model: ArchitectureModel, logicalId: string) {
+  const inner = innerOwners(model);
+  return Object.values(model.flows ?? {}).filter((f) => f.participantIds.some((id) => id === logicalId || inner.get(id) === logicalId)).map((f) => ({ id: f.id, name: f.name }));
+}
 
 /** 실행 구성 한 벌: Deployment 배치안 하나, AWS 배치안 하나(+ 연결된 K8s View들), 또는 연결되지 않은 K8s View 하나 */
 export type RunPlan = { key: string; label: string; viewIds: string[]; done: number };
@@ -74,7 +79,9 @@ export function layerCoverage(model: ArchitectureModel, layers: readonly RunLaye
   const views = model.views.filter((v) => isRunLayer(v.kind) && layers.includes(v.kind));
   const eksHome = new Map(eksPlacements(model).map((p) => [p.componentId, p.viewId]));
   const homeOf = (v: View) => (v.kind === 'kubernetes' && v.clusterRef ? eksHome.get(v.clusterRef) : undefined);
-  const logical = Object.values(model.components).filter((c) => c.layer === 'logical').sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  // 내부 구성의 컴포넌트는 주인과 함께 배포된다. 주인만 센다
+  const inner = innerOwners(model);
+  const logical = Object.values(model.components).filter((c) => c.layer === 'logical' && !inner.has(c.id)).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
   const located = new Map(logical.map((c) => [c.id, runLocations(model, c.id)]));
   const used = new Set([...located.values()].flat().map((r) => r.viewId));
 

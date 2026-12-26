@@ -1,5 +1,5 @@
 // 아키텍처 모델 저장 전 검증 (03 데이터 모델 §2.2)
-// V1~V6, V7(경고), V8, V11(경고), V12, V13. Sprint 10: V15, V16(경고). Sprint 11: V17(운영 설계 관계), V18(구조화 전략), V19(경고). Sprint 8: calls 운영·보안 속성(V2), API Flow(V10·V14).
+// V1~V6, V7(경고), V8, V11(경고), V12, V13. Sprint 10: V15, V16(경고). Sprint 11: V17(운영 설계 관계), V18(구조화 전략), V19(경고). V20(내부 구성 View). Sprint 8: calls 운영·보안 속성(V2), API Flow(V10·V14).
 // Sprint 7: realizes 규칙(V2), 컨테이너 컴포넌트 부모(V5), Deployment View 한도(V13).
 // V6: 타입 레지스트리(type-registry.json — /api/aa/meta/types와 같은 원본) 기준 컴포넌트 타입·속성 검증.
 //     모든 속성은 선택 항목이다. 있는 키만 검사하고, 기본값을 채우거나 값을 바꾸지 않는다 (Sprint 1 저장본 호환).
@@ -7,6 +7,7 @@ const { isIP } = require('node:net');
 const { isUuid } = require('./requirement-refs');
 const { scanForSecrets } = require('./sensitive-scan');
 const REGISTRY = require('./type-registry.json');
+const { ROOT_VIEW, isDetailView } = require('./detail-views');
 
 const MODEL_MAX_BYTES = 1024 * 1024;   // V8: 모델 1MB
 const MODEL_MAX_COMPONENTS = 500;      // V8: 컴포넌트 500개
@@ -433,6 +434,26 @@ function validateModel(model) {
       err('V13', 'views', `${kind} View는 최대 ${limit}개입니다.`);
     }
   }
+  // V20: 내부 구성 View. 최상위 Logical에 그려진 컴포넌트만 주인이 될 수 있어 한 단계를 넘지 않는다
+  const rootNodes = viewsById.get(ROOT_VIEW)?.nodes;
+  const inRoot = new Set((Array.isArray(rootNodes) ? rootNodes : []).filter(isObj).map((n) => n.componentId));
+  const detailOwners = new Set();
+  const checkDetailView = (v, vp) => {
+    const owner = v.ownerComponentId;
+    const p = `${vp}.ownerComponentId`;
+    if (!isDetailView(v)) {
+      if (owner !== undefined) err('V20', p, '내부 구성의 주인은 최상위가 아닌 Logical View에만 둘 수 있습니다.');
+      return;
+    }
+    if (typeof owner !== 'string' || !Object.prototype.hasOwnProperty.call(components, owner) || components[owner]?.layer !== 'logical') {
+      err('V20', p, '내부 구성 View에는 주인 Logical 컴포넌트가 필요합니다.');
+      return;
+    }
+    if (!inRoot.has(owner)) err('V20', p, '내부 구성은 최상위 Logical View에 그려진 컴포넌트에만 만들 수 있습니다.');
+    if (detailOwners.has(owner)) err('V20', p, '컴포넌트 하나에 내부 구성 View는 하나만 둘 수 있습니다.');
+    detailOwners.add(owner);
+    if (v.nodes.some((n) => isObj(n) && n.componentId === owner)) err('V20', `${vp}.nodes`, '내부 구성 안에 주인 컴포넌트를 다시 그릴 수 없습니다.');
+  };
   model.views.forEach((v, vi) => {
     const vp = `views[${vi}]`;
     if (!isObj(v)) { err('STRUCTURE', vp, 'view는 객체여야 합니다.'); return; }
@@ -457,6 +478,8 @@ function validateModel(model) {
       if (!isDeployment && v.kind !== 'aws') err('V18', `${vp}.strategy`, '구조화 배포 전략은 Deployment·AWS 배치안에만 둘 수 있습니다.');
       else { checkStrategy(v.strategy, `${vp}.strategy`, viewsById, err); fallbackWarnings(v, vp, viewsById, relations, warnings); }
     }
+
+    checkDetailView(v, vp);
 
     if (v.clusterRef !== undefined) {
       if (v.kind !== 'kubernetes' || typeof v.clusterRef !== 'string'

@@ -3,6 +3,7 @@
 //
 // 좌표 기준: parentId가 있으면 position은 부모 그룹 좌상단 기준 상대 좌표, 없으면 캔버스 절대 좌표 (React Flow sub-flow와 같음).
 import type { ArchitectureModel, Component, DeploymentStrategy, PropertyDef, Relation, RelationType, RetryBackoff, TypeRegistry, View, ViewNode } from './architecture-types';
+import { canHaveDetail, detailViewOf, drawnOnlyIn, innerOwners, isDetailView, viewTitle } from './detail-views.ts';
 import { defaultRelationType, isOpsRelationType, pruneOrphanOpsRelations, repairOpsRelations, type OpsRelationType } from './ops-relations.ts';
 
 export type NewId = (prefix: 'cmp' | 'rel' | 'nd' | 'ed' | 'view') => string;
@@ -275,6 +276,16 @@ export function defaultProperties(registry: TypeRegistry | null, type: string): 
   return props;
 }
 
+/** 눌러서 넣을 자리: 다른 노드와 거의 같은 자리면 아래로 비켜 놓는다 (그 밑에 완전히 가려지지 않게) */
+export function clearSpot(model: ArchitectureModel, viewId: string, at: Point): Point {
+  const v = getView(model, viewId);
+  if (!v) return at;
+  const taken = v.nodes.filter((n) => n.kind === 'component' && n.width === undefined).map((n) => absolutePosition(v, n.id));
+  let y = at.y;
+  while (taken.some((p) => Math.abs(p.x - at.x) < 48 && Math.abs(p.y - y) < 48)) y += 96;
+  return { x: at.x, y };
+}
+
 export function addComponent(
   model: ArchitectureModel, viewId: string, type: string, registry: TypeRegistry | null, position: Point, newId: NewId,
 ): { model: ArchitectureModel; nodeId: string | null; componentId: string | null } {
@@ -303,7 +314,7 @@ export function addComponent(
 
 export type ReferenceCandidate = { componentId: string; name: string; type: string; views: { id: string; label: string }[]; orphan: boolean };
 
-const viewLabel = (v: View) => (v.kind === 'deployment' ? v.variant ?? v.name : v.name);
+const viewLabel = (model: ArchitectureModel, v: View) => (v.kind === 'deployment' || isDetailView(v) ? viewTitle(model, v) : v.name);
 
 /** 지금 View에 놓을 수 있는 다른 View의 컴포넌트 — 레지스트리 views가 이 View 종류를 허용하고, 이 View에 노드가 없는 것. 고아 먼저 */
 /**
@@ -323,14 +334,17 @@ export function referenceCandidates(model: ArchitectureModel, viewId: string, re
   const view = getView(model, viewId);
   if (!view) return [];
   const here = new Set(view.nodes.map((n) => n.componentId).filter(Boolean));
+  const inner = innerOwners(model);
+  // 내부 구성에서는 주인과 바로 이어진 것부터
+  const near = new Set(view.ownerComponentId ? Object.values(model.relations).flatMap((r) => (r.from === view.ownerComponentId ? [r.to] : r.to === view.ownerComponentId ? [r.from] : [])) : []);
   const out: ReferenceCandidate[] = [];
   for (const c of Object.values(model.components)) {
-    if (here.has(c.id) || c.type === 'aws.eks') continue;
+    if (here.has(c.id) || c.type === 'aws.eks' || c.id === view.ownerComponentId || inner.has(c.id)) continue;
     if (!canReference(model, c, view, registry)) continue;
-    const views = model.views.filter((v) => v.nodes.some((n) => n.componentId === c.id)).map((v) => ({ id: v.id, label: viewLabel(v) }));
+    const views = model.views.filter((v) => v.nodes.some((n) => n.componentId === c.id)).map((v) => ({ id: v.id, label: viewLabel(model, v) }));
     out.push({ componentId: c.id, name: c.name, type: c.type, views, orphan: views.length === 0 });
   }
-  return out.sort((a, b) => Number(b.orphan) - Number(a.orphan) || a.name.localeCompare(b.name, 'ko'));
+  return out.sort((a, b) => Number(b.orphan) - Number(a.orphan) || Number(near.has(b.componentId)) - Number(near.has(a.componentId)) || a.name.localeCompare(b.name, 'ko'));
 }
 
 /** 참조 노드 추가. 이미 이 View에 있거나 허용되지 않는 타입이면 그대로 */
@@ -340,6 +354,7 @@ export function addReferenceNode(
   const c = model.components[componentId];
   const view = getView(model, viewId);
   if (!c || c.type === 'aws.eks' || !view || view.nodes.some((n) => n.componentId === componentId)) return { model, nodeId: null };
+  if (componentId === view.ownerComponentId || innerOwners(model).has(componentId)) return { model, nodeId: null };   // 자기 안에 자기, 남의 내부 컴포넌트
   const def = registry?.types[c.type];
   if (!def || !canReference(model, c, view, registry)) return { model, nodeId: null };
   let nodeId: string | null = null;
@@ -356,7 +371,7 @@ export function addReferenceNode(
 export function componentPlacements(model: ArchitectureModel, componentId: string): { viewId: string; label: string; nodeId: string }[] {
   return model.views.flatMap((v) => {
     const n = v.nodes.find((x) => x.componentId === componentId);
-    return n ? [{ viewId: v.id, label: viewLabel(v), nodeId: n.id }] : [];
+    return n ? [{ viewId: v.id, label: viewLabel(model, v), nodeId: n.id }] : [];
   });
 }
 
@@ -530,6 +545,7 @@ function deleteComponent(m: ArchitectureModel, componentId: string) {
  * - 붙은 엣지(표현)는 지운다
  * - deleteComponents=true: 그 컴포넌트를 **모든 View에서** 지운다(Sprint 8 참조 노드 — 다른 View의 노드도 같은 규칙으로 제거),
  *   관계와 모든 View의 해당 엣지까지. Sprint 8 Step 3부터 흐름 참여·역할에서도 뺀다
+ * - 내부 구성의 주인을 지우면 그 내부 구성과 거기에만 있던 컴포넌트도 함께 지운다. 주인은 노드만 제거할 수 없다 (V20)
  * - deleteComponents=false: "노드만 제거" — 이 View의 노드만. 컴포넌트·relations·다른 View는 그대로 (저장 시 V7 경고)
  */
 export function removeNodes(
@@ -538,11 +554,14 @@ export function removeNodes(
   return withView(model, viewId, (m, v) => {
     const requested = new Set(nodeIds);
     if (!opts.deleteComponents && v.nodes.some((node) => requested.has(node.id)
-      && node.componentId && m.components[node.componentId]?.type === 'aws.eks')) return false;
+      && node.componentId && (m.components[node.componentId]?.type === 'aws.eks' || (v.id === 'view_logical' && detailViewOf(m, node.componentId))))) return false;
     const removed = dropNodes(v, requested);
     if (!removed.length) return false;
     if (opts.deleteComponents) {
       const cids = new Set(removed.map((n) => n.componentId).filter((cid): cid is string => Boolean(cid && m.components[cid])));
+      const details = new Set([...cids].flatMap((cid) => detailViewOf(m, cid)?.id ?? []));
+      for (const cid of drawnOnlyIn(m, details)) cids.add(cid);
+      m.views = m.views.filter((vv) => !details.has(vv.id));
       for (const vv of m.views) {
         if (vv === v) continue;
         const ids = vv.nodes.filter((n) => n.componentId && cids.has(n.componentId)).map((n) => n.id);
@@ -602,15 +621,22 @@ export function deleteSummary(model: ArchitectureModel, viewId: string, nodeIds:
   const v = getView(model, viewId);
   const nodes = v ? v.nodes.filter((n) => nodeIds.includes(n.id)) : [];
   const componentIds = [...new Set(nodes.filter((n) => n.kind === 'component' && n.componentId && model.components[n.componentId]).map((n) => n.componentId!))];
-  const cset = new Set(componentIds);
+  // 주인을 지우면 내부 구성과 거기에만 있던 컴포넌트까지 사라진다. 관계·흐름 수도 그것까지 센다
+  const details = new Set(componentIds.flatMap((id) => detailViewOf(model, id)?.id ?? []));
+  const inner = drawnOnlyIn(model, details).filter((id) => !componentIds.includes(id));
+  const cset = new Set([...componentIds, ...inner]);
   const relationCount = Object.values(model.relations).filter((r) => cset.has(r.from) || cset.has(r.to)).length;
   // Sprint 8: "컴포넌트 삭제"는 모든 View에서 지운다 → 다른 View 수를 알린다
-  const otherViewCount = model.views.filter((vv) => vv.id !== viewId && vv.nodes.some((x) => x.componentId && cset.has(x.componentId))).length;
+  const otherViewCount = model.views.filter((vv) => vv.id !== viewId && !details.has(vv.id) && vv.nodes.some((x) => x.componentId && cset.has(x.componentId))).length;
   // Sprint 8 (Q6): 흐름에서 빠지는 수, 참여가 2개 미만이 되어 함께 지워지는 흐름
   const flows = Object.values(model.flows ?? {}).filter((fl) => fl.participantIds.some((cid) => cset.has(cid)));
   const flowsUnderTwo = flows.filter((fl) => fl.participantIds.filter((cid) => !cset.has(cid)).length < 2).map((fl) => fl.name);
   return {
     componentCount: componentIds.length,
+    detailCount: details.size,
+    innerCount: inner.length,
+    /** 내부 구성의 주인은 Logical에서 노드만 뺄 수 없다 */
+    keepsDetail: viewId === 'view_logical' && details.size > 0,
     relationCount,
     otherViewCount,
     flowCount: flows.length,
@@ -709,9 +735,12 @@ export type ImportSummary = { newComponents: number; reused: number; newNodes: n
 export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** 이름이 정확히 같은(대소문자·공백 무시) 기존 컴포넌트 후보 */
-export function importCandidates(model: ArchitectureModel, preview: ImportPreview): Record<string, string[]> {
+export function importCandidates(model: ArchitectureModel, preview: ImportPreview, viewId = 'view_logical'): Record<string, string[]> {
   const byName = new Map<string, string[]>();
+  const owner = getView(model, viewId)?.ownerComponentId;
+  const inner = innerOwners(model);
   for (const c of Object.values(model.components)) {
+    if (c.id === owner || (inner.has(c.id) && inner.get(c.id) !== owner)) continue;   // 이 View에 놓을 수 없는 컴포넌트
     const key = nameKey(c.name);
     byName.set(key, [...(byName.get(key) ?? []), c.id]);
   }
@@ -1033,7 +1062,9 @@ export function deploymentViewSummary(model: ArchitectureModel, viewId: string) 
   const own = ownComponents(model, viewId);
   const comps = v.nodes.map((n) => (n.componentId ? model.components[n.componentId] : undefined)).filter((c): c is Component => Boolean(c));
   const implementers = comps.filter((c) => Object.values(model.relations).some((r) => r.type === 'realizes' && r.from === c.id));
-  const realized = new Set(Object.values(model.relations).filter((r) => r.type === 'realizes' && own.has(r.from)).map((r) => r.to));
+  // 배포는 최상위 컴포넌트로만 센다. 내부 구성의 컴포넌트까지 세면 같은 것을 두 번 센다
+  const inner = innerOwners(model);
+  const realized = new Set(Object.values(model.relations).filter((r) => r.type === 'realizes' && own.has(r.from) && !inner.has(r.to)).map((r) => r.to));
   return {
     variant: v.variant ?? '',
     components: comps.length,
@@ -1042,7 +1073,46 @@ export function deploymentViewSummary(model: ArchitectureModel, viewId: string) 
     implementers: implementers.length,
     realizedLogical: realized.size,
     // 외부 시스템은 우리가 배치하지 않는다
-    unrealizedLogical: Object.values(model.components).filter((c) => c.layer === 'logical' && c.type !== 'external' && !realized.has(c.id)).map((c) => c.name),
+    unrealizedLogical: Object.values(model.components).filter((c) => c.layer === 'logical' && c.type !== 'external' && !realized.has(c.id) && !inner.has(c.id)).map((c) => c.name),
+  };
+}
+
+// ── 내부 구성 (Drill-down · V20) ─────────────────────────────────────────
+
+/** 컴포넌트의 내부 구성 View를 만든다. 이미 있으면 그 View */
+export function addDetailView(model: ArchitectureModel, ownerId: string, newId: NewId): { model: ArchitectureModel; viewId: string | null } {
+  const existing = detailViewOf(model, ownerId);
+  if (existing) return { model, viewId: existing.id };
+  if (!canHaveDetail(model, ownerId)) return { model, viewId: null };
+  const next = cloneModel(model);
+  const viewId = newId('view').replace(/^view_/, 'view_det_');
+  next.views.push({ id: viewId, kind: 'logical', name: '내부 구성', ownerComponentId: ownerId, nodes: [], edges: [] });
+  return { model: next, viewId };
+}
+
+/** 내부 구성만 지운다: View와 거기에만 있던 컴포넌트·관계. 주인과 밖의 컴포넌트는 남는다 */
+export function removeDetailView(model: ArchitectureModel, viewId: string): ArchitectureModel {
+  if (!isDetailView(getView(model, viewId))) return model;
+  const own = drawnOnlyIn(model, new Set([viewId]));
+  const next = cloneModel(model);
+  next.views = next.views.filter((v) => v.id !== viewId);
+  for (const id of own) deleteComponent(next, id);
+  return next;
+}
+
+/** 내부 구성 요약: 안의 컴포넌트·관계 수, 연결된 요구사항, 지울 때 함께 사라지는 흐름 */
+export function detailSummary(model: ArchitectureModel, viewId: string) {
+  const inner = innerOwners(model);
+  const owner = getView(model, viewId)?.ownerComponentId;
+  const own = new Set([...inner].filter(([, by]) => by === owner).map(([id]) => id));
+  const relations = Object.values(model.relations).filter((r) => own.has(r.from) || own.has(r.to));
+  const flows = Object.values(model.flows ?? {}).filter((f) => f.participantIds.some((id) => own.has(id)));
+  return {
+    components: own.size,
+    relations: relations.length,
+    requirementIds: [...new Set([...[...own].flatMap((id) => model.components[id].requirementIds ?? []), ...relations.flatMap((r) => r.requirementIds ?? [])])],
+    flowCount: flows.length,
+    flowsUnderTwo: flows.filter((f) => f.participantIds.filter((id) => !own.has(id)).length < 2).map((f) => f.name),
   };
 }
 

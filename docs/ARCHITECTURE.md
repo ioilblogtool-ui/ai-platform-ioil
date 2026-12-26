@@ -120,7 +120,7 @@ ai-platform-ioil/
 │   │   ├── parseJsonSafe.js, ideaFields.js, contentStatus.js ← 순수 로직 (단위 테스트 대상)
 │   │   ├── errorAlert.js            ← 오류 알림 전송·묶기, 처리되지 않은 예외 알림 (ERROR_ALERT_WEBHOOK_URL이 있을 때만)
 │   │   ├── scheduler.js             ← 활성화 시 매일 자정 KST에 아이디어 생성
-│   │   ├── aa/                      ← AA 검증(V1~V19)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json, patterns/(참조 패턴), intake*.js(요구사항 자료 읽기·분석·등록)
+│   │   ├── aa/                      ← AA 검증(V1~V20)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json, patterns/(참조 패턴), intake*.js(요구사항 자료 읽기·분석·등록)
 │   │   ├── recruit/                 ← 채용 공고 출처·수집·점수·관심 조건·매일 08:10 KST 실행
 │   │   └── casebook/                ← rules.js(메모·코드·개선 상태 규칙), summary.js(전체 요약 계산)
 │   └── routes/

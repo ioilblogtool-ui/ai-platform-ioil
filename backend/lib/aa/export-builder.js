@@ -5,6 +5,7 @@
 const { normalizeModel } = require('./normalize');
 const { basisText, basisShort, basisJson } = require('./export-basis');
 const { toMermaidFlowchart } = require('./mermaid-export');
+const { viewTitle } = require('./detail-views');
 const { flowSequence, flowSummaryLines, AUTH_LABEL, CAUSE_LABEL } = require('./flow-export');
 
 const TEMPLATES = Object.freeze({
@@ -40,7 +41,11 @@ function resolveScope(n, scope, requirements, model) {
   const type = scope?.type ?? 'project';
   if (type === 'project') return { refs: all, label: '프로젝트 전체 (Logical)', reqCodes: null };   // Sprint 7 Q6: 배치안은 담지 않음을 밝힌다
   if (type === 'view') {
-    if (scope.viewId !== 'view_logical') return { error: 'view' };
+    if (scope.viewId !== 'view_logical') {
+      const detail = n.details?.find((d) => d.viewId === scope.viewId);
+      if (!detail) return { error: 'view' };
+      return { refs: new Set(detail.components.filter((c) => c.inLogical).map((c) => c.ref)), label: detail.title, reqCodes: null, detail };
+    }
     return { refs: new Set(n.components.filter((c) => c.inLogical).map((c) => c.ref)), label: 'Logical View', reqCodes: null };
   }
   if (type === 'components') {
@@ -94,17 +99,18 @@ function buildAskAi({ project, model, revision, basis, requirements = [], notes 
   if (resolved.error) return { error: `scope_${resolved.error}` };
 
   // 범위 안 컴포넌트·관계·그룹, 번들 별칭
-  const comps = n.components.filter((c) => resolved.refs.has(c.ref));
+  const shape = resolved.detail ?? n;   // 내부 구성 범위면 그룹과 그려진 것을 그 View 기준으로
+  const comps = shape.components.filter((c) => resolved.refs.has(c.ref));
   const alias = new Map(comps.map((c, i) => [c.ref, `C${i + 1}`]));
   // 흐름 범위는 참여끼리의 calls만 (Sprint 8)
   const rels = n.relations.filter((r) => alias.has(r.from) && alias.has(r.to) && (!resolved.flow || r.type === 'calls'));
   const usedGroups = new Set(comps.map((c) => c.groupRef).filter(Boolean));
   // 그룹은 쓰이는 그룹과 그 상위 그룹까지
   for (const g of [...usedGroups]) {
-    let parent = n.groups.find((x) => x.ref === g)?.parent;
-    while (parent && !usedGroups.has(parent)) { usedGroups.add(parent); parent = n.groups.find((x) => x.ref === parent)?.parent; }
+    let parent = shape.groups.find((x) => x.ref === g)?.parent;
+    while (parent && !usedGroups.has(parent)) { usedGroups.add(parent); parent = shape.groups.find((x) => x.ref === parent)?.parent; }
   }
-  const groups = n.groups.filter((g) => usedGroups.has(g.ref));
+  const groups = shape.groups.filter((g) => usedGroups.has(g.ref));
   const galias = new Map(groups.map((g, i) => [g.ref, `G${i + 1}`]));
 
   const reqCodesInScope = resolved.reqCodes ?? new Set([...comps.flatMap((c) => c.requirementCodes), ...rels.flatMap((r) => r.requirementCodes)]);
@@ -114,12 +120,15 @@ function buildAskAi({ project, model, revision, basis, requirements = [], notes 
     : allReqs.filter((r) => reqCodesInScope.has(r.code));
   const omitted = { components: n.components.length - comps.length };
   const templateText = TEMPLATES[template];
+  // 내부 구성에만 있는 컴포넌트가 어느 컴포넌트 안에 있는지 (범위 밖 주인은 이름만)
+  const insideOf = (c) => (c.ownerRef ? [alias.get(c.ownerRef), n.components.find((o) => o.ref === c.ownerRef)?.name].filter(Boolean).join(' ') : null);
 
   const outComponents = comps.map((c) => ({
     alias: alias.get(c.ref), name: c.name, type: c.typeLabel, technology: c.technology,
     group: c.groupRef ? galias.get(c.groupRef) ?? null : null,
     settings: [...c.properties, ...c.custom].map((p) => `${p.label}: ${p.value}`),
     requirements: c.requirementCodes, summary: c.summary,
+    ...(insideOf(c) ? { inside: insideOf(c) } : {}),
   }));
   const outRelations = rels.map((r) => ({
     from: alias.get(r.from), to: alias.get(r.to), protocol: r.protocol, mode: r.mode, label: r.label, requirements: r.requirementCodes,
@@ -165,7 +174,8 @@ function buildAskAi({ project, model, revision, basis, requirements = [], notes 
       case 'flow': return outside(model.flows?.[id]?.name, resolved.flow?.id === id);
       case 'view': {
         const view = model.views?.find((entry) => entry.id === id);
-        return outside(view?.variant || view?.name, id === 'view_logical' && (!scope || ['project', 'view'].includes(scope.type)));
+        const included = scope?.type === 'view' ? id === scope.viewId : (!scope || scope.type === 'project') && view?.kind === 'logical';
+        return outside(viewTitle(model, view), included);
       }
       case 'requirement': {
         const code = requirements.find((entry) => entry.id === id)?.code;
@@ -226,7 +236,7 @@ function buildAskAi({ project, model, revision, basis, requirements = [], notes 
   if (outComponents.length) {
     body.push('| 별칭 | 이름 | 타입 | 기술 | 그룹 | 주요 설정 | 요구사항 |', '|---|---|---|---|---|---|---|');
     for (const c of outComponents) {
-      body.push(`| ${c.alias} | ${cell(c.name)} | ${cell(c.type)} | ${cell(c.technology)} | ${cell(c.group ? `${c.group} ${outGroups.find((g) => g.alias === c.group)?.label ?? ''}` : null)} | ${cell(c.settings.join(', '))} | ${cell(c.requirements.join(', '))} |`);
+      body.push(`| ${c.alias} | ${cell(c.inside ? `${c.name} (${c.inside} 내부)` : c.name)} | ${cell(c.type)} | ${cell(c.technology)} | ${cell(c.group ? `${c.group} ${outGroups.find((g) => g.alias === c.group)?.label ?? ''}` : null)} | ${cell(c.settings.join(', '))} | ${cell(c.requirements.join(', '))} |`);
     }
   } else {
     body.push(resolved.requirementCode ? `_${resolved.requirementCode}에 연결된 컴포넌트가 없습니다._` : '_범위 안에 컴포넌트가 없습니다._');
@@ -240,14 +250,21 @@ function buildAskAi({ project, model, revision, basis, requirements = [], notes 
   } else {
     body.push('_범위 안에 관계가 없습니다._');
   }
+  const named = (c) => ({ ...c, name: `${alias.get(c.ref)} ${c.name}` });
   if (comps.some((c) => c.inLogical)) {
     // 구성도: 별칭 + 이름 라벨, 범위 안 그룹만
     const view = {
-      components: comps.map((c) => ({ ...c, name: `${alias.get(c.ref)} ${c.name}` })),
+      components: comps.map(named),
       relations: rels,
       groups: groups.map((g) => ({ ...g, label: `${galias.get(g.ref)} ${g.label}`, parent: usedGroups.has(g.parent) ? g.parent : null })),
     };
     body.push('', '# 구성도', '', '```mermaid', toMermaidFlowchart(view).trimEnd(), '```');
+  }
+  // 범위에 내부 컴포넌트가 들어 있으면 그 내부 구성도 따로 그린다 (내부 구성 범위는 위 그림이 그것이다)
+  for (const d of resolved.detail ? [] : n.details ?? []) {
+    if (!comps.some((c) => c.ownerRef === d.ownerRef)) continue;
+    const view = { ...d, components: d.components.filter((c) => alias.has(c.ref)).map(named), relations: rels };
+    body.push('', `# 구성도 · ${String(d.title).replace(/\r?\n/g, ' ')}`, '', '```mermaid', toMermaidFlowchart(view).trimEnd(), '```');
   }
   if (omitted.components) body.push('', '# 생략', '', `- 범위 밖 컴포넌트 ${omitted.components}개는 넣지 않았습니다.`);
   if (selectedNotes.length) {

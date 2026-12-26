@@ -5,6 +5,7 @@
 // 본문은 componentId로 저장하고 편집기에서만 C1…Cn 별칭으로 보여준다. 참여 밖 식별자는 "불일치"로 표시한다.
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { ApiFlow, ArchitectureModel, FlowOutcome, HttpMethod } from '@/lib/aa/architecture-types';
+import { componentPath } from '@/lib/aa/detail-views';
 import * as flowOps from '@/lib/aa/flow-ops';
 import { AUTH_ICON, AUTH_LABEL, fromEditorText, renderSource, templateBody, toEditorText, unknownIdentifiers, type AuthRole } from '@/lib/aa/flow-mermaid';
 import { useStudio } from '@/lib/aa/studio-store';
@@ -84,7 +85,7 @@ function NewFlow({ model, onDone }: { model: ArchitectureModel; onDone: () => vo
   const [path, setPath] = useState('');
   const [parts, setParts] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const logical = Object.values(model.components).filter((c) => c.layer === 'logical').sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+  const logical = Object.values(model.components).filter((c) => c.layer === 'logical').map((c) => ({ id: c.id, name: componentPath(model, c.id) })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
   const submit = () => {
     let created: string | undefined;
     const err = flowEdit((m) => { const r = flowOps.addFlow(m, { name, participantIds: parts, endpoint: path ? { method, path } : undefined }, templateBody); created = r.flowId; return r; });
@@ -131,7 +132,7 @@ function FlowDetail({ flow, model }: { flow: ApiFlow; model: ArchitectureModel }
   const run = (fn: (m: ArchitectureModel) => { model: ArchitectureModel; error?: string }) => setError(s.flowEdit(fn) ?? null);
   const rendered = useMemo(() => renderSource(flow, model), [flow, model]);
   const unknown = rendered.unknown;
-  const name = (cid: string) => model.components[cid]?.name ?? '(삭제된 컴포넌트)';
+  const name = (cid: string) => (model.components[cid] ? componentPath(model, cid) : '(삭제된 컴포넌트)');
 
   return (
     <>
@@ -179,7 +180,7 @@ function FlowDetail({ flow, model }: { flow: ApiFlow; model: ArchitectureModel }
           ))}
           <select style={input} value="" aria-label="참여 더하기" data-testid="aa-flow-add-participant" onChange={(e) => e.target.value && run((m) => flowOps.setParticipants(m, flow.id, [...flow.participantIds, e.target.value]))}>
             <option value="">+ 참여 더하기</option>
-            {Object.values(model.components).filter((c) => c.layer === 'logical' && !flow.participantIds.includes(c.id)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            {Object.values(model.components).filter((c) => c.layer === 'logical' && !flow.participantIds.includes(c.id)).map((c) => <option key={c.id} value={c.id}>{name(c.id)}</option>)}
           </select>
         </div>
 

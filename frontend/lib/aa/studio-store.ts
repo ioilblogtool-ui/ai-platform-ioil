@@ -13,6 +13,7 @@ import { getAaProject, getDraft, getTypeRegistry, listRequirements, modelByteSiz
 import { newId } from './ids';
 import type { AaFlowNode } from './graph-mapper';
 import type { LayoutDirection } from './auto-layout';
+import { detailViewOf } from './detail-views';
 import * as ops from './model-ops';
 import * as flowOps from './flow-ops';
 import { counterpartNodes, flowsWith, linkedLogicalIds } from './layer-links';
@@ -27,6 +28,8 @@ type Point = { x: number; y: number };
 
 /** 확인이 필요한 삭제 (컴포넌트가 포함된 경우). 그룹·노트·엣지만이면 바로 삭제한다 */
 export type PendingDelete = {
+  /** 함께 사라지는 내부 구성 수와 거기에만 있던 컴포넌트 수. keepsDetail이면 노드만 뺄 수 없다 */
+  detailCount: number; innerCount: number; keepsDetail: boolean;
   includesEks: boolean;
   detachedClusters: number;
   nodeIds: string[]; edgeIds: string[]; componentCount: number; relationCount: number; otherViewCount: number;
@@ -133,6 +136,10 @@ type StudioState = {
   renameDeploymentView: (variant: string) => string | null;
   removeDeploymentView: (viewId: string) => void;
   createKubernetesForEks: (clusterId: string) => string | null;
+  /** 내부 구성으로 들어간다. 없으면 만든다 */
+  openDetail: (componentId: string) => void;
+  /** 내부 구성을 지우고 최상위 Logical로 돌아간다 */
+  removeDetailView: (viewId: string) => void;
   setClusterRef: (clusterId?: string) => void;
   setStrategy: (strategyMd: string) => void;
   /** Sprint 11: 지금 배치안(deployment·aws)의 구조화 전략. null = 삭제 */
@@ -531,6 +538,26 @@ export const useStudio = create<StudioState>((set, get) => {
       if (linked === created.model) return 'EKS에 연결하지 못했습니다.';
       if (edit(() => linked)) get().setView(created.viewId);
       return null;
+    },
+
+    openDetail(componentId) {
+      let viewId: string | null = null;
+      edit((m) => { const r = ops.addDetailView(m, componentId, newId); viewId = r.viewId; return r.model; });
+      // 편집이 막힌 동안(복구 확인·가져오기)에는 이미 있는 것만 연다
+      const { model } = get();
+      const target = model?.views.find((v) => v.id === viewId) ?? (model ? detailViewOf(model, componentId) : undefined);
+      if (!target) return;
+      set({ viewId: target.id, panel: 'canvas', selectedNodeIds: [], selectedEdgeIds: [], linkedIds: [componentId], pendingDelete: null, focusNodeId: target.nodes[0]?.id ?? null });
+    },
+
+    removeDetailView(target) {
+      const owner = get().model?.views.find((v) => v.id === target)?.ownerComponentId;
+      if (!edit((m) => ops.removeDetailView(m, target))) return;
+      set({ linkedIds: owner ? [owner] : [] });
+      if (get().viewId === target) get().setView('view_logical');
+      const { selectedFlowId, highlightFlowId, model } = get();
+      if (selectedFlowId && !model?.flows?.[selectedFlowId]) set({ selectedFlowId: null });
+      if (highlightFlowId && !model?.flows?.[highlightFlowId]) set({ highlightFlowId: null });
     },
 
     setClusterRef(clusterId) {

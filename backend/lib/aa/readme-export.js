@@ -39,6 +39,26 @@ const CATEGORY_LABEL = {
   operability: '운영성', cost: '비용', other: '기타',
 };
 
+/** 컴포넌트 표 */
+function componentTable(components) {
+  const out = ['| 컴포넌트 | 타입 | 기술 | 그룹 | 주요 설정 | 요구사항 | 설명 |', '|---|---|---|---|---|---|---|'];
+  for (const c of components) {
+    const settings = [...c.properties, ...c.custom].map((p) => `${p.label}: ${p.value}`).join(', ');
+    out.push(`| ${cell(c.name)} | ${cell(c.typeLabel)} | ${cell(c.technology)} | ${cell(c.group)} | ${cell(settings)} | ${cell(c.requirementCodes.join(', '))} | ${cell(c.summary)} |`);
+  }
+  return out;
+}
+
+/** 관계 표. Sprint 8: 운영·보안 속성이 하나라도 있을 때만 열을 더한다 (없으면 Sprint 7과 같은 표) */
+function relationTable(relations) {
+  const withOps = relations.some((r) => r.ops);
+  const out = [`| 호출하는 쪽 | 호출받는 쪽 | 프로토콜 | 방식 | 설명 |${withOps ? ' 운영·보안 |' : ''}`, `|---|---|---|---|---|${withOps ? '---|' : ''}`];
+  for (const r of relations) {
+    out.push(`| ${cell(r.fromName)} | ${cell(r.toName)} | ${cell(r.protocol)} | ${cell(r.mode === 'async' ? '비동기' : r.mode === 'sync' ? '동기' : null)} | ${cell(r.label)} |${withOps ? ` ${cell(r.ops)} |` : ''}`);
+  }
+  return out;
+}
+
 /**
  * @param {{ project: { name: string, readmeMd?: string }, model: object, revision: number,
  *           requirements?: object[], sections?: object }} input
@@ -48,6 +68,10 @@ function buildReadme({ project, model, revision, basis, requirements = [], secti
   const b = basis ?? { source: 'draft', revision };   // Sprint 6: 버전 기준이면 { source: 'version', label, publishedAt }
   const on = normalizeSections(sections);
   const n = normalizeModel(model, { requirements, withIndex: true });
+  // 요약 표는 최상위 구성만 센다. 내부 구성에만 있는 컴포넌트와 그 관계는 ④-1에서 주인별로 쓴다
+  const inner = new Map(n.components.filter((c) => c.ownerRef).map((c) => [c.ref, c.ownerRef]));
+  const components = n.components.filter((c) => !inner.has(c.ref));
+  const relations = n.relations.filter((r) => !inner.has(r.from) && !inner.has(r.to));
   const out = [];
 
   // ① 제목·기준 (시각은 넣지 않는다 — 꼬리말에만)
@@ -64,33 +88,36 @@ function buildReadme({ project, model, revision, basis, requirements = [], secti
 
   // ③ 아키텍처 요약 (고정)
   out.push('## 아키텍처 요약', '');
-  out.push(`- 컴포넌트 ${n.components.length}개 · 관계 ${n.relations.length}개 · 그룹 ${n.groups.length}개`);
+  out.push(`- 컴포넌트 ${components.length}개 · 관계 ${relations.length}개 · 그룹 ${n.groups.length}개`);
+  if (n.details) out.push(`- 내부 구성: ${n.details.map((d) => `${n.components.find((c) => c.ref === d.ownerRef)?.name}(${[...inner.values()].filter((ref) => ref === d.ownerRef).length}개)`).join(', ')}`);
   out.push(`- 기술 스택: ${n.techStack.length ? n.techStack.join(', ') : '—'}`, '');
-  if (n.components.length) {
-    out.push('| 컴포넌트 | 타입 | 기술 | 그룹 | 주요 설정 | 요구사항 | 설명 |', '|---|---|---|---|---|---|---|');
-    for (const c of n.components) {
-      const settings = [...c.properties, ...c.custom].map((p) => `${p.label}: ${p.value}`).join(', ');
-      out.push(`| ${cell(c.name)} | ${cell(c.typeLabel)} | ${cell(c.technology)} | ${cell(c.group)} | ${cell(settings)} | ${cell(c.requirementCodes.join(', '))} | ${cell(c.summary)} |`);
-    }
-    out.push('');
+  if (components.length) {
+    out.push(...componentTable(components), '');
   } else {
     out.push('_아직 컴포넌트가 없습니다._', '');
   }
-  if (n.relations.length) {
-    // Sprint 8: 운영·보안 속성이 하나라도 있을 때만 열을 더한다 (없으면 Sprint 7과 같은 표)
-    const withOps = n.relations.some((r) => r.ops);
-    out.push(`| 호출하는 쪽 | 호출받는 쪽 | 프로토콜 | 방식 | 설명 |${withOps ? ' 운영·보안 |' : ''}`, `|---|---|---|---|---|${withOps ? '---|' : ''}`);
-    for (const r of n.relations) {
-      out.push(`| ${cell(r.fromName)} | ${cell(r.toName)} | ${cell(r.protocol)} | ${cell(r.mode === 'async' ? '비동기' : r.mode === 'sync' ? '동기' : null)} | ${cell(r.label)} |${withOps ? ` ${cell(r.ops)} |` : ''}`);
-    }
-    out.push('');
-  }
+  if (relations.length) out.push(...relationTable(relations), '');
 
   // ④ Logical 구성도 (선택)
   if (on.logicalDiagram) {
     out.push('## 구성도 (Logical)', '');
     if (n.components.some((c) => c.inLogical)) out.push('```mermaid', toMermaidFlowchart(n).trimEnd(), '```', '');
     else out.push('_Logical View에 그려진 컴포넌트가 없습니다._', '');
+  }
+
+  // ④-1 내부 구성 (있을 때만) — 주인별 표와 구성도
+  if (n.details) {
+    out.push('## 내부 구성', '');
+    for (const d of n.details) {
+      const own = n.components.filter((c) => c.ownerRef === d.ownerRef);
+      const refs = new Set(own.map((c) => c.ref));
+      const rels = n.relations.filter((r) => refs.has(r.from) || refs.has(r.to));
+      out.push(`### ${String(d.title).replace(/\r?\n/g, ' ')}`, '');
+      if (own.length) out.push(...componentTable(own), '');
+      else out.push('_아직 그린 컴포넌트가 없습니다._', '');
+      if (rels.length) out.push(...relationTable(rels), '');
+      if (on.logicalDiagram && d.components.some((c) => c.inLogical)) out.push('```mermaid', toMermaidFlowchart(d).trimEnd(), '```', '');
+    }
   }
 
   // ⑤ 배포 구성 (Sprint 7, 선택) — 배치안별 구성도·구현 대상

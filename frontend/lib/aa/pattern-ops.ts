@@ -2,6 +2,7 @@
 // 패턴 조각의 ID는 모두 새로 만들고, 있던 노드의 자리는 옮기지 않는다.
 import type { ArchitectureModel, ArchitecturePattern, Component, Requirement, TypeRegistry, View } from './architecture-types';
 import { sizeOf } from './auto-layout.ts';
+import { innerOwners } from './detail-views.ts';
 import { cloneModel, MAX_DEPLOYMENT_VIEWS, nameKey, relationKey, VARIANT_MAX, type ImportSummary, type NewId } from './model-ops.ts';
 
 export const PATTERN_GAP = 96;
@@ -30,7 +31,8 @@ export type PatternResult = { model: ArchitectureModel; summary: ImportSummary; 
 export function reusableComponents(model: ArchitectureModel, pattern: ArchitecturePattern): Map<string, Component> {
   const found = new Map<string, Component>();
   if (pattern.viewType !== 'logical') return found;
-  const existing = Object.values(model.components).filter((c) => c.layer === 'logical');
+  const inner = innerOwners(model);   // 패턴은 최상위 Logical에 넣으므로 내부 구성의 컴포넌트에는 잇지 않는다
+  const existing = Object.values(model.components).filter((c) => c.layer === 'logical' && !inner.has(c.id));
   for (const c of Object.values(pattern.modelFragment.components)) {
     const same = existing.filter((e) => nameKey(e.name) === nameKey(c.name));
     if (same.length === 1 && same[0].type === c.type) found.set(c.id, same[0]);
@@ -73,7 +75,7 @@ export function insertPattern(
   const targets: { source: View; target: View }[] = [];
   for (const source of sources) {
     const existing = source !== main ? undefined
-      : pattern.viewType === 'logical' ? next.views.find((v) => v.kind === 'logical')
+      : pattern.viewType === 'logical' ? next.views.find((v) => v.id === 'view_logical')
         : choice.targetViewId ? next.views.find((v) => v.id === choice.targetViewId && v.kind === pattern.viewType) : undefined;
     if (existing) { targets.push({ source, target: existing }); continue; }
     if (source === main && (pattern.viewType === 'logical' || choice.targetViewId)) return { error: '넣을 View를 찾을 수 없습니다.' };
