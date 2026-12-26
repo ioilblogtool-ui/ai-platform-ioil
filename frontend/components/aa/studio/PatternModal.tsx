@@ -7,6 +7,7 @@ import { LoadError } from '@/components/Card';
 import { aaApi } from '@/lib/aa/architecture-api';
 import type { ArchitecturePattern } from '@/lib/aa/architecture-types';
 import { newId } from '@/lib/aa/ids';
+import { insertFailure } from '@/lib/aa/import-outcome';
 import { miniCanvasLayout } from '@/lib/aa/overview';
 import { checklistText, insertPattern, reusableComponents, sameRequirement, viewLimitError, type PatternChoice, type PatternResult } from '@/lib/aa/pattern-ops';
 import { useStudio } from '@/lib/aa/studio-store';
@@ -17,10 +18,6 @@ import { OPS_UI_ENABLED } from './palette-meta';
 const INFRA = process.env.NEXT_PUBLIC_AA_INFRA_VIEWS !== 'false';
 const KIND_LABEL: Record<string, string> = { logical: 'Logical', aws: 'AWS', kubernetes: 'K8s', deployment: 'Deployment' };
 const PRIORITY_LABEL = { must: '필수', should: '권장', could: '선택' } as const;
-const ERROR_TEXT: Record<string, string> = {
-  too_large: '넣으면 설계가 저장 한도(1MB)를 넘습니다.',
-  too_many_components: '넣으면 컴포넌트가 500개를 넘습니다.',
-};
 const viewName = (v: { kind: string; variant?: string }) => (v.variant ? `${KIND_LABEL[v.kind] ?? v.kind} · ${v.variant}` : KIND_LABEL[v.kind] ?? v.kind);
 /** 숨긴 기능의 View는 고를 수 없게 한다 */
 const usableViews = (p: ArchitecturePattern) => p.modelFragment.views.filter((v, i) => i === 0 || v.kind !== 'deployment' || OPS_UI_ENABLED);
@@ -140,10 +137,7 @@ function PatternDetail({ pattern, projectId, flushEdits, busy, setBusy, onInsert
         return;
       }
       const kept = nfrs.length ? ' 등록한 요구사항은 남아 있고, 다시 넣으면 그대로 연결합니다.' : '';
-      setMessage((outcome.status === 'blocked' ? (outcome.reason === 'save_conflict' ? '먼저 저장 충돌을 해결하세요.' : outcome.reason === 'save_failed' ? '직전 저장이 실패했습니다. 저장을 다시 시도한 뒤 넣으세요.' : '저장 중이라 넣지 못했습니다. 잠시 후 다시 누르세요.')
-        : outcome.status === 'conflict' ? `다른 곳에서 설계가 먼저 저장되었습니다 (rev ${outcome.revision ?? '?'}). 충돌을 해결한 뒤 다시 넣으세요.`
-          : outcome.status === 'invalid' ? ERROR_TEXT[outcome.error] ?? outcome.error
-            : outcome.status === 'failed' ? `저장하지 못했습니다: ${outcome.message}` : '넣지 못했습니다.') + kept);
+      setMessage(insertFailure(outcome) + kept);
     } catch (e) {
       setMessage(`요구사항을 등록하지 못해 패턴을 넣지 않았습니다: ${e instanceof Error ? e.message : ''}`);
     } finally {
