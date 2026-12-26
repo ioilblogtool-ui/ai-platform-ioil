@@ -1114,7 +1114,7 @@ export function runLocations(model: ArchitectureModel, logicalId: string): RunLo
       // 가장 가까운 컨테이너 컴포넌트(VM·플랫폼 등)의 이름
       while (parent && !parent.componentId) parent = parent.parentId ? byId.get(parent.parentId) : undefined;
       if (!c) continue;
-      const count = v.kind === 'kubernetes' ? c.properties?.replicas : c.properties?.instances;
+      const count = v.kind === 'kubernetes' ? c.properties?.replicas : c.type === 'aws.ec2' ? c.properties?.count ?? 1 : c.properties?.instances;
       const instances = typeof count === 'number' ? count : null;
       out.push({ viewId: v.id, variant: cluster ? [cluster.variant, cluster.name, v.variant ?? v.name].join(' → ') : v.variant ?? v.name, nodeId: n.id, implementer: c.name, container: parent?.componentId ? model.components[parent.componentId]?.name ?? null : null, instances });
     }

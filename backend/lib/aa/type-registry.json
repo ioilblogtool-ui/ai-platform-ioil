@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "categories": [
     { "key": "application", "label": "Application" },
     { "key": "data", "label": "Data" },
@@ -337,6 +337,87 @@
         }
       ]
     },
+    "aws.onprem": {
+      "label": "사내망 (On-premises)", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "container": true, "aliases": ["온프레미스", "사내망", "on-premises", "idc"],
+      "properties": [
+        { "key": "location", "label": "위치", "type": "string" }
+      ]
+    },
+    "aws.account": {
+      "label": "AWS 계정", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "container": true, "aliases": ["account", "계정", "landing zone", "랜딩존"],
+      "properties": [
+        { "key": "purpose", "label": "용도", "type": "enum", "options": ["network", "prod", "staging", "dev", "management", "security"] }
+      ]
+    },
+    "aws.system": {
+      "label": "사내·외부 시스템", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "aliases": ["사용자", "관리자", "user", "devops", "gitlab", "연계"],
+      "properties": [
+        { "key": "role", "label": "역할", "type": "string", "placeholder": "업무 사용자" }
+      ]
+    },
+    "aws.dx": {
+      "label": "Direct Connect", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "aliases": ["전용회선", "전용선", "dx"],
+      "properties": [
+        { "key": "bandwidth", "label": "대역폭", "type": "string", "placeholder": "1 Gbps" }
+      ]
+    },
+    "aws.dxgw": {
+      "label": "Direct Connect Gateway", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "aliases": ["dx gateway", "dxgw"],
+      "properties": []
+    },
+    "aws.tgw": {
+      "label": "Transit Gateway", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "aliases": ["tgw", "중계"],
+      "properties": []
+    },
+    "aws.nodegroup": {
+      "label": "EKS 워커 노드", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "aliases": ["node group", "노드 그룹", "worker", "워커"],
+      "properties": [
+        { "key": "instanceType", "label": "규격", "type": "string", "placeholder": "m6i.2xlarge" },
+        { "key": "count", "label": "대수", "type": "number", "integer": true, "min": 0, "default": 1 },
+        { "key": "cpu", "label": "대당 vCPU (비우면 규격에서 계산)", "type": "number", "min": 0 },
+        { "key": "memoryGb", "label": "대당 메모리 GiB (비우면 규격에서 계산)", "type": "number", "min": 0 }
+      ]
+    },
+    "aws.ec2": {
+      "label": "EC2", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "realizes": true, "aliases": ["서버", "가상 서버", "instance"],
+      "properties": [
+        { "key": "instanceType", "label": "규격", "type": "string", "placeholder": "m6i.2xlarge" },
+        { "key": "count", "label": "대수", "type": "number", "integer": true, "min": 0, "default": 1 },
+        { "key": "cpu", "label": "대당 vCPU (비우면 규격에서 계산)", "type": "number", "min": 0 },
+        { "key": "memoryGb", "label": "대당 메모리 GiB (비우면 규격에서 계산)", "type": "number", "min": 0 },
+        { "key": "os", "label": "OS", "type": "string", "placeholder": "Windows Server 2025" }
+      ]
+    },
+    "aws.ecr": {
+      "label": "ECR", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "aliases": ["이미지 저장소", "registry", "container registry"],
+      "properties": []
+    },
+    "aws.s3": {
+      "label": "S3", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "realizes": true, "aliases": ["버킷", "object storage", "bucket"],
+      "properties": [
+        { "key": "versioning", "label": "버전 관리", "type": "boolean" }
+      ]
+    },
+    "aws.efs": {
+      "label": "EFS", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "realizes": true, "aliases": ["파일시스템", "file system", "nfs"],
+      "properties": []
+    },
+    "aws.backup": {
+      "label": "AWS Backup", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "aliases": ["백업"],
+      "properties": [
+        { "key": "retentionDays", "label": "보관 일수", "type": "number", "integer": true, "min": 1 }
+      ]
+    },
+    "aws.kms": {
+      "label": "KMS", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "aliases": ["암호화", "키", "key"],
+      "properties": []
+    },
+    "aws.service": {
+      "label": "기타 AWS 서비스", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "aliases": ["control tower", "guardduty", "secrets manager", "cloudwatch", "nat gateway"],
+      "properties": [
+        { "key": "service", "label": "서비스 이름", "type": "string", "placeholder": "AWS Control Tower" }
+      ]
+    },
     "aws.region": {
       "label": "Region",
       "category": "aws",
@@ -410,7 +491,9 @@
           "options": [
             "public",
             "private-app",
-            "private-data"
+            "private-data",
+            "connect",
+            "internal-lb"
           ]
         },
         {
@@ -429,6 +512,7 @@
       "views": [
         "aws"
       ],
+      "realizes": true,
       "properties": [
         {
           "key": "scheme",
@@ -467,7 +551,8 @@
           "key": "instanceType",
           "label": "instanceType",
           "type": "string"
-        }
+        },
+        { "key": "privateApi", "label": "비공개 API", "type": "boolean" }
       ]
     },
     "aws.rds": {
@@ -495,7 +580,8 @@
           "key": "multiAz",
           "label": "Multi-AZ",
           "type": "boolean"
-        }
+        },
+        { "key": "role", "label": "역할", "type": "enum", "options": ["primary", "standby"] }
       ]
     },
     "ops.metrics": {

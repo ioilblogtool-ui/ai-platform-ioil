@@ -70,8 +70,7 @@ const errs = (m) => validateModel(m).errors;
 const rules = (m) => errs(m).map((e) => e.rule);
 
 describe('레지스트리 v5 (ops 8종)', () => {
-  it('version 5, operations 분류, ops.* 8종은 deployment View 전용', () => {
-    assert.equal(REGISTRY.version, 5);
+  it('operations 분류, ops.* 8종은 deployment View 전용', () => {
     assert.ok(REGISTRY.categories.some((c) => c.key === 'operations'));
     const ops = Object.entries(REGISTRY.types).filter(([k]) => k.startsWith('ops.'));
     assert.deepEqual(ops.map(([k]) => k).sort(), ['ops.alerting', 'ops.ci', 'ops.collector', 'ops.config_repo', 'ops.gitops', 'ops.metrics', 'ops.registry', 'ops.telemetry']);

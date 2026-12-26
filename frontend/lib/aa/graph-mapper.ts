@@ -5,7 +5,8 @@ import type { Edge, Node } from '@xyflow/react';
 import type { ArchitectureModel, Component, Relation, View, ViewNode } from './architecture-types';
 import type { EdgeMark } from './boundary';
 import { isAiSuggested } from './ai-suggestion.ts';
-import { componentSize, labelSize, placeLabels, type LabelSpot, type Rect } from './diagram-geometry.ts';
+import { boxTotals, specLines } from './aws-capacity.ts';
+import { componentSize, labelSize, placeLabels, subLines, type LabelSpot, type Rect } from './diagram-geometry.ts';
 import { isOpsRelationType, OPS_RELATION_LABEL, relationLayer, type RelationLayer } from './ops-relations.ts';
 
 export type ComponentNodeData = {
@@ -13,7 +14,8 @@ export type ComponentNodeData = {
   name: string;
   type: string;
   technology?: string;
-  multiAz?: boolean;
+  /** AWS 자원의 사양 (규격 × 대수 등), 한 줄씩 */
+  specs?: string[];
   /** V11 경고 (Sprint 7): 배치안의 Process가 VM·Platform 밖에 있음 */
   warning?: string;
   /** Sprint 8 (VIEW-05): 이 컴포넌트가 놓인 View 수가 2 이상이면 그 수 (⧉ 표시) */
@@ -119,6 +121,7 @@ export function toFlow(
   const groupIds = new Set(view.nodes.filter(isBox).map((n) => n.id));
   const viewCount = new Map<string, number>();
   for (const vv of model.views) for (const cid of new Set(vv.nodes.map((n) => n.componentId).filter(Boolean) as string[])) viewCount.set(cid, (viewCount.get(cid) ?? 0) + 1);
+  const totals = boxTotals(model, view);
   const nodes: AaFlowNode[] = [];
   const boxes = new Map<string, Rect>();   // 글자 자리를 잡는 데 쓰는 절대 좌표
   const solid: Rect[] = [];
@@ -132,17 +135,18 @@ export function toFlow(
     if (n.kind === 'component') {
       const c: Component | undefined = n.componentId ? model.components[n.componentId] : undefined;
       if (!c) continue;
-      const size = componentSize(c.name, c.technology || c.type, isAiSuggested(c) ? 1 : 0);
+      const specs = isBox(n) ? [] : specLines(c);
+      const size = componentSize(c.name, c.technology || c.type, (isAiSuggested(c) ? 1 : 0) + specs.reduce((sum, line) => sum + subLines(line).length, 0));
       const box = { ...absoluteOf(view, n), w: n.width ?? size.width, h: n.height ?? size.height };
       boxes.set(n.id, box);
       if (!isBox(n)) solid.push(box);
       const shared = viewCount.get(c.id) ?? 0;
       const dim = highlight && !highlight.componentIds.has(c.id) ? { dimmed: true } : {};
-      const data = { componentId: c.id, name: c.name, type: c.type, technology: c.technology, ...(c.type === 'aws.rds' && c.properties?.multiAz === true ? { multiAz: true } : {}), ...(warnings.has(n.id) ? { warning: warnings.get(n.id) } : {}), ...(shared > 1 ? { sharedViews: shared } : {}), ...(isAiSuggested(c) ? { aiSuggested: true } : {}), ...dim };
+      const data = { componentId: c.id, name: c.name, type: c.type, technology: c.technology, ...(specs.length ? { specs } : {}), ...(warnings.has(n.id) ? { warning: warnings.get(n.id) } : {}), ...(shared > 1 ? { sharedViews: shared } : {}), ...(isAiSuggested(c) ? { aiSuggested: true } : {}), ...dim };
       if (isBox(n)) {
         const trust = typeof c.properties?.trust === 'string' ? (c.properties.trust as string) : undefined;
         nodes.push({
-          ...base, type: 'container', data: { ...data, ...(trust ? { trust } : {}), tier: typeof c.properties?.tier === 'string' ? c.properties.tier : undefined },
+          ...base, type: 'container', data: { ...data, ...(trust ? { trust } : {}), tier: [c.properties?.tier, c.properties?.purpose].find((v): v is string => typeof v === 'string'), ...(totals.has(n.id) ? { summary: totals.get(n.id) } : {}) },
           width: n.width, height: n.height,
           style: { width: n.width, height: n.height, padding: 0, background: 'transparent', borderStyle: 'none', borderRadius: 8, boxShadow: 'none' },
         });

@@ -102,3 +102,37 @@ describe('V16 on Draft GET (S11-7)', { skip: dbSkipReason }, () => {
     assert.deepEqual((g2.body.warnings ?? []).filter((x) => x.rule === 'V16'), []);
   });
 });
+
+describe('AWS 구성도 타입 (사내망·계정·워커 노드)', () => {
+  function withInfra() {
+    const m = sample.model();
+    const view = awsView(m);
+    const add = (key, type, properties = {}, node = {}) => {
+      m.components[`cmp_${key}`] = { id: `cmp_${key}`, type, layer: 'aws', name: key, properties, requirementIds: [], decisionIds: [] };
+      view.nodes.push({ id: `nd_${key}`, kind: 'component', componentId: `cmp_${key}`, position: { x: 0, y: 0 }, ...node });
+    };
+    add('account', 'aws.account', { purpose: 'prod' }, { width: 400, height: 300 });
+    add('link', 'aws.subnet', { tier: 'connect' }, { width: 200, height: 150, parentId: 'nd_account' });
+    add('workers', 'aws.nodegroup', { instanceType: 'm6i.2xlarge', count: 2 }, { parentId: 'nd_link' });
+    add('files', 'aws.s3', { versioning: true });
+    m.relations.rel_files = { id: 'rel_files', type: 'realizes', from: 'cmp_files', to: 'cmp_db', requirementIds: [] };
+    return m;
+  }
+
+  it('새 타입과 서브넷 역할, S3의 구현 대상 연결을 받는다', () => {
+    assert.deepEqual(validateModel(withInfra()).errors, []);
+  });
+
+  it('목록에 없는 용도, 음수 대수, 워커 노드의 구현 대상 연결은 거부한다', () => {
+    const wrong = [
+      (m) => { m.components.cmp_account.properties.purpose = 'etc'; },
+      (m) => { m.components.cmp_workers.properties.count = -1; },
+      (m) => { m.relations.rel_files.from = 'cmp_workers'; },
+    ];
+    for (const change of wrong) {
+      const m = withInfra();
+      change(m);
+      assert.notEqual(validateModel(m).errors.length, 0, String(change));
+    }
+  });
+});

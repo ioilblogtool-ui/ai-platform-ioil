@@ -65,7 +65,7 @@ export default function LayerCoverageModal({ onClose }: { onClose: () => void })
             </table>
           )}
           {rows.length > 0 && <p style={{ margin: '12px 0 0', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.6 }}>
-            연결하려면 배치안에서 Process·Managed DB·RDS·K8s Deployment를 고르고 오른쪽 “구현 대상”에서 Logical 컴포넌트를 체크하세요.
+            연결하려면 배치안에서 Process·Managed DB·EC2·ALB·RDS·S3·K8s Deployment를 고르고 오른쪽 “구현 대상”에서 Logical 컴포넌트를 체크하세요.
           </p>}
         </div>
       </div>
