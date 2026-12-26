@@ -16,6 +16,7 @@ import type { LayoutDirection } from './auto-layout';
 import { detailViewOf } from './detail-views';
 import * as ops from './model-ops';
 import * as flowOps from './flow-ops';
+import type { ImpactOrigin } from './failure-impact';
 import { counterpartNodes, flowsWith, linkedLogicalIds } from './layer-links';
 import { relationEdge } from './design-check';
 import { confirmSuggestion } from './ai-suggestion';
@@ -91,6 +92,9 @@ type StudioState = {
   openFlows: (flowId?: string | null) => void;
   selectFlow: (flowId: string | null) => void;
   clearFlowHighlight: () => void;
+  /** 멈췄다고 가정한 노드. 결과는 failure-impact.ts가 그때그때 계산한다 */
+  impactOrigin: ImpactOrigin | null;
+  showImpact: (origin: ImpactOrigin | null) => void;
   /** 흐름 편집 — 거부되면 이유를 돌려준다 */
   flowEdit: (fn: (m: ArchitectureModel) => { model: ArchitectureModel; error?: string }) => string | undefined;
   dismissFlowRepair: () => void;
@@ -452,6 +456,11 @@ export const useStudio = create<StudioState>((set, get) => {
       set({ selectedFlowId: flowId, highlightFlowId: flowId });
     },
 
+    impactOrigin: null,
+    showImpact(origin) {
+      set({ impactOrigin: origin });
+    },
+
     clearFlowHighlight() {
       set({ highlightFlowId: null });
     },
@@ -628,7 +637,7 @@ export const useStudio = create<StudioState>((set, get) => {
       set({
         projectId, saveState: 'loading', loadError: null, model: null, past: [], future: [],
         selectedNodeIds: [], selectedEdgeIds: [], linkedIds: [], pendingDelete: null,
-        panel: 'canvas', selectedFlowId: null, highlightFlowId: null, flowRepair: null, detachedClustersOnLoad: 0, opsRepairOnLoad: { fallbackCleared: 0, opsRemoved: 0 },
+        panel: 'canvas', selectedFlowId: null, highlightFlowId: null, impactOrigin: null, flowRepair: null, detachedClustersOnLoad: 0, opsRepairOnLoad: { fallbackCleared: 0, opsRemoved: 0 },
         conflictRevision: null, saveMessage: null, backupMessage: null, recovery: null, reloading: false,
         requirements: [], requirementsError: null, importing: false, importUndo: null, aligning: false,
       });

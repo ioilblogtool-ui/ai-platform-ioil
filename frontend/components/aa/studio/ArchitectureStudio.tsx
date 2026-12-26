@@ -23,6 +23,8 @@ import GroupNode from './GroupNode';
 import NoteNode from './NoteNode';
 import RelationEdge from './RelationEdge';
 import PropertyInspector from './PropertyInspector';
+import FailureImpactPanel from './FailureImpactPanel';
+import { failureImpact } from '@/lib/aa/failure-impact';
 import { StudioNotesProvider } from './StudioNotes';
 import ImportMermaidModal from './ImportMermaidModal';
 import ContainerNode from './ContainerNode';
@@ -121,6 +123,13 @@ function Studio({ projectId }: { projectId: string }) {
   const [importNotice, setImportNotice] = useState<string | null>(null);   // 하단 토스트 (가져오기·리뷰 저장 안내)
   const [modal, setModal] = useState<null | 'askai' | 'paste' | 'publish' | 'coverage' | 'pattern' | 'image'>(null);
   const [checkOpen, setCheckOpen] = useState(false);
+  // 점검·장애 영향은 팔레트 자리에 열린다. 그때 팔레트 버튼은 칸을 닫고 팔레트를 보인다
+  const togglePalette = useCallback(() => {
+    const covered = checkOpen || Boolean(useStudio.getState().impactOrigin);
+    setPaletteOpen((v) => covered || !v);
+    setCheckOpen(false);
+    useStudio.getState().showImpact(null);
+  }, [checkOpen]);
   const closeModal = useCallback(() => setModal(null), []);
 
   const edits = useMemo(() => createInspectorEdits(), [projectId]);
@@ -168,12 +177,12 @@ function Studio({ projectId }: { projectId: string }) {
       if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); st.requestDelete(); }
       else if (e.key === 'Escape') st.clearSelection();
       else if (e.key === 'f' || e.key === 'F') fitView({ maxZoom: 1, duration: 200 });
-      else if (e.key === '[') { setPaletteOpen((v) => checkOpen || !v); setCheckOpen(false); }
+      else if (e.key === '[') { togglePalette(); }
       else if (e.key === ']') setInspectorOpen((v) => !v);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [fitView, saveWithInspector, edits, modal, importOpen, checkOpen]);
+  }, [fitView, saveWithInspector, edits, modal, importOpen, togglePalette]);
 
   // 저장 안 한 변경이 있으면 이탈 경고
   useEffect(() => {
@@ -196,7 +205,10 @@ function Studio({ projectId }: { projectId: string }) {
   const baseViewId = s.model ? resolveBaseView(s.model, boundaryPrefs.baseViewId) : null;
   const marks = useMemo(() => (s.model && boundaryPrefs.show ? edgeMarks(s.model, s.viewId, baseViewId) : new Map()), [s.model, s.viewId, baseViewId, boundaryPrefs.show]);
   // Sprint 8 (FLW-06): 흐름을 고른 채 Logical이면 참여 노드·그 사이 calls만 강조
-  const highlight = useMemo(() => (s.model && view?.kind === 'logical' ? flowHighlight(s.model, s.highlightFlowId) : null), [s.model, view?.kind, s.highlightFlowId]);
+  const flowMarks = useMemo(() => (s.model && view?.kind === 'logical' ? flowHighlight(s.model, s.highlightFlowId) : null), [s.model, view?.kind, s.highlightFlowId]);
+  // 장애 영향을 보는 동안에는 그 결과만 진하게 (흐름 강조보다 먼저)
+  const impact = useMemo(() => (s.model && s.impactOrigin ? failureImpact(s.model, s.impactOrigin) : null), [s.model, s.impactOrigin]);
+  const highlight = useMemo(() => (impact ? { componentIds: new Set(impact.levels.keys()), relationIds: impact.relationIds, levels: impact.levels } : flowMarks), [impact, flowMarks]);
   // Sprint 11 (OPS-06): 운영 설계 레이어 토글 — 화면 상태(저장 안 함)
   const [hiddenLayers, setHiddenLayers] = useState<ReadonlySet<RelationLayer>>(() => new Set());
   const toggleLayer = useCallback((layer: RelationLayer) => setHiddenLayers((cur) => {
@@ -342,15 +354,15 @@ function Studio({ projectId }: { projectId: string }) {
         <SwitchService className="ui-btn ui-btn-ghost ui-btn-icon" compact />
       </div>
       <ViewTabs edits={edits} right={<>
-        <button onClick={() => { setPaletteOpen((v) => checkOpen || !v); setCheckOpen(false); }} title="팔레트 접기·펴기 ([)" aria-label="팔레트 접기·펴기" className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"><Icon name="panel-left" /></button>
+        <button onClick={togglePalette} title="팔레트 접기·펴기 ([)" aria-label="팔레트 접기·펴기" className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"><Icon name="panel-left" /></button>
         <button onClick={() => router.push(`/aa/projects/${projectId}`)} className="ui-btn ui-btn-ghost ui-btn-sm">
           개요
         </button>
         <button onClick={() => router.push(`/aa/projects/${projectId}/requirements`)} className="ui-btn ui-btn-ghost ui-btn-sm">
           요구사항
         </button>
-        <button onClick={() => { edits.flush(); setCheckOpen((v) => !v || s.panel !== 'canvas'); if (s.panel !== 'canvas') useStudio.setState({ panel: 'canvas' }); }} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-check-open"
-          aria-pressed={checkOpen && s.panel === 'canvas'} disabled={!s.model || s.saveState === 'loading'} title="한 대뿐인 구성, 빠진 인증·timeout, 배치와 요구사항 누락 찾기">
+        <button onClick={() => { edits.flush(); setCheckOpen((v) => !v || Boolean(impact) || s.panel !== 'canvas'); s.showImpact(null); if (s.panel !== 'canvas') useStudio.setState({ panel: 'canvas' }); }} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-check-open"
+          aria-pressed={checkOpen && !impact && s.panel === 'canvas'} disabled={!s.model || s.saveState === 'loading'} title="한 대뿐인 구성, 빠진 인증·timeout, 배치와 요구사항 누락 찾기">
           점검
         </button>
         <button onClick={() => { edits.flush(); setImportNotice(null); setModal('pattern'); }} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-pattern-open"
@@ -385,7 +397,7 @@ function Studio({ projectId }: { projectId: string }) {
         </>} />
       {s.model && s.panel === 'canvas' && <BoundaryBar model={s.model} viewId={s.viewId} baseViewId={baseViewId} prefs={boundaryPrefs} right={<LayoutBar prefs={display} edits={edits} />} />}
       {showOpsBar && <OpsLayerBar hidden={hiddenLayers} onToggle={toggleLayer} />}
-      {highlight && s.panel === 'canvas' && s.model?.flows?.[s.highlightFlowId!] && (
+      {flowMarks && !impact && s.panel === 'canvas' && s.model?.flows?.[s.highlightFlowId!] && (
         <div role="status" data-testid="aa-flow-highlight" style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '4px 14px', fontSize: 12, color: 'var(--text)', background: 'var(--surface-raised)', borderBottom: '1px solid var(--border)' }}>
           흐름 강조: <b>{s.model.flows[s.highlightFlowId!].name}</b>
           <span style={{ color: 'var(--text-muted)' }}>참여 컴포넌트와 그 사이 호출만 진하게</span>
@@ -436,7 +448,8 @@ function Studio({ projectId }: { projectId: string }) {
       <div style={{ flex: 1, display: 'flex', minHeight: 0 }}>
         {s.panel === 'flows' && s.model ? <FlowPanel edits={edits} /> : <>
         {/* Palette */}
-        {checkOpen ? <DesignCheckPanel key={projectId} projectId={projectId} baseViewId={baseViewId} edits={edits} onClose={() => setCheckOpen(false)} /> : paletteOpen && (
+        {impact ? <FailureImpactPanel impact={impact} edits={edits} />
+          : checkOpen ? <DesignCheckPanel key={projectId} projectId={projectId} baseViewId={baseViewId} edits={edits} onClose={() => setCheckOpen(false)} /> : paletteOpen && (
           <div style={{ width: 240, flexShrink: 0, borderRight: '1px solid var(--border)', background: 'var(--bg)', padding: 12, overflowY: 'auto' }}>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="검색 (postgres, redis, kafka…)" data-testid="aa-palette-search"
               onKeyDown={(e) => { if (e.key === 'Escape') setQuery(''); if (e.key === 'Enter' && items[0]) addAtCenter(items[0]); }}

@@ -9,6 +9,7 @@ import { CATEGORY_COLOR, typeMeta } from './palette-meta';
 import { useComponentNoteCounts } from './StudioNotes';
 import { useViewer } from './viewer-context';
 import Icon from '@/components/Icon';
+import ImpactChip from './ImpactChip';
 
 const chip: React.CSSProperties = { position: 'absolute', left: 10, bottom: -15, height: 20, padding: '0 8px', fontSize: 12, zIndex: 1 };
 
@@ -30,6 +31,7 @@ export default function ComponentNode({ data, selected }: NodeProps<AaComponentF
       color: 'var(--text)', fontSize: 13, position: 'relative', opacity: data.dimmed ? 0.28 : 1,
     }}>
       <Handle type="target" position={Position.Left} style={handle} />
+      {data.impact && <ImpactChip level={data.impact} />}
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontWeight: 600, lineHeight: `${NODE_LINE.name}px` }}>
         <Icon name={meta.icon} color={color} style={{ flexShrink: 0, marginTop: 1 }} />
         <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{data.name}</span>
