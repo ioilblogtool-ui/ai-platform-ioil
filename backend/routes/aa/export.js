@@ -26,7 +26,7 @@ const SCOPE_TYPES = new Set(['project', 'view', 'components', 'requirement', 'fl
 
 const SCOPE_ERRORS = {
   scope_flow: '선택한 API Flow를 이 원본(Draft 또는 버전)에서 찾을 수 없습니다.',
-  scope_view: '지금은 Logical View(view_logical)만 범위로 고를 수 있습니다.',
+  scope_view: 'Logical View나 이 원본에 있는 내부 구성만 범위로 고를 수 있습니다.',
   scope_components: '선택한 컴포넌트를 이 프로젝트의 Draft에서 찾을 수 없습니다.',
   scope_requirement: '선택한 요구사항을 이 프로젝트에서 찾을 수 없습니다.',
   scope_scope: '지원하지 않는 범위입니다.',

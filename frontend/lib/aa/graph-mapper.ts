@@ -4,6 +4,7 @@
 import type { Edge, MarkerType, Node } from '@xyflow/react';
 import type { ArchitectureModel, Component, Relation, TypeRegistry, View, ViewNode } from './architecture-types';
 import type { EdgeMark } from './boundary';
+import { innerOwners, isDetailView } from './detail-views.ts';
 import { isAiSuggested } from './ai-suggestion.ts';
 import { boxTotals } from './aws-capacity.ts';
 import { detailLines, nodeSize, type DetailLevel } from './detail-level.ts';
@@ -24,6 +25,10 @@ export type ComponentNodeData = {
   warning?: string;
   /** Sprint 8 (VIEW-05): 이 컴포넌트가 놓인 View 수가 2 이상이면 그 수 (⧉ 표시) */
   sharedViews?: number;
+  /** 내부 구성이 있는 컴포넌트: 그 안의 컴포넌트 수 */
+  innerCount?: number;
+  /** 내부 구성 안에 함께 보여 주는, 밖(최상위 Logical)의 컴포넌트 */
+  outside?: boolean;
   /** 자료 분석에서 AI가 제안했고 아직 확인하지 않은 컴포넌트 */
   aiSuggested?: boolean;
   /** Sprint 8 (FLW-06): 흐름 강조 중 참여가 아닌 노드 */
@@ -130,6 +135,13 @@ export function toFlow(
   const groupIds = new Set(view.nodes.filter(isBox).map((n) => n.id));
   const viewCount = new Map<string, number>();
   for (const vv of model.views) for (const cid of new Set(vv.nodes.map((n) => n.componentId).filter(Boolean) as string[])) viewCount.set(cid, (viewCount.get(cid) ?? 0) + 1);
+  // 내부 구성: 최상위에서는 안의 개수를, 내부에서는 밖의 컴포넌트를 표시한다
+  const inner = view.kind === 'logical' ? innerOwners(model) : new Map<string, string>();
+  const detail = isDetailView(view);
+  const innerCount = new Map<string, number>();
+  if (view.kind === 'logical' && !detail) for (const v of model.views) {
+    if (v.ownerComponentId) innerCount.set(v.ownerComponentId, [...inner.values()].filter((id) => id === v.ownerComponentId).length);
+  }
   const totals = level === 'overview' ? new Map<string, string>() : boxTotals(model, view);
   const brief = level === 'overview' ? { brief: true } : {};
   const nodes: AaFlowNode[] = [];
@@ -152,7 +164,7 @@ export function toFlow(
       if (!isBox(n)) solid.add(n.id);
       const shared = viewCount.get(c.id) ?? 0;
       const dim = highlight && !highlight.componentIds.has(c.id) ? { dimmed: true } : {};
-      const data = { componentId: c.id, name: c.name, type: c.type, technology: c.technology, ...brief, ...(specs.length ? { specs } : {}), ...(warnings.has(n.id) ? { warning: warnings.get(n.id) } : {}), ...(shared > 1 ? { sharedViews: shared } : {}), ...(isAiSuggested(c) ? { aiSuggested: true } : {}), ...dim };
+      const data = { componentId: c.id, name: c.name, type: c.type, technology: c.technology, ...brief, ...(specs.length ? { specs } : {}), ...(warnings.has(n.id) ? { warning: warnings.get(n.id) } : {}), ...(shared > 1 ? { sharedViews: shared } : {}), ...(innerCount.has(c.id) ? { innerCount: innerCount.get(c.id) } : {}), ...(detail && !inner.has(c.id) ? { outside: true } : {}), ...(isAiSuggested(c) ? { aiSuggested: true } : {}), ...dim };
       if (isBox(n)) {
         const trust = typeof c.properties?.trust === 'string' ? (c.properties.trust as string) : undefined;
         nodes.push({

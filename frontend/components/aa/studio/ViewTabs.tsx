@@ -3,7 +3,8 @@
 // View 탭 (Sprint 7 · 04 SCR-06 `[Logical] [Deployment ▾]`, §6.10 배치안 메뉴).
 // 배치안 = deployment View. 추가(빈 배치안 / 지금 배치안 복제)·이름 바꾸기·삭제(확인 창).
 import { useState, type CSSProperties } from 'react';
-import { eksPlacements, deploymentViewSummary, MAX_DEPLOYMENT_VIEWS, VARIANT_MAX, fallbackReferrers } from '@/lib/aa/model-ops';
+import { eksPlacements, deploymentViewSummary, MAX_DEPLOYMENT_VIEWS, VARIANT_MAX, fallbackReferrers, detailSummary } from '@/lib/aa/model-ops';
+import { isDetailView, viewTitle } from '@/lib/aa/detail-views';
 import { useStudio } from '@/lib/aa/studio-store';
 import type { InspectorEdits } from './SchemaForm';
 import Icon from '@/components/Icon';
@@ -17,7 +18,7 @@ const kinds: { kind: ManagedKind; label: string }[] = [
   ...(infraEnabled ? [{ kind: 'aws' as const, label: 'AWS' }, { kind: 'kubernetes' as const, label: 'K8s' }] : []),
 ];
 
-type Mode = null | 'menu' | 'new' | 'dup' | 'rename' | 'delete';
+type Mode = null | 'menu' | 'new' | 'dup' | 'rename' | 'delete' | 'detail-delete';
 
 export default function ViewTabs({ edits, right }: { edits: InspectorEdits; right?: React.ReactNode }) {
   const s = useStudio();
@@ -59,6 +60,9 @@ export default function ViewTabs({ edits, right }: { edits: InspectorEdits; righ
     if (next) showView(next.id);
     else { setEmptyKind(kind); open('new', kind === 'deployment' ? '현재 · PaaS' : ''); }
   };
+  const detail = s.panel === 'canvas' && isDetailView(current) ? current : undefined;
+  const details = detail ? model.views.filter((v) => isDetailView(v)) : [];
+  const detailDelete = detail && mode === 'detail-delete' ? detailSummary(model, detail.id) : null;
   const summary = mode === 'delete' && inMenuView ? deploymentViewSummary(s.model, s.viewId) : null;
   const detached = summary && infraKind === 'aws'
     ? s.model.views.filter((v) => v.clusterRef && current?.nodes.some((n) => n.componentId === v.clusterRef)).length
@@ -104,6 +108,20 @@ export default function ViewTabs({ edits, right }: { edits: InspectorEdits; righ
         </div>
       )}
 
+      {detail && !emptyKind && (
+        <nav aria-label="내부 구성 경로" data-testid="aa-detail-path" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: '8px 0', borderTop: '1px solid var(--border)', fontSize: 13 }}>
+          <button className="ui-btn ui-btn-sm" onClick={() => showView('view_logical')} data-testid="aa-detail-back"><Icon name="arrow-left" size={12} /> Logical</button>
+          <Icon name="chevron-right" size={12} color="var(--text-muted)" />
+          {details.length > 1
+            ? <select className="ui-input" aria-label="내부 구성" value={detail.id} style={{ height: 28, padding: '0 6px', fontSize: 13, maxWidth: 320 }}
+                onChange={(e) => { const owner = details.find((v) => v.id === e.target.value)?.ownerComponentId; edits.flush(); close(); if (owner) s.openDetail(owner); }}>
+                {details.map((v) => <option key={v.id} value={v.id}>{viewTitle(model, v)}</option>)}
+              </select>
+            : <b aria-current="page">{viewTitle(model, detail)}</b>}
+          <button className="ui-btn ui-btn-ghost ui-btn-sm" disabled={locked} onClick={() => open('detail-delete')} data-testid="aa-detail-delete">내부 구성 삭제</button>
+        </nav>
+      )}
+
       {mode && (
         <div role="dialog" aria-label="배치안 메뉴" data-testid="aa-view-menu-panel" onKeyDown={(e) => { if (e.key === 'Escape') close(); e.stopPropagation(); }}
           style={{ position: 'absolute', top: '100%', left: 12, zIndex: 40, width: 320, padding: 12, borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border)', boxShadow: 'var(--shadow)', display: 'grid', gap: 8, fontSize: 13 }}>
@@ -124,6 +142,17 @@ export default function ViewTabs({ edits, right }: { edits: InspectorEdits; righ
             <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
               <button style={item} onClick={close}>취소</button>
               <button style={{ ...item, background: 'var(--action)', color: 'var(--on-action)', borderColor: 'var(--text)' }} onClick={submit} data-testid="aa-view-submit">확인</button>
+            </div>
+          </>}
+          {detailDelete && detail && <>
+            <b>{viewTitle(model, detail)} 삭제</b>
+            <span>안에만 있는 컴포넌트 {detailDelete.components}개와 그 관계 {detailDelete.relations}개를 함께 지웁니다. {model.components[detail.ownerComponentId!]?.name}와 바깥 컴포넌트는 그대로입니다.</span>
+            {detailDelete.requirementIds.length > 0 && <span>안쪽에 연결한 요구사항 {detailDelete.requirementIds.length}개의 연결이 사라집니다.</span>}
+            {detailDelete.flowsUnderTwo.length > 0 && <span style={{ color: 'var(--danger)' }}>참여가 2개 미만이 되는 흐름({detailDelete.flowsUnderTwo.join(', ')})도 함께 지웁니다.</span>}
+            <span style={hint}>되돌리기(Ctrl+Z)로 되살릴 수 있습니다.</span>
+            <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+              <button style={item} onClick={close}>취소</button>
+              <button style={{ ...item, color: 'var(--danger)', borderColor: 'color-mix(in srgb, var(--danger) 35%, transparent)' }} onClick={() => { close(); s.removeDetailView(detail.id); }} data-testid="aa-detail-delete-confirm">삭제</button>
             </div>
           </>}
           {mode === 'delete' && summary && <>

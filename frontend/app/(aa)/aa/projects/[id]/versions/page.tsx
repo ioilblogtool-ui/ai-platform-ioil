@@ -15,6 +15,7 @@ import { AaApiError, getAaProject, getDraft, getVersion, listVersions, restoreVe
 import type { DraftResponse, VersionDetail, VersionListItem } from '@/lib/aa/architecture-types';
 import { miniCanvasLayout } from '@/lib/aa/overview';
 import { viewLabel } from '@/lib/aa/compare-format';
+import { isDetailView, viewTitle } from '@/lib/aa/detail-views';
 import { eksPlacements } from '@/lib/aa/model-ops';
 import { layoutNote, summaryParts } from '@/lib/aa/version-format';
 import { versionStrategies } from '@/lib/aa/strategy-ops';
@@ -185,7 +186,8 @@ function VersionDiagram({ detail }: { detail: VersionDetail }) {
     || (infraEnabled && (v.kind === 'aws' || v.kind === 'kubernetes')));
   const [selection, setSelection] = useState<{ viewId: string; nodeId?: string }>({ viewId: 'view_logical' });
   const current = views.find((v) => v.id === selection.viewId) ?? views[0];
-  const label = current ? viewLabel(current) : 'Logical';
+  const nameOf = (v: (typeof views)[number]) => (isDetailView(v) ? viewTitle(model, v) : viewLabel(v));
+  const label = current ? nameOf(current) : 'Logical';
   const layout = current ? miniCanvasLayout(model, current.id) : null;
   const placements = infraEnabled ? eksPlacements(model) : [];
   const links = current?.kind === 'aws' ? placements.filter((p) => p.viewId === current.id) : [];
@@ -201,7 +203,7 @@ function VersionDiagram({ detail }: { detail: VersionDetail }) {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
           {views.map((v) => (
             <Button key={v.id} size="sm" aria-pressed={current?.id === v.id} onClick={() => setSelection({ viewId: v.id })}>
-              {viewLabel(v)}
+              {nameOf(v)}
             </Button>
           ))}
         </div>

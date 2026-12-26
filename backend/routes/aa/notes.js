@@ -1,6 +1,7 @@
 const express = require('express');
 const db = require('../../lib/supabase');
 const { sendError, wrap, UUID_RE } = require('../../lib/aa/errors');
+const { isDetailView, viewTitle } = require('../../lib/aa/detail-views');
 const { scanForSecrets } = require('../../lib/aa/sensitive-scan');
 
 const router = express.Router({ mergeParams: true });
@@ -103,7 +104,7 @@ async function present(req, rows) {
     } else if (Object.hasOwn(modelKeys, targetType)) {
       const target = modelTarget(model, targetType, targetRef);
       targetMissing = !target;
-      targetLabel = target?.name || target?.label || target?.variant || (target ? targetRef : null);
+      targetLabel = targetType === 'view' && isDetailView(target) ? viewTitle(model, target) : target?.name || target?.label || target?.variant || (target ? targetRef : null);
     }
     return { ...rest, targetType, targetRef, targetVersionId, targetMissing, targetLabel, bodyMd, createdAt, updatedAt };
   });

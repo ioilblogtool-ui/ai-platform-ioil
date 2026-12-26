@@ -81,6 +81,7 @@ export interface View {
   viewport?: { x: number; y: number; zoom: number };
   variant?: string;             // deployment 배치안 이름 (Sprint 7: 필수 1~60자)
   clusterRef?: string;
+  ownerComponentId?: string;    // 내부 구성 View(kind 'logical')의 주인 Logical 컴포넌트 (V20)
   strategyMd?: string;          // deployment 배포 전략 Markdown (Sprint 7, 64KB)
   strategy?: DeploymentStrategy;   // Sprint 11: 구조화 전략 (deployment·aws 배치안, V18)
 }
@@ -307,7 +308,7 @@ export type AskAiFormat = 'ai-md' | 'ai-json' | 'mermaid';
 export type AskAiTemplate = 'design-review' | 'failure-scenarios' | 'adr-draft' | 'nfr-validation' | 'cost-estimate' | 'explain' | 'custom';
 export type AskAiScope =
   | { type: 'project' }
-  | { type: 'view'; viewId: 'view_logical' }
+  | { type: 'view'; viewId: string }
   | { type: 'components'; componentIds: string[] }
   | { type: 'requirement'; requirementId: string }
   | { type: 'flow'; flowId: string };

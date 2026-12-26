@@ -9,8 +9,9 @@ import { isAiSuggested } from '@/lib/aa/ai-suggestion';
 import StrategyForm from './StrategyForm';
 import { OPS_UI_ENABLED } from './palette-meta';
 import {
-  componentPlacements, componentTextError, CREDENTIALS, customKeyError, DATA_CLASSES, deploymentViewSummary, ON_FAILURE, PROTOCOLS, RELATION_MODES, RETRY_BACKOFFS, realizesTargets, relationAttrError, relationFieldError, relationSummary, runLocations, STRATEGY_MAX_BYTES,
+  componentPlacements, componentTextError, CREDENTIALS, customKeyError, DATA_CLASSES, deploymentViewSummary, detailSummary, ON_FAILURE, PROTOCOLS, RELATION_MODES, RETRY_BACKOFFS, realizesTargets, relationAttrError, relationFieldError, relationSummary, runLocations, STRATEGY_MAX_BYTES,
 } from '@/lib/aa/model-ops';
+import { canHaveDetail, componentPath, detailViewOf, innerOwners, viewTitle } from '@/lib/aa/detail-views';
 import { useStudio } from '@/lib/aa/studio-store';
 import SchemaForm, { fieldStyle, InspectorField, type InspectorEdits } from './SchemaForm';
 import Icon from '@/components/Icon';
@@ -65,6 +66,7 @@ export default function PropertyInspector({ edits }: { edits: InspectorEdits }) 
       )}
       {clusterError?.id === component.id && <div role="alert">{clusterError.message}</div>}
       {component.type === 'aws.rds' && component.properties?.multiAz === true && <div style={muted}>Multi-AZ</div>}
+      {component.layer === 'logical' && <DetailLink componentId={component.id} external={component.type === 'external'} edits={edits} />}
       {definition?.realizes && <RealizesEditor componentId={component.id} />}
       {component.layer === 'logical' && <RunLocations componentId={component.id} />}
       <Placements componentId={component.id} />
@@ -112,7 +114,7 @@ export default function PropertyInspector({ edits }: { edits: InspectorEdits }) 
     const shown = new Set(s.model?.views.flatMap((entry) => entry.nodes.map((item) => item.componentId)));
     const orphanCount = Object.keys(s.model?.components ?? {}).filter((id) => !shown.has(id)).length;
     body = <>
-      <strong>{view?.name ?? 'Logical View'}</strong>
+      <strong>{view && s.model ? viewTitle(s.model, view) : 'Logical View'}</strong>
       <div style={muted}>
         컴포넌트 {view?.nodes.filter((entry) => entry.kind === 'component').length ?? 0} · 관계 {view?.edges.length ?? 0}<br />
         고아 컴포넌트 {orphanCount} · Draft rev {s.baseRevision || '–'}
@@ -359,7 +361,10 @@ function RealizesEditor({ componentId }: { componentId: string }) {
   const s = useStudio();
   if (!s.model) return null;
   const targets = new Set(realizesTargets(s.model, componentId));
-  const logical = Object.values(s.model.components).filter((c) => c.layer === 'logical').sort((a, b) => a.name.localeCompare(b.name));
+  // 배포는 최상위 컴포넌트에 잇는다. 이미 이어 둔 내부 컴포넌트는 풀 수 있게 남긴다
+  const model = s.model, inner = innerOwners(model);
+  const logical = Object.values(model.components).filter((c) => c.layer === 'logical' && (!inner.has(c.id) || targets.has(c.id)))
+    .map((c) => ({ id: c.id, name: componentPath(model, c.id, inner) })).sort((a, b) => a.name.localeCompare(b.name));
   const logicalView = s.model.views.find((v) => v.id === 'view_logical');
   return (
     <div style={{ ...fields, marginTop: 12 }} data-testid="aa-realizes">
@@ -382,15 +387,36 @@ function RealizesEditor({ componentId }: { componentId: string }) {
   );
 }
 
+/** 내부 구성으로 들어가기. 안쪽에 연결한 요구사항 수도 함께 보여 준다 (연결은 이은 컴포넌트에만 있다) */
+function DetailLink({ componentId, external, edits }: { componentId: string; external: boolean; edits: InspectorEdits }) {
+  const s = useStudio();
+  if (!s.model) return null;
+  const detail = detailViewOf(s.model, componentId);
+  if (!detail && (external || !canHaveDetail(s.model, componentId))) return null;
+  const sum = detail && detail.id !== s.viewId ? detailSummary(s.model, detail.id) : null;
+  return (
+    <div style={{ ...fields, gap: 6 }} data-testid="aa-detail-link">
+      <strong>내부 구성</strong>
+      <span style={{ ...muted, marginTop: 0 }}>{sum
+        ? <>컴포넌트 {sum.components} · 관계 {sum.relations}{sum.requirementIds.length > 0 && <> · 안쪽에 연결한 요구사항 {sum.requirementIds.length}</>}</>
+        : '이 컴포넌트 안에 무엇이 있는지 따로 그립니다.'}</span>
+      <button className="ui-btn ui-btn-sm" style={{ justifySelf: 'start' }} data-testid="aa-detail-open" disabled={!detail && (Boolean(s.recovery) || s.importing || s.reloading)}
+        onClick={() => { edits.flush(); s.openDetail(componentId); }}>{detail ? '내부 구성 열기' : '내부 구성 만들기'} <Icon name="chevron-right" size={12} /></button>
+    </div>
+  );
+}
+
 /** Logical 컴포넌트가 배치안마다 어디서 실행되는지 — 누르면 그 배치안의 구현체로 이동 */
 function RunLocations({ componentId }: { componentId: string }) {
   const s = useStudio();
   if (!s.model || !s.model.views.some((v) => v.kind === 'deployment' || (process.env.NEXT_PUBLIC_AA_INFRA_VIEWS !== 'false' && ['aws', 'kubernetes'].includes(v.kind)))) return null;
-  const rows = runLocations(s.model, componentId).filter((row) =>
+  const owner = innerOwners(s.model).get(componentId);   // 내부 컴포넌트는 주인과 함께 배포된다
+  const rows = runLocations(s.model, owner ?? componentId).filter((row) =>
     process.env.NEXT_PUBLIC_AA_INFRA_VIEWS !== 'false' || s.model?.views.some((v) => v.id === row.viewId && v.kind === 'deployment'));
   return (
     <div style={{ ...fields, marginTop: 12 }} data-testid="aa-run-locations">
       <strong>배치안별 실행 위치</strong>
+      {owner && <span style={muted}>{s.model.components[owner].name}와 함께 실행됩니다.</span>}
       {!rows.length && <span style={muted}>어느 배치안에서도 구현하지 않았습니다.</span>}
       {rows.map((r) => (
         <button key={r.nodeId} style={{ ...button, textAlign: 'left' }} onClick={() => s.focusNode(r.viewId, r.nodeId)} data-testid="aa-run-location">

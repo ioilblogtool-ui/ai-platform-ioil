@@ -6,6 +6,7 @@ const supabase = require('../../lib/supabase');
 const { sendError, wrap, UUID_RE } = require('../../lib/aa/errors');
 const { diffModels } = require('../../lib/aa/graph-diff');
 const { buildSnapshot } = require('../../lib/aa/requirements-snapshot');
+const { isDetailView, viewTitle } = require('../../lib/aa/detail-views');
 const { loadDraft, loadRequirements } = require('./versions');
 
 const router = express.Router({ mergeParams: true });
@@ -18,7 +19,7 @@ async function loadVersion(req, id) {
   return data;
 }
 
-const viewMeta = (model) => (model?.views ?? []).map((v) => ({ id: v.id, kind: v.kind, name: v.name, variant: v.variant ?? null }));
+const viewMeta = (model) => (model?.views ?? []).map((v) => ({ id: v.id, kind: v.kind, name: isDetailView(v) ? viewTitle(model, v) : v.name, variant: v.variant ?? null }));
 
 router.get('/', wrap(async (req, res) => {
   const { from, to } = req.query;

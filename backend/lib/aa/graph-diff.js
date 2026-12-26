@@ -17,6 +17,7 @@ function strategyParts(o, v) {
   return parts;
 }
 const { compareSnapshots } = require('./requirements-snapshot');
+const { viewTitle } = require('./detail-views');
 
 const withoutReqs = ({ requirementIds, ...rest }) => rest;   // eslint-disable-line no-unused-vars
 const same = (a, b) => canonicalJson(a) === canonicalJson(b);
@@ -46,6 +47,7 @@ function diffViews(prevViews, nextViews) {
     if (!o) { viewChanges++; continue; }
     if (o.kind !== v.kind || o.name !== v.name || (o.variant ?? null) !== (v.variant ?? null)) viewChanges++;
     if (o.clusterRef !== v.clusterRef) viewChanges++;
+    if (o.ownerComponentId !== v.ownerComponentId) viewChanges++;
     const oldNodes = new Map(o.nodes.map((n) => [n.id, n]));
     const newIds = new Set();
     for (const n of v.nodes) {
@@ -194,9 +196,9 @@ function diffModels(prev, next, opts = {}) {
   const nodeName = (model, v, n) => (n?.componentId ? model.components?.[n.componentId]?.name ?? '?' : n?.kind === 'group' ? n.label || 'Boundary' : n?.kind === 'note' ? 'Note' : '?');
   for (const [id, v] of vb) {
     const o = va.get(id);
-    if (!o) { changes.push({ kind: 'view.added', viewId: id, viewKind: v.kind, variant: v.variant ?? v.name }); continue; }
-    if ((o.variant ?? null) !== (v.variant ?? null) || o.name !== v.name) {
-      changes.push({ kind: 'view.renamed', viewId: id, viewKind: v.kind, before: o.variant ?? o.name, after: v.variant ?? v.name });
+    if (!o) { changes.push({ kind: 'view.added', viewId: id, viewKind: v.kind, variant: viewTitle(B, v) }); continue; }
+    if ((o.variant ?? null) !== (v.variant ?? null) || o.name !== v.name || o.ownerComponentId !== v.ownerComponentId) {
+      changes.push({ kind: 'view.renamed', viewId: id, viewKind: v.kind, before: viewTitle(A, o), after: viewTitle(B, v) });
     }
     if (strategyKey(o) !== strategyKey(v)) {
       const change = { kind: 'view.strategy', viewId: id, variant: v.variant ?? v.name, change: !hasStrategy(o) ? 'added' : !hasStrategy(v) ? 'removed' : 'modified', parts: strategyParts(o, v) };
@@ -229,7 +231,7 @@ function diffModels(prev, next, opts = {}) {
     const nb = new Set(v.nodes.map((n) => n.id));
     for (const n of o.nodes) if (!nb.has(n.id)) changes.push({ kind: 'view.node.removed', viewId: id, nodeId: n.id, name: nodeName(A, o, n) });
   }
-  for (const [id, v] of va) if (!vb.has(id)) changes.push({ kind: 'view.removed', viewId: id, viewKind: v.kind, variant: v.variant ?? v.name });
+  for (const [id, v] of va) if (!vb.has(id)) changes.push({ kind: 'view.removed', viewId: id, viewKind: v.kind, variant: viewTitle(A, v) });
 
   // API Flow (Sprint 8)
   const fa = A.flows ?? {}, fb = B.flows ?? {};

@@ -241,6 +241,9 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 화면 `frontend/app/(aa)/aa/`, 컴포넌트 `frontend/components/aa/`, 로직 `frontend/lib/aa/`. Studio 상태는 Zustand(`studio-store.ts`), 캔버스는 `@xyflow/react`
 - 모델 변경은 `lib/aa/model-ops.ts` 순수 함수로만 한다. 삭제는 store의 `requestDelete` 한 곳. 좌표는 `parentId`가 있으면 부모 그룹 기준 상대 좌표
 - 레이어 연결(아래쪽 띠, 연결 현황표)은 `lib/aa/layer-links.ts`가 `realizes`·`clusterRef`·흐름 참여에서 계산하고 저장하지 않는다. 보고 있는 Logical 컴포넌트는 store의 `linkedIds`에 두고, View를 옮기면 그 짝을 고른다. `external` 타입은 실행 위치 집계에서 뺀다
+- 내부 구성(Drill-down)은 `ownerComponentId`가 있는 kind `logical` View다. 최상위는 `view_logical` 하나이고 한 단계만 있다(V20). Logical View를 찾을 때 `kind === 'logical'`이 아니라 id `view_logical`을 쓴다. 이름·주인 규칙은 `backend/lib/aa/detail-views.js`와 `frontend/lib/aa/detail-views.ts`에 있고, 바꾸면 둘 다 고친다(`frontend/test/aa/detail-views.test.mjs`가 견준다)
+  - 내부에만 그려진 컴포넌트는 주인과 함께 배포된다고 보고 실행 위치·구현 집계에서 뺀다. 요구사항 연결은 이은 컴포넌트에만 두고 부모로 옮기지 않는다
+  - 주인을 지우면 내부 구성과 거기에만 있던 컴포넌트도 지운다. 주인은 Logical에서 노드만 뺄 수 없다
 - AWS 노드의 사양 글자와 계정·VPC·AZ 상자의 합계는 `lib/aa/aws-capacity.ts`가 속성에서 계산하고 저장하지 않는다. 규격에서 vCPU·메모리를 계산하는 것은 비율이 일정한 c·m·r 5세대 이상뿐이고, 나머지는 직접 적는다
 - 자동 정렬은 `lib/aa/auto-layout.ts`(ELK 입력·AZ 줄 맞춤·검사)와 `layout-engine.ts`(Web Worker, 처음 누를 때 불러옴). store의 `alignView`가 되돌리기 한 번으로 넣고, 실패하거나 그사이 모델이 바뀌면 결과를 버린다. 선 경로는 `edge-routes.ts`가 상자 위치에서 계산하고 저장하지 않는다
 - 표현 수준(개요·상세·기술)은 `detail-level.ts`. 브라우저에만 저장하고 모델에 넣지 않는다. 정렬은 가장 큰 기술 수준 크기로 계산한다

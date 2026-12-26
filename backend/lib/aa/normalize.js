@@ -3,7 +3,8 @@
 // README(Sprint 4)와 Ask AI Export(Sprint 5)가 같이 쓴다. 범위 선택·별칭은 각 빌더가 정한다.
 const REGISTRY = require('./type-registry.json');
 
-const LOGICAL = 'view_logical';
+const { ROOT_VIEW: LOGICAL, detailViews, innerOwners, viewTitle } = require('./detail-views');
+
 // RDM-04: 이름이 이런 단어로 시작하거나 끝나는 custom 속성은 내보내지 않는다
 const SECRET_KEY_RE = /^(password|secret|token|key|env)|(password|secret|token|key|env)$/i;
 // 환경변수 값처럼 보이는 custom 값(KEY=value)도 내보내지 않는다
@@ -47,13 +48,13 @@ function normalizeModel(model, context = {}) {
   const view = (model?.views ?? []).find((v) => v.id === LOGICAL);
   const viewNodes = view?.nodes ?? [];
   const byNodeId = new Map(viewNodes.map((n) => [n.id, n]));
-  const groupLabel = (node) => {
+  const groupLabel = (node, nodes = byNodeId) => {
     const seen = new Set();
-    let parent = node.parentId ? byNodeId.get(node.parentId) : undefined;
+    let parent = node.parentId ? nodes.get(node.parentId) : undefined;
     while (parent && !seen.has(parent.id)) {
       seen.add(parent.id);
       if (parent.kind === 'group') return parent.label || 'Boundary';
-      parent = parent.parentId ? byNodeId.get(parent.parentId) : undefined;
+      parent = parent.parentId ? nodes.get(parent.parentId) : undefined;
     }
     return null;
   };
@@ -64,16 +65,20 @@ function normalizeModel(model, context = {}) {
   const components = Object.fromEntries(Object.entries(model?.components ?? {}).filter(([, c]) => !['deployment', 'kubernetes', 'aws', 'ops'].includes(c?.layer)));   // Sprint 11: 운영 설계(ops)도 Logical 출력에서 뺀다
   const drawn = viewNodes.filter((n) => n.kind === 'component' && components[n.componentId]);
   const drawnIds = new Set(drawn.map((n) => n.componentId));
+  // 내부 구성에만 있는 컴포넌트는 맨 뒤에 주인별로. 내부 구성이 없으면 owners가 비어 순서가 그대로다
+  const owners = innerOwners({ ...model, components });
+  const details = detailViews({ ...model, components });
   const order = [
     ...drawn.map((n) => ({ id: n.componentId, node: n })),
-    ...Object.keys(components).filter((id) => !drawnIds.has(id))
+    ...Object.keys(components).filter((id) => !drawnIds.has(id) && !owners.has(id))
       .sort((a, b) => String(components[a].name).localeCompare(String(components[b].name)))
       .map((id) => ({ id, node: null })),
+    ...details.flatMap((v) => v.nodes.filter((n) => owners.get(n.componentId) === v.ownerComponentId && components[n.componentId]).map((n) => ({ id: n.componentId, node: n, detail: v }))),
   ];
   const seenComponents = new Set();
   const list = [];
   const nameOf = new Map();
-  for (const { id, node } of order) {
+  for (const { id, node, detail } of order) {
     if (seenComponents.has(id)) continue;
     seenComponents.add(id);
     const c = components[id];
@@ -93,9 +98,10 @@ function normalizeModel(model, context = {}) {
       summary: firstLine(c.description) || null,
       properties,
       custom,
-      group: node ? groupLabel(node) : null,
-      inLogical: Boolean(node),
+      group: node ? groupLabel(node, detail && new Map(detail.nodes.map((n) => [n.id, n]))) : null,
+      inLogical: Boolean(node) && !detail,
       requirementCodes: codes(c.requirementIds),
+      ...(detail ? { ownerRef: nameOf.get(detail.ownerComponentId)?.ref ?? null } : {}),   // 내부 구성에만 있는 컴포넌트
     };
     nameOf.set(id, entry);
     list.push(entry);
@@ -118,13 +124,16 @@ function normalizeModel(model, context = {}) {
     }));
 
   // 그룹 ref도 내부 노드 ID 대신 순번(g1, g2…)을 쓴다. parent는 바로 위 그룹
-  const groupNodes = viewNodes.filter((n) => n.kind === 'group');
-  const groupRef = new Map(groupNodes.map((g, i) => [g.id, `g${i + 1}`]));
-  const normalizedGroups = groupNodes.map((g) => ({
-    ref: groupRef.get(g.id),
-    label: g.label || 'Boundary',
-    parent: (g.parentId && groupRef.get(g.parentId)) || null,
-  }));
+  const groupsOf = (nodes) => {
+    const groupNodes = nodes.filter((n) => n.kind === 'group');
+    const groupRef = new Map(groupNodes.map((g, i) => [g.id, `g${i + 1}`]));
+    return { groupRef, groups: groupNodes.map((g) => ({
+      ref: groupRef.get(g.id),
+      label: g.label || 'Boundary',
+      parent: (g.parentId && groupRef.get(g.parentId)) || null,
+    })) };
+  };
+  const { groupRef, groups: normalizedGroups } = groupsOf(viewNodes);
   for (const n of drawn) {
     const entry = nameOf.get(n.componentId);
     if (entry && entry.groupRef === undefined) entry.groupRef = (n.parentId && groupRef.get(n.parentId)) || null;
@@ -150,6 +159,21 @@ function normalizeModel(model, context = {}) {
     techStack,
     requirements: { fr: reqs.filter((r) => r.kind === 'fr'), nfr: reqs.filter((r) => r.kind === 'nfr') },
   };
+  // 내부 구성별 그림: 전체 컴포넌트·관계는 같고, 그려진 것(inLogical)과 그룹만 그 View 기준이다
+  if (details.length) {
+    result.details = details.map((v) => {
+      const own = groupsOf(v.nodes);
+      const placed = new Map(v.nodes.filter((n) => n.kind === 'component' && nameOf.has(n.componentId)).map((n) => [nameOf.get(n.componentId).ref, (n.parentId && own.groupRef.get(n.parentId)) || null]));
+      const detail = {
+        ownerRef: nameOf.get(v.ownerComponentId)?.ref ?? null,
+        title: viewTitle(model, v),
+        components: list.map((c) => ({ ...c, inLogical: placed.has(c.ref), groupRef: placed.get(c.ref) ?? null })),
+        relations, groups: own.groups,
+      };
+      Object.defineProperty(detail, 'viewId', { enumerable: false, value: v.id });   // 내부 ID는 출력에 넣지 않는다
+      return detail;
+    });
+  }
   // 범위 선택용 내부 색인 (Ask AI 빌더 전용). 출력 구조에 넣지 않도록 열거되지 않는 속성으로 둔다
   if (context.withIndex) {
     Object.defineProperty(result, 'index', {

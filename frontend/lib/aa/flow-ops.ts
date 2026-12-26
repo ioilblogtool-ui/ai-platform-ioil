@@ -1,6 +1,7 @@
 // API Flow 모델 연산 (Sprint 8 · D-25 · 03 V10·V14 · 04 §6.11). React·런타임 import 없음 — node --test로 검증한다.
 // 모든 함수는 입력 모델을 바꾸지 않고 새 모델을 돌려준다. 거부되면 입력 모델을 그대로 돌려준다(이유는 error).
 import type { ApiFlow, ArchitectureModel, FlowOutcome, HttpMethod, OutcomeCause } from './architecture-types';
+import { innerOwners } from './detail-views.ts';
 
 export const FLOW_LIMITS = { flows: 30, name: 80, description: 2000, path: 200, participantsMin: 2, participantsMax: 12, outcomesMax: 10, outcomeLabel: 60, mermaidBytes: 32 * 1024 } as const;
 export const HTTP_METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
@@ -208,5 +209,8 @@ export function flowHighlight(model: ArchitectureModel, flowId: string | null): 
   if (!f) return null;
   const componentIds = new Set(f.participantIds);
   const relationIds = new Set(Object.values(model.relations).filter((r) => r.type === 'calls' && componentIds.has(r.from) && componentIds.has(r.to)).map((r) => r.id));
+  // 참여자가 내부 구성 안에 있으면 최상위 Logical에서는 그 주인을 진하게 한다
+  const inner = innerOwners(model);
+  for (const id of f.participantIds) if (inner.has(id)) componentIds.add(inner.get(id)!);
   return { componentIds, relationIds };
 }
