@@ -128,7 +128,8 @@ function LineChart({ data }: { data: { date: string; value: number }[] }) {
 
   // X축 레이블 (최대 8개)
   const step = Math.ceil(sorted.length / 8);
-  const xLabels = sorted.filter((_, i) => i % step === 0 || i === sorted.length - 1);
+  const last = sorted.length - 1;
+  const xLabels = sorted.filter((_, i) => i === last || (i % step === 0 && last - i > step / 2)); // 마지막 날짜와 겹치는 것은 뺀다
 
   return (
     <div style={{ position: 'relative' }}>
@@ -376,7 +377,7 @@ export default function AssetsPage() {
     try {
       const [assetsRes, snapsRes, statsRes, goalsRes, milestonesRes, reportsRes, budgetRes, budgetRptsRes] = await Promise.all([
         getAssets(),
-        getSnapshots({ limit: 36 }),
+        getSnapshots(),
         getSnapshotStats(),
         getGoals(),
         getMilestones(),

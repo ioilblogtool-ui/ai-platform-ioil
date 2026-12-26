@@ -90,21 +90,24 @@ router.get('/stats', requireAuth, async (req, res) => {
   });
 });
 
-// GET /api/my-ai/snapshots?from=&to=&limit=
+// GET /api/my-ai/snapshots?from=&to=&limit= — 최신순. limit이 없으면 전체
 router.get('/', requireAuth, async (req, res) => {
-  const { from, to, limit = 60 } = req.query;
+  const { from, to, limit } = req.query;
 
-  let query = supabase
-    .from('user_asset_snapshots')
-    .select('*')
-    .eq('user_id', req.user.id)
-    .order('snapshot_date', { ascending: false })
-    .limit(Number(limit));
+  const buildQuery = () => {
+    let query = supabase
+      .from('user_asset_snapshots')
+      .select('*')
+      .eq('user_id', req.user.id)
+      .order('snapshot_date', { ascending: false });
+    if (from) query = query.gte('snapshot_date', from);
+    if (to)   query = query.lte('snapshot_date', to);
+    return query;
+  };
 
-  if (from) query = query.gte('snapshot_date', from);
-  if (to)   query = query.lte('snapshot_date', to);
+  if (!limit) return res.json({ data: await readAll(buildQuery) });
 
-  const { data, error } = await query;
+  const { data, error } = await buildQuery().limit(Number(limit));
   if (error) return res.status(500).json({ error: error.message });
   res.json({ data });
 });

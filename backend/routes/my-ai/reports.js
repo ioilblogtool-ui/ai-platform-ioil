@@ -19,13 +19,21 @@ async function mustRead(query) {
 
 const pct = (rate) => (rate === null ? null : rate.toFixed(2));
 
+/**
+ * 가계부 리포트가 다루는 달 (YYYY-MM). 만든 날짜와 다를 수 있다 (12월에 만든 11월 리포트).
+ * 달을 따로 적기 전의 리포트는 함께 저장한 내역의 날짜로 안다. 내역도 없으면 null
+ */
+function withPeriod({ period, first_record_at, ...report }) {
+  return { ...report, period: report.module_key === 'budget' ? period || first_record_at?.slice(0, 7) || null : null };
+}
+
 // GET /api/my-ai/reports?module_key=&report_type=&limit=&offset=
 router.get('/', requireAuth, async (req, res) => {
   const { module_key, report_type, limit = 20, offset = 0 } = req.query;
 
   let query = supabase
     .from('ai_reports')
-    .select('id, module_key, report_type, title, generated_at', { count: 'exact' })
+    .select('id, module_key, report_type, title, generated_at, period:metadata->>period, first_record_at:metadata->records->0->>recorded_at', { count: 'exact' })
     .eq('user_id', req.user.id)
     .order('generated_at', { ascending: false })
     .range(Number(offset), Number(offset) + Number(limit) - 1);
@@ -35,7 +43,7 @@ router.get('/', requireAuth, async (req, res) => {
 
   const { data, error, count } = await query;
   if (error) return res.status(500).json({ error: error.message });
-  res.json({ data, total: count });
+  res.json({ data: data.map(withPeriod), total: count });
 });
 
 // GET /api/my-ai/reports/:id
@@ -358,7 +366,7 @@ ${recentTable || '데이터 없음'}
         ? fixedItems.map(f => `  - [${f.category}] ${f.memo}: ₩${Number(f.amount).toLocaleString()}`).join('\n')
         : '  (등록된 고정비 없음)';
 
-      contextData = { records, income, expense, balance };
+      contextData = { period: from.slice(0, 7), records, income, expense, balance };
 
       promptContent = `[${yyyy}년 ${mm}월 가계부 현황]
 총 수입:    ₩${income.toLocaleString()}
@@ -474,7 +482,7 @@ ${recs.slice(0, 40).map(r => `  [${r.recorded_at}] ${r.record_type === 'income' 
       .single();
 
     if (saveError) return res.status(500).json({ error: saveError.message });
-    res.status(201).json({ data: report });
+    res.status(201).json({ data: withPeriod({ ...report, period: contextData.period }) });
 
   } catch (err) {
     console.error('리포트 생성 오류:', err);

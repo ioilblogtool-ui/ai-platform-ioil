@@ -6,7 +6,8 @@
 //       부모에 `<단수형>_id` 컬럼이 있으면 다대일(객체), 없으면 일대다(배열)
 //   - 임베드 컬럼 필터 (`content_items.user_id`):
 //       !inner면 부모 행을 거르고, 아니면 임베드만 null로 만든다
-// 컬럼 선택(projection)은 무시하고 전체 행을 돌려준다.
+//   - JSON 값 꺼내기: `alias:column->key->0->>key`
+// 그 밖의 컬럼 선택(projection)은 무시하고 전체 행을 돌려준다.
 const { randomUUID } = require('node:crypto');
 
 const TABLE_DEFAULTS = {
@@ -61,6 +62,15 @@ function parseEmbeds(columns) {
     embeds.push({ key: m[1] || m[2], table: m[2], inner: Boolean(m[3]) });
   }
   return embeds;
+}
+
+// `alias:column->key->>key`를 꺼내 행에 붙인다. 마지막이 ->>면 글자로 바꾼다
+function attachJsonPaths(row, columns) {
+  for (const [, alias, path] of (columns || '').matchAll(/(\w+)\s*:\s*(\w+(?:->>?\w+)+)/g)) {
+    const value = path.split(/->>?/).reduce((v, key) => v?.[key], row) ?? null;
+    row[alias] = value !== null && /->>\w+$/.test(path) ? String(value) : value;
+  }
+  return row;
 }
 
 class QueryBuilder {
@@ -206,7 +216,7 @@ class QueryBuilder {
     if (this.action === 'select') {
       let result = rows
         .filter(r => this._matchTopLevel(r))
-        .map(r => this._attachEmbeds(clone(r), embeds))
+        .map(r => attachJsonPaths(this._attachEmbeds(clone(r), embeds), this.columns))
         .filter(r => this._applyEmbedFilters(r, embeds));
       for (const o of [...this.orders].reverse()) {
         result.sort((a, b) => {
