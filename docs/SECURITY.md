@@ -164,6 +164,10 @@ app.use(cors({
 
 프로덕션 배포 시 `FRONTEND_URL`을 실제 Vercel 도메인으로 설정.
 
+### 화면 보안 헤더 (`frontend/next.config.ts`)
+- 모든 화면에 `X-Frame-Options: DENY`와 CSP `frame-ancestors 'none'`을 붙인다. 다른 사이트가 화면을 끼워 넣어 버튼을 누르게 하는 공격을 막는다
+- 스크립트 출처를 제한하는 CSP는 아직 없다 (Next.js의 inline 스크립트에 nonce가 필요하다)
+
 ### 본문 크기 한도 (`backend/app.js`)
 - 기본 100KB. AA 설계 저장(`/api/aa/projects/:id/architecture`) 2MB, AA 수동 리뷰(`.../reviews`)와 요구사항 자료(`/api/aa/intakes`) 1MB만 예외. 예외 파서는 전역 파서보다 먼저 등록해야 한다.
 - 초과는 413 `PAYLOAD_TOO_LARGE`, 잘못된 JSON은 400 `VALIDATION_FAILED` (500으로 덮지 않음). `test/api/http.test.js`가 검사한다.

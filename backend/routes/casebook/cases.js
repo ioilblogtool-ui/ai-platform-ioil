@@ -2,6 +2,7 @@
 // /:caseId 하위 경로는 모두 router.param의 loadCase가 소유권을 먼저 확인한다 (남의 것 → 404).
 const express = require('express');
 const supabase = require('../../lib/supabase');
+const { readAll } = require('../../lib/readAll');
 const { requireAuth } = require('../../middleware/auth');
 const { wrap, notFound, loadCase, loadCodeSets } = require('../../middleware/casebook');
 const R = require('../../lib/casebook/rules');
@@ -50,26 +51,24 @@ const RETRO_SPEC = {
 // GET /api/casebook/cases?kind=&package_code=&stage= → 케이스 + 이벤트 수·총 소요 분
 router.get('/', wrap(async (req, res) => {
   const { kind, package_code, stage } = req.query;
-  let query = supabase.from('cb_cases').select('*').eq('user_id', req.user.id)
-    .order('started_month', { ascending: false }).order('created_at', { ascending: false });
-  if (kind) query = query.eq('kind', String(kind));
-  if (package_code) query = query.eq('package_code', String(package_code));
-  if (stage) query = query.eq('stage', String(stage));
-  const { data: cases, error } = await query;
-  if (error) throw error;
+  const [cases, events] = await Promise.all([
+    readAll(() => {
+      let query = supabase.from('cb_cases').select('*').eq('user_id', req.user.id)
+        .order('started_month', { ascending: false }).order('created_at', { ascending: false });
+      if (kind) query = query.eq('kind', String(kind));
+      if (package_code) query = query.eq('package_code', String(package_code));
+      if (stage) query = query.eq('stage', String(stage));
+      return query;
+    }),
+    readAll(() => supabase.from('cb_events').select('id, case_id, minutes').eq('user_id', req.user.id)),
+  ]);
 
-  const ids = cases.map(c => c.id);
   const totals = new Map();
-  if (ids.length) {
-    const { data: events, error: evErr } = await supabase
-      .from('cb_events').select('case_id, minutes').eq('user_id', req.user.id).in('case_id', ids);
-    if (evErr) throw evErr;
-    for (const e of events) {
-      const t = totals.get(e.case_id) || { event_count: 0, total_minutes: 0 };
-      t.event_count += 1;
-      t.total_minutes += e.minutes || 0;
-      totals.set(e.case_id, t);
-    }
+  for (const e of events) {
+    const t = totals.get(e.case_id) || { event_count: 0, total_minutes: 0 };
+    t.event_count += 1;
+    t.total_minutes += e.minutes || 0;
+    totals.set(e.case_id, t);
   }
   const data = cases.map(c => ({ ...c, ...(totals.get(c.id) || { event_count: 0, total_minutes: 0 }) }));
   res.json({ data, total: data.length });

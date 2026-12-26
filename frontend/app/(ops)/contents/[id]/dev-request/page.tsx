@@ -3,11 +3,12 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { getDocuments, generateDevRequest, updateDocument, getJobs, createDocument } from '@/lib/api';
-import Card from '@/components/Card';
+import Card, { LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import { DocStatusBadge } from '@/components/StatusBadge';
 import { SkeletonEditor } from '@/components/Skeleton';
 import { useJobPoller } from '@/hooks/useJobPoller';
+import { pickActiveJobId } from '@/lib/active-job';
 import Icon from '@/components/Icon';
 
 type TargetModel = 'claude' | 'gpt' | 'gemini' | 'codex';
@@ -35,6 +36,7 @@ export default function ContentDevRequestPage() {
   const [promptStyle, setPromptStyle] = useState<PromptStyle>('implement');
   const [generating, setGenerating] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -58,11 +60,13 @@ export default function ContentDevRequestPage() {
   useEffect(() => { loadData(); }, [id]);
 
   async function loadData() {
+    setInitialLoading(true);
     await loadDocuments();
     setInitialLoading(false);
   }
 
   async function loadDocuments() {
+    setLoadError('');
     try {
       const [devRes, dsnRes] = await Promise.all([
         getDocuments({ content_item_id: id, doc_type: 'dev_request' }),
@@ -74,16 +78,17 @@ export default function ContentDevRequestPage() {
       if (existing) setEditorContent(existing.content || '');
 
       // 진행 중인 job 확인 → 폴링 재연결
-      if (!existing || generating) {
-        const runningJobs = await getJobs({ content_item_id: id, status: 'running', limit: 1 });
-        const queuedJobs  = await getJobs({ content_item_id: id, status: 'queued',  limit: 1 });
-        const activeJob   = (runningJobs?.data?.[0]) || (queuedJobs?.data?.[0]);
-        if (activeJob && activeJob.job_type === 'dev_request_gen') {
-          setGenerating(true);
-          setActiveJobId(activeJob.id);
-        }
+      // 문서가 이미 있어도 다시 생성 중일 수 있다. 확인에 실패해도 문서는 보여 준다
+      const jobs = await getJobs({ content_item_id: id, limit: 20 }).catch(() => null);
+      const activeId = pickActiveJobId(jobs?.data ?? [], 'dev_request_gen');
+      if (activeId) {
+        setGenerating(true);
+        setActiveJobId(activeId);
       }
-    } catch {}
+    } catch (e: any) {
+      // 문서가 없는 것으로 보이면 저장할 때 문서가 하나 더 생긴다
+      setLoadError(e.message || '잠시 후 다시 시도하세요');
+    }
   }
 
   async function handleGenerate() {
@@ -126,6 +131,10 @@ export default function ContentDevRequestPage() {
     await navigator.clipboard.writeText(editorContent);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+  }
+
+  if (loadError && !initialLoading) {
+    return <div style={{ padding: '24px 32px 40px' }}><Card><LoadError what="개발 요청 문서를" message={loadError} onRetry={loadData} /></Card></div>;
   }
 
   return (

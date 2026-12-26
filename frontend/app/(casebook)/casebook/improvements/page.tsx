@@ -1,8 +1,9 @@
 'use client';
 
 // 개선 로그: 상태(proposed → approved → applied → verified), 반영 버전, 반영 전후 지표
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import PageHeader from '@/components/PageHeader';
 import Card, { EmptyState } from '@/components/Card';
 import Button from '@/components/Button';
@@ -17,9 +18,14 @@ import Icon from '@/components/Icon';
 const errText = (e: unknown) => (e instanceof Error ? e.message : '요청에 실패했습니다.');
 
 export default function ImprovementsPage() {
+  return <Suspense fallback={null}><Improvements /></Suspense>;
+}
+
+function Improvements() {
+  const linked = useSearchParams().get('status') ?? ''; // 통합 홈에서 승인된 항목만 열 때
   const [items, setItems] = useState<CbImprovement[]>([]);
   const [versions, setVersions] = useState<CbVersion[]>([]);
-  const [filter, setFilter] = useState({ status: '', target_type: '' });
+  const [filter, setFilter] = useState({ status: IMPROVEMENT_STATUSES.some((s) => s === linked) ? linked : '', target_type: '' });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 

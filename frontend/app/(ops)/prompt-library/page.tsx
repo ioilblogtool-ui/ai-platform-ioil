@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { getPrompts, createPrompt, updatePrompt, deletePrompt } from '@/lib/api';
-import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
+import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import PageHeader from '@/components/PageHeader';
 import Icon from '@/components/Icon';
+import { useLatest } from '@/hooks/useLatest';
 import { clickable } from '@/lib/clickable';
 
 type AIModel = 'claude' | 'gpt' | 'gemini' | 'codex';
@@ -26,6 +27,7 @@ const EMPTY_FORM = { title: '', target_model: 'claude' as AIModel, usage_type: '
 export default function PromptLibraryPage() {
   const [prompts, setPrompts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [modelFilter, setModelFilter] = useState<AIModel | 'all'>('all');
   const [usageFilter, setUsageFilter] = useState<string>('all');
   const [search, setSearch] = useState('');
@@ -36,18 +38,22 @@ export default function PromptLibraryPage() {
   const [selected, setSelected] = useState<any | null>(null);
   const [copied, setCopied] = useState(false);
 
+  const begin = useLatest();
+
   useEffect(() => { loadPrompts(); }, [modelFilter, usageFilter]);
 
   async function loadPrompts() {
+    const isLatest = begin();
     setLoading(true);
+    setLoadError('');
     try {
       const params: any = {};
       if (modelFilter !== 'all') params.target_model = modelFilter;
       if (usageFilter !== 'all') params.usage_type = usageFilter;
       const data = await getPrompts(params);
-      setPrompts(Array.isArray(data) ? data : []);
-    } catch {}
-    setLoading(false);
+      if (isLatest()) setPrompts(Array.isArray(data) ? data : []);
+    } catch (e: any) { if (isLatest()) setLoadError(e.message || '잠시 후 다시 시도하세요'); }
+    if (isLatest()) setLoading(false);
   }
 
   async function handleSave() {
@@ -197,6 +203,8 @@ export default function PromptLibraryPage() {
           <div style={{ flex: 1, overflow: 'auto', padding: '16px 32px', display: 'flex', flexDirection: 'column', gap: 8 }}>
             {loading ? (
               <EmptyState icon="layers" text="로딩 중..." />
+            ) : loadError ? (
+              <LoadError what="프롬프트를" message={loadError} onRetry={loadPrompts} />
             ) : filtered.length === 0 ? (
               <EmptyState icon="layers" text="프롬프트가 없습니다" />
             ) : (
