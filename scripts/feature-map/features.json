@@ -56,7 +56,7 @@
           "name": "공통",
           "items": [
             { "route": "/my-ai", "name": "홈", "desc": "순자산, 이번 달 가계부, 최근 리포트를 모아 본다.", "status": "done" },
-            { "route": "/my-ai/reports", "name": "리포트", "desc": "AI가 만든 리포트를 모아 본다.", "status": "done" },
+            { "route": "/my-ai/reports", "name": "리포트", "desc": "AI가 만든 리포트를 자료 기간·잠정 여부·출처와 함께 모아 본다.", "status": "done" },
             { "route": "/my-ai/setup", "name": "모듈 설정", "desc": "처음 들어왔을 때 쓸 모듈을 고른다.", "status": "done" }
           ]
         },
@@ -65,8 +65,8 @@
           "items": [
             { "route": "/my-ai/assets", "name": "자산", "desc": "자산, 전체 기간의 월별 스냅샷, 연간 요약, 목표, 대출 상환 계산과 AI 리포트.", "status": "done" },
             { "route": "/my-ai/budget", "name": "가계부", "desc": "수입·지출(앞날 내역 포함), 고정 항목, 연간 비교, CSV 내려받기와 달별 AI 리포트.", "status": "done" },
-            { "route": "/my-ai/news", "name": "뉴스", "desc": "관심 키워드를 등록하면 AI가 브리핑을 쓴다.", "status": "partial", "note": "실제 뉴스를 가져오지 않는다. 키워드와 날짜만 AI에 보내므로 최신 소식이 아닐 수 있다.", "source": "backend/routes/my-ai/reports.js의 news 분기" },
-            { "route": "/my-ai/realestate", "name": "부동산", "desc": "관심 매물을 등록하고 AI 리포트를 만든다.", "status": "done" },
+            { "route": "/my-ai/news", "name": "뉴스", "desc": "관심 키워드로 웹을 검색해 출처가 붙은 브리핑을 쓴다.", "status": "done" },
+            { "route": "/my-ai/realestate", "name": "부동산", "desc": "관심 매물을 등록하고, 웹을 검색해 출처가 붙은 AI 리포트를 만든다.", "status": "done" },
             { "route": "/my-ai/parenting", "name": "육아", "desc": "성장 기록과 AI 리포트. 아이별 나이를 보여주고 아이별로 거른다.", "status": "done" },
             { "route": "/my-ai/portfolio", "name": "투자", "desc": "투자 기록과 AI 리포트.", "status": "done" },
             { "route": "/my-ai/health", "name": "건강", "desc": "건강 기록과 AI 리포트.", "status": "done" },

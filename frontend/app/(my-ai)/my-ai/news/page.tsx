@@ -7,6 +7,7 @@ import {
   UserKeyword, AiReport,
 } from '@/lib/api';
 import Icon from '@/components/Icon';
+import ReportBasis from '@/components/my-ai/ReportBasis';
 import { clickable } from '@/lib/clickable';
 
 const CATEGORIES = ['경제', '부동산', '주식', 'AI·기술', '정치', '사회', '육아', '건강', '기타'];
@@ -98,7 +99,7 @@ export default function NewsPage() {
         <div>
           <div style={s.breadcrumb}>나만의 AI › 뉴스 브리핑</div>
           <div style={s.title}><Icon name="news" /> 뉴스 브리핑</div>
-          <div style={s.sub}>관심 키워드 {keywords.length}개</div>
+          <div style={s.sub}>관심 키워드 {keywords.length}개 · 만들 때마다 웹을 최대 5번 검색합니다 (검색 요금 최대 약 $0.05 별도)</div>
         </div>
         <button
           style={{ ...s.btnPrimary, opacity: generating ? 0.7 : 1 }}
@@ -137,6 +138,7 @@ export default function NewsPage() {
             최신 브리핑 — {report.title}
             <span style={s.reportDate}>{new Date(report.generated_at).toLocaleDateString('ko-KR')}</span>
           </div>
+          <ReportBasis report={report} />
           <div style={s.reportPreview}>{reportContent}</div>
         </div>
       ) : (

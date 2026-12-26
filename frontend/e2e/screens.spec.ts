@@ -312,3 +312,32 @@ test('모든 화면에 끼워 넣기를 막는 보안 헤더가 붙는다', asyn
     expect(headers['x-powered-by']).toBeUndefined();
   }
 });
+
+test('뉴스: 자료 기간과 출처를 보이고, 만들지 못한 이유를 알린다', async ({ page }, info) => {
+  const report = {
+    id: 'n1', module_key: 'news', report_type: 'daily', title: '2026-12-27 뉴스 브리핑', content: '가상 소식입니다. [1]', generated_at: '2026-12-27T00:00:00Z',
+    basis: {
+      key: '2026-12-27', from: '2026-12-25', to: '2026-12-27', provisional: true, version: 1, notes: ['웹 검색으로 찾은 소식입니다.'],
+      sources: [{ url: 'https://news.test/1', title: `가상 기사 ${'아주긴제목'.repeat(30)}`, page_age: null }],
+    },
+  };
+  await page.route(`${API_URL}/api/my-ai/reports/generate`, (route) => route.fulfill({ status: 422, headers: cors, json: { error: '출처가 있는 소식을 찾지 못해 저장하지 않았습니다.' } }));
+  await mockApi(page, {
+    'GET /api/my-ai/keywords': () => ({ data: [{ id: 'k', keyword: '가상 키워드', category: '경제' }] }),
+    'GET /api/my-ai/reports': () => ({ data: [report], total: 1 }),
+    'GET /api/my-ai/reports/n1': () => ({ data: report }),
+  });
+  await page.goto('/my-ai/news');
+  await expect(page.getByText('자료 기간 2026.12.25 ~ 2026.12.27')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('잠정', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /가상 기사/ })).toHaveAttribute('href', 'https://news.test/1');
+  await page.screenshot({ path: info.outputPath('news-desktop.png'), fullPage: true });
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.screenshot({ path: info.outputPath('news-phone.png'), fullPage: true });
+
+  const said = page.waitForEvent('dialog').then(async (d) => { const text = d.message(); await d.accept(); return text; });
+  await page.getByRole('button', { name: 'AI 브리핑 생성' }).click();
+  expect(await said).toContain('출처가 있는 소식을 찾지 못해');
+});

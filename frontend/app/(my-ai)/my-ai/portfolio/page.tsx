@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { localDateString } from '@/lib/date';
 import { getModuleRecords, createModuleRecord, deleteModuleRecord, generateMyAiReport, getMyAiReports, getMyAiReport, ModuleRecord, AiReport } from '@/lib/api';
 import Icon from '@/components/Icon';
+import ReportBasis from '@/components/my-ai/ReportBasis';
 import { clickable } from '@/lib/clickable';
 
 const ASSET_TYPES = ['주식', 'ETF', '펀드', '채권', '기타'];
@@ -125,7 +126,7 @@ export default function PortfolioPage() {
         {/* AI 리포트 */}
         <div style={s.card}>
           <div style={s.cardTitle}>AI 주간 분석{report && <span style={s.reportDate}>{new Date(report.generated_at).toLocaleDateString('ko-KR')}</span>}</div>
-          {reportContent ? <div style={s.reportPreview}>{reportContent}</div> : <div style={s.emptyReport}><div style={s.emptyIcon}><Icon name="trend-up" /></div><div style={s.emptyText}>종목 추가 후 AI 분석을 생성해보세요.</div></div>}
+          {reportContent ? <><ReportBasis report={report} /><div style={s.reportPreview}>{reportContent}</div></> : <div style={s.emptyReport}><div style={s.emptyIcon}><Icon name="trend-up" /></div><div style={s.emptyText}>종목 추가 후 AI 분석을 생성해보세요.</div></div>}
         </div>
       </div>
 

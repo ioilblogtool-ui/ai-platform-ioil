@@ -3,6 +3,7 @@ const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
 const { readAll } = require('../../lib/readAll');
 const { assetStats } = require('../../lib/assetStats');
+const { syncAssetGoals } = require('../../lib/syncAssetGoals');
 
 const router = express.Router();
 
@@ -15,33 +16,12 @@ const STANDARD_MILESTONES = [
   { key: '20억', label: '👑 20억 달성!', amount: 2_000_000_000 },
 ];
 
-// 스냅샷 저장 후 마일스톤 체크
-async function checkMilestones(userId, netWorth, snapshotDate, goals) {
-  // 1. 표준 마일스톤
+// 스냅샷 저장 후 순자산 구간 마일스톤 체크 (목표 달성은 syncAssetGoals가 맡는다)
+async function checkMilestones(userId, netWorth, snapshotDate) {
   for (const m of STANDARD_MILESTONES) {
     if (netWorth >= m.amount) {
       await supabase.from('user_asset_milestones').upsert(
         { user_id: userId, milestone_key: m.key, label: m.label, net_worth: netWorth, achieved_at: snapshotDate },
-        { onConflict: 'user_id,milestone_key', ignoreDuplicates: true }
-      );
-    }
-  }
-
-  // 2. 사용자 목표 달성 체크
-  for (const goal of goals) {
-    if (!goal.is_achieved && netWorth >= goal.target_amount) {
-      // 목표 달성 플래그 업데이트
-      await supabase.from('user_asset_goals')
-        .update({ is_achieved: true, achieved_at: snapshotDate })
-        .eq('id', goal.id);
-
-      const key = `${goal.goal_type}_goal_${goal.id}`;
-      const label = goal.goal_type === 'annual'
-        ? `🎯 ${goal.target_year}년 목표 달성! (${goal.name})`
-        : `🏆 장기 목표 달성! (${goal.name})`;
-
-      await supabase.from('user_asset_milestones').upsert(
-        { user_id: userId, milestone_key: key, label, net_worth: netWorth, achieved_at: snapshotDate, goal_id: goal.id },
         { onConflict: 'user_id,milestone_key', ignoreDuplicates: true }
       );
     }
@@ -139,14 +119,8 @@ router.post('/', requireAuth, async (req, res) => {
 
   if (error) return res.status(500).json({ error: error.message });
 
-  // 마일스톤 체크
-  const { data: goals } = await supabase
-    .from('user_asset_goals')
-    .select('*')
-    .eq('user_id', req.user.id)
-    .eq('is_achieved', false);
-
-  await checkMilestones(req.user.id, Number(data.net_worth), snapshot_date, goals || []);
+  await checkMilestones(req.user.id, Number(data.net_worth), snapshot_date);
+  await syncAssetGoals(req.user.id);
 
   res.status(201).json({ data });
 });
@@ -173,6 +147,7 @@ router.put('/:id', requireAuth, async (req, res) => {
 
   if (error) return res.status(500).json({ error: error.message });
   if (!data)  return res.status(404).json({ error: '스냅샷을 찾을 수 없습니다.' });
+  await syncAssetGoals(req.user.id);
   res.json({ data });
 });
 
@@ -185,6 +160,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
     .eq('user_id', req.user.id);
 
   if (error) return res.status(500).json({ error: error.message });
+  await syncAssetGoals(req.user.id);
   res.json({ success: true });
 });
 

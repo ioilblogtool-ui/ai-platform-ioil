@@ -271,6 +271,13 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
   - 테스트는 가상 문서(`backend/test/fixtures/intake-*`, `intake-word-*`는 Word 2021에서 저장)로만 한다. 실제 고객 자료를 넣지 않는다
 - 배포 플래그: `NEXT_PUBLIC_AA_OPS_STRATEGY=false`면 운영 설계 팔레트·구조화 전략 폼을 숨긴다
 
+### 나만의 AI 리포트 (`routes/my-ai/reports.js`)
+- 리포트마다 자료의 기간·잠정 여부·주의할 점·출처를 `metadata.basis`에 남기고 화면은 `components/my-ai/ReportBasis.tsx`로 보인다. 기간 규칙은 `backend/lib/reportBasis.js`
+- 자산은 오늘이 아니라 마지막 스냅샷의 달로 만들고 가계부도 같은 달을 쓴다. 건강·학습·육아는 최근 7일, 커리어는 최근 30일. 자료가 없으면 422로 알리고 AI를 부르지 않는다
+- 끝나지 않은 달은 '잠정', 같은 기준으로 다시 만들면 제목에 v2를 붙인다. 예전 리포트는 지우지 않는다
+- 뉴스·부동산만 `askClaudeWithSearch()`로 웹을 검색한다(버튼을 눌렀을 때만, 최대 5번). 출처가 하나도 없으면 저장하지 않는다. 검색 요금(1,000번에 $10)은 `ai_usage`에 남지 않는다. 다른 리포트에는 시장 상황을 짐작해 쓰지 말라고 지시한다
+- 목표 달성은 `lib/assetGoals.js`가 기록에서 계산한다(연간 목표는 그 해 기록만). 스냅샷·목표가 바뀌면 `syncAssetGoals()`가 달성 표시와 마일스톤을 맞춘다
+
 ### 나만의 AI 채용 (`/my-ai/recruit`)
 회사 공식 채용 페이지의 공개 공고를 서버가 매일 모으고, 관심 조건으로 점수를 매겨 보여 준다. AI를 쓰지 않고 단어로 비교한다.
 - 수집 `backend/lib/recruit/`: `sources.js`(출처별 목록·상세), `collect.js`(합치기·종료·저장), `judge.js`(점수 규칙, 바꾸면 `collect.js`의 `RULES_VERSION`을 올린다), `criteria.js`(조건 검사·단어 비교), `schedule.js`(매일 08:10 KST)

@@ -54,7 +54,34 @@ function readText(response) {
   return text;
 }
 
+/**
+ * 웹 검색 답변의 글과 출처. 출처가 붙은 글 뒤에 [1] 같은 번호를 단다.
+ * 마지막 검색 뒤의 글만 답변이다 (그 앞은 '검색해 보겠습니다' 같은 말)
+ */
+function readCited({ stop_reason, content }) {
+  const pageAge = new Map();
+  for (const block of content) {
+    // 검색에 실패하면 content가 배열이 아니라 오류 객체다
+    if (block.type === 'web_search_tool_result' && Array.isArray(block.content)) {
+      for (const r of block.content) pageAge.set(r.url, r.page_age ?? null);
+    }
+  }
+  const sources = [];
+  const numberOf = ({ url, title }) => {
+    const at = sources.findIndex((s) => s.url === url);
+    return at >= 0 ? at + 1 : sources.push({ url, title: title || url, page_age: pageAge.get(url) ?? null });
+  };
+  const answer = content.slice(content.findLastIndex((b) => b.type === 'web_search_tool_result') + 1).map((block) => {
+    const cited = block.type === 'text' ? (block.citations ?? []).filter((c) => /^https?:\/\//.test(c.url ?? '')) : [];
+    if (!cited.length) return block;
+    const marks = [...new Set(cited.map(numberOf))].map((n) => `[${n}]`).join('');
+    const body = block.text.trimEnd();
+    return { ...block, text: `${body} ${marks}${block.text.slice(body.length)}` };
+  });
+  return { text: readText({ stop_reason, content: answer }), sources };
+}
+
 module.exports = {
   DEFAULT_MODEL, INTAKE_MODEL, CHAT_MODELS, DEFAULT_CHAT_MODEL, MODEL_PRICES, PRICES_CHECKED_AT,
-  costUsd, resolveChatModel, readText,
+  costUsd, resolveChatModel, readText, readCited,
 };

@@ -1,6 +1,7 @@
 const express = require('express');
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
+const { syncAssetGoals } = require('../../lib/syncAssetGoals');
 
 const router = express.Router();
 
@@ -57,6 +58,7 @@ router.post('/', requireAuth, async (req, res) => {
     .single();
 
   if (error) return res.status(500).json({ error: error.message });
+  await syncAssetGoals(req.user.id);
   res.status(201).json({ data });
 });
 
@@ -78,6 +80,7 @@ router.put('/:id', requireAuth, async (req, res) => {
 
   if (error) return res.status(500).json({ error: error.message });
   if (!data)  return res.status(404).json({ error: '목표를 찾을 수 없습니다.' });
+  await syncAssetGoals(req.user.id);
   res.json({ data });
 });
 
