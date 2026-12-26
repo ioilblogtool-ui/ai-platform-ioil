@@ -493,6 +493,7 @@ function Studio({ projectId }: { projectId: string }) {
               deleteKeyCode={null}
               multiSelectionKeyCode={['Shift', 'Control', 'Meta']}
               elevateNodesOnSelect={false}
+              zIndexMode="manual"
               colorMode="dark"
               snapToGrid
               snapGrid={[16, 16]}

@@ -222,7 +222,7 @@ function Canvas({ model, view, registry, level, place, onPick }: {
         : <ReactFlow key={view.id} nodes={flow.nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
             nodesDraggable={false} nodesConnectable={false} nodesFocusable={false} edgesFocusable={false} deleteKeyCode={null} zoomOnDoubleClick={false}
             onNodeClick={(_, n) => onPick({ kind: 'node', id: n.id })} onEdgeClick={(_, e) => onPick({ kind: 'edge', id: e.id })} onPaneClick={() => onPick(null)}
-            colorMode="dark" elevateNodesOnSelect={false} fitView fitViewOptions={FIT} onInit={(instance) => { if (!jumped && box.current) openReadable(instance, box.current); }} minZoom={0.1}>
+            colorMode="dark" elevateNodesOnSelect={false} zIndexMode="manual" fitView fitViewOptions={FIT} onInit={(instance) => { if (!jumped && box.current) openReadable(instance, box.current); }} minZoom={0.1}>
             <Background gap={16} />
           </ReactFlow>}
       {flow.nodes.length > 0 && <button type="button" className="ui-btn" style={{ ...touch, position: 'absolute', right: 12, top: 12, zIndex: 5 }} onClick={() => void fitView({ ...FIT, duration: 200 })}>전체 보기</button>}
