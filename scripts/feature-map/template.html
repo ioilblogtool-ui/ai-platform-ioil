@@ -235,7 +235,7 @@ function renderDetail() {
   );
   if (item.status === 'planned') return;
   const flow = buildFlow(item);
-  $('detail').append(flow ?? el('p', { class: 'muted' }, '이 화면은 백엔드 API를 쓰지 않는다.'));
+  $('detail').append(flow ?? el('p', { class: 'muted' }, item.route ? '이 화면은 백엔드 API를 쓰지 않는다.' : '연결된 화면이나 API가 없는 기능이다.'));
   flow?.draw();
 }
 
