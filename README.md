@@ -1,87 +1,30 @@
 # AI Platform
 
-콘텐츠 운영과 개인 데이터 관리를 위한 플랫폼이다. 로그인 후 포털에서 Content Ops 또는 나만의 AI를 연다.
+콘텐츠 운영, 개인 데이터 관리, 아키텍처 설계, 반복 업무 기록을 한곳에서 하는 플랫폼이다. 로그인하면 통합 홈(`/portal`)에서 오늘 확인할 것을 보고 서비스를 고른다.
 
-| 화면 | 기능 |
-|---|---|
-| `/dashboard` | 콘텐츠 기획, AI 문서 생성, 개발 요청, 배포 기록 |
-| `/my-ai` | 자산, 가계부, 부동산, 육아, 개인 리포트 |
-| `/chat` | Claude 채팅 |
+| 서비스 | 시작 화면 | 기능 |
+|---|---|---|
+| 통합 홈 | `/portal` | 네 서비스에서 오늘 확인할 것, 서비스 선택 |
+| Content Ops | `/dashboard` | 콘텐츠 기획, AI 문서 생성, 개발 요청, 배포 기록, AI 사용량 |
+| 나만의 AI | `/my-ai` | 자산, 가계부, 부동산, 육아, 채용 공고, 개인 리포트 |
+| AA Workbench | `/aa` | 아키텍처 설계·검증·버전 관리, 외부 AI 리뷰, 요구사항 자료 분석 |
+| Casebook | `/casebook` | 반복 업무 기록, 회고, 개선 로그 |
+| 채팅 | `/chat` | 모델을 골라 Claude와 대화 |
+
+화면별 상태(완료·일부·미개발)와 연결된 API·테이블은 [기능 지도](docs/feature-map.html)를 브라우저로 열어 본다.
 
 ## 폴더 구조
 
 ```
 ai-platform-ioil/
-├── frontend/                      # Next.js 16 App Router (Vercel 배포)
-│   ├── app/
-│   │   ├── page.tsx               # 루트 → /portal 리디렉트
-│   │   ├── portal/                # Content Ops와 나만의 AI 선택
-│   │   ├── (my-ai)/               # /my-ai 라우트 그룹
-│   │   ├── layout.tsx             # 루트 레이아웃
-│   │   ├── auth/page.tsx          # 로그인 / 회원가입
-│   │   ├── chat/page.tsx          # 기존 채팅 UI (독립 페이지)
-│   │   └── (ops)/                 # Content Ops 라우트 그룹 (공통 Sidebar 레이아웃)
-│   │       ├── layout.tsx         # Sidebar + 인증 체크
-│   │       ├── dashboard/         → /dashboard
-│   │       ├── contents/          → /contents (목록)
-│   │       │   ├── page.tsx
-│   │       │   ├── new/page.tsx   → /contents/new (wizard)
-│   │       │   └── [id]/
-│   │       │       ├── layout.tsx  # 탭 네비게이션 + 파이프라인 스텝퍼
-│   │       │       ├── overview/   → /contents/[id]/overview
-│   │       │       ├── ideas/      → /contents/[id]/ideas
-│   │       │       ├── plan/       → /contents/[id]/plan
-│   │       │       ├── design/     → /contents/[id]/design
-│   │       │       ├── dev-request/→ /contents/[id]/dev-request
-│   │       │       ├── git/        → /contents/[id]/git
-│   │       │       ├── deploy/     → /contents/[id]/deploy
-│   │       │       └── activity/   → /contents/[id]/activity
-│   │       ├── jobs/              → /jobs
-│   │       ├── documents/         → /documents
-│   │       ├── deployments/       → /deployments
-│   │       ├── prompt-library/    → /prompt-library
-│   │       ├── templates/         → /templates
-│   │       └── settings/          → /settings
-│   ├── components/
-│   │   ├── Sidebar.tsx            # 좌측 네비게이션 (collapsible)
-│   │   ├── Card.tsx               # Card, CardHeader, CardTitle, EmptyState, Divider
-│   │   ├── Button.tsx             # variant: primary|secondary|ghost|danger
-│   │   ├── PageHeader.tsx         # title + badge + breadcrumbs + actions
-│   │   ├── StatusBadge.tsx        # ContentStatusBadge, DocStatusBadge, JobStatusBadge, DeployStatusDot
-│   │   └── PipelineStepper.tsx    # 파이프라인 단계 표시
-│   └── lib/
-│       ├── api.ts                 # 모든 백엔드 API 호출 함수
-│       └── supabase.ts            # Supabase 클라이언트
-│
-├── backend/                       # Node.js 24 LTS + Express (Railway 배포, 로컬 port 4000)
-│   ├── index.js                   # 서버 진입점 + 라우트 등록
-│   ├── middleware/
-│   │   ├── auth.js                # Supabase JWT 검증
-│   │   └── requestLog.js          # HTTP 요청 결과 기록
-│   ├── lib/
-│   │   ├── supabase.js            # Supabase 서버 클라이언트
-│   │   └── activity.js            # logActivity() 헬퍼
-│   └── routes/
-│       ├── my-ai/                # 개인 대시보드 API
-│       ├── auth.js                # 인증
-│       ├── chat.js                # Claude API 프록시
-│       ├── conversations.js       # 대화 CRUD
-│       ├── tasks.js               # 태스크 CRUD
-│       ├── contents.js            # Content Ops CRUD + /transition + /stats
-│       ├── documents.js           # 문서 CRUD + /approve
-│       ├── generate.js            # AI 생성 (ideas/plan/design/dev-request)
-│       ├── jobs.js                # 생성 작업 조회 + retry
-│       ├── git.js                 # Git 변경 기록
-│       ├── deployments.js         # 배포 기록 + mark-success
-│       ├── activity.js            # 활동 로그 조회
-│       ├── prompts.js             # 프롬프트 라이브러리 CRUD
-│       └── templates.js           # 문서 템플릿 CRUD
-│
-└── supabase/
-    ├── config.jsonc               # Supabase CLI 설정 (로컬 스택)
-    ├── migrations/                # DB 스키마 원본 (마이그레이션)
-    └── legacy/                    # 예전 SQL Editor용 파일 (참고용)
+├── frontend/     # Next.js 16 App Router (Vercel 배포, 로컬 3000)
+├── backend/      # Node.js 24 LTS + Express (Railway 배포, 로컬 4000)
+├── supabase/     # DB 마이그레이션과 로컬 DB 설정
+├── scripts/      # 로컬 DB·개발 서버 실행, 기능 지도 생성
+└── docs/         # 구조·보안·운영 문서와 기획서
 ```
+
+자세한 폴더와 파일 설명은 [아키텍처](docs/ARCHITECTURE.md)에 있다.
 
 ## 빠른 시작
 
@@ -125,9 +68,19 @@ ANTHROPIC_API_KEY=sk-ant-...
 SUPABASE_URL=https://xxx.supabase.co
 SUPABASE_SERVICE_KEY=sb_secret_...
 # FRONTEND_URL=https://ai-platform-ioil.vercel.app
-# SCHEDULER_USER_ID=<Supabase 사용자 UUID>
-# ERROR_ALERT_WEBHOOK_URL=<Slack·Discord 웹훅 주소>
 ```
+
+선택 값(모두 비워 두면 꺼짐 또는 기본값). 자세한 설명은 `backend/.env.example`에 있다.
+
+| 이름 | 하는 일 |
+|---|---|
+| `ERROR_ALERT_WEBHOOK_URL` | 서버 오류를 Slack·Discord로 알린다 ([설정 방법](#서버-오류-알림)) |
+| `DB_KEEP_WARM_MINUTES` | 1~60분마다 DB를 조회해 첫 요청 지연을 줄인다 |
+| `RECRUIT_USER_ID` | 이 계정으로 매일 08:10(한국 시간)에 채용 공고를 모은다 |
+| `SCHEDULER_USER_ID` | 이 계정으로 매일 자정(한국 시간)에 아이디어를 만든다 |
+| `AA_INTAKE_ENABLED`, `AA_INTAKE_MODEL` | AA 요구사항 자료 분석을 켜고 모델을 정한다 |
+| `AI_RATE_LIMIT_WINDOW_MS`, `AI_RATE_LIMIT_MAX` | 사용자별 AI 호출 한도 (기본 10분당 30회) |
+| `TWO_STEP_LOGIN` | 메일 장애 때만 `off` ([2단계 로그인](#2단계-로그인-비밀번호--메일-인증번호)) |
 
 ### frontend/.env.local
 ```
@@ -135,6 +88,8 @@ NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<Supabase publishable 또는 anon 키>
 NEXT_PUBLIC_API_URL=http://localhost:4000
 ```
+
+선택 값: `NEXT_PUBLIC_AA_INTAKE=true`면 AA 요구사항 자료 화면이 보인다 (백엔드 `AA_INTAKE_ENABLED=true`와 함께 켠다). `NEXT_PUBLIC_AA_OPS_STRATEGY`, `NEXT_PUBLIC_AA_INFRA_VIEWS`, `NEXT_PUBLIC_AA_FINDINGS`는 `false`로 두면 AA의 해당 기능을 숨긴다 (기본 켜짐). 프론트 값은 빌드에 들어가므로 바꾸면 다시 배포한다.
 
 ## Content 파이프라인
 
@@ -148,7 +103,9 @@ idea → planned → designed → ready_dev → in_dev → deployed → archived
 | `designed` | Design 문서 Approve |
 | `ready_dev` | Dev Request 문서 Approve 또는 수동 전환 |
 | `in_dev` | Git 브랜치 연결 후 수동 전환 |
-| `deployed` | 배포 등록 후 수동 전환 |
+| `deployed` | 배포를 성공 처리하면 자동 전환, 또는 수동 전환 |
+
+문서를 다시 승인해도 이미 지난 단계로 돌아가지 않는다.
 
 ## 배포
 
@@ -196,3 +153,5 @@ Railway Variables에 `ERROR_ALERT_WEBHOOK_URL`을 넣으면 서버 오류를 Sla
 - [운영 가이드](docs/dashboard-ops-guide.md)
 - [아키텍처](docs/ARCHITECTURE.md)
 - [보안 가이드](docs/SECURITY.md)
+- [품질 점검표](docs/QUALITY_SCORE.md)
+- [기능 지도](docs/feature-map.html)

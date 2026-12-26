@@ -40,7 +40,9 @@
             { "name": "GitHub 연동, PR 자동 생성", "status": "planned", "note": "지금은 Git 탭에 직접 입력한다.", "source": "Content Ops PRD 17장 Phase 2" },
             { "name": "배포 상태 자동 수집", "status": "planned", "note": "지금은 배포 기록을 직접 입력한다.", "source": "Content Ops PRD 17장 Phase 2" },
             { "name": "검색량·성과 기반 우선순위 추천", "status": "planned", "source": "Content Ops PRD 17장 Phase 2" },
-            { "name": "기존 콘텐츠 리프레시 추천", "status": "planned", "source": "Content Ops PRD 17장 Phase 2" }
+            { "name": "기존 콘텐츠 리프레시 추천", "status": "planned", "source": "Content Ops PRD 17장 Phase 2" },
+            { "name": "콘텐츠 목록 칸반 드래그 앤 드롭", "status": "planned", "source": "이전 AGENTS.md 작업 후보" },
+            { "name": "작업 상태 실시간 갱신", "status": "planned", "note": "지금은 3~4초마다 다시 조회한다.", "source": "이전 AGENTS.md 작업 후보" }
           ]
         }
       ]
@@ -93,10 +95,10 @@
           "name": "화면",
           "items": [
             { "route": "/aa/projects", "name": "프로젝트 목록", "desc": "설계 프로젝트를 만들고 열고 지운다.", "status": "done" },
-            { "route": "/aa/intakes/new", "name": "요구사항 자료 올리기", "desc": "PDF·Word·붙여넣은 글로 새 설계 프로젝트를 시작한다.", "status": "partial", "note": "코드는 완성됐지만 기본으로 꺼져 있다. 서버와 화면 설정을 둘 다 켜야 보인다. 운영에서 켰는지는 확인하지 않았다.", "source": "CLAUDE.md 요구사항 자료 분석 (Intake)" },
-            { "route": "/aa/intakes/[id]", "name": "요구사항 자료 분석", "desc": "읽은 글을 확인하고 AI로 분석한 뒤 프로젝트로 등록한다.", "status": "partial", "note": "코드는 완성됐지만 기본으로 꺼져 있다. 서버와 화면 설정을 둘 다 켜야 보인다. 운영에서 켰는지는 확인하지 않았다.", "source": "CLAUDE.md 요구사항 자료 분석 (Intake)" },
+            { "route": "/aa/intakes/new", "name": "요구사항 자료 올리기", "desc": "PDF·Word·붙여넣은 글로 새 설계 프로젝트를 시작한다.", "status": "done", "note": "운영에서는 켜 두었다. 새 환경에서는 서버와 화면 설정을 둘 다 켜야 보인다.", "source": "CLAUDE.md 요구사항 자료 분석 (Intake)" },
+            { "route": "/aa/intakes/[id]", "name": "요구사항 자료 분석", "desc": "읽은 글을 확인하고 AI로 분석한 뒤 프로젝트로 등록한다.", "status": "done", "note": "운영에서는 켜 두었다. 새 환경에서는 서버와 화면 설정을 둘 다 켜야 보인다.", "source": "CLAUDE.md 요구사항 자료 분석 (Intake)" },
             { "route": "/aa/projects/[id]", "name": "프로젝트 개요", "desc": "설계 미리보기, README, 메모, 현재 상태.", "status": "partial", "note": "리뷰 지적(Finding) 개수와 검증·설계 결정은 아직 표시하지 않는다.", "source": "화면 안내 문구, backend/routes/aa/projects.js" },
-            { "route": "/aa/projects/[id]/architecture", "name": "Studio (설계 캔버스)", "desc": "컴포넌트와 연결을 그리고 저장·발행한다. Mermaid를 가져올 수 있다.", "status": "done" },
+            { "route": "/aa/projects/[id]/architecture", "name": "Studio (설계 캔버스)", "desc": "컴포넌트와 연결을 그리고 저장·발행한다. 자동 정렬, 레이어 간 연결 보기, 내부 구성(Drill-down), AWS 사양 표시, 참조 패턴 넣기, Mermaid 가져오기를 할 수 있다.", "status": "done" },
             { "route": "/aa/projects/[id]/requirements", "name": "요구사항", "desc": "기능·비기능 요구사항을 관리한다.", "status": "done" },
             { "route": "/aa/projects/[id]/requirements/[reqId]", "name": "요구사항 추적", "desc": "요구사항이 어느 컴포넌트와 흐름에 연결되는지 본다.", "status": "partial", "note": "설계 결정, 검증, 결과 칸은 비어 있다.", "source": "화면 안내 문구 (Phase 3)" },
             { "route": "/aa/projects/[id]/reviews", "name": "외부 AI 리뷰", "desc": "외부 AI에 물어본 답변을 저장하고 지적 사항을 뽑는다.", "status": "partial", "note": "지적 사항을 등록할 수는 있지만 모아 보거나 상태를 바꾸는 화면이 없다. API는 있다.", "source": "코드 분석 (화면에서 안 쓰는 findings API)" },
@@ -166,7 +168,7 @@
     "/casebook": "/casebook/cases"
   },
   "problemNotes": {
-    "get_content_stats": "함수가 없으면 content_items를 직접 세는 코드로 넘어가므로 화면은 동작한다. 운영 DB에 있는지는 확인하지 않았다."
+    "backend/routes/home.js": "표 이름을 받아 개수만 세는 함수라 코드 분석이 이름을 읽지 못한다. content_items, aa_projects, cb_improvements를 센다."
   },
   "tables": {
     "aa_architecture_drafts": "작성 중인 설계",

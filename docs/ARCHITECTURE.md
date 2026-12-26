@@ -31,15 +31,16 @@ ai-platform-ioil/
 │   ├── app/
 │   │   ├── layout.tsx               ← 루트 레이아웃 (폰트·전역 CSS)
 │   │   ├── page.tsx                 ← / 루트 (→ /portal 리디렉트)
-│   │   ├── portal/                  ← Content Ops·나만의 AI·AA Workbench·Casebook 선택
-│   │   ├── (my-ai)/                 ← 개인 대시보드
-│   │   ├── (aa)/                    ← AA Workbench (독립 레이아웃: 인증 체크 + 아이콘 레일)
-│   │   │   └── aa/projects/         ← /aa/projects (목록), [id]/ 개요·architecture(Studio)·requirements·reviews·versions·compare
-│   │   ├── (casebook)/              ← Casebook (인증 체크 + 아이콘 레일): /casebook → cases, cases/[id], summary, improvements, versions, settings
-│   │   ├── auth/                    ← /auth (로그인·회원가입)
+│   │   ├── portal/                  ← /portal 통합 홈 (오늘 확인할 것 + 서비스 선택)
+│   │   ├── (my-ai)/                 ← 나만의 AI: /my-ai 홈, assets, budget, realestate, parenting, news, portfolio, health, career, learning, recruit(+settings), reports, setup
+│   │   ├── (aa)/                    ← AA Workbench
+│   │   │   ├── aa/projects/         ← /aa/projects (목록), [id]/ 개요·architecture(Studio, 전체 화면)·requirements·reviews·versions·compare
+│   │   │   └── aa/intakes/          ← 요구사항 자료: new(올리기), [id](분석·등록)
+│   │   ├── (casebook)/              ← Casebook: /casebook → cases, cases/[id], summary, improvements, versions, settings
+│   │   ├── auth/                    ← /auth (비밀번호 + 메일 인증번호 로그인. 공개 가입은 막혀 있다)
 │   │   ├── chat/                    ← /chat (기존 채팅 UI — Content Ops와 독립)
 │   │   └── (ops)/                   ← Content Ops 라우트 그룹
-│   │       ├── layout.tsx           ← Sidebar + 인증 체크 (공통 래퍼)
+│   │       ├── layout.tsx           ← 테마·서비스 표시 + OpsShell (인증 확인과 메뉴)
 │   │       ├── dashboard/           ← /dashboard
 │   │       ├── contents/
 │   │       │   ├── page.tsx         ← /contents (목록)
@@ -59,36 +60,45 @@ ai-platform-ioil/
 │   │       ├── deployments/         ← /deployments (전체 배포 목록)
 │   │       ├── prompt-library/      ← /prompt-library (프롬프트 저장소)
 │   │       ├── templates/           ← /templates (문서 템플릿)
+│   │       ├── ai-usage/            ← /ai-usage (Claude 사용량과 예상 비용)
 │   │       └── settings/            ← /settings
 │   │
 │   ├── components/                  ← 공용 UI 컴포넌트
 │   │   ├── Sidebar.tsx              ← 좌측 접이식 네비게이션
-│   │   ├── Card.tsx                 ← Card, CardHeader, CardTitle, EmptyState, Divider
+│   │   ├── shell/                   ← 서비스별 틀: OpsShell·MyAiShell·AaShell·CasebookShell, useRequireUser(로그인 확인)
+│   │   ├── ServiceNav.tsx, Brand.tsx, Icon.tsx ← 서비스 전환, 로고, 아이콘
+│   │   ├── Card.tsx                 ← Card, CardHeader, CardTitle, EmptyState, LoadError(불러오기 실패 + 다시 시도), Divider
 │   │   ├── Button.tsx               ← variant: primary|secondary|ghost|danger
 │   │   ├── PageHeader.tsx           ← title + badge + breadcrumbs + actions 슬롯
 │   │   ├── StatusBadge.tsx          ← ContentStatusBadge, DocStatusBadge, JobStatusBadge, DeployStatusDot
 │   │   ├── PipelineStepper.tsx      ← 파이프라인 스텝 표시 + 클릭 전환
 │   │   ├── MarkdownPreview.tsx      ← marked 기반 마크다운 렌더링
-│   │   └── Skeleton.tsx             ← 로딩 스켈레톤
-│   │
-│   │   └── aa/                      ← AA 모달(Publish·AskAi·README 등), studio/ (React Flow 캔버스·노드·Inspector·팔레트)
+│   │   ├── Skeleton.tsx             ← 로딩 스켈레톤
+│   │   ├── aa/                      ← AA 모달(Publish·AskAi·README 등), studio/ (React Flow 캔버스·노드·Inspector·팔레트), intake/ (자료 확인·등록)
+│   │   ├── casebook/ui.tsx          ← Casebook 공통 UI
+│   │   └── my-ai/                   ← 연간 요약·대출 상환 카드
 │   │
 │   ├── lib/
 │   │   ├── api.ts                   ← 모든 API 호출 함수 + buildQuery() 헬퍼
-│   │   ├── supabase.ts              ← Supabase 클라이언트 (인증용)
-│   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수), pattern-ops(패턴 넣기) 등
+│   │   ├── supabase.ts, session.ts  ← Supabase 클라이언트(인증용), 로그인 확인
+│   │   ├── portal.ts                ← 통합 홈 항목의 순서·문구·이동할 주소
+│   │   ├── content-status.ts, chat-models.ts ← 백엔드 규칙의 화면용 사본 (다르면 테스트 실패)
+│   │   ├── my-ai/, casebook/        ← 서비스별 계산·표시 규칙
+│   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수), pattern-ops(패턴 넣기), auto-layout·edge-routes(자동 정렬·선 경로), layer-links, aws-capacity 등
 │   │
-│   ├── test/aa/                     ← AA 프론트 단위 테스트 (node:test, *.test.mjs)
-│   ├── test/casebook/               ← Casebook 표시 규칙 테스트 (lib/casebook/format.ts)
+│   ├── test/                        ← 단위 테스트 (node:test, *.test.mjs). aa/, casebook/, my-ai/와 공통
+│   ├── e2e/                         ← 화면 테스트 (Playwright, 로컬 Supabase)
+│   ├── next.config.ts               ← 보안 헤더
 │   │
 │   └── hooks/
-│       └── useJobPoller.ts          ← 생성 작업 4초 폴링
+│       ├── useJobPoller.ts          ← 생성 작업 3초 폴링
+│       └── useLatest.ts             ← 필터·달을 바꿔 다시 부를 때 늦게 온 응답을 버린다
 │
 ├── backend/                         ← Express.js (port 4000)
 │   ├── app.js                       ← createApp(): 미들웨어·본문 한도·에러 처리 + ROUTES 목록 (테스트가 불러옴)
-│   ├── index.js                     ← 서버 실행(listen) + 스케줄러 시작
+│   ├── index.js                     ← 서버 실행(listen) + 아이디어·채용 수집·자료 정리·DB 깨워 두기 시작
 │   ├── middleware/
-│   │   ├── auth.js                  ← requireAuth (JWT 검증 → req.user)
+│   │   ├── auth.js                  ← requireAuth (Supabase로 토큰 검증 + 2단계 로그인 확인 → req.user)
 │   │   ├── aa-project.js            ← loadProject: AA 프로젝트 소유권 확인 (없거나 남의 것 → 404)
 │   │   ├── casebook.js              ← Casebook: loadCase(케이스 소유권, 남의 것 → 404)·설정 코드 읽기·오류 응답
 │   │   ├── aiRateLimit.js           ← Claude 호출 라우트의 사용자별 요청 한도
@@ -97,17 +107,28 @@ ai-platform-ioil/
 │   │   └── requestLog.js            ← 요청 로그 (경로 패턴·상태·시간만)
 │   ├── lib/
 │   │   ├── supabase.js              ← Supabase 서비스 롤 클라이언트
-│   │   ├── activity.js              ← logActivity(supabase, userId, ...) 헬퍼
+│   │   ├── activity.js              ← logActivity({ user_id, event_type, ... }) 헬퍼
+│   │   ├── claude.js, claudeModels.js ← Claude 호출은 여기로만, 모델 이름과 단가
+│   │   ├── aiUsage.js, aiUsageLog.js ← AI 기능 목록·비용 계산, 사용량 기록
+│   │   ├── generationJobs.js        ← 생성 작업 유지·끊긴 작업 실패 처리·진행 중 작업 찾기
+│   │   ├── readAll.js               ← 1,000행이 넘는 조회를 끝까지 읽기
+│   │   ├── asyncRoutes.js           ← 라우트 예외를 에러 핸들러로 보내기
+│   │   ├── home.js                  ← 통합 홈에 보여 줄 것을 고르는 규칙
+│   │   ├── assetStats.js            ← 자산 증감률 (자산 화면과 AI 리포트 공용)
+│   │   ├── twoStep.js, emailCode.js ← 2단계 로그인 판정, 메일 인증번호
+│   │   ├── dbKeepWarm.js            ← 주기적으로 DB 조회 (DB_KEEP_WARM_MINUTES)
 │   │   ├── parseJsonSafe.js, ideaFields.js, contentStatus.js ← 순수 로직 (단위 테스트 대상)
 │   │   ├── errorAlert.js            ← 오류 알림 전송·묶기, 처리되지 않은 예외 알림 (ERROR_ALERT_WEBHOOK_URL이 있을 때만)
 │   │   ├── scheduler.js             ← 활성화 시 매일 자정 KST에 아이디어 생성
 │   │   ├── aa/                      ← AA 검증(V1~V20)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json, patterns/(참조 패턴), intake*.js(요구사항 자료 읽기·분석·등록)
-│   │   └── casebook/rules.js        ← Casebook 입력 규칙 (메모 길이·이메일/전화번호 거부, 설정 코드 검사, 개선 상태 전이)
+│   │   ├── recruit/                 ← 채용 공고 출처·수집·점수·관심 조건·매일 08:10 KST 실행
+│   │   └── casebook/                ← rules.js(메모·코드·개선 상태 규칙), summary.js(전체 요약 계산)
 │   └── routes/
-│       ├── auth.js                  ← POST /api/auth/*
-│       ├── chat.js                  ← POST /api/chat
-│       ├── conversations.js         ← GET|POST|DELETE /api/conversations/*
-│       ├── tasks.js                 ← GET|POST /api/tasks/*
+│       ├── home.js                  ← GET /api/home (통합 홈 요약)
+│       ├── auth.js                  ← /api/auth (me, 메일 인증번호 보내기·확인)
+│       ├── chat.js                  ← POST /api/chat, /api/chat/stream
+│       ├── conversations.js         ← /api/conversations (목록·검색·메시지·삭제·통계·프로젝트)
+│       ├── tasks.js                 ← /api/tasks (CRUD)
 │       ├── contents.js              ← /api/contents (CRUD + transition + stats + similarity)
 │       ├── documents.js             ← /api/documents (CRUD + approve)
 │       ├── generate.js              ← /api/generate (ideas/plan/design/dev-request)
@@ -119,7 +140,7 @@ ai-platform-ioil/
 │       ├── prompts.js               ← /api/prompts (프롬프트 라이브러리 CRUD)
 │       ├── templates.js             ← /api/templates (문서 템플릿 CRUD)
 │       ├── ai-usage.js              ← /api/ai-usage (기능별·월별 토큰과 예상 비용. 기록은 lib/claude.js → lib/aiUsageLog.js)
-│       ├── my-ai/                   ← /api/my-ai/* (자산·가계부·목표·리포트 등)
+│       ├── my-ai/                   ← /api/my-ai/* (자산·스냅샷·목표·가계부·부동산·육아·기록·뉴스 키워드·채용·리포트)
 │       ├── aa/                      ← /api/aa/projects (+ 하위: requirements·notes·reviews·export·architecture/versions·compare), /api/aa/meta, /api/aa/intakes (요구사항 자료 분석)
 │       └── casebook/                ← /api/casebook/{settings,cases(+events·retro),summary,improvements,versions}
 │
@@ -138,15 +159,15 @@ ai-platform-ioil/
 ```
 Frontend (탭 페이지)
   → POST /api/generate/{type}  (contentItemId)
-  → generate.js: createJob() → runInBackground()
+  → generate.js: 같은 작업이 진행 중이면 그 job_id를 돌려줌, 아니면 createJob() → runInBackground()
       ├── generation_jobs 에 'queued' 레코드 삽입
       ├── 비동기: Claude API 호출 (claude-sonnet-5-5)
-      ├── parseJsonSafe() 로 응답 파싱
-      ├── documents 테이블에 저장
+      ├── 아이디어만 parseJsonSafe()로 파싱 (문서는 Markdown 그대로)
+      ├── documents (아이디어는 content_ideas) 테이블에 저장
       ├── logActivity() 호출
       └── generation_jobs status → 'done' | 'failed'
 Frontend (useJobPoller)
-  → 4초마다 GET /api/jobs/{jobId} 폴링
+  → 3초마다 GET /api/jobs/{jobId} 폴링
   → done 확인 후 문서 렌더링
 ```
 
@@ -155,7 +176,7 @@ Frontend (useJobPoller)
 ```
 PipelineStepperFull (클릭)
   → layout.tsx: handleTransition(newStatus)
-  → PATCH /api/contents/{id}/transition  { status }
+  → POST /api/contents/{id}/transition  { status }
   → contents.js: status 업데이트 + logActivity()
   → 프론트 상태 갱신
 ```
@@ -188,12 +209,26 @@ content_items (1)
 
 prompt_library              독립 테이블 (재사용 프롬프트)
 doc_templates               독립 테이블 (문서 생성 템플릿)
+ai_usage                    독립 테이블 (Claude 호출별 사용량, 모든 서비스)
+
+projects (1) ──< conversations ──< messages   채팅
+tasks                       채팅 화면의 할 일
+users                       로그인 사용자 프로필
+
+나만의 AI (모두 user_id로 구분)
+  user_assets, user_asset_snapshots, user_asset_goals, user_asset_milestones   자산
+  budget_records, budget_fixed_items                                           가계부
+  realestate_watchlist, parenting_records, user_module_records, user_keywords  부동산·육아·공용 기록·뉴스 키워드
+  user_modules, ai_reports                                                     모듈 설정, AI 리포트
+  recruit_settings, recruit_sources, recruit_jobs                              채용 (API 전용)
+  my_ai_scheduler_logs                                                         아직 쓰지 않음 (리포트 자동 생성용 자리)
 
 aa_projects (1)                         AA Workbench (API 전용 — 아래 SECURITY.md 참고)
   ├──1 aa_architecture_drafts           현재 Draft (revision으로 낙관적 잠금)
   ├──< aa_architecture_versions         발행된 버전 (불변)
   ├──< aa_requirements                  요구사항
   ├──< aa_reviews ──< aa_review_answers 외부 AI 수동 리뷰
+  │              └──< aa_review_findings 리뷰 지적 사항
   ├──< aa_notes                         메모·질문·결정
   └──< aa_intakes                       요구사항 자료와 분석 결과 (등록 전에는 프로젝트 없음, 원본 파일은 Storage aa-intake)
 
@@ -223,16 +258,18 @@ ready_dev
   │  개발 시작 수동 전환
   ▼
 in_dev
-  │  배포 완료 수동 전환
+  │  배포 성공 처리(자동) 또는 수동 전환
   ▼
 deployed
-  │  헤더 Archive 버튼
+  │  헤더 [보관] 버튼
   ▼
 archived
-  │  헤더 Restore 버튼
+  │  헤더 [복원] 버튼
   ▼
 idea  (재순환)
 ```
+
+보관은 모든 단계에서 할 수 있다(개요 탭). 배포됨을 뺀 단계는 한 단계 뒤로 돌릴 수 있다. 문서 승인은 상태를 앞으로만 옮긴다. 규칙은 `backend/lib/contentStatus.js`.
 
 ---
 
@@ -253,8 +290,11 @@ fetch(`/api/contents?${qs}`)
 ### `parseJsonSafe(text)` — `backend/lib/parseJsonSafe.js`
 Claude 응답의 ```json 마크다운 블록 제거 후 JSON 파싱. `generate.js`, `contents.js`, `scheduler.js`가 불러 쓴다.
 
-### `logActivity(supabase, userId, contentItemId, eventType, meta)` — `backend/lib/activity.js`
-모든 상태 변경·생성 이벤트 기록. 백엔드 라우트에서 직접 호출.
+### `logActivity({ content_item_id, user_id, event_type, description, metadata })` — `backend/lib/activity.js`
+모든 상태 변경·생성 이벤트 기록. 백엔드 라우트에서 직접 호출. 기록에 실패해도 요청은 계속한다.
+
+### `readAll(() => query)` — `backend/lib/readAll.js`
+Supabase는 한 번에 1,000행만 돌려준다. 합계나 전체 목록은 이 함수로 끝까지 읽는다 (`id`를 select에 넣는다).
 
 ---
 
@@ -263,11 +303,12 @@ Claude 응답의 ```json 마크다운 블록 제거 후 JSON 파싱. `generate.j
 ### Backend
 | 패키지 | 버전 | 용도 |
 |---|---|---|
-| express | ^4.19.2 | HTTP 서버 |
-| @anthropic-ai/sdk | ^0.24.0 | Claude API |
+| express | ^4.22.3 | HTTP 서버 |
+| @anthropic-ai/sdk | ^1.23.0 | Claude API |
 | @supabase/supabase-js | ^2.43.0 | DB 접근 |
 | node-cron | ^4.2.1 | 스케줄러 |
-| jsonwebtoken | ^9.0.2 | JWT 검증 |
+| mammoth, turndown, jszip, @xmldom/xmldom | ^1.13.1, ^7.2.5, ^3.10.2, ^0.8.15 | AA 자료: Word 읽기, Markdown 변환 |
+| unpdf | ^3.1.0 | AA 자료: PDF 읽기 |
 
 ### Frontend
 | 패키지 | 버전 | 용도 |
@@ -275,10 +316,12 @@ Claude 응답의 ```json 마크다운 블록 제거 후 JSON 파싱. `generate.j
 | next | 16.4.6 | 프레임워크 |
 | react | 19.3.1 | UI |
 | @supabase/ssr | 0.12.7 | Supabase 브라우저 클라이언트 구성 |
+| lucide-react | 1.94.0 | 아이콘 (`components/Icon.tsx`) |
+| pretendard | 1.3.9 | 글꼴 |
 | marked | 18.2.1 | 마크다운 파싱 |
 | dompurify | 3.5.0 | 미리보기 HTML 정화 |
 | @xyflow/react | 12.12.1 | AA Studio 캔버스 (React Flow) |
 | @dagrejs/dagre | ^1.1.8 | AA Mermaid 가져오기 자동 배치 |
 | elkjs | 0.12.2 | AA Studio 자동 정렬 (Web Worker, EPL-2.0, `frontend/THIRD_PARTY_NOTICES.md`) |
-| mermaid | 11.17.2 | AA Mermaid 미리보기 (securityLevel strict) |
+| mermaid | 12.4.1 | AA Mermaid 미리보기 (securityLevel strict) |
 | zustand | 5.1.0 | AA Studio 상태 저장소 |
