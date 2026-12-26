@@ -17,6 +17,7 @@ const { normalizeModel } = require('../../lib/aa/normalize');
 const { toMermaidFlowchart } = require('../../lib/aa/mermaid-export');
 const { createScanStore, contentHash } = require('../../lib/aa/scan-store');
 const { basisFileTag, snapshotRequirements } = require('../../lib/aa/export-basis');
+const { serializeDecision } = require('../../lib/aa/decision-rules');
 
 const router = express.Router({ mergeParams: true });
 const scans = createScanStore();
@@ -149,7 +150,10 @@ router.post('/', wrap(async (req, res) => {
     if (sections?.apiFlows !== undefined && (!Array.isArray(sections.apiFlows) || flowIds.some((fid) => typeof fid !== 'string' || !model?.flows?.[fid]))) {
       return sendError(res, 400, 'VALIDATION_FAILED', 'apiFlows에는 이 원본(Draft 또는 버전)에 있는 흐름 ID만 넣을 수 있습니다.');
     }
-    const built = buildReadme({ project: projectInfo, model, revision, basis, requirements: requirementList, sections });
+    const decisions = sections?.decisions === true
+      ? (await readAll(() => supabase.from('aa_decisions').select('*').eq('project_id', req.project.id).eq('user_id', req.user.id))).map(serializeDecision)
+      : [];
+    const built = buildReadme({ project: projectInfo, model, revision, basis, requirements: requirementList, decisions, sections });
     out = {
       content: built.body + readmeFooter(readAt), hashBody: built.body, filename: built.filename, contentType: 'text/markdown',
       extra: { sections: built.sections }, bindingExtra: { sections: built.sections },

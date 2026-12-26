@@ -147,7 +147,7 @@ function fieldDiffs(a, b, fields, nested = []) {
 /**
  * 두 모델의 상세 변경 목록. 화면이 그대로 보여줄 수 있게 이름을 함께 담는다.
  * @param {{ model, snapshot }} prev @param {{ model, snapshot }} next
- * @param {{ includeLayout?: boolean }} [opts]
+ * @param {{ includeLayout?: boolean, decisionCodes?: Map<string, string> }} [opts]
  */
 function diffModels(prev, next, opts = {}) {
   const A = prev.model ?? {}, B = next.model ?? {};
@@ -158,10 +158,11 @@ function diffModels(prev, next, opts = {}) {
   const compName = (id) => cb[id]?.name ?? ca[id]?.name ?? '?';
   const viewsOf = (model, cid) => (model.views ?? []).filter((v) => v.nodes.some((n) => n.componentId === cid)).map((v) => v.id);
   const changes = [];
-  const reqDiff = (x, y) => {
+  const linkDiff = (x, y, label) => {
     const before = new Set(x ?? []), after = new Set(y ?? []);
-    return { added: [...after].filter((id) => !before.has(id)).map(codeOf).sort(), removed: [...before].filter((id) => !after.has(id)).map(codeOf).sort() };
+    return { added: [...after].filter((id) => !before.has(id)).map(label).sort(), removed: [...before].filter((id) => !after.has(id)).map(label).sort() };
   };
+  const reqDiff = (x, y) => linkDiff(x, y, codeOf);
 
   // 컴포넌트
   for (const [id, c] of Object.entries(cb)) {
@@ -171,6 +172,8 @@ function diffModels(prev, next, opts = {}) {
     if (fields.length) changes.push({ kind: 'component.modified', componentId: id, name: c.name, type: c.type, fields, viewIds: viewsOf(B, id) });
     const r = reqDiff(o.requirementIds, c.requirementIds);
     if (r.added.length || r.removed.length) changes.push({ kind: 'component.requirements', componentId: id, name: c.name, ...r, viewIds: viewsOf(B, id) });
+    const d = linkDiff(o.decisionIds, c.decisionIds, (did) => opts.decisionCodes?.get(did) ?? '(지운 결정)');
+    if (d.added.length || d.removed.length) changes.push({ kind: 'component.decisions', componentId: id, name: c.name, ...d, viewIds: viewsOf(B, id) });
   }
   for (const [id, c] of Object.entries(ca)) {
     if (!cb[id]) changes.push({ kind: 'component.removed', componentId: id, name: c.name, type: c.type, viewIds: viewsOf(A, id) });

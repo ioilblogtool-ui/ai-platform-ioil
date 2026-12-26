@@ -317,7 +317,6 @@ function VersionDetailView({ projectId, detail, onRestore, onCompare, previousId
                   : <span style={{ color: 'var(--warning)' }}><Icon name="alert" /> VM 복귀 대상 미지정</span>}
                 {' · '}{s.fallback.text}
               </div>}
-              <div style={{ ...muted, fontSize: 12 }}>ADR · Validation — Phase 3에서 연결</div>
             </div>
           ))}
         </div>

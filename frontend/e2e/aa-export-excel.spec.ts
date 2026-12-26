@@ -9,7 +9,7 @@ test.skip(!!skipReason, skipReason || '');
 let created: { id: string; name: string } | null = null;
 test.afterEach(async () => { if (created) await deleteAaProject(created.id, created.name); created = null; });
 
-test('VM 사양을 적으면 캔버스에 보이고, Excel 시트 4개로 내려받는다', async ({ page }) => {
+test('VM 사양을 적으면 캔버스에 보이고, Excel 시트 5개로 내려받는다', async ({ page }) => {
   const name = `${TEST_PREFIX} excel ${new Date().toISOString().slice(0, 19)}`;
   await page.goto('/aa/projects');
   await page.getByRole('button', { name: '새 프로젝트' }).first().click();
@@ -32,7 +32,7 @@ test('VM 사양을 적으면 캔버스에 보이고, Excel 시트 4개로 내려
 
   await page.getByTestId('aa-excel-open').click();
   const sheets = page.getByTestId('aa-excel-sheet');
-  await expect(sheets).toHaveCount(4);
+  await expect(sheets).toHaveCount(5);
   await expect(page.getByTestId('aa-excel-download')).toBeEnabled();
   const shown = (await sheets.allInnerTexts()).map((t) => Number(t.match(/(\d[\d,]*)행/)![1].replace(',', '')));
   const waiting = page.waitForEvent('download');

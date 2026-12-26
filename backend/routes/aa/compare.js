@@ -7,6 +7,7 @@ const { sendError, wrap, UUID_RE } = require('../../lib/aa/errors');
 const { diffModels } = require('../../lib/aa/graph-diff');
 const { buildSnapshot } = require('../../lib/aa/requirements-snapshot');
 const { isDetailView, viewTitle } = require('../../lib/aa/detail-views');
+const { readAll } = require('../../lib/readAll');
 const { loadDraft, loadRequirements } = require('./versions');
 
 const router = express.Router({ mergeParams: true });
@@ -42,7 +43,9 @@ router.get('/', wrap(async (req, res) => {
     next = { model: b.model, snapshot: b.requirements_snapshot ?? {} };
     toInfo = { type: 'version', id: b.id, label: b.label, versionNo: b.version_no, createdAt: b.created_at };
   }
-  const { summary, changes } = diffModels({ model: a.model, snapshot: a.requirements_snapshot ?? {} }, next, { includeLayout });
+  const decisions = await readAll(() => supabase.from('aa_decisions').select('id, code').eq('project_id', req.project.id).eq('user_id', req.user.id));
+  const decisionCodes = new Map(decisions.map((d) => [d.id, d.code]));
+  const { summary, changes } = diffModels({ model: a.model, snapshot: a.requirements_snapshot ?? {} }, next, { includeLayout, decisionCodes });
   res.json({
     data: {
       from: { type: 'version', id: a.id, label: a.label, versionNo: a.version_no, createdAt: a.created_at },

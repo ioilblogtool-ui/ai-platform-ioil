@@ -14,7 +14,7 @@ import BasisSelect, { toSource, useBasisFlows, type BasisValue } from '@/compone
 const SECTION_LABELS: [Exclude<keyof ReadmeSections, 'apiFlows'>, string][] = [
   ['overview', '프로젝트 개요'], ['logicalDiagram', 'Logical 구성도 (Mermaid)'], ['nfr', '비기능 요구사항 (NFR)'],
   // Sprint 7: 배치안이 있을 때만 내용이 생긴다 (기본 꺼짐)
-  ['deployment', '배포 구성 (배치안)'], ['deployStrategy', '배포 전략'],
+  ['deployment', '배포 구성 (배치안)'], ['deployStrategy', '배포 전략'], ['decisions', '설계 결정 (ADR)'],
 ];
 
 async function requestExport(projectId: string, sections: ReadmeSections, basis: BasisValue, ack: string | null): Promise<ExportOutcome> {
@@ -139,7 +139,7 @@ export default function ReadmeExportModal({ projectId, projectName, onClose }: {
           <span style={{ color: 'var(--text-secondary)' }}>포함할 구역</span>
           {SECTION_LABELS.map(([key, label]) => (
             <label key={key} style={{ display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-              <input type="checkbox" checked={sections[key]} onChange={() => toggle(key)} data-testid={`aa-readme-section-${key}`} />{label}
+              <input type="checkbox" checked={sections[key] ?? false} onChange={() => toggle(key)} data-testid={`aa-readme-section-${key}`} />{label}
             </label>
           ))}
           {flows && flows.length > 0 && (

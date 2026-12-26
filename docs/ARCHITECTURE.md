@@ -141,7 +141,7 @@ ai-platform-ioil/
 │       ├── templates.js             ← /api/templates (문서 템플릿 CRUD)
 │       ├── ai-usage.js              ← /api/ai-usage (기능별·월별 토큰과 예상 비용. 기록은 lib/claude.js → lib/aiUsageLog.js)
 │       ├── my-ai/                   ← /api/my-ai/* (자산·스냅샷·목표·가계부·부동산·육아·기록·뉴스 키워드·채용·리포트)
-│       ├── aa/                      ← /api/aa/projects (+ 하위: requirements·notes·reviews·export·architecture/versions·compare), /api/aa/meta, /api/aa/intakes (요구사항 자료 분석)
+│       ├── aa/                      ← /api/aa/projects (+ 하위: requirements·decisions·notes·reviews·export·architecture/versions·compare), /api/aa/meta, /api/aa/intakes (요구사항 자료 분석)
 │       └── casebook/                ← /api/casebook/{settings,cases(+events·retro),summary,improvements,versions}
 │
 └── supabase/
@@ -230,6 +230,7 @@ aa_projects (1)                         AA Workbench (API 전용 — 아래 SECU
   ├──< aa_reviews ──< aa_review_answers 외부 AI 수동 리뷰
   │              └──< aa_review_findings 리뷰 지적 사항
   ├──< aa_notes                         메모·질문·결정
+  ├──< aa_decisions                     결정 기록(ADR)과 배치안 비교 (컴포넌트 연결은 모델의 decisionIds)
   └──< aa_intakes                       요구사항 자료와 분석 결과 (등록 전에는 프로젝트 없음, 원본 파일은 Storage aa-intake)
 
 cb_cases (1)                            Casebook (API 전용, 사용자별 코드 목록은 cb_settings)

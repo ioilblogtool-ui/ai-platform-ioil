@@ -156,6 +156,28 @@ export interface DraftResponse {
   warnings?: ValidationIssue[];
 }
 
+// ── 결정 기록 (ADR) ──
+/** superseded는 다른 결정이 채택되며 대체된 것 */
+export type DecisionStatus = 'proposed' | 'accepted' | 'superseded';
+/** 배치안에서 계산한 비교 값의 사본 */
+export interface DecisionFact { label: string; value: string }
+export interface DecisionOption {
+  name: string;
+  /** 비교한 배치안. null이면 직접 적은 대안 */
+  viewId: string | null;
+  chosen: boolean;
+  effort: 'low' | 'medium' | 'high' | null;
+  cost: string; pros: string; cons: string;
+  facts: DecisionFact[];
+}
+export interface DecisionInput {
+  title: string; context: string; options: DecisionOption[]; decision: string; consequences: string;
+  /** 비교 값을 계산한 Draft revision */
+  basisRevision: number | null;
+  supersedesId: string | null;
+}
+export interface Decision extends DecisionInput { id: string; code: string; status: DecisionStatus; decidedAt: string | null; createdAt: string; updatedAt: string }
+
 // ── 버전 (Sprint 6) ──
 export interface VersionRef { id: string; label: string; versionNo: number }
 /** 발행 때 저장한 변경 요약 (03 §4). 첫 버전은 first: true */
@@ -196,6 +218,7 @@ export type FieldChange = { path: string; before: unknown; after: unknown };
 export type CompareChange =
   | { kind: 'component.added' | 'component.removed'; componentId: string; name: string; type: string; viewIds: string[] }
   | { kind: 'component.modified'; componentId: string; name: string; type: string; fields: FieldChange[]; viewIds: string[] }
+  | { kind: 'component.decisions'; componentId: string; name: string; added: string[]; removed: string[]; viewIds: string[] }
   | { kind: 'component.requirements'; componentId: string; name: string; added: string[]; removed: string[]; viewIds: string[] }
   | { kind: 'relation.added' | 'relation.removed'; relationId: string; relationType: string; from: string; to: string; fromId: string; toId: string; protocol: string | null }
   | { kind: 'relation.modified'; relationId: string; relationType: string; from: string; to: string; fromId: string; toId: string; fields: FieldChange[]; security?: true }
@@ -286,7 +309,7 @@ export type ExportBasis =
   | { source: 'version'; versionId: string; label: string; versionNo: number; publishedAt: string; readAt: string };
 
 // ── README.md 내보내기 (Sprint 4 Step 5) ──
-export type ReadmeSections = { overview: boolean; logicalDiagram: boolean; nfr: boolean; deployment: boolean; deployStrategy: boolean; /** Sprint 8: 고른 흐름 id */ apiFlows?: string[] };
+export type ReadmeSections = { overview: boolean; logicalDiagram: boolean; nfr: boolean; deployment: boolean; deployStrategy: boolean; decisions?: boolean; /** Sprint 8: 고른 흐름 id */ apiFlows?: string[] };
 export interface ReadmeExportRequest {
   format: 'readme-md';
   source?: ExportSource;

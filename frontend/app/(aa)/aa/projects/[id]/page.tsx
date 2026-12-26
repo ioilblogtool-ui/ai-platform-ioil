@@ -81,6 +81,7 @@ function ProjectOverview({ id }: { id: string }) {
         actions={<div className="ui-page-actions">
           <Button onClick={() => setShowReadme(true)} data-testid="aa-overview-readme">README.md</Button>
           <Button onClick={() => router.push(`${base}/requirements`)}>요구사항</Button>
+          <Button onClick={() => router.push(`${base}/decisions`)} data-testid="aa-overview-decisions">결정 기록</Button>
           <Button onClick={() => router.push(`${base}/reviews`)} data-testid="aa-overview-reviews">리뷰</Button>
           <Button onClick={() => router.push(`${base}/versions`)} data-testid="aa-overview-versions">버전</Button>
           <Button variant="primary" onClick={() => router.push(`${base}/architecture`)}>Studio 열기 <Icon name="chevron-right" /></Button>
@@ -192,11 +193,11 @@ function Status({ project, draft, requirements }: { project: AaProjectDetail | n
     ['Logical 노드', view ? String(view.nodes.length) : '…'],
     ['Draft', draft ? `rev ${draft.revision}${draft.baseVersion ? ` · base ${draft.baseVersion.label}` : ''}` : '…'],
     ['버전', project ? String(project.counts.versions) : '…'],
+    ['결정 기록', project ? String(project.counts.decisions) : '…'],
   ];
   return (
     <dl data-testid="aa-overview-status" style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '8px 12px', fontSize: 13 }}>
       {rows.map(([label, value]) => <Row key={label} label={label} value={value} />)}
-      <dt style={{ ...muted, gridColumn: '1 / -1', marginTop: 6 }}>버전 · Findings · Validation · ADR은 Phase 2~3에서 표시합니다.</dt>
     </dl>
   );
 }

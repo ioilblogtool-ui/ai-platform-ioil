@@ -19,7 +19,7 @@ const GROUPS: { key: GroupKey; title: string }[] = [
   { key: 'component', title: '컴포넌트' },
   { key: 'relation', title: '관계' },
   { key: 'flow', title: 'API Flow' },
-  { key: 'links', title: '요구사항 연결' },
+  { key: 'links', title: '요구사항·결정 연결' },
   { key: 'view', title: 'View · 배치안' },
   { key: 'requirement', title: '요구사항 (발행 당시 값)' },
   { key: 'layout', title: '배치 (좌표·크기)' },
@@ -80,6 +80,8 @@ function describe(c: CompareChange, viewName: (id: string) => string): { group: 
       return { group: 'component', item: { change: c, tone: 'modified', text: `수정 · ${c.name}`, detail: c.fields.map(fieldText).join(' / '), viewId: c.viewIds[0] } };
     case 'component.requirements':
       return { group: 'links', item: { change: c, tone: 'modified', text: c.name, detail: linkText(c.added, c.removed), viewId: c.viewIds[0] } };
+    case 'component.decisions':
+      return { group: 'links', item: { change: c, tone: 'modified', text: `${c.name} · 결정 기록`, detail: linkText(c.added, c.removed), viewId: c.viewIds[0] } };
     case 'relation.added':
       return { group: 'relation', item: { change: c, tone: 'added', text: `추가 · ${c.from} → ${c.to}${c.relationType === 'realizes' ? ' (구현)' : c.protocol ? ` (${c.protocol})` : ''}` } };
     case 'relation.removed':
@@ -157,7 +159,7 @@ export function highlightNodes(changes: CompareChange[], model: ArchitectureMode
   const nodesOf = (componentId: string) => view.nodes.filter((n) => n.componentId === componentId).map((n) => n.id);
   for (const c of changes) {
     if (c.kind === 'component.added') nodesOf(c.componentId).forEach((id) => added.add(id));
-    else if (c.kind === 'component.modified' || c.kind === 'component.requirements') nodesOf(c.componentId).forEach((id) => modified.add(id));
+    else if (c.kind === 'component.modified' || c.kind === 'component.requirements' || c.kind === 'component.decisions') nodesOf(c.componentId).forEach((id) => modified.add(id));
     else if (c.kind === 'view.node.added' && c.viewId === viewId) added.add(c.nodeId);
     else if (c.kind === 'view.node.reparented' && c.viewId === viewId) modified.add(c.nodeId);
   }

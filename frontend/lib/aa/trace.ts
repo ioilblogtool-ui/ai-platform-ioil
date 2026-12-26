@@ -1,5 +1,5 @@
 // Requirement Trace 계산 (Sprint 8 · TRC-01·02 Phase 2 부분 · 04 SCR-13). React·런타임 import 없음 — node --test로 검증한다.
-// 기준은 Draft 모델. 설계 결정·검증·결과(ADR·Validation·Evidence)는 Phase 3 — 여기서는 다루지 않는다(화면이 빈칸으로 표시).
+// 기준은 Draft 모델. 설계 결정(ADR)은 decision-format.ts의 decisionsFor가 컴포넌트를 거쳐 찾는다. 검증·결과(Validation·Evidence)는 아직 없다(화면이 빈칸으로 표시).
 import type { ArchitectureModel, Requirement, RequirementMeasurement } from './architecture-types';
 import { componentPath, innerOwners } from './detail-views.ts';
 

@@ -11,16 +11,16 @@ const sample = require('../../../backend/lib/aa/templates/sample-migration.js');
 const REQ = '11111111-1111-4111-8111-111111111111';
 const requirement = (id, code, over = {}) => ({ id, code, kind: 'nfr', title: `${code} 제목`, category: null, description: null, target: 'p95 300ms', metric: null, priority: 'must', status: 'active', sortOrder: 0, ...over });
 const requirements = [requirement(REQ, 'NFR-001'), requirement('22222222-2222-4222-8222-222222222222', 'FR-001', { kind: 'fr' })];
-const build = (m, reqs = requirements) => Object.fromEntries(inventorySheets(m, reqs, registry).map((s) => [s.name, s]));
+const build = (m, reqs = requirements, decisions = []) => Object.fromEntries(inventorySheets(m, reqs, registry, decisions).map((s) => [s.name, s]));
 const cell = (sheet, row, title) => row[sheet.columns.findIndex((c) => c.title === title)];
 const rowOf = (sheet, title, value) => sheet.rows.find((r) => cell(sheet, r, title) === value);
 const xmlOf = (sheets) => Buffer.from(buildXlsx(sheets)).toString('utf8');
 
-describe('목록 네 장', () => {
+describe('목록 다섯 장', () => {
   it('행 수가 모델과 같다', () => {
     const m = sample.model({ nfr_query_latency: REQ });
     const s = build(m);
-    assert.deepEqual(Object.keys(s), ['기술 목록', '서버 사양', '인터페이스', '요구사항 추적']);
+    assert.deepEqual(Object.keys(s), ['기술 목록', '서버 사양', '인터페이스', '요구사항 추적', '결정 기록']);
     assert.equal(s['기술 목록'].rows.length, Object.keys(m.components).length);
     assert.equal(s['서버 사양'].rows.length, m.views.flatMap((v) => v.nodes).filter((n) => SERVER_TYPES.has(m.components[n.componentId]?.type)).length);
     assert.equal(s['인터페이스'].rows.length, Object.values(m.relations).filter((r) => ['calls', 'depends_on'].includes(r.type)).length);
@@ -57,7 +57,7 @@ describe('목록 네 장', () => {
 
   it('빈 설계도 만든다', () => {
     const s = build({ components: {}, relations: {}, views: [], flows: {} }, []);
-    assert.deepEqual(Object.values(s).map((x) => x.rows.length), [0, 0, 0, 0]);
+    assert.deepEqual(Object.values(s).map((x) => x.rows.length), [0, 0, 0, 0, 0]);
     assert.ok(xmlOf(Object.values(s)).startsWith('PK'));
   });
 });

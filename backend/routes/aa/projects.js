@@ -28,6 +28,7 @@ router.use('/:projectId/requirements', require('./requirements'));
 router.use('/:projectId/export', require('./export'));
 router.use('/:projectId/reviews', require('./reviews'));
 router.use('/:projectId/findings', require('./findings'));
+router.use('/:projectId/decisions', require('./decisions'));
 router.use('/:projectId/notes', require('./notes'));
 router.use('/:projectId/architecture/versions', require('./versions'));
 router.use('/:projectId/architecture/compare', require('./compare'));
@@ -175,16 +176,20 @@ router.get('/:projectId', wrap(async (req, res) => {
   const versionCount = supabase.from('aa_architecture_versions')
     .select('id', { count: 'exact', head: true })
     .eq('project_id', req.project.id).eq('user_id', req.user.id);
-  const [fr, nfr, versions] = await Promise.all([countReq('fr'), countReq('nfr'), versionCount]);
+  const decisionCount = supabase.from('aa_decisions')
+    .select('id', { count: 'exact', head: true })
+    .eq('project_id', req.project.id).eq('user_id', req.user.id);
+  const [fr, nfr, versions, decisions] = await Promise.all([countReq('fr'), countReq('nfr'), versionCount, decisionCount]);
   if (fr.error) throw fr.error;
   if (nfr.error) throw nfr.error;
   if (versions.error) throw versions.error;
+  if (decisions.error) throw decisions.error;
 
   res.json({
     data: toProject(req.project, {
       counts: {
         fr: fr.count ?? 0, nfr: nfr.count ?? 0,
-        versions: versions.count ?? 0, openFindings: 0, validations: { total: 0, passed: 0 }, decisions: 0, // Phase 2~3
+        versions: versions.count ?? 0, openFindings: 0, validations: { total: 0, passed: 0 }, decisions: decisions.count ?? 0,
       },
     }),
   });
