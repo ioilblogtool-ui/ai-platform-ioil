@@ -1,6 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { StatusText } from '@/components/StatusBadge';
+import { DECISION_STATUS } from '@/lib/aa/decision-format';
 import MarkdownPreview from '@/components/MarkdownPreview';
 import { StudioNotes } from './StudioNotes';
 import type { Component, PropertyDef, Relation } from '@/lib/aa/architecture-types';
@@ -172,7 +175,48 @@ function ComponentEditor({ component, definitions, edits }: { component: Compone
       </>}
       <CustomProperties component={component} definitions={definitions} />
       <RequirementLinks target="components" id={component.id} linked={component.requirementIds} />
+      <DecisionLinks component={component} />
     </div>
+  );
+}
+
+// 컴포넌트의 결정 기록(ADR) 연결. 대체된 결정은 새로 붙일 수 없고, 이미 붙은 것은 표시하고 해제만 한다
+function DecisionLinks({ component }: { component: Component }) {
+  const { projectId, decisions, decisionsError: error, setDecisionLink, loadDecisions } = useStudio();
+  const [choice, setChoice] = useState('');
+  const ids = component.decisionIds ?? [];
+  const byId = new Map(decisions.map((d) => [d.id, d]));
+  const candidates = decisions.filter((d) => d.status !== 'superseded' && !ids.includes(d.id));
+  return (
+    <section style={{ display: 'grid', gap: 7 }} aria-label="연결된 결정" data-testid="aa-decision-links">
+      <strong>설계 결정 ({ids.length})</strong>
+      {ids.map((id) => {
+        const d = byId.get(id);
+        return (
+          <div key={id} style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
+            <span style={{ flex: 1, minWidth: 0, fontSize: 13 }}>
+              {d ? <><Link href={`/aa/projects/${projectId}/decisions?id=${id}`} className="ui-link" style={{ fontSize: 13 }}>{d.code}</Link> {d.title} <StatusText {...DECISION_STATUS[d.status]} /></>
+                : <span style={muted}>{decisions.length || error ? '찾을 수 없는 결정 — 저장하면 제외됩니다' : '불러오는 중…'}</span>}
+            </span>
+            <button style={button} aria-label={`${d?.code ?? id} 연결 해제`} onClick={() => setDecisionLink(component.id, id, false)}>해제</button>
+          </div>
+        );
+      })}
+      {error ? (
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+          <span style={{ ...muted, color: 'var(--danger)', marginTop: 0 }} role="alert">결정 기록을 불러오지 못했습니다.</span>
+          <button style={button} onClick={() => { void loadDecisions(); }}>다시 시도</button>
+        </div>
+      ) : decisions.length ? (
+        <div style={{ display: 'flex', gap: 6 }}>
+          <select style={{ ...fieldStyle, flex: 1, minWidth: 0 }} value={choice} aria-label="연결할 결정" onChange={(event) => setChoice(event.target.value)} disabled={!candidates.length}>
+            <option value="">{candidates.length ? '결정 선택…' : '더 연결할 결정이 없습니다'}</option>
+            {candidates.map((d) => <option key={d.id} value={d.id}>{d.code} · {DECISION_STATUS[d.status].label} · {d.title}</option>)}
+          </select>
+          <button style={button} disabled={!choice} onClick={() => { setDecisionLink(component.id, choice, true); setChoice(''); }}>연결</button>
+        </div>
+      ) : <span style={muted}>아직 결정 기록이 없습니다.</span>}
+    </section>
   );
 }
 

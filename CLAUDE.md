@@ -271,6 +271,9 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
   - `lib/aa/intake.js`(상태·백그라운드 작업·정리), `intake-read.js`(파일 읽기, 별도 스레드에서만), `intake-ai.js`(프롬프트·스키마), `intake-check.js`(원문 대조), `intake-register.js`(등록 검사). 모델은 `AA_INTAKE_MODEL`
   - 원본은 비공개 버킷 `aa-intake`에 두고 백엔드가 만든 짧은 유효 시간의 주소로만 올리고 연다. 지울 때는 파일을 먼저 지운다. 자료 원문과 AI 응답은 로그에 남기지 않는다
   - 테스트는 가상 문서(`backend/test/fixtures/intake-*`, `intake-word-*`는 Word 2021에서 저장)로만 한다. 실제 고객 자료를 넣지 않는다
+- 결정 기록(ADR, `/aa/projects/[id]/decisions`): 비교표의 자동 칸은 `frontend/lib/aa/compare-plans.ts`가 설계에서 계산하고, 결정과 함께 글자로 저장한다. 나중에 설계를 고쳐도 판단 당시 값이 남고, 다르면 편집 화면이 다시 계산할지 묻는다. 길이 한도는 `backend/lib/aa/decision-rules.js`와 `compare-plans.ts` 두 곳에 있고 테스트가 견준다
+  - 상태는 `proposed → accepted → superseded`. 내용은 제안일 때만 고치고 지운다. 채택·취소는 RPC `aa_set_decision_status`만 쓴다(대체되는 이전 결정의 상태를 함께 바꾼다)
+  - 컴포넌트 연결의 원본은 모델의 `components[].decisionIds`다. 없는 결정은 저장할 때 `requirement-refs.js`가 뺀다. 결정은 버전에 묶이지 않는다
 - 배포 플래그: `NEXT_PUBLIC_AA_OPS_STRATEGY=false`면 운영 설계 팔레트·구조화 전략 폼을 숨긴다
 
 ### 나만의 AI 리포트 (`routes/my-ai/reports.js`)

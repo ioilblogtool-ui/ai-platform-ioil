@@ -102,6 +102,7 @@
             { "route": "/aa/projects/[id]/requirements", "name": "요구사항", "desc": "기능·비기능 요구사항을 관리한다.", "status": "done" },
             { "route": "/aa/projects/[id]/requirements/[reqId]", "name": "요구사항 추적", "desc": "요구사항이 어느 컴포넌트와 흐름에 연결되는지 본다.", "status": "partial", "note": "설계 결정, 검증, 결과 칸은 비어 있다.", "source": "화면 안내 문구 (Phase 3)" },
             { "route": "/aa/projects/[id]/reviews", "name": "외부 AI 리뷰", "desc": "외부 AI에 물어본 답변을 저장하고 지적 사항을 뽑는다.", "status": "partial", "note": "지적 사항을 등록할 수는 있지만 모아 보거나 상태를 바꾸는 화면이 없다. API는 있다.", "source": "코드 분석 (화면에서 안 쓰는 findings API)" },
+            { "route": "/aa/projects/[id]/decisions", "name": "결정 기록", "desc": "배치안을 나란히 비교하고, 고른 안과 이유를 남긴다. 새 결정이 이전 결정을 대체한다.", "status": "done" },
             { "route": "/aa/projects/[id]/versions", "name": "버전", "desc": "발행한 버전을 보고 되돌린다.", "status": "done" },
             { "route": "/aa/projects/[id]/compare", "name": "버전 비교", "desc": "두 버전의 차이를 본다.", "status": "done" }
           ]
@@ -180,6 +181,7 @@
     "aa_requirements": "요구사항",
     "aa_review_answers": "외부 AI 답변",
     "aa_review_findings": "리뷰 지적 사항",
+    "aa_decisions": "결정 기록(ADR)과 배치안 비교",
     "aa_reviews": "외부 AI 리뷰",
     "activity_logs": "활동 기록",
     "ai_reports": "AI 리포트",

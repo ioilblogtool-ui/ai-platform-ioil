@@ -17,7 +17,6 @@ const btn: CSSProperties = { ...input, cursor: 'pointer', padding: '4px 10px' };
 const muted: CSSProperties = { color: 'var(--text-secondary)', fontSize: 12 };
 const section: CSSProperties = { display: 'grid', gap: 6, paddingTop: 10, borderTop: '1px solid var(--border)' };
 const row: CSSProperties = { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' };
-const chip: CSSProperties = { fontSize: 12, padding: '1px 7px', borderRadius: 8, border: '1px solid var(--border)', color: 'var(--text-secondary)' };
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label style={{ display: 'grid', gap: 3, fontSize: 12 }}><span style={{ color: 'var(--text-secondary)' }}>{label}</span>{children}</label>;
@@ -91,7 +90,7 @@ export default function StrategyForm() {
           })}>
             {RELEASE_TYPES.map((t) => <option key={t} value={t}>{RELEASE_LABEL[t]}</option>)}
           </select>
-          <span style={chip} title="릴리스 방식 선택 이유는 ADR로 남깁니다">ADR · Phase 3에서 연결</span>
+          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>고른 이유는 결정 기록에 남깁니다</span>
         </div>
         {draft.release.type === 'canary' && <Field label="Canary 단계 (비율:대기분, …)"><input style={input} data-testid="aa-strategy-canary" value={canaryText} onChange={(ev) => setCanaryText(ev.target.value)} /></Field>}
         {draft.release.type === 'rolling' && <div style={row}>
@@ -122,7 +121,6 @@ export default function StrategyForm() {
                     onChange={(ev) => set((d) => { const ids = d.gates[i].requirementIds; d.gates[i].requirementIds = ev.target.checked ? [...ids, r.id] : ids.filter((x) => x !== r.id); })} />{r.code}
                 </label>
               )) : <span style={muted}>NFR 없음</span>}
-              <span style={chip}>Validation · Phase 3에서 연결</span>
             </div>
           </div>
         ))}

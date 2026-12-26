@@ -6,6 +6,7 @@ const { basisText, basisFileTag } = require('./export-basis');
 const { toMermaidFlowchart } = require('./mermaid-export');
 const { deploymentSectionLines, strategySectionLines } = require('./deployment-export');
 const { flowSequence, flowSummaryLines } = require('./flow-export');
+const { linkedComponents } = require('./decision-rules');
 
 // Sprint 7: deployment(배치안 구성도·구현 대상)·deployStrategy(배포 전략)는 기본 꺼짐, 배치안이 없으면 내용 없음
 const DEFAULT_SECTIONS = Object.freeze({ overview: true, logicalDiagram: true, nfr: true, deployment: false, deployStrategy: false });
@@ -15,6 +16,8 @@ const SECTION_KEYS = Object.keys(DEFAULT_SECTIONS);
 function normalizeSections(input) {
   const src = input && typeof input === 'object' && !Array.isArray(input) ? input : {};
   const out = Object.fromEntries(SECTION_KEYS.map((k) => [k, src[k] === undefined ? DEFAULT_SECTIONS[k] : src[k] === true]));
+  // 설계 결정도 켰을 때만 키를 넣는다
+  if (src.decisions === true) out.decisions = true;
   // Sprint 8 (05 §7.6): apiFlows = 고른 흐름 id 배열. 비었거나 없으면 구역 없음 (기존 응답 모양을 바꾸지 않게 있을 때만)
   if (Array.isArray(src.apiFlows) && src.apiFlows.length) out.apiFlows = [...new Set(src.apiFlows.filter((x) => typeof x === 'string'))];
   return out;
@@ -61,10 +64,10 @@ function relationTable(relations) {
 
 /**
  * @param {{ project: { name: string, readmeMd?: string }, model: object, revision: number,
- *           requirements?: object[], sections?: object }} input
+ *           requirements?: object[], decisions?: object[], sections?: object }} input
  * @returns {{ body: string, filename: string, sections: Record<string, boolean> }}
  */
-function buildReadme({ project, model, revision, basis, requirements = [], sections }) {
+function buildReadme({ project, model, revision, basis, requirements = [], decisions = [], sections }) {
   const b = basis ?? { source: 'draft', revision };   // Sprint 6: 버전 기준이면 { source: 'version', label, publishedAt }
   const on = normalizeSections(sections);
   const n = normalizeModel(model, { requirements, withIndex: true });
@@ -126,7 +129,7 @@ function buildReadme({ project, model, revision, basis, requirements = [], secti
   // ⑥ API·외부 연동 (Sprint 8, 선택 — sections.apiFlows로 고른 흐름만)
   if (on.apiFlows?.length) out.push(...apiFlowLines(model, on.apiFlows, n));
 
-  // ⑦ 설계 근거 — NFR 목표·측정 방법 (+ Sprint 8 측정 기준: Draft 기준이고 하나라도 있을 때만) (ADR은 Phase 3)
+  // ⑦ 설계 근거 — NFR 목표·측정 방법 (+ Sprint 8 측정 기준: Draft 기준이고 하나라도 있을 때만)
   if (on.nfr) {
     out.push('## 비기능 요구사항 (NFR)', '');
     if (n.requirements.nfr.length) {
@@ -141,6 +144,9 @@ function buildReadme({ project, model, revision, basis, requirements = [], secti
     }
   }
 
+  // ⑦-1 설계 결정 (선택)
+  if (on.decisions) out.push(...decisionLines(decisions, model, b));
+
   // ⑥ 배포 전략 (Sprint 7, 선택, DEP-03)
   if (on.deployStrategy) out.push(...strategySectionLines(model));
 
@@ -149,6 +155,45 @@ function buildReadme({ project, model, revision, basis, requirements = [], secti
     filename: `README_${slugify(project.name)}_${basisFileTag(b)}.md`,
     sections: on,
   };
+}
+
+const DECISION_STATUS = { proposed: '제안', accepted: '채택', superseded: '대체됨' };
+const EFFORT_LABEL = { low: '낮음', medium: '보통', high: '높음' };
+// 직접 적은 글의 제목이 문서 구조를 깨지 않게 가장 낮은 단계로 내린다
+const prose = (text) => text.replace(/^#{1,6} /gm, '###### ');
+const listCell = (text) => cell(String(text ?? '').split('\n').map((line) => line.trim()).filter(Boolean).join(' / '));
+
+/** 결정 기록: 상태, 배경, 대안 비교표, 결정, 결과. 대체된 결정은 한 줄로만 남긴다 */
+function decisionLines(decisions, model, basis) {
+  const out = ['## 설계 결정 (ADR)', ''];
+  if (!decisions.length) return [...out, '_기록한 결정이 없습니다._', ''];
+  if (basis.source === 'version') out.push('> 결정 기록은 버전에 묶이지 않습니다. 내보낸 시점의 내용입니다.', '');
+  const sorted = [...decisions].sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }));
+  const codeOf = new Map(sorted.map((d) => [d.id, d.code]));
+  const replacedBy = new Map(sorted.filter((d) => d.supersedesId && d.status !== 'proposed').map((d) => [d.supersedesId, d.code]));
+  for (const d of sorted) {
+    out.push(`### ${d.code} ${d.title.replace(/\r?\n/g, ' ')}`, '');
+    if (d.status === 'superseded') { out.push(`- 상태: 대체됨${replacedBy.has(d.id) ? ` (${replacedBy.get(d.id)})` : ''}`, ''); continue; }
+    out.push(`- 상태: ${DECISION_STATUS[d.status]}${d.decidedAt ? ` (${String(d.decidedAt).slice(0, 10)})` : ''}`);
+    if (codeOf.has(d.supersedesId)) out.push(`- 대체${d.status === 'proposed' ? '할' : '한'} 결정: ${codeOf.get(d.supersedesId)}`);
+    const linked = linkedComponents(model, d.id);
+    if (linked.length) out.push(`- 관련 컴포넌트: ${linked.map((c) => c.name).join(', ')}`);
+    out.push('');
+    if (d.context) out.push('**배경**', '', prose(d.context), '');
+    if (d.options.length) {
+      const row = (label, value) => { if (d.options.some((o) => value(o))) out.push(`| ${cell(label)} | ${d.options.map((o) => listCell(value(o))).join(' | ')} |`); };
+      out.push('**대안**', '', `| 항목 | ${d.options.map((o) => `${cell(o.name)}${o.chosen ? ' (선택)' : ''}`).join(' | ')} |`, `|---|${'---|'.repeat(d.options.length)}`);
+      for (const label of new Set(d.options.flatMap((o) => o.facts.map((f) => f.label)))) row(label, (o) => o.facts.find((f) => f.label === label)?.value);
+      row('전환 난이도', (o) => EFFORT_LABEL[o.effort]);
+      row('운영비', (o) => o.cost);
+      row('장점', (o) => o.pros);
+      row('단점', (o) => o.cons);
+      out.push('');
+    }
+    if (d.decision) out.push('**결정**', '', prose(d.decision), '');
+    if (d.consequences) out.push('**결과**', '', prose(d.consequences), '');
+  }
+  return out;
 }
 
 function measureText(m, model) {

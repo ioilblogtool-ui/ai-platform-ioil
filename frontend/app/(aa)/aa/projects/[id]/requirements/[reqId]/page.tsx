@@ -1,15 +1,17 @@
 'use client';
 
 // Requirement Trace (Sprint 8 · SCR-13 · TRC-01·02 Phase 2 부분 · P2-5).
-// 기준은 Draft. 요구사항 → 컴포넌트(+관계) → API Flow(출처: 연결 / 측정 대상) → 설계 결정·검증·결과(Phase 3 — 빈칸).
+// 기준은 Draft. 요구사항 → 컴포넌트(+관계) → API Flow(출처: 연결 / 측정 대상) → 설계 결정(컴포넌트에 연결한 것) → 검증·결과(아직 없음 — 빈칸).
 // 빈칸에는 기존 화면으로 가는 액션을 둔다. 측정 대상 흐름이 Draft에 없으면 "흐름 없음 ⚠" + 연결 해제.
 import { use, useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/Button';
 import Card from '@/components/Card';
 import PageHeader from '@/components/PageHeader';
-import { AaApiError, getAaProject, getDraft, getRequirement, updateRequirement } from '@/lib/aa/architecture-api';
-import type { ArchitectureModel, Requirement } from '@/lib/aa/architecture-types';
+import { AaApiError, getAaProject, getDraft, getRequirement, listDecisions, updateRequirement } from '@/lib/aa/architecture-api';
+import type { ArchitectureModel, Decision, Requirement } from '@/lib/aa/architecture-types';
+import { DECISION_STATUS, decisionsFor } from '@/lib/aa/decision-format';
+import { StatusText } from '@/components/StatusBadge';
 import { computeTrace, gapTodo, MEASUREMENT_FIELDS } from '@/lib/aa/trace';
 import Icon from '@/components/Icon';
 
@@ -29,6 +31,7 @@ function Trace({ id, reqId }: { id: string; reqId: string }) {
   const [name, setName] = useState('');
   const [req, setReq] = useState<Requirement | null>(null);
   const [model, setModel] = useState<ArchitectureModel | null>(null);
+  const [decisions, setDecisions] = useState<Decision[]>([]);
   const [revision, setRevision] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -36,8 +39,8 @@ function Trace({ id, reqId }: { id: string; reqId: string }) {
   const load = useCallback(async () => {
     try {
       // 후속 수정: 목록(최대 200건)에서 찾지 않고 하나를 직접 읽는다 — 뒤쪽 페이지에서 연 항목도 열린다
-      const [found, draft] = await Promise.all([getRequirement(id, reqId), getDraft(id)]);
-      setReq(found); setModel(draft.model); setRevision(draft.revision); setError(null);
+      const [found, draft, made] = await Promise.all([getRequirement(id, reqId), getDraft(id), listDecisions(id)]);
+      setReq(found); setDecisions(made); setModel(draft.model); setRevision(draft.revision); setError(null);
     } catch (e) {
       setError(e instanceof AaApiError && e.status === 404 ? '요구사항이나 프로젝트를 찾을 수 없습니다.' : e instanceof Error ? e.message : '불러오지 못했습니다.');
     }
@@ -54,6 +57,7 @@ function Trace({ id, reqId }: { id: string; reqId: string }) {
   }
 
   const trace = req ? computeTrace(req, model) : null;
+  const decided = trace && model ? decisionsFor(trace.components.map((c) => c.id), model, decisions) : [];
   const studio = (q: string) => router.push(`${base}/architecture?${q}`);
   const measurementText = trace ? MEASUREMENT_FIELDS.filter((f) => trace.measurement[f.key]).map((f) => `${f.label} ${trace.measurement[f.key]}`) : [];
 
@@ -133,14 +137,17 @@ function Trace({ id, reqId }: { id: string; reqId: string }) {
               </div></Card>
               <Card><div style={col}>
                 <b style={{ fontSize: 13 }}>설계 결정 (ADR)</b>
-                <div style={{ ...gapBox, color: 'var(--warning)' }}><Icon name="alert" /> 아직 없음 — Phase 3</div>
+                {decided.map((d) => (
+                  <button key={d.id} style={item} onClick={() => router.push(`${base}/decisions?id=${d.id}`)} data-testid="aa-trace-decision">{d.code} {d.title}<div><StatusText {...DECISION_STATUS[d.status]} /></div></button>
+                ))}
+                {!decided.length && <div style={muted}>연결된 컴포넌트에 결정 기록이 없습니다. Studio에서 컴포넌트를 골라 연결합니다.</div>}
               </div></Card>
               <Card><div style={col}>
                 <b style={{ fontSize: 13 }}>검증 · 결과</b>
-                <div style={{ ...gapBox, color: 'var(--warning)' }} data-testid="aa-trace-phase3"><Icon name="alert" /> 검증 없음 · 결과 없음 — Phase 3</div>
+                <div style={{ ...gapBox, color: 'var(--warning)' }} data-testid="aa-trace-phase3"><Icon name="alert" /> 검증 없음 · 결과 없음</div>
               </div></Card>
             </div>
-            <div style={muted}>ADR·Validation·Evidence는 Phase 3에서 만듭니다. 지금은 빈칸으로만 보여줍니다.</div>
+            <div style={muted}>검증과 결과를 기록하는 기능은 아직 없습니다.</div>
           </>
         )}
       </main>

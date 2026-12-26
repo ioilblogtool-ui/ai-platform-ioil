@@ -1,6 +1,7 @@
-// 설계에서 뽑는 목록 네 장: 기술, 서버 사양, 인터페이스, 요구사항 추적. 모델에 적힌 값만 쓰고 저장하지 않는다.
-import type { ArchitectureModel, Component, Requirement, TypeRegistry, View } from './architecture-types';
+// 설계에서 뽑는 목록 다섯 장: 기술, 서버 사양, 인터페이스, 요구사항 추적, 결정 기록. 적힌 값만 쓰고 저장하지 않는다.
+import type { ArchitectureModel, Component, Decision, Requirement, TypeRegistry, View } from './architecture-types';
 import { machineOf } from './aws-capacity.ts';
+import { DECISION_STATUS, decisionsFor, EFFORT_LABEL, linkedComponents } from './decision-format.ts';
 import { componentPath, innerOwners, viewTitle } from './detail-views.ts';
 import { realizesTargets } from './model-ops.ts';
 import { computeTrace } from './trace.ts';
@@ -90,7 +91,31 @@ function servers(model: ArchitectureModel, label: (type: string) => string): She
   return sheet('서버 사양', serverRows(model).map((r, i) => ({ ...r, line: i + 2 })), columns);
 }
 
-export function inventorySheets(model: ArchitectureModel, requirements: Requirement[], registry: TypeRegistry | null): Sheet[] {
+/** 대안 하나를 한 묶음으로: 이름, 직접 적은 값, 설계에서 계산한 값 */
+const optionText = (o: Decision['options'][number]) => [
+  `[${o.name}]${o.chosen ? ' 선택' : ''}`,
+  o.effort && `전환 난이도: ${EFFORT_LABEL[o.effort]}`, o.cost && `운영비: ${o.cost}`, o.pros && `장점: ${o.pros}`, o.cons && `단점: ${o.cons}`,
+  ...o.facts.map((f) => `${f.label}: ${f.value}`),
+].filter(Boolean).join('\n');
+
+function decisionSheet(model: ArchitectureModel, decisions: Decision[]): Sheet {
+  const codeOf = new Map(decisions.map((d) => [d.id, d.code]));
+  return sheet('결정 기록', [...decisions].sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true })), [
+    { title: '코드', width: 11, value: (d) => d.code },
+    { title: '제목', width: 32, value: (d) => d.title },
+    { title: '상태', width: 10, value: (d) => DECISION_STATUS[d.status].label },
+    { title: '채택일', width: 12, value: (d) => d.decidedAt?.slice(0, 10) },
+    { title: '배경', width: 40, value: (d) => d.context },
+    { title: '고른 안', width: 22, value: (d) => d.options.find((o) => o.chosen)?.name },
+    { title: '결정', width: 40, value: (d) => d.decision },
+    { title: '결과', width: 40, value: (d) => d.consequences },
+    { title: '비교한 대안', width: 60, value: (d) => d.options.map(optionText).join('\n\n') },
+    { title: '컴포넌트', width: 26, value: (d) => lines(linkedComponents(model, d.id).map((c) => c.name)) },
+    { title: '대체 대상', width: 11, value: (d) => d.supersedesId && codeOf.get(d.supersedesId) },
+  ]);
+}
+
+export function inventorySheets(model: ArchitectureModel, requirements: Requirement[], registry: TypeRegistry | null, decisions: Decision[]): Sheet[] {
   const inner = innerOwners(model);
   const name = (id: string) => componentPath(model, id, inner);
   const label = (type: string) => registry?.types[type]?.label ?? type;
@@ -140,7 +165,9 @@ export function inventorySheets(model: ArchitectureModel, requirements: Requirem
       { title: '관계', width: 32, value: ({ t }) => lines(t.relations.map((x) => `${x.from} → ${x.to}`)) },
       { title: 'API Flow', width: 24, value: ({ t }) => lines(t.flows.map((f) => f.name)) },
       { title: '배포 기준', width: 26, value: ({ t }) => lines(t.strategyGates.map((g) => `${g.variant}: ${g.name}`)) },
+      { title: '설계 결정', width: 24, value: ({ t }) => lines(decisionsFor(t.components.map((c) => c.id), model, decisions).map((d) => `${d.code} ${d.title}`)) },
       { title: '연결', width: 10, value: ({ r, t }) => (t.components.length || t.relations.length || t.strategyGates.length || t.flows.some((f) => f.linked) ? '있음' : r.status === 'active' ? '없음' : '') },
     ]),
+    decisionSheet(model, decisions),
   ];
 }
