@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { localDateString } from '@/lib/date';
 import { budgetCsvFileName, budgetToCsv } from '@/lib/my-ai/budget-csv';
+import { changeTone, donutArc, isReportOf, reportMonth } from '@/lib/my-ai/budget-view';
 import {
   getBudget, getBudgetYearly, getBudgetCompare, getBudgetFixed,
   createBudgetFixed, updateBudgetFixed, deleteBudgetFixed, applyBudgetFixed,
@@ -37,11 +38,14 @@ function diffPct(cur: number, prev: number): number | null {
   if (prev === 0) return null;
   return Math.round(((cur - prev) / prev) * 100);
 }
-function pctBadge(pct: number | null, inverse = false) {
+const TONE_COLOR = { good: 'var(--success)', bad: 'var(--danger)', same: 'var(--text-muted)' };
+function pctBadge(pct: number | null, type: 'income' | 'expense') {
   if (pct === null) return null;
-  const isUp  = pct > 0;
-  const color = (isUp && !inverse) || (!isUp && inverse) ? 'var(--danger)' : 'var(--success)';
-  return <span style={{ fontSize: 12, color, fontWeight: 600, marginLeft: 4 }}>{isUp ? <Icon name="caret-up" /> : <Icon name="caret-down" />}{Math.abs(pct)}%</span>;
+  return (
+    <span style={{ fontSize: 12, color: TONE_COLOR[changeTone(pct, type)], fontWeight: 600, marginLeft: 4 }}>
+      {pct !== 0 && <Icon name={pct > 0 ? 'caret-up' : 'caret-down'} />}{Math.abs(pct)}%
+    </span>
+  );
 }
 
 /* 실제 레코드 카테고리 기반 그룹 (고정비 카테고리 포함) */
@@ -89,18 +93,6 @@ function DonutChart({ groups, total }: { groups: { cat: string; sum: number }[];
     return { ...g, pct, start, end: angle, color: PALETTE[i % PALETTE.length] };
   });
 
-  function arc(s: number, e: number, r: number, ir: number) {
-    const large = e - s > Math.PI ? 1 : 0;
-    const cos = Math.cos, sin = Math.sin;
-    return [
-      `M${CX + r * cos(s)},${CY + r * sin(s)}`,
-      `A${r},${r},0,${large},1,${CX + r * cos(e)},${CY + r * sin(e)}`,
-      `L${CX + ir * cos(e)},${CY + ir * sin(e)}`,
-      `A${ir},${ir},0,${large},0,${CX + ir * cos(s)},${CY + ir * sin(s)}`,
-      'Z',
-    ].join(' ');
-  }
-
   const hovered = hov !== null ? slices[hov] : null;
 
   return (
@@ -108,7 +100,7 @@ function DonutChart({ groups, total }: { groups: { cat: string; sum: number }[];
       {slices.map((sl, i) => sl.pct > 0.005 && (
         <path
           key={i}
-          d={arc(sl.start, sl.end, hov === i ? R + 4 : R, IR)}
+          d={donutArc(CX, CY, hov === i ? R + 4 : R, IR, sl.start, sl.end)}
           fill={sl.color}
           opacity={hov === null || hov === i ? 0.9 : 0.45}
           style={{ cursor: 'pointer', transition: 'opacity 0.15s' }}
@@ -267,27 +259,14 @@ function SavingsDonut({ rate, income, expense }: { rate: number; income: number;
   const saving = Math.max(0, income - expense);
   const pct    = income > 0 ? Math.min(saving / income, 1) : 0;
 
-  function arc(s: number, e: number) {
-    if (e - s >= 2 * Math.PI - 0.001) e = s + 2 * Math.PI - 0.001;
-    const large = e - s > Math.PI ? 1 : 0;
-    const cos = Math.cos, sin = Math.sin;
-    return [
-      `M${CX + R * cos(s)},${CY + R * sin(s)}`,
-      `A${R},${R},0,${large},1,${CX + R * cos(e)},${CY + R * sin(e)}`,
-      `L${CX + IR * cos(e)},${CY + IR * sin(e)}`,
-      `A${IR},${IR},0,${large},0,${CX + IR * cos(s)},${CY + IR * sin(s)}`,
-      'Z',
-    ].join(' ');
-  }
-
   const start = -Math.PI / 2;
   const end   = start + pct * 2 * Math.PI;
 
   return (
     <div className="ui-wrap" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <svg width={108} height={108} style={{ flexShrink: 0 }}>
-        <path d={arc(start, start + 2 * Math.PI - 0.001)} fill="var(--surface-raised)" />
-        {pct > 0.005 && <path d={arc(start, end)} fill={color} opacity={0.9} />}
+        <path d={donutArc(CX, CY, R, IR, start, start + 2 * Math.PI)} fill="var(--surface-raised)" />
+        {pct > 0.005 && <path d={donutArc(CX, CY, R, IR, start, end)} fill={color} opacity={0.9} />}
         <text x={CX} y={CY - 5} textAnchor="middle" fontSize={14} fontWeight="700" fill={color}>{rate.toFixed(1)}%</text>
         <text x={CX} y={CY + 9} textAnchor="middle" fontSize={9} fill="var(--text-muted)">저축률</text>
       </svg>
@@ -359,14 +338,6 @@ export default function BudgetPage() {
   const [recSaving,  setRecSaving]  = useState(false);
   const [recFormErr, setRecFormErr] = useState('');
 
-  // ── 선택 월에 맞는 리포트 찾기
-  function findMonthReport(reports: AiReport[], y: number, m: number) {
-    return reports.find(r => {
-      const d = new Date(r.generated_at);
-      return d.getFullYear() === y && d.getMonth() + 1 === m;
-    }) ?? null;
-  }
-
   // ── 리포트 표시: 본문이 없으면 받아 온다. 그사이 다른 리포트를 골랐으면 늦은 응답은 버린다
   const showReport = useCallback(async (rpt: AiReport | null) => {
     const isLatest = beginReport();
@@ -402,7 +373,7 @@ export default function BudgetPage() {
       setAllReports(rpts);
 
       // 선택 월 리포트 자동 선택
-      const monthRpt = findMonthReport(rpts, year, month);
+      const monthRpt = rpts.find(r => isReportOf(r, year, month));
       const target   = monthRpt ?? rpts[0] ?? null;
       if ((target?.id ?? null) !== shownReportId.current) showReport(target);
     } catch (e: any) {
@@ -453,10 +424,9 @@ export default function BudgetPage() {
   }
 
   // ── 월 이동
-  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth() + 1;
   function prevMonth() { if (month === 1) { setYear(y => y - 1); setMonth(12); } else setMonth(m => m - 1); }
+  // 앞날로 적어 둔 내역도 볼 수 있게 다음 달로도 옮긴다
   function nextMonth() {
-    if (isCurrentMonth) return;
     if (month === 12) { setYear(y => y + 1); setMonth(1); } else setMonth(m => m + 1);
   }
 
@@ -540,7 +510,7 @@ export default function BudgetPage() {
   const fixedByCategory = fixedItems.reduce((acc, item) => { const k = item.category; if (!acc[k]) acc[k] = []; acc[k].push(item); return acc; }, {} as Record<string, BudgetFixedItem[]>);
   const fixedTotal = fixedItems.filter(i => i.is_active && i.record_type === 'expense').reduce((s, i) => s + Number(i.amount), 0);
   const displayed  = typeFilter === 'all' ? records : records.filter(r => r.record_type === typeFilter);
-  const isMonthReport = selectedReport ? (() => { const d = new Date(selectedReport.generated_at); return d.getFullYear() === year && d.getMonth() + 1 === month; })() : false;
+  const isMonthReport = !!selectedReport && isReportOf(selectedReport, year, month);
 
   // ══════════════════════════════════════════════════════════════════════════════
   return (
@@ -556,7 +526,7 @@ export default function BudgetPage() {
             <div style={s.monthNav}>
               <span style={s.monthBtn} {...clickable(prevMonth)}>‹</span>
               <span style={s.monthLabel}>{year}.{String(month).padStart(2, '0')}</span>
-              <span style={{ ...s.monthBtn, opacity: isCurrentMonth ? 0.3 : 1 }} {...clickable(nextMonth)}>›</span>
+              <span style={s.monthBtn} {...clickable(nextMonth)}>›</span>
             </div>
             <button style={s.btnSecondary} onClick={() => { setRecForm(emptyRec()); setRecFormErr(''); setRecModal(true); }}>+ 내역 추가</button>
             <button style={{ ...s.btnSecondary, opacity: applying ? 0.7 : 1 }} onClick={handleApplyFixed} disabled={applying}>{applying ? '적용 중...' : '고정비 적용'}</button>
@@ -584,7 +554,7 @@ export default function BudgetPage() {
               <div style={{ ...s.statValue, color: 'var(--success)' }}>+{fmt(summary.income)}</div>
               <div style={s.statMeta}>
                 <span style={s.statSub}>{records.filter(r => r.record_type === 'income').length}건</span>
-                {compare && <>{pctBadge(diffPct(summary.income, compare.prev.income))}<span style={s.cmpLabel}>전월</span></>}
+                {compare && <>{pctBadge(diffPct(summary.income, compare.prev.income), 'income')}<span style={s.cmpLabel}>전월</span></>}
               </div>
             </div>
             <div style={s.statCard}>
@@ -592,7 +562,7 @@ export default function BudgetPage() {
               <div style={{ ...s.statValue, color: 'var(--danger)' }}>-{fmt(summary.expense)}</div>
               <div style={s.statMeta}>
                 <span style={s.statSub}>{records.filter(r => r.record_type === 'expense').length}건</span>
-                {compare && <>{pctBadge(diffPct(summary.expense, compare.prev.expense), true)}<span style={s.cmpLabel}>전월</span></>}
+                {compare && <>{pctBadge(diffPct(summary.expense, compare.prev.expense), 'expense')}<span style={s.cmpLabel}>전월</span></>}
               </div>
             </div>
             <div style={s.statCard}>
@@ -675,11 +645,12 @@ export default function BudgetPage() {
                 <div style={s.rptList}>
                   {allReports.map(rpt => {
                     const d  = new Date(rpt.generated_at);
-                    const isMon = d.getFullYear() === year && d.getMonth() + 1 === month;
+                    const target = reportMonth(rpt);
+                    const isMon = isReportOf(rpt, year, month);
                     return (
                       <div key={rpt.id} style={{ ...s.rptItem, ...(selectedReport?.id === rpt.id ? s.rptItemActive : {}) }} {...clickable(() => selectReport(rpt))}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{d.getFullYear()}년 {d.getMonth() + 1}월</span>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{target.year}년 {target.month}월</span>
                           {isMon && <span style={s.monthBadgeOn}>이달</span>}
                         </div>
                         <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{d.toLocaleDateString('ko-KR')}</span>
@@ -749,8 +720,7 @@ export default function BudgetPage() {
             <div style={s.monthNav}>
               <span style={s.monthBtn} {...clickable(() => setYearlyYear(y => y - 1))}>‹</span>
               <span style={{ ...s.monthLabel, minWidth: 44 }}>{yearlyYear}년</span>
-              <span style={{ ...s.monthBtn, opacity: yearlyYear >= now.getFullYear() ? 0.3 : 1 }}
-                {...clickable(() => { if (yearlyYear < now.getFullYear()) setYearlyYear(y => y + 1); })}>›</span>
+              <span style={s.monthBtn} {...clickable(() => setYearlyYear(y => y + 1))}>›</span>
             </div>
             <button className="ui-btn ui-btn-sm" disabled={csvLoading || yearlyLoading || !yearlyData || (!yearlyData.total.income && !yearlyData.total.expense)} onClick={handleYearlyCsv}>
               <Icon name="download" /> {csvLoading ? 'CSV 만드는 중' : `${yearlyYear}년 CSV 내려받기`}

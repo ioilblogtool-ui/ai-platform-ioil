@@ -2,7 +2,7 @@
 process.env.TZ = 'Asia/Seoul';
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { supabase, USERS, resetDb, auth, http, claudeCalls } = require('../helpers/testApp');
+const { supabase, USERS, resetDb, auth, http, claudeCalls, setClaudeReply } = require('../helpers/testApp');
 const { monthRange } = require('../../lib/monthRange');
 
 const asA = (method, path) => http(method, path).set(auth(USERS.A));
@@ -56,4 +56,21 @@ test('가계부 월간 리포트가 이번 달과 전월 말일을 합계에 넣
   assert.match(prompt, /2026-12-31/);
   assert.match(prompt, /총 지출: +₩23\\n/);
   assert.match(prompt, /지출 변화: ₩100 → ₩23 /);
+});
+
+test('가계부 리포트 목록이 만든 날짜가 아니라 다루는 달을 알려 준다', async () => {
+  setClaudeReply({ content: [{ type: 'text', text: '# 리포트' }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 }, model: 'test' });
+  const made = await asA('post', '/api/my-ai/reports/generate').send({ module_key: 'budget', year: 2026, month: 11 });
+  assert.equal(made.body.data.period, '2026-11');
+
+  const old = (id, module_key, metadata) => ({ id, user_id: USERS.A.id, module_key, report_type: 'monthly', title: id, content: id, metadata, generated_at: '2026-12-26T00:00:00Z' });
+  supabase.seed('ai_reports', [
+    old('old', 'budget', { records: [{ recorded_at: '2026-10-31' }, { recorded_at: '2026-10-01' }] }),
+    old('old-empty', 'budget', { records: [] }),
+    old('parenting', 'parenting', { records: [{ recorded_at: '2026-10-31' }] }),
+  ]);
+  const { data } = (await asA('get', '/api/my-ai/reports')).body;
+  const period = Object.fromEntries(data.map(r => [r.id, r.period]));
+  assert.deepEqual(period, { [made.body.data.id]: '2026-11', old: '2026-10', 'old-empty': null, parenting: null });
+  assert.ok(data.every(r => !('first_record_at' in r)));
 });

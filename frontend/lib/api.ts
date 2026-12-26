@@ -593,6 +593,7 @@ export interface AiReport {
   report_type: 'daily' | 'weekly' | 'monthly';
   title: string;
   content?: string;
+  period?: string | null; // 가계부 리포트가 다루는 달 (YYYY-MM)
   generated_at: string;
 }
 

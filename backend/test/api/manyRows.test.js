@@ -36,6 +36,15 @@ test('대화: 긴 대화의 최근 메시지와 토큰 합계 (남의 것은 세
   assert.equal((await asA('get', '/api/conversations/stats')).body.total_tokens, statsBefore + N);
 });
 
+test('자산 기록: 개수를 주지 않으면 전체를 최신순으로, 주면 그만큼만', async () => {
+  many('user_asset_snapshots', i => ({ snapshot_date: new Date(Date.UTC(2010, 0, 1 + i)).toISOString().slice(0, 10), net_worth: i }));
+  const dates = async (query) => (await asA('get', `/api/my-ai/snapshots${query}`)).body.data.map(s => s.snapshot_date);
+  const all = await dates('?to=2019-12-31');
+  assert.equal(all.length, N);
+  assert.deepEqual(all, [...all].sort().reverse());
+  assert.deepEqual(await dates('?to=2019-12-31&limit=2'), all.slice(0, 2));
+});
+
 test('콘텐츠 상태별 개수와 Casebook 소요 시간', async () => {
   many('content_items', () => ({ title: 't', status: 'archived' }));
   assert.equal((await asA('get', '/api/contents/stats')).body.archived, N);
