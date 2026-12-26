@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { localDateString } from '@/lib/date';
 import { getModuleRecords, createModuleRecord, deleteModuleRecord, generateMyAiReport, getMyAiReports, getMyAiReport, ModuleRecord, AiReport } from '@/lib/api';
 import Icon from '@/components/Icon';
+import ReportBasis from '@/components/my-ai/ReportBasis';
 import { clickable } from '@/lib/clickable';
 import { countDays, withinDays } from '@/lib/my-ai/recent-days';
 
@@ -119,7 +120,7 @@ export default function HealthPage() {
         {/* AI 리포트 */}
         <div style={s.card}>
           <div style={s.cardTitle}>AI 주간 리포트{report && <span style={s.reportDate}>{new Date(report.generated_at).toLocaleDateString('ko-KR')}</span>}</div>
-          {reportContent ? <div style={s.reportPreview}>{reportContent}</div> : <div style={s.emptyReport}><div style={s.emptyIcon}><Icon name="dumbbell" /></div><div style={s.emptyText}>기록을 쌓은 후 AI 리포트를 생성해보세요.</div></div>}
+          {reportContent ? <><ReportBasis report={report} /><div style={s.reportPreview}>{reportContent}</div></> : <div style={s.emptyReport}><div style={s.emptyIcon}><Icon name="dumbbell" /></div><div style={s.emptyText}>기록을 쌓은 후 AI 리포트를 생성해보세요.</div></div>}
         </div>
       </div>
 

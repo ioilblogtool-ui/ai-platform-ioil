@@ -1,17 +1,18 @@
 // Claude API 호출은 모두 이 파일을 거친다. 모델 설정과 응답 읽기는 claudeModels.js에 있다.
 // 모든 함수는 userId와 feature(lib/aiUsage.js의 AI_FEATURES)를 받아 호출마다 사용량을 남긴다.
 const Anthropic = require('@anthropic-ai/sdk');
-const { DEFAULT_MODEL, readText } = require('./claudeModels');
+const { DEFAULT_MODEL, readText, readCited } = require('./claudeModels');
 const { logAiUsage } = require('./aiUsageLog');
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
-function buildParams({ model = DEFAULT_MODEL, effort = 'low', maxTokens, system, messages, prompt, schema }) {
+function buildParams({ model = DEFAULT_MODEL, effort = 'low', maxTokens, system, messages, prompt, schema, tools }) {
   return {
     model,
     max_tokens: maxTokens, // 생각에 쓰는 토큰도 포함한 한도
     output_config: { effort, ...(schema ? { format: { type: 'json_schema', schema } } : {}) },
     ...(system ? { system } : {}),
+    ...(tools ? { tools } : {}),
     messages: messages ?? [{ role: 'user', content: prompt }],
   };
 }
@@ -59,6 +60,29 @@ async function askClaudeJson({ signal, ...options }) {
   return { data: JSON.parse(readText(response)), usage: { input: response.usage.input_tokens, output: response.usage.output_tokens } };
 }
 
+/**
+ * 웹을 검색해 출처가 붙은 답을 받는다. 검색은 maxSearches번까지이고 토큰과 별도로 과금된다 (1,000회 $10).
+ * 필터링 코드 없이 바로 검색하게 해(direct) 문장마다 출처가 남는다.
+ * options: askClaude와 같다 (messages 대신 prompt) → { text, sources: [{ url, title, page_age }], tokensUsed }
+ */
+async function askClaudeWithSearch({ maxSearches, prompt, ...options }) {
+  const tools = [{ type: 'web_search_20260318', name: 'web_search', max_uses: maxSearches, allowed_callers: ['direct'] }];
+  const content = [];
+  let response;
+  let tokensUsed = 0;
+  // 검색이 길어지면 API가 pause_turn으로 멈춘다. 받은 내용을 그대로 돌려보내면 이어서 답한다
+  for (let turn = 0; turn < 4 && (!response || response.stop_reason === 'pause_turn'); turn++) {
+    const messages = [{ role: 'user', content: prompt }, ...(content.length ? [{ role: 'assistant', content: [...content] }] : [])];
+    response = await startStream({ ...options, messages, tools }).done;
+    content.push(...response.content);
+    tokensUsed += response.usage.input_tokens + response.usage.output_tokens;
+  }
+  if (response.stop_reason === 'pause_turn' || response.stop_reason === 'max_tokens') {
+    throw Object.assign(new Error('AI 응답이 끝까지 만들어지지 않았습니다.'), { code: 'AI_TRUNCATED' });
+  }
+  return { ...readCited({ stop_reason: response.stop_reason, content }), tokensUsed };
+}
+
 /** 답변을 조각마다 받아야 할 때 (SSE) */
 function streamClaude(options) {
   const { stream, done } = startStream(options);
@@ -66,4 +90,4 @@ function streamClaude(options) {
   return stream;
 }
 
-module.exports = { askClaude, askClaudeJson, streamClaude };
+module.exports = { askClaude, askClaudeJson, askClaudeWithSearch, streamClaude };

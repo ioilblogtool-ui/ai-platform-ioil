@@ -5,6 +5,7 @@ const { supabase, USERS, resetDb, auth, http, claudeCalls, setClaudeReply } = re
 const { IDS, seedUser } = require('../helpers/fixtures');
 const { AI_FEATURES } = require('../../lib/aiUsage');
 const { CHAT_MODELS, DEFAULT_MODEL, INTAKE_MODEL } = require('../../lib/claudeModels');
+const { kstDate } = require('../../lib/kst');
 const { runAutoGenerate } = require('../../lib/scheduler');
 const { extractItems, composeDraft } = require('../../lib/aa/intake-ai');
 
@@ -43,7 +44,10 @@ const CASES = [
   ['similarity_check', () => post('/api/contents/check-similarity', { title: '제목' }), 1],
   ['auto_ideas', () => post('/api/contents/auto-generate'), 3],
   ['auto_ideas_scheduled', () => runAutoGenerate(USERS.A.id), 3],
-  ['my_ai_report', () => post('/api/my-ai/reports/generate', { module_key: 'health' }), 1],
+  ['my_ai_report', () => {
+    supabase.seed('user_module_records', [{ id: 'today', user_id: USERS.A.id, module_key: 'health', recorded_at: kstDate(), data: {} }]);
+    return post('/api/my-ai/reports/generate', { module_key: 'health' });
+  }, 1],
   ['aa_intake', async () => {
     await extractItems('자료', { userId: USERS.A.id });
     await composeDraft({}, { userId: USERS.A.id });

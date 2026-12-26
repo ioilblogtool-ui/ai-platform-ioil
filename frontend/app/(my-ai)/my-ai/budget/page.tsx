@@ -12,6 +12,7 @@ import {
   BudgetRecord, BudgetFixedItem, MonthSummary, AiReport,
 } from '@/lib/api';
 import Icon from '@/components/Icon';
+import ReportBasis from '@/components/my-ai/ReportBasis';
 import { LoadError } from '@/components/Card';
 import { useLatest } from '@/hooks/useLatest';
 import { clickable } from '@/lib/clickable';
@@ -666,7 +667,7 @@ export default function BudgetPage() {
               ) : reportError ? (
                 <LoadError what="리포트를" message={reportError} onRetry={() => showReport(selectedReport)} />
               ) : reportContent ? (
-                <div style={s.rptBody}><MdView content={reportContent} /></div>
+                <div style={s.rptBody}><ReportBasis report={selectedReport} /><MdView content={reportContent} /></div>
               ) : (
                 <div style={s.emptyReport}>
                   <div style={s.emptyIcon}><Icon name="chart" /></div>

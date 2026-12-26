@@ -55,6 +55,7 @@ function seedUser(key) {
   supabase.seed('user_asset_goals', [{ id: id.goal, user_id: uid, goal_type: 'net_worth', name: tag, target_amount: 1000, is_achieved: false }]);
   supabase.seed('realestate_watchlist', [{ id: id.realestate, user_id: uid, name: tag, price: 1 }]);
   supabase.seed('user_asset_snapshots', [{ id: id.snapshot, user_id: uid, snapshot_date: '2026-01-01', cash: 100, net_worth: 100 }]);
+  supabase.seed('user_asset_milestones', [{ id: `milestone-${key}`, user_id: uid, milestone_key: '1억', label: tag, net_worth: 1, achieved_at: '2026-01-01' }]);
   supabase.seed('user_keywords', [{ id: id.keyword, user_id: uid, keyword: tag, priority: 1 }]);
   supabase.seed('parenting_records', [{ id: id.parenting, user_id: uid, record_type: 'daily', recorded_at: '2026-01-01' }]);
   supabase.seed('user_module_records', [{ id: id.record, user_id: uid, module_key: 'health', recorded_at: '2026-01-01' }]);

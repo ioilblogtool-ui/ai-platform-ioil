@@ -594,6 +594,11 @@ export interface AiReport {
   title: string;
   content?: string;
   period?: string | null; // 가계부 리포트가 다루는 달 (YYYY-MM)
+  // 무엇을 바탕으로 만들었는지. 이 값을 기록하기 전에 만든 리포트는 null
+  basis?: {
+    key: string; from: string; to: string; provisional: boolean; notes: string[]; version: number;
+    sources: { url: string; title: string; page_age: string | null }[];
+  } | null;
   generated_at: string;
 }
 

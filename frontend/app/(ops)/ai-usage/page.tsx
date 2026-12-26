@@ -69,6 +69,7 @@ export default function AiUsagePage() {
         {usage && (
           <div style={noteStyle}>
             예상 비용은 {usage.prices_checked_at}에 확인한 공식 단가로 계산한 값이라 실제 청구액과 다를 수 있습니다. 달은 한국 시간으로 나눕니다.
+            뉴스·부동산 리포트의 웹 검색 요금(1,000번에 $10)은 들어 있지 않습니다.
             이 화면이 생기기 전의 사용량은 입력과 출력이 나뉘어 있지 않아 포함하지 않습니다.
           </div>
         )}

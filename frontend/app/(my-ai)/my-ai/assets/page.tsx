@@ -12,6 +12,7 @@ import {
   UserAsset, AssetType, SnapshotPayload, GoalPayload, GoalType,
 } from '@/lib/api';
 import Icon from '@/components/Icon';
+import ReportBasis from '@/components/my-ai/ReportBasis';
 import { clickable } from '@/lib/clickable';
 import { isDebtType } from '@/lib/my-ai/net-worth';
 import LoanPrepayCard from '@/components/my-ai/LoanPrepayCard';
@@ -1052,7 +1053,7 @@ export default function AssetsPage() {
                   <div style={{ borderTop: '1px solid var(--border)', paddingTop: 16 }}>
                     {loadingReport
                       ? <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>내용을 불러오는 중...</div>
-                      : <MarkdownViewer content={selectedContent} />
+                      : <><ReportBasis report={selectedReport} /><MarkdownViewer content={selectedContent} /></>
                     }
                   </div>
                 </>

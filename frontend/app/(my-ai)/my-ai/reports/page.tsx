@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { getMyAiReports, getMyAiReport, AiReport } from '@/lib/api';
 import Icon from '@/components/Icon';
+import ReportBasis from '@/components/my-ai/ReportBasis';
 import { usePhoneDetail } from '@/hooks/usePhoneDetail';
 import { clickable } from '@/lib/clickable';
 
@@ -287,7 +288,7 @@ export default function ReportsPage() {
             <div data-scroll style={s.detailContent}>
               {detailLoading
                 ? <div style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', padding: '20px 0' }}>불러오는 중...</div>
-                : <MdView content={detailContent} />
+                : <><ReportBasis report={selected} /><MdView content={detailContent} /></>
               }
             </div>
           </div>

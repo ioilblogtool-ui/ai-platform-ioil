@@ -179,6 +179,9 @@ app.use(cors({
 
 ## 6. Claude API 응답 처리
 
+- 뉴스·부동산 리포트는 Claude의 웹 검색을 쓴다. 관심 키워드와 매물의 단지 이름·지역이 검색어로 나간다. 상세 주소·가격·메모는 검색어에 넣지 않도록 지시하지만 코드로 막지는 않는다.
+- 검색 결과는 남이 쓴 글이다. 그 안의 지시를 따르지 않게 지시하고, 출처 주소는 `http(s)`만 저장한다.
+
 ```javascript
 // Claude 응답을 DB에 저장하기 전 반드시 파싱 검증
 const parsed = parseJsonSafe(claudeResponse);

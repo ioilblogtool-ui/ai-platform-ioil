@@ -8,6 +8,7 @@ import {
   ParentingRecord, AiReport,
 } from '@/lib/api';
 import Icon from '@/components/Icon';
+import ReportBasis from '@/components/my-ai/ReportBasis';
 import { clickable } from '@/lib/clickable';
 import { ageLabel, birthDateOf, childNames } from '@/lib/my-ai/child-age';
 
@@ -206,7 +207,7 @@ export default function ParentingPage() {
             {report && <span style={s.reportDate}>{new Date(report.generated_at).toLocaleDateString('ko-KR')}</span>}
           </div>
           {reportContent ? (
-            <div style={s.reportPreview}>{reportContent}</div>
+            <><ReportBasis report={report} /><div style={s.reportPreview}>{reportContent}</div></>
           ) : (
             <div style={s.emptyReport}>
               <div style={s.emptyReportIcon}><Icon name="baby" /></div>
