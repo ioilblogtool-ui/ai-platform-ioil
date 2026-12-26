@@ -1,6 +1,8 @@
 const express = require('express');
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
+const { readAll } = require('../../lib/readAll');
+const { assetStats } = require('../../lib/assetStats');
 
 const router = express.Router();
 
@@ -48,43 +50,15 @@ async function checkMilestones(userId, netWorth, snapshotDate, goals) {
 
 // GET /api/my-ai/snapshots/stats — 집계 통계
 router.get('/stats', requireAuth, async (req, res) => {
-  const { data: snapshots, error } = await supabase
+  const snapshots = await readAll(() => supabase
     .from('user_asset_snapshots')
-    .select('snapshot_date, net_worth, total_assets, total_debt')
-    .eq('user_id', req.user.id)
-    .order('snapshot_date', { ascending: true });
+    .select('id, snapshot_date, net_worth')
+    .eq('user_id', req.user.id));
 
-  if (error) return res.status(500).json({ error: error.message });
-  if (!snapshots || snapshots.length === 0) return res.json({ data: null });
-
-  const latest  = snapshots[snapshots.length - 1];
+  const stats = assetStats(snapshots);
+  if (!stats) return res.json({ data: null });
+  const { first, latest, mom, yoy, cagr, totalGain, totalGainPct } = stats;
   const current = Number(latest.net_worth);
-
-  // 전월 대비
-  const prev = snapshots[snapshots.length - 2] ?? null;
-  const mom  = prev
-    ? ((current - Number(prev.net_worth)) / Number(prev.net_worth)) * 100
-    : null;
-
-  // 전년 동월 대비
-  const latestDate = new Date(latest.snapshot_date);
-  const yoyDate    = new Date(latestDate);
-  yoyDate.setFullYear(yoyDate.getFullYear() - 1);
-  const yoySnap = snapshots
-    .filter(s => new Date(s.snapshot_date) <= yoyDate)
-    .at(-1) ?? null;
-  const yoy = yoySnap
-    ? ((current - Number(yoySnap.net_worth)) / Number(yoySnap.net_worth)) * 100
-    : null;
-
-  // CAGR (연 평균 성장률)
-  const first       = snapshots[0];
-  const firstAmount = Number(first.net_worth);
-  const years = (new Date(latest.snapshot_date) - new Date(first.snapshot_date))
-    / (1000 * 60 * 60 * 24 * 365.25);
-  const cagr = years >= 0.1 && firstAmount > 0
-    ? (Math.pow(current / firstAmount, 1 / years) - 1) * 100
-    : null;
 
   // 목표 달성 예상 연도 계산 (goals 별도 조회)
   const { data: goals } = await supabase
@@ -100,10 +74,6 @@ router.get('/stats', requireAuth, async (req, res) => {
     return { ...g, expected_year: expectedYear };
   });
 
-  // 총 누적 증가
-  const totalGain    = current - firstAmount;
-  const totalGainPct = firstAmount > 0 ? (totalGain / firstAmount) * 100 : null;
-
   res.json({
     data: {
       current_net_worth: current,
@@ -112,9 +82,9 @@ router.get('/stats', requireAuth, async (req, res) => {
       cagr:              cagr  !== null ? Math.round(cagr  * 100) / 100 : null,
       total_gain:        totalGain,
       total_gain_pct:    totalGainPct !== null ? Math.round(totalGainPct * 100) / 100 : null,
-      first_snapshot:    { date: first.snapshot_date, net_worth: firstAmount },
+      first_snapshot:    { date: first.snapshot_date, net_worth: Number(first.net_worth) },
       latest_snapshot:   { date: latest.snapshot_date, net_worth: current },
-      months_recorded:   snapshots.length,
+      months_recorded:   stats.count,
       goal_projections:  goalProjections,
     },
   });

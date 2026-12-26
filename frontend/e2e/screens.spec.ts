@@ -12,7 +12,7 @@ const cors = {
   'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE',
 };
 
-type Call = { method: string; path: string; body: any };
+type Call = { method: string; path: string; query: URLSearchParams; body: any };
 type Reply = (call: Call) => unknown | Promise<unknown>;
 
 /** `메서드 경로` → 응답. 등록하지 않은 요청은 진짜 E2E 백엔드로 간다. 받은 요청 목록을 돌려준다 */
@@ -20,10 +20,10 @@ async function mockApi(page: Page, replies: Record<string, Reply>) {
   const calls: Call[] = [];
   await page.route(`${API_URL}/**`, async (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const { pathname: path, searchParams: query } = new URL(request.url());
     const reply = replies[`${request.method()} ${path}`];
     if (!reply) return route.fallback();
-    const call = { method: request.method(), path, body: request.postDataJSON() };
+    const call = { method: request.method(), path, query, body: request.postDataJSON() };
     calls.push(call);
     try {
       await route.fulfill({ status: 200, headers: cors, json: await reply(call) });
@@ -174,4 +174,96 @@ test('부동산: 지운 칸은 null로 보낸다', async ({ page }) => {
   await expect.poll(() => calls.find((c) => c.method === 'PUT')?.body).toEqual({
     name: '가상 매물', address: null, area_sqm: null, interest: 'buy', price: 100, note: null,
   });
+});
+
+const planItem = { id: 'c1', title: '가상 콘텐츠', status: 'idea', content_type: 'report', category: '생활' };
+const planReplies = {
+  'GET /api/contents/c1': () => planItem,
+  'GET /api/ideas': () => [],
+};
+
+test('기획 문서를 불러오지 못하면 빈 편집기 대신 오류를 보이고, 다시 시도하면 열린다', async ({ page }) => {
+  let fail = true;
+  const calls = await mockApi(page, {
+    ...planReplies,
+    'GET /api/documents': () => { if (fail) throw new Error('fail'); return { data: [{ id: 'd1', content: '저장된 기획', status: 'draft', version: 'v1' }] }; },
+    'GET /api/jobs': () => ({ data: [] }),
+  });
+  await page.goto('/contents/c1/plan');
+  await expect(page.getByText('기획 문서를 불러오지 못했습니다')).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0); // 저장하면 문서가 하나 더 생긴다
+  fail = false;
+  await page.getByRole('button', { name: '다시 시도' }).click();
+  await expect(page.getByRole('textbox')).toHaveValue('저장된 기획');
+  expect(calls.filter((c) => c.method === 'POST')).toEqual([]);
+});
+
+test('문서가 이미 있어도 다시 생성 중이면 그 작업에 이어 붙고, 끝나면 새 문서를 보인다', async ({ page }) => {
+  let done = false;
+  await mockApi(page, {
+    ...planReplies,
+    'GET /api/documents': () => ({ data: [{ id: 'd1', content: done ? '새 기획' : '예전 기획', status: 'draft', version: 'v1' }] }),
+    'GET /api/jobs': () => ({ data: [
+      { id: 'j0', job_type: 'design_gen', status: 'running' },
+      { id: 'j1', job_type: 'plan_gen', status: done ? 'done' : 'running' },
+    ] }),
+    'GET /api/jobs/j1': () => ({ id: 'j1', status: done ? 'done' : 'running' }),
+  });
+  await page.goto('/contents/c1/plan');
+  await expect(page.getByText('기획 문서를 생성 중입니다...')).toBeVisible();
+  await expect(page.getByRole('button', { name: '생성 중' })).toBeDisabled();
+  done = true;
+  await expect(page.getByRole('textbox')).toHaveValue('새 기획');
+});
+
+test('목록을 불러오지 못하면 비었다고 하지 않는다 (작업·배포·템플릿·프롬프트·대시보드)', async ({ page }) => {
+  const fail = () => { throw new Error('fail'); };
+  await mockApi(page, Object.fromEntries(
+    ['jobs', 'jobs/stats', 'deployments', 'templates', 'prompts', 'contents', 'contents/stats', 'documents'].map((p) => [`GET /api/${p}`, fail]),
+  ));
+  for (const [path, message, empty] of [
+    ['/jobs', '작업을 불러오지 못했습니다', '작업이 없습니다'],
+    ['/deployments', '배포 이력을 불러오지 못했습니다', '배포 이력이 없습니다'],
+    ['/templates', '템플릿을 불러오지 못했습니다', '템플릿이 없습니다'],
+    ['/prompt-library', '프롬프트를 불러오지 못했습니다', '프롬프트가 없습니다'],
+    ['/dashboard', '일부 정보를 불러오지 못했습니다', '실패한 작업이 없습니다'],
+  ]) {
+    await page.goto(path);
+    await expect(page.getByText(message)).toBeVisible();
+    await expect(page.getByText(empty)).toHaveCount(0);
+  }
+});
+
+test('가계부: 달을 빠르게 옮기면 먼저 부른 달의 늦은 응답이 지금 달을 덮지 않는다', async ({ page }) => {
+  const slow = deferred<unknown>();
+  let firstMonth: string | null = null;
+  const month = (memo: string) => ({ data: [{ id: memo, record_type: 'expense', category: '식비', amount: 1000, memo, recorded_at: '2026-01-05' }], summary: { income: 0, expense: 1000, balance: -1000 } });
+  await mockApi(page, {
+    'GET /api/my-ai/modules': () => ({ data: [{ module_key: 'budget', is_active: true }] }),
+    'GET /api/my-ai/budget': ({ query }) => {
+      firstMonth ??= query.get('month');
+      return query.get('month') === firstMonth ? slow.promise : month('지금 달 내역');
+    },
+    'GET /api/my-ai/budget/compare': () => ({ prev: { income: 0, expense: 0, balance: 0 }, lastYear: { income: 0, expense: 0, balance: 0 } }),
+    'GET /api/my-ai/reports': () => ({ data: [] }),
+  });
+  const started = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/my-ai/budget');
+  await page.goto('/my-ai/budget');
+  await started;
+  await page.getByRole('button', { name: '‹' }).click();
+  await expect(page.getByText('지금 달 내역')).toBeVisible();
+  slow.resolve(month('늦은 달 내역'));
+  await page.waitForTimeout(500);
+  await expect(page.getByText('늦은 달 내역')).toHaveCount(0);
+  await expect(page.getByText('지금 달 내역')).toBeVisible();
+});
+
+test('모든 화면에 끼워 넣기를 막는 보안 헤더가 붙는다', async ({ request }) => {
+  for (const path of ['/auth', '/chat']) {
+    const headers = (await request.get(`${BASE_URL}${path}`)).headers();
+    expect(headers['x-frame-options']).toBe('DENY');
+    expect(headers['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['x-powered-by']).toBeUndefined();
+  }
 });

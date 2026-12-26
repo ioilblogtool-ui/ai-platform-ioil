@@ -6,6 +6,7 @@ const { logActivity } = require('../lib/activity');
 const { pickIdeaFields } = require('../lib/ideaFields');
 const { parseJsonSafe } = require('../lib/parseJsonSafe');
 const { askClaude } = require('../lib/claude');
+const { readAll } = require('../lib/readAll');
 const { canTransition, allowedTransitions } = require('../lib/contentStatus');
 const {
   buildAutoIdeaContext,
@@ -38,20 +39,9 @@ router.get('/', requireAuth, async (req, res) => {
 
 // GET /api/contents/stats  — Dashboard KPI
 router.get('/stats', requireAuth, async (req, res) => {
-  const { data, error } = await supabase.rpc('get_content_stats', { p_user_id: req.user.id });
-  if (error) {
-    // RPC 없으면 fallback
-    const { data: rows, error: e2 } = await supabase
-      .from('content_items')
-      .select('status')
-      .eq('user_id', req.user.id);
-    if (e2) return res.status(500).json({ error: e2.message });
-    const counts = {};
-    for (const row of rows) counts[row.status] = (counts[row.status] || 0) + 1;
-    return res.json(counts);
-  }
+  const rows = await readAll(() => supabase.from('content_items').select('id, status').eq('user_id', req.user.id));
   const counts = {};
-  for (const row of data) counts[row.status] = Number(row.count);
+  for (const row of rows) counts[row.status] = (counts[row.status] || 0) + 1;
   res.json(counts);
 });
 

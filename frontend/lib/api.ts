@@ -1,5 +1,6 @@
 import type { ChatModelKey } from './chat-models';
 import type { AiUsage } from './ai-usage';
+import type { HomeServices } from './portal';
 import type { Mark, RecruitCriteria, RecruitData, RecruitStatus } from './my-ai/recruit';
 import type { CbCase, CbEvent, CbImprovement, CbRetro, CbSummary, CbVersion, CodeLists } from './casebook/format';
 
@@ -187,6 +188,11 @@ export async function getContents(params?: {
   offset?: number;
 }) {
   return apiFetch(`/api/contents${buildQuery(params)}`);
+}
+
+/** 통합 홈: 오늘 확인할 것과 서비스별 개수 */
+export async function getHome(): Promise<{ data: { services: HomeServices } }> {
+  return apiFetch('/api/home');
 }
 
 export async function getContentStats() {

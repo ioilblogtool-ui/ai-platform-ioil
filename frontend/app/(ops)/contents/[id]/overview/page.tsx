@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { getContent, transitionContent, getContentIdeas, getActivity } from '@/lib/api';
-import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
+import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import { CONTENT_STATUS, DeployStatusDot, StatusText } from '@/components/StatusBadge';
 import { DocStatusBadge } from '@/components/StatusBadge';
@@ -31,6 +31,7 @@ export default function ContentOverviewPage() {
   const [topIdea, setTopIdea] = useState<any>(null);
   const [autoScores, setAutoScores] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [transitioning, setTransitioning] = useState(false);
 
   useEffect(() => { loadContent(); }, [id]);
@@ -48,7 +49,8 @@ export default function ContentOverviewPage() {
         getContentIdeas(id),
         getActivity({ content_item_id: id, limit: 50 }),
       ]);
-      if (c.status === 'fulfilled') setContent(c.value);
+      if (c.status === 'fulfilled') { setContent(c.value); setLoadError(''); }
+      else setLoadError(c.reason?.message || '잠시 후 다시 시도하세요');
       if (ideas.status === 'fulfilled') {
         const list = Array.isArray(ideas.value) ? ideas.value : [];
         setTopIdea(list.find((i: any) => i.is_selected) || list[0] || null);
@@ -74,6 +76,9 @@ export default function ContentOverviewPage() {
   }
 
   if (loading) return <LoadingState />;
+  if (!content && loadError) {
+    return <div style={{ padding: '24px 32px 40px' }}><Card><LoadError what="콘텐츠를" message={loadError} onRetry={loadContent} /></Card></div>;
+  }
   if (!content) return <div style={{ padding: 40, color: 'var(--text-muted)' }}>콘텐츠를 찾을 수 없습니다.</div>;
 
   // notes 파싱

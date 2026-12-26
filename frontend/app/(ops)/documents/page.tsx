@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { getDocuments, deleteDocument } from '@/lib/api';
 import { loadAllPages } from '@/lib/all-pages';
-import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
+import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import { DOC_STATUS, DocStatusBadge } from '@/components/StatusBadge';
 import PageHeader from '@/components/PageHeader';
@@ -143,10 +143,7 @@ export default function DocumentsPage() {
           </Card>
         ) : loadError ? (
           <Card>
-            <div role="alert" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, fontSize: 13, color: 'var(--danger)' }}>
-              문서를 불러오지 못했습니다: {loadError}
-              <Button size="sm" onClick={loadDocs}><Icon name="refresh" /> 다시 시도</Button>
-            </div>
+            <LoadError what="문서를" message={loadError} onRetry={loadDocs} />
           </Card>
         ) : filtered.length === 0 ? (
           <Card><EmptyState icon="file" text={docs.length === 0 ? '문서가 없습니다' : '조건에 맞는 문서가 없습니다'} /></Card>

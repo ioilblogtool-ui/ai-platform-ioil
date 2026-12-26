@@ -31,4 +31,16 @@ async function expireStaleJobs(userId, now = Date.now()) {
   if (error) console.error('[jobs] 끊긴 작업 정리 실패:', error.message);
 }
 
-module.exports = { STALE_MS, keepAlive, expireStaleJobs };
+/** 이 콘텐츠에서 지금 도는 같은 종류의 작업. 없으면 null (끊긴 작업은 먼저 정리한다) */
+async function findActiveJob(userId, contentItemId, jobType) {
+  await expireStaleJobs(userId);
+  const { data, error } = await supabase.from('generation_jobs')
+    .select('id, status')
+    .eq('user_id', userId).eq('content_item_id', contentItemId).eq('job_type', jobType)
+    .in('status', ['queued', 'running'])
+    .order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+module.exports = { STALE_MS, keepAlive, expireStaleJobs, findActiveJob };

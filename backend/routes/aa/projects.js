@@ -3,6 +3,7 @@
 // user_id·project_id는 항상 req.user.id·req.project.id에서 채운다 (요청 본문 값은 쓰지 않음).
 const express = require('express');
 const supabase = require('../../lib/supabase');
+const { readAll } = require('../../lib/readAll');
 const { requireAuth } = require('../../middleware/auth');
 const { loadProject } = require('../../middleware/aa-project');
 const { sendError, wrap } = require('../../lib/aa/errors');
@@ -107,13 +108,12 @@ router.get('/', wrap(async (req, res) => {
   // 프로젝트별 최신 버전 (Sprint 6) — model은 읽지 않는다
   const latest = new Map();
   if (ids.length) {
-    const { data: rows, error: vErr } = await supabase
+    const rows = await readAll(() => supabase
       .from('aa_architecture_versions')
       .select('project_id, id, label, version_no, created_at')
       .eq('user_id', req.user.id)
       .in('project_id', ids)
-      .order('version_no', { ascending: false });
-    if (vErr) throw vErr;
+      .order('version_no', { ascending: false }));
     for (const r of rows) if (!latest.has(r.project_id)) latest.set(r.project_id, { id: r.id, label: r.label, createdAt: r.created_at });
   }
 

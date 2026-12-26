@@ -3,6 +3,7 @@
 // 버전은 불변이다. 발행은 RPC aa_publish_version 1회, 복원은 aa_restore_version 1회.
 const express = require('express');
 const supabase = require('../../lib/supabase');
+const { readAll } = require('../../lib/readAll');
 const { sendError, wrap, UUID_RE } = require('../../lib/aa/errors');
 const { scanForSecrets } = require('../../lib/aa/sensitive-scan');
 const { modelHash } = require('../../lib/aa/model-canon');
@@ -32,12 +33,9 @@ async function loadDraft(req) {
 }
 
 async function loadRequirements(req) {
-  const { data, error } = await supabase.from('aa_requirements')
+  return readAll(() => supabase.from('aa_requirements')
     .select(`id, status, ${FIELDS.join(', ')}`)
-    .eq('project_id', req.project.id).eq('user_id', req.user.id)
-    .limit(5000);
-  if (error) throw error;
-  return data;
+    .eq('project_id', req.project.id).eq('user_id', req.user.id));
 }
 
 /** 최신 버전 (model 포함 여부 선택) */
@@ -51,9 +49,8 @@ async function loadLatest(req, { withModel = false } = {}) {
 }
 
 async function loadLabels(req) {
-  const { data, error } = await supabase.from('aa_architecture_versions').select('label')
-    .eq('project_id', req.project.id).eq('user_id', req.user.id);
-  if (error) throw error;
+  const data = await readAll(() => supabase.from('aa_architecture_versions').select('id, label')
+    .eq('project_id', req.project.id).eq('user_id', req.user.id));
   return new Set(data.map((r) => r.label));
 }
 

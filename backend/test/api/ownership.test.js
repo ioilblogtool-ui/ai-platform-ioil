@@ -39,6 +39,7 @@ test('대조군: A는 자기 데이터를 조회할 수 있다', async () => {
     ['get', `/api/git?content_item_id=${A.item}`],
     ['get', `/api/my-ai/reports/${A.report}`],
     ['get', `/api/casebook/cases/${A.cbCase}`],
+    ['get', '/api/home'],
   ];
   for (const [method, path] of checks) {
     const res = await send(method, path);

@@ -17,7 +17,7 @@
 | AI | Anthropic Claude API (기본 `claude-sonnet-5-5`, 채팅은 빠름·기본·깊게 선택) |
 | Deploy | Railway Railpack (backend) / Vercel (frontend) |
 
-`/`는 `/portal`로 이동한다. 포털에서 Content Ops, 나만의 AI, AA Workbench, Casebook을 선택한다. 개인 대시보드 라우트는 `frontend/app/(my-ai)/`, API는 `backend/routes/my-ai/`에 있다. AA Workbench(아키텍처 설계 도구)는 아래 "AA Workbench" 절을 본다. 설치 순서는 [README](README.md)를 참조한다.
+`/`는 통합 홈인 `/portal`로 이동한다. 네 서비스에서 오늘 확인할 것을 모아 보여 주고, 여기서 Content Ops, 나만의 AI, AA Workbench, Casebook을 선택한다. 개인 대시보드 라우트는 `frontend/app/(my-ai)/`, API는 `backend/routes/my-ai/`에 있다. AA Workbench(아키텍처 설계 도구)는 아래 "AA Workbench" 절을 본다. 설치 순서는 [README](README.md)를 참조한다.
 
 ---
 
@@ -202,6 +202,11 @@ AI 응답을 insert에 그대로 펼쳐 넣지 않는다 (`content_item_id` 등�
 - 호출할 때 `userId`와 `feature`를 반드시 넘긴다. `lib/claude.js`가 호출마다 `ai_usage`에 사용량을 남긴다 (아래 AI 사용량)
 - 채팅 요청의 `model`은 `fast`·`basic`·`deep`만 받는다. 없으면 `basic`, 다른 값은 400
 
+### 통합 홈 (`/portal`, `GET /api/home`)
+- 무엇을 보여 줄지는 `backend/lib/home.js`(순수 함수), 조회는 `routes/home.js`, 순서·문구·이동할 주소는 `frontend/lib/portal.ts`의 `KINDS`
+- 서비스마다 따로 불러오고 실패한 서비스는 `null`로 보낸다 (나머지는 그대로 보인다)
+- 금액과 메모 내용은 보이지 않는다. Casebook 개선과 새 추천 공고는 개수만 보여 준다
+
 ### AI 사용량 (`/ai-usage`, `GET /api/ai-usage`)
 - `ai_usage`: 호출마다 사용자·기능·모델·입력/출력 토큰·시각 한 행. 프롬프트·응답·콘텐츠 ID는 넣지 않는다. 기록에 실패해도 로그만 남기고 AI 기능은 계속한다 (`lib/aiUsageLog.js`)
 - 기능 목록은 `lib/aiUsage.js`의 `AI_FEATURES`. Claude를 부르는 기능을 더하면 여기에 이름을 더하고 `test/api/aiUsage.test.js`에 케이스를 추가한다
@@ -267,6 +272,11 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 입력 규칙은 `backend/lib/casebook/rules.js` 한 곳: 메모(회고·method_note·change_note) 300자 + 이메일·전화번호 형태 거부, 코드 칸은 사용자 `cb_settings.codes`의 목록에 있어야 함, 개선 상태 `proposed → approved → applied → verified` 한 단계씩(applied·verified는 반영 버전 필수)
 - 코드 값은 하드코딩하지 않는다. 저장소가 공개라 실제 코드·라벨은 운영 DB의 `cb_settings`(화면: `/casebook/settings`)에만 넣는다. 원문·개인정보 칸은 만들지 않는다
 - DB `cb_*` (`supabase/migrations/*_casebook.sql`)는 API 전용. `cb_scores`는 P2용 테이블만 있다
+
+### 조회 규칙
+- Supabase는 한 번에 1,000행만 돌려주고 넘으면 오류 없이 자른다. 합계를 내거나 전체를 보여 주는 조회는 `backend/lib/readAll.js`의 `readAll()`로 읽는다 (`id`를 select에 넣는다). 테스트의 가짜 Supabase도 1,000행에서 자른다
+- 화면에서 불러오기에 실패하면 빈 목록(`EmptyState`)이 아니라 `Card.tsx`의 `LoadError`를 보인다. 필터·달을 바꿔 다시 부르는 화면은 `hooks/useLatest.ts`로 늦은 응답을 버린다
+- 자산 증감률(전월·전년 동월·CAGR)은 `backend/lib/assetStats.js` 한 곳에서 계산한다 (자산 화면과 AI 리포트가 같은 숫자)
 
 ### 콘텐츠 유사도 체크 (POST /api/contents/check-similarity)
 - 새 콘텐츠 등록 전 자동 실행
