@@ -1,0 +1,276 @@
+{
+  "patternId": "rag",
+  "version": 1,
+  "minRegistryVersion": 7,
+  "order": 4,
+  "name": "RAG",
+  "viewType": "logical",
+  "category": "AI",
+  "summary": "사내 문서를 찾아 근거와 함께 답하는 구조",
+  "purpose": "질문과 관련된 문서를 먼저 찾아 모델에 함께 넘겨, 모델이 모르는 사내 내용도 근거를 붙여 답하게 합니다.",
+  "prerequisites": [ "답의 근거가 될 문서가 있고 최신으로 관리됩니다.", "문서마다 볼 수 있는 사람을 구분할 수 있습니다." ],
+  "pros": [ "모델을 다시 학습하지 않고 문서만 바꾸면 답이 바뀝니다.", "답에 출처를 붙여 확인할 수 있습니다." ],
+  "cons": [ "검색이 틀리면 답도 틀립니다.", "문서 분할, 임베딩, 색인을 계속 운영해야 합니다." ],
+  "alternatives": [
+    { "role": "Vector DB", "technologies": [ "pgvector", "OpenSearch", "Milvus", "Qdrant" ] },
+    { "role": "검색·답변 구성", "technologies": [ "LangChain", "LlamaIndex", "Spring AI" ] },
+    { "role": "색인 작업", "technologies": [ "Apache Airflow", "Spring Batch" ] }
+  ],
+  "failures": [ "권한이 없는 문서가 검색되어 답변에 섞입니다.", "색인이 밀려 지난 문서로 답합니다.", "임베딩 모델을 바꾼 뒤 다시 색인하지 않아 검색 품질이 떨어집니다." ],
+  "requirements": [
+    {
+      "key": "answer_time",
+      "title": "답변 시작 시간",
+      "category": "performance",
+      "target": "p95 5초 이내",
+      "metric": "질문부터 첫 글자까지의 시간 p95",
+      "priority": "should",
+      "description": "검색과 모델 응답 시작을 합친 목표입니다.",
+      "appliesTo": [ "cmp_api", "cmp_retriever", "cmp_model" ]
+    },
+    {
+      "key": "grounding",
+      "title": "근거 있는 답변 비율",
+      "category": "other",
+      "target": "평가 질문의 90% 이상",
+      "metric": "평가 질문 묶음에서 출처가 답을 뒷받침한 비율",
+      "priority": "must",
+      "description": "질문 묶음을 정해 문서나 모델을 바꿀 때마다 잽니다.",
+      "appliesTo": [ "cmp_retriever", "cmp_model" ]
+    },
+    {
+      "key": "acl",
+      "title": "문서 권한 적용",
+      "category": "security",
+      "target": "권한 없는 문서 노출 0건",
+      "metric": "권한 시험 질문의 노출 건수",
+      "priority": "must",
+      "description": "검색 단계에서 질문한 사람의 권한으로 거릅니다.",
+      "appliesTo": [ "cmp_retriever", "cmp_vector" ]
+    },
+    {
+      "key": "freshness",
+      "title": "문서 반영 시간",
+      "category": "operability",
+      "target": "변경 후 24시간 이내",
+      "metric": "문서 변경부터 검색 가능까지의 시간",
+      "priority": "should",
+      "description": "바뀌거나 지운 문서가 검색에 반영되기까지의 목표입니다.",
+      "appliesTo": [ "cmp_ingest" ]
+    }
+  ],
+  "checklist": [
+    "검색할 때 문서 권한으로 거른다",
+    "지운 문서가 색인에서도 지워진다",
+    "평가 질문 묶음과 합격 기준이 있다",
+    "근거를 찾지 못했을 때의 답변을 정했다",
+    "문서 안의 지시문을 모델이 따르지 않게 했다",
+    "임베딩 모델을 바꿀 때 다시 색인하는 절차가 있다"
+  ],
+  "modelFragment": {
+    "schemaVersion": 1,
+    "components": {
+      "cmp_web": {
+        "id": "cmp_web",
+        "type": "client",
+        "layer": "logical",
+        "name": "질문 화면",
+        "properties": { "channel": "web" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_api": {
+        "id": "cmp_api",
+        "type": "service",
+        "layer": "logical",
+        "name": "답변 API",
+        "technology": "FastAPI",
+        "properties": { "stateless": true },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_retriever": {
+        "id": "cmp_retriever",
+        "type": "ai.retriever",
+        "layer": "logical",
+        "name": "문서 검색",
+        "technology": "LlamaIndex",
+        "properties": { "search": "hybrid", "topK": 8, "rerank": true },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_model": {
+        "id": "cmp_model",
+        "type": "ai.model",
+        "layer": "logical",
+        "name": "답변 모델",
+        "technology": "Amazon Bedrock",
+        "properties": { "hosting": "managed" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_docs": {
+        "id": "cmp_docs",
+        "type": "storage",
+        "layer": "logical",
+        "name": "원본 문서",
+        "technology": "Amazon S3",
+        "properties": { "kind": "object" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_ingest": {
+        "id": "cmp_ingest",
+        "type": "data.etl",
+        "layer": "logical",
+        "name": "문서 색인",
+        "technology": "Apache Airflow",
+        "properties": { "schedule": "0 2 * * *", "mode": "incremental" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_embed": {
+        "id": "cmp_embed",
+        "type": "ai.model",
+        "layer": "logical",
+        "name": "임베딩 모델",
+        "technology": "Amazon Bedrock",
+        "properties": { "hosting": "managed" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_vector": {
+        "id": "cmp_vector",
+        "type": "ai.vector_db",
+        "layer": "logical",
+        "name": "문서 벡터",
+        "technology": "pgvector",
+        "properties": { "index": "HNSW" },
+        "requirementIds": [],
+        "decisionIds": []
+      }
+    },
+    "relations": {
+      "rel_web_api": {
+        "id": "rel_web_api",
+        "type": "calls",
+        "from": "cmp_web",
+        "to": "cmp_api",
+        "protocol": "HTTPS",
+        "mode": "sync",
+        "timeoutMs": 60000,
+        "onFailure": "propagate",
+        "credential": "jwt-bearer",
+        "requirementIds": []
+      },
+      "rel_api_retriever": {
+        "id": "rel_api_retriever",
+        "type": "calls",
+        "from": "cmp_api",
+        "to": "cmp_retriever",
+        "protocol": "HTTP",
+        "mode": "sync",
+        "timeoutMs": 3000,
+        "onFailure": "propagate",
+        "requirementIds": []
+      },
+      "rel_api_model": {
+        "id": "rel_api_model",
+        "type": "calls",
+        "from": "cmp_api",
+        "to": "cmp_model",
+        "protocol": "HTTPS",
+        "mode": "sync",
+        "label": "질문 + 근거",
+        "timeoutMs": 50000,
+        "retry": { "max": 1, "backoff": "exponential" },
+        "onFailure": "propagate",
+        "credential": "service-role",
+        "requirementIds": []
+      },
+      "rel_retriever_vector": {
+        "id": "rel_retriever_vector",
+        "type": "calls",
+        "from": "cmp_retriever",
+        "to": "cmp_vector",
+        "protocol": "JDBC",
+        "mode": "sync",
+        "label": "권한 조건 검색",
+        "timeoutMs": 2000,
+        "onFailure": "propagate",
+        "requirementIds": []
+      },
+      "rel_retriever_embed": {
+        "id": "rel_retriever_embed",
+        "type": "calls",
+        "from": "cmp_retriever",
+        "to": "cmp_embed",
+        "protocol": "HTTPS",
+        "mode": "sync",
+        "label": "질문 임베딩",
+        "timeoutMs": 2000,
+        "onFailure": "propagate",
+        "requirementIds": []
+      },
+      "rel_docs_ingest": {
+        "id": "rel_docs_ingest",
+        "type": "calls",
+        "from": "cmp_docs",
+        "to": "cmp_ingest",
+        "protocol": "HTTPS",
+        "mode": "async",
+        "label": "바뀐 문서",
+        "requirementIds": []
+      },
+      "rel_ingest_embed": {
+        "id": "rel_ingest_embed",
+        "type": "calls",
+        "from": "cmp_ingest",
+        "to": "cmp_embed",
+        "protocol": "HTTPS",
+        "mode": "async",
+        "label": "문서 임베딩",
+        "requirementIds": []
+      },
+      "rel_ingest_vector": {
+        "id": "rel_ingest_vector",
+        "type": "calls",
+        "from": "cmp_ingest",
+        "to": "cmp_vector",
+        "protocol": "JDBC",
+        "mode": "async",
+        "label": "저장",
+        "requirementIds": []
+      }
+    },
+    "views": [
+      {
+        "id": "view_logical",
+        "kind": "logical",
+        "name": "Logical",
+        "nodes": [
+          { "id": "nd_query", "kind": "group", "label": "질의", "position": { "x": 493, "y": 51 }, "width": 583, "height": 199 },
+          { "id": "nd_index", "kind": "group", "label": "색인", "position": { "x": 444, "y": 290 }, "width": 646, "height": 188 },
+          { "id": "nd_web", "kind": "component", "componentId": "cmp_web", "position": { "x": 40, "y": 112 } },
+          { "id": "nd_api", "kind": "component", "componentId": "cmp_api", "parentId": "nd_query", "position": { "x": 20, "y": 61 } },
+          { "id": "nd_retriever", "kind": "component", "componentId": "cmp_retriever", "parentId": "nd_query", "position": { "x": 395, "y": 55 } },
+          { "id": "nd_model", "kind": "component", "componentId": "cmp_model", "position": { "x": 1379, "y": 40 } },
+          { "id": "nd_docs", "kind": "component", "componentId": "cmp_docs", "parentId": "nd_index", "position": { "x": 20, "y": 63 } },
+          { "id": "nd_ingest", "kind": "component", "componentId": "cmp_ingest", "parentId": "nd_index", "position": { "x": 458, "y": 44 } },
+          { "id": "nd_embed", "kind": "component", "componentId": "cmp_embed", "position": { "x": 1379, "y": 360 } },
+          { "id": "nd_vector", "kind": "component", "componentId": "cmp_vector", "position": { "x": 1379, "y": 242 } }
+        ],
+        "edges": [
+          { "id": "ed_web_api", "relationId": "rel_web_api" },
+          { "id": "ed_api_retriever", "relationId": "rel_api_retriever" },
+          { "id": "ed_api_model", "relationId": "rel_api_model" },
+          { "id": "ed_retriever_vector", "relationId": "rel_retriever_vector" },
+          { "id": "ed_retriever_embed", "relationId": "rel_retriever_embed" },
+          { "id": "ed_docs_ingest", "relationId": "rel_docs_ingest" },
+          { "id": "ed_ingest_embed", "relationId": "rel_ingest_embed" },
+          { "id": "ed_ingest_vector", "relationId": "rel_ingest_vector" }
+        ]
+      }
+    ]
+  }
+}

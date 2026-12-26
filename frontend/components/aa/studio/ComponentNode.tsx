@@ -4,13 +4,14 @@
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import type { AaComponentFlowNode } from '@/lib/aa/graph-mapper';
 import { NODE_LINE, NODE_WIDTH } from '@/lib/aa/diagram-geometry';
-import { CATEGORY_COLOR, TYPE_FALLBACK } from './palette-meta';
+import { useStudio } from '@/lib/aa/studio-store';
+import { CATEGORY_COLOR, typeMeta } from './palette-meta';
 import { useComponentNoteCounts } from './StudioNotes';
 import Icon from '@/components/Icon';
 
 export default function ComponentNode({ data, selected }: NodeProps<AaComponentFlowNode>) {
   const notes = useComponentNoteCounts(data.componentId);
-  const meta = TYPE_FALLBACK[data.type] ?? { icon: 'component', category: 'application' };
+  const meta = typeMeta(data.type, useStudio((s) => s.registry));
   const color = CATEGORY_COLOR[meta.category] ?? 'var(--text-muted)';
   const edge = selected ? 'var(--text)' : data.warning ? 'var(--warning)' : 'var(--border-strong)';
   const handle: React.CSSProperties = { width: 8, height: 8, background: 'var(--action)', borderStyle: 'solid', borderWidth: 2, borderColor: 'var(--border)' };

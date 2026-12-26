@@ -30,7 +30,7 @@ const TIER_RANK: Record<string, number> = { public: 0, connect: 1, 'internal-lb'
 const isBox = (n: ViewNode) => n.kind === 'group' || (n.kind === 'component' && n.width !== undefined && n.height !== undefined);
 
 /** 노드가 차지하는 크기. 표현 수준을 바꿔도 겹치지 않게 가장 큰 "기술" 기준으로 잡는다 */
-function sizeOf(model: ArchitectureModel, n: ViewNode, registry?: TypeRegistry | null, measured?: Map<string, Size>): Size {
+export function sizeOf(model: ArchitectureModel, n: ViewNode, registry?: TypeRegistry | null, measured?: Map<string, Size>): Size {
   if (isBox(n)) return { width: n.width!, height: n.height! };
   const seen = measured?.get(n.id);
   const c = n.componentId ? model.components[n.componentId] : undefined;
