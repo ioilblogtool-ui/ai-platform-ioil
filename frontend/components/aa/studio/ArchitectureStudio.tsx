@@ -12,6 +12,7 @@ import { flowHighlight } from '@/lib/aa/flow-ops';
 import FlowPanel from './FlowPanel';
 import { edgeMarks, resolveBaseView } from '@/lib/aa/boundary';
 import BoundaryBar, { useBoundaryPrefs } from './BoundaryBar';
+import LayoutBar, { useDisplayPrefs } from './LayoutBar';
 import OpsLayerBar, { hasOpsContent } from './OpsLayerBar';
 import type { RelationLayer } from '@/lib/aa/ops-relations';
 import { shouldWarnOnLeave } from '@/lib/aa/autosave';
@@ -180,6 +181,8 @@ function Studio({ projectId }: { projectId: string }) {
   const warnMap = useMemo(() => new Map(s.placementWarnings.filter((w) => w.viewId === s.viewId && w.nodeId).map((w) => [w.nodeId!, w.message])), [s.placementWarnings, s.viewId]);
   // Sprint 8 (REL-07): 경계·데이터 표시. Logical은 경계 기준 배치안으로 추론
   const boundaryPrefs = useBoundaryPrefs(s.projectId);
+  const display = useDisplayPrefs(s.projectId);
+  const [dragging, setDragging] = useState(false);
   const baseViewId = s.model ? resolveBaseView(s.model, boundaryPrefs.baseViewId) : null;
   const marks = useMemo(() => (s.model && boundaryPrefs.show ? edgeMarks(s.model, s.viewId, baseViewId) : new Map()), [s.model, s.viewId, baseViewId, boundaryPrefs.show]);
   // Sprint 8 (FLW-06): 흐름을 고른 채 Logical이면 참여 노드·그 사이 calls만 강조
@@ -192,7 +195,7 @@ function Studio({ projectId }: { projectId: string }) {
     return next;
   }), []);
   const showOpsBar = Boolean(OPS_UI_ENABLED && s.model && s.panel === 'canvas' && hasOpsContent(s.model, s.viewId));   // Q11: 숨김 빌드에서는 토글 없음(모두 표시)
-  const flow = useMemo(() => (s.model ? toFlow(s.model, s.viewId, selected, warnMap, marks, highlight, showOpsBar ? hiddenLayers : new Set()) : { nodes: [], edges: [] }), [s.model, s.viewId, selected, warnMap, marks, highlight, showOpsBar, hiddenLayers]);
+  const flow = useMemo(() => (s.model ? toFlow(s.model, s.viewId, selected, warnMap, marks, highlight, showOpsBar ? hiddenLayers : new Set(), { level: display.level, registry: s.registry, dragging }) : { nodes: [], edges: [] }), [s.model, s.viewId, selected, warnMap, marks, highlight, showOpsBar, hiddenLayers, display.level, s.registry, dragging]);
 
   // Sprint 8: Trace에서 넘어올 때 ?flow=<id>(빈 값이면 흐름 탭) / ?focus=<componentId> — 처음 모델이 왔을 때 한 번
   const deepLinked = useRef(false);
@@ -266,6 +269,7 @@ function Studio({ projectId }: { projectId: string }) {
 
   // 드래그 종료: 노드 중심이 그룹 안이면 그 그룹으로, 밖이면 그룹에서 뺀다 (같이 끌린 부모가 있으면 부모만 판단)
   const onNodeDragStop = useCallback((_: unknown, _node: Node, dragged: Node[]) => {
+    setDragging(false);
     const ids = new Set(dragged.map((n) => n.id));
     for (const n of dragged) {
       if (n.parentId && ids.has(n.parentId)) continue;
@@ -351,7 +355,7 @@ function Studio({ projectId }: { projectId: string }) {
         </button>}
         <button onClick={() => setInspectorOpen((v) => !v)} title="Inspector 접기·펴기 (])" aria-label="Inspector 접기·펴기" className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"><Icon name="panel-right" /></button>
         </>} />
-      {s.model && s.panel === 'canvas' && <BoundaryBar model={s.model} viewId={s.viewId} baseViewId={baseViewId} prefs={boundaryPrefs} />}
+      {s.model && s.panel === 'canvas' && <BoundaryBar model={s.model} viewId={s.viewId} baseViewId={baseViewId} prefs={boundaryPrefs} right={<LayoutBar prefs={display} edits={edits} />} />}
       {showOpsBar && <OpsLayerBar hidden={hiddenLayers} onToggle={toggleLayer} />}
       {highlight && s.panel === 'canvas' && s.model?.flows?.[s.highlightFlowId!] && (
         <div role="status" data-testid="aa-flow-highlight" style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '4px 14px', fontSize: 12, color: 'var(--text)', background: 'var(--surface-raised)', borderBottom: '1px solid var(--border)' }}>
@@ -467,6 +471,7 @@ function Studio({ projectId }: { projectId: string }) {
               onNodesChange={s.applyNodeChanges}
               onEdgesChange={s.applyEdgeChanges}
               onConnect={s.connect}
+              onNodeDragStart={() => setDragging(true)}
               onNodeDragStop={onNodeDragStop}
               deleteKeyCode={null}
               multiSelectionKeyCode={['Shift', 'Control', 'Meta']}
@@ -475,6 +480,7 @@ function Studio({ projectId }: { projectId: string }) {
               snapToGrid
               snapGrid={[16, 16]}
               fitView
+              minZoom={0.1}
               fitViewOptions={{ maxZoom: 1 }}
             >
               <Background gap={16} />

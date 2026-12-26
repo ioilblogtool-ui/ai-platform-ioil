@@ -24,7 +24,7 @@ export default function ContainerNode({ data, selected, width }: NodeProps<AaCon
   const isZone = data.type === 'dep.zone' || data.type === 'dep.environment';
   const handle: React.CSSProperties = { width: 8, height: 8, background: 'var(--action)', borderStyle: 'solid', borderWidth: 2, borderColor: 'var(--border)' };
 
-  const kind = data.type === 'dep.zone' ? `zone · ${data.trust ?? ''}` : data.tier || data.technology || data.type.replace(/^dep\./, '');
+  const kind = data.brief ? '' : data.type === 'dep.zone' ? `zone · ${data.trust ?? ''}` : data.tier || data.technology || data.type.replace(/^dep\./, '');
   // 합계는 제목줄 오른쪽에. 이름과 함께 들어갈 자리가 없으면 상자 아래쪽에 둔다
   const totalOnTop = Boolean(data.summary) && textWidth(`${data.name}${kind}${data.summary}`, 12) + 70 <= (width ?? 0);
   const total = data.summary && <span data-testid="aa-container-total" title={data.summary} style={{

@@ -28,7 +28,7 @@ export default function ComponentNode({ data, selected }: NodeProps<AaComponentF
         <Icon name={meta.icon} color={color} style={{ flexShrink: 0, marginTop: 1 }} />
         <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{data.name}</span>
       </div>
-      <div style={{ color: 'var(--text-secondary)', fontSize: 12, marginTop: NODE_LINE.gap, lineHeight: `${NODE_LINE.sub}px`, overflowWrap: 'anywhere' }}>{data.technology || data.type}</div>
+      {!data.brief && <div style={{ color: 'var(--text-secondary)', fontSize: 12, marginTop: NODE_LINE.gap, lineHeight: `${NODE_LINE.sub}px`, overflowWrap: 'anywhere' }}>{data.technology || data.type}</div>}
       {data.aiSuggested && <div data-testid="aa-node-ai" title="원문에 없어 AI가 제안한 구성요소입니다" style={{ color: 'var(--warning)', fontSize: 12, marginTop: NODE_LINE.gap, lineHeight: `${NODE_LINE.sub}px` }}><Icon name="sparkles" size={12} /> AI 제안</div>}
       {data.specs?.map((line) => <div key={line} data-testid="aa-node-spec" style={{ color: 'var(--text)', fontSize: 12, marginTop: NODE_LINE.gap, lineHeight: `${NODE_LINE.sub}px`, overflowWrap: 'anywhere' }}>{line}</div>)}
       {data.warning && <div style={{ color: 'var(--warning)', fontSize: 12, marginTop: 3 }}><Icon name="alert" /> {data.warning}</div>}

@@ -1,12 +1,14 @@
 // 도메인 모델 ↔ React Flow nodes/edges 변환 (02 §3.1)
 // 진실의 원천은 도메인 모델이고, React Flow 상태는 표현 계층이다.
 // 런타임 import 없음 (type만) — Node 테스트에서 바로 불러온다.
-import type { Edge, Node } from '@xyflow/react';
-import type { ArchitectureModel, Component, Relation, View, ViewNode } from './architecture-types';
+import type { Edge, MarkerType, Node } from '@xyflow/react';
+import type { ArchitectureModel, Component, Relation, TypeRegistry, View, ViewNode } from './architecture-types';
 import type { EdgeMark } from './boundary';
 import { isAiSuggested } from './ai-suggestion.ts';
-import { boxTotals, specLines } from './aws-capacity.ts';
-import { componentSize, labelSize, placeLabels, subLines, type LabelSpot, type Rect } from './diagram-geometry.ts';
+import { boxTotals } from './aws-capacity.ts';
+import { detailLines, nodeSize, type DetailLevel } from './detail-level.ts';
+import { labelSize, placeLabels, type LabelSpot, type Rect } from './diagram-geometry.ts';
+import { cachedRoutes, pointOnPath, type Point } from './edge-routes.ts';
 import { isOpsRelationType, OPS_RELATION_LABEL, relationLayer, type RelationLayer } from './ops-relations.ts';
 
 export type ComponentNodeData = {
@@ -16,6 +18,8 @@ export type ComponentNodeData = {
   technology?: string;
   /** AWS 자원의 사양 (규격 × 대수 등), 한 줄씩 */
   specs?: string[];
+  /** 개요 수준: 기술·타입 줄을 숨긴다 */
+  brief?: boolean;
   /** V11 경고 (Sprint 7): 배치안의 Process가 VM·Platform 밖에 있음 */
   warning?: string;
   /** Sprint 8 (VIEW-05): 이 컴포넌트가 놓인 View 수가 2 이상이면 그 수 (⧉ 표시) */
@@ -51,15 +55,19 @@ export type RelationEdgeData = {
   /** 선 위에 쓰는 글자와, 상자·다른 글자를 피한 자리 */
   text?: string;
   spot?: LabelSpot;
+  /** 직각선이 지나는 점 (절대 좌표). 저장하지 않고 매번 계산한다 */
+  path?: Point[];
 };
 export type AaFlowEdge = Edge<RelationEdgeData, 'relation'>;
 
-/** 선 위에 쓰는 글자: 프로토콜·이름·timeout. 이름이 있으면 뜻이 없는 'Other'는 뺀다 */
-export function relationText(r: Pick<Relation, 'protocol' | 'label' | 'mode' | 'timeoutMs'> & { type?: string }): string {
-  const timeout = r.timeoutMs === undefined ? null : r.timeoutMs % 1000 === 0 ? `${r.timeoutMs / 1000}s` : `${r.timeoutMs}ms`;
+/** 선 위에 쓰는 글자. 상세는 프로토콜·이름, 기술은 timeout·재시도·인증까지. 이름이 있으면 뜻이 없는 'Other'는 뺀다 */
+export function relationText(r: Pick<Relation, 'protocol' | 'label' | 'mode' | 'timeoutMs' | 'retry' | 'credential'> & { type?: string }, level: DetailLevel = 'detail'): string {
+  if (level === 'overview') return '';
+  const technical = level === 'technical';
+  const timeout = !technical || r.timeoutMs === undefined ? null : r.timeoutMs % 1000 === 0 ? `${r.timeoutMs / 1000}s` : `${r.timeoutMs}ms`;
   const parts = isOpsRelationType(r.type)
     ? [OPS_RELATION_LABEL[r.type as keyof typeof OPS_RELATION_LABEL], r.label]
-    : [r.protocol === 'Other' && r.label ? null : r.protocol, r.label, timeout];
+    : [r.protocol === 'Other' && r.label ? null : r.protocol, r.label, timeout, technical && r.retry ? `재시도 ${r.retry.max}회` : null, technical && r.credential && r.credential !== 'none' ? r.credential : null];
   const text = parts.filter(Boolean).join(' · ');
   return text && r.mode === 'async' ? `${text} · async` : text;
 }
@@ -114,6 +122,7 @@ export function toFlow(
   marks: Map<string, EdgeMark> = new Map(),
   highlight: { componentIds: Set<string>; relationIds: Set<string> } | null = null,
   hiddenLayers: ReadonlySet<RelationLayer> = new Set(),
+  { level = 'detail', registry = null, dragging = false }: { level?: DetailLevel; registry?: TypeRegistry | null; dragging?: boolean } = {},
 ): { nodes: AaFlowNode[]; edges: AaFlowEdge[] } {
   const view = getView(model, viewId);
   if (!view) return { nodes: [], edges: [] };
@@ -121,10 +130,11 @@ export function toFlow(
   const groupIds = new Set(view.nodes.filter(isBox).map((n) => n.id));
   const viewCount = new Map<string, number>();
   for (const vv of model.views) for (const cid of new Set(vv.nodes.map((n) => n.componentId).filter(Boolean) as string[])) viewCount.set(cid, (viewCount.get(cid) ?? 0) + 1);
-  const totals = boxTotals(model, view);
+  const totals = level === 'overview' ? new Map<string, string>() : boxTotals(model, view);
+  const brief = level === 'overview' ? { brief: true } : {};
   const nodes: AaFlowNode[] = [];
   const boxes = new Map<string, Rect>();   // 글자 자리를 잡는 데 쓰는 절대 좌표
-  const solid: Rect[] = [];
+  const solid = new Set<string>();
   for (const n of sortParentsFirst(view.nodes)) {
     const base = {
       id: n.id,
@@ -135,14 +145,14 @@ export function toFlow(
     if (n.kind === 'component') {
       const c: Component | undefined = n.componentId ? model.components[n.componentId] : undefined;
       if (!c) continue;
-      const specs = isBox(n) ? [] : specLines(c);
-      const size = componentSize(c.name, c.technology || c.type, (isAiSuggested(c) ? 1 : 0) + specs.reduce((sum, line) => sum + subLines(line).length, 0));
+      const specs = isBox(n) ? [] : detailLines(c, level, registry);
+      const size = nodeSize(c, level, registry);
       const box = { ...absoluteOf(view, n), w: n.width ?? size.width, h: n.height ?? size.height };
       boxes.set(n.id, box);
-      if (!isBox(n)) solid.push(box);
+      if (!isBox(n)) solid.add(n.id);
       const shared = viewCount.get(c.id) ?? 0;
       const dim = highlight && !highlight.componentIds.has(c.id) ? { dimmed: true } : {};
-      const data = { componentId: c.id, name: c.name, type: c.type, technology: c.technology, ...(specs.length ? { specs } : {}), ...(warnings.has(n.id) ? { warning: warnings.get(n.id) } : {}), ...(shared > 1 ? { sharedViews: shared } : {}), ...(isAiSuggested(c) ? { aiSuggested: true } : {}), ...dim };
+      const data = { componentId: c.id, name: c.name, type: c.type, technology: c.technology, ...brief, ...(specs.length ? { specs } : {}), ...(warnings.has(n.id) ? { warning: warnings.get(n.id) } : {}), ...(shared > 1 ? { sharedViews: shared } : {}), ...(isAiSuggested(c) ? { aiSuggested: true } : {}), ...dim };
       if (isBox(n)) {
         const trust = typeof c.properties?.trust === 'string' ? (c.properties.trust as string) : undefined;
         nodes.push({
@@ -154,6 +164,7 @@ export function toFlow(
         nodes.push({ ...base, type: 'component', data });
       }
     } else if (n.kind === 'group') {
+      boxes.set(n.id, { ...absoluteOf(view, n), w: n.width ?? 0, h: n.height ?? 0 });
       nodes.push({
         ...base, type: 'group', data: { label: n.label ?? '' },
         width: n.width, height: n.height,
@@ -161,6 +172,8 @@ export function toFlow(
         style: { width: n.width, height: n.height, padding: 0, background: 'transparent', borderStyle: 'none', borderRadius: 8, boxShadow: 'none' },
       });
     } else if (n.kind === 'note') {
+      boxes.set(n.id, { ...absoluteOf(view, n), w: 200, h: 64 });
+      solid.add(n.id);
       nodes.push({ ...base, type: 'note', data: { text: n.text ?? '' } });
     }
   }
@@ -176,18 +189,22 @@ export function toFlow(
       const layer = relationLayer(r.type);
       const edge: AaFlowEdge = {
         id: e.id, source, target, type: 'relation',
+        markerEnd: { type: 'arrowclosed' as MarkerType, color: 'var(--text-secondary)', width: 16, height: 16 },
         ...(hiddenLayers.has(layer) ? { hidden: true } : {}),
         sourceHandle: e.sourceHandle, targetHandle: e.targetHandle,
-        data: { relationId: r.id, protocol: r.protocol, label: r.label, mode: r.mode, relation: r, layer, ...(relationText(r) ? { text: relationText(r) } : {}), ...(marks.has(r.id) ? { mark: marks.get(r.id) } : {}), ...(highlight && !highlight.relationIds.has(r.id) ? { dimmed: true } : {}) },
+        data: { relationId: r.id, protocol: r.protocol, label: r.label, mode: r.mode, relation: r, layer, ...(relationText(r, level) ? { text: relationText(r, level) } : {}), ...(marks.has(r.id) ? { mark: marks.get(r.id) } : {}), ...(highlight && !highlight.relationIds.has(r.id) ? { dimmed: true } : {}) },
       };
       return edge;
     })
     .filter((e): e is AaFlowEdge => e !== null);
 
+  const paths = cachedRoutes(edges.filter((e) => !e.hidden), boxes, solid, dragging);
+  for (const e of edges) if (paths.has(e.id)) e.data!.path = paths.get(e.id);
   const spots = placeLabels(edges.filter((e) => e.data?.text && !e.hidden).map((e) => {
     const a = boxes.get(e.source)!, b = boxes.get(e.target)!;
-    return { id: e.id, from: { x: a.x + a.w, y: a.y + a.h / 2 }, to: { x: b.x, y: b.y + b.h / 2 }, ...labelSize(e.data!.text!) };
-  }), solid);
+    const path = paths.get(e.id);
+    return { id: e.id, from: { x: a.x + a.w, y: a.y + a.h / 2 }, to: { x: b.x, y: b.y + b.h / 2 }, ...labelSize(e.data!.text!), ...(path ? { at: (t: number) => pointOnPath(path, t) } : {}) };
+  }), [...solid].map((id) => boxes.get(id)!));
   for (const e of edges) if (spots.has(e.id)) e.data!.spot = spots.get(e.id);
 
   return { nodes, edges };

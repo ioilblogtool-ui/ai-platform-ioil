@@ -68,14 +68,14 @@ const SPOTS = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82].flatMap((t) 
 
 /** 관계 이름을 선 위에서 옮겨 상자와 다른 이름을 가리지 않게 한다. 빈자리가 없으면 가장 덜 겹치는 곳 */
 export function placeLabels(
-  labels: { id: string; from: Point; to: Point; width: number; height: number }[], boxes: Rect[], pointAt = curvePoint,
+  labels: { id: string; from: Point; to: Point; width: number; height: number; at?: (t: number) => Point }[], boxes: Rect[], pointAt = curvePoint,
 ): Map<string, LabelSpot> {
   const placed: Rect[] = [];
   const result = new Map<string, LabelSpot>();
   for (const label of labels) {
     let best = SPOTS[0], bestRect: Rect | null = null, bestCost = Infinity;
     for (const spot of SPOTS) {
-      const p = pointAt(label.from, label.to, spot.t);
+      const p = label.at ? label.at(spot.t) : pointAt(label.from, label.to, spot.t);
       const rect = { x: p.x - label.width / 2 - 2, y: p.y + spot.dy - label.height / 2 - 2, w: label.width + 4, h: label.height + 4 };
       const cost = [...boxes, ...placed].reduce((sum, box) => sum + overlap(rect, box), 0) + Math.abs(spot.t - 0.5) * 10 + Math.abs(spot.dy) * 0.2;
       if (cost < bestCost) { best = spot; bestRect = rect; bestCost = cost; }
