@@ -9,7 +9,7 @@ import { BOUNDARY_LABEL } from '@/lib/aa/boundary';
 import { LABEL_BOX } from '@/lib/aa/diagram-geometry';
 import { edgeLook } from '@/lib/aa/edge-look';
 import { fitEnds, pointOnPath, roundedPath } from '@/lib/aa/edge-routes';
-import type { AaFlowEdge } from '@/lib/aa/graph-mapper';
+import { LAYER_Z, type AaFlowEdge } from '@/lib/aa/graph-mapper';
 import { relationSummary } from '@/lib/aa/model-ops';
 
 const bottomOf = (n: ReturnType<typeof useInternalNode>) => (n?.measured.height ? n.internals.positionAbsolute.y + n.measured.height : undefined);
@@ -46,7 +46,7 @@ export default function RelationEdge(props: EdgeProps<AaFlowEdge>) {
           <div className="nodrag nopan" data-testid="aa-edge-label" data-relation-type={r?.type} title={tooltip || undefined}
             data-boundary={boundary} data-data-class={mark?.dataClass} data-dimmed={data?.dimmed ? 'true' : undefined}
             style={{
-              position: 'absolute', transform: `translate(-50%, -50%) translate(${at.x}px, ${at.y + spot.dy}px)`, pointerEvents: 'all',
+              position: 'absolute', zIndex: LAYER_Z.label, transform: `translate(-50%, -50%) translate(${at.x}px, ${at.y + spot.dy}px)`, pointerEvents: 'all',
               padding: `${LABEL_BOX.padY}px ${LABEL_BOX.padX}px`, boxSizing: 'border-box', width: 'max-content', maxWidth: LABEL_BOX.maxWidth, lineHeight: `${LABEL_BOX.line}px`, textAlign: 'center', overflowWrap: 'anywhere', borderRadius: 4, fontSize: 12, fontFamily: 'var(--font-mono)',
               background: 'var(--surface)', color: selected ? 'var(--text)' : 'var(--text-secondary)',
               borderStyle: 'solid', borderWidth: 1, borderColor: selected ? 'var(--border-strong)' : dataColor ?? 'var(--border)',

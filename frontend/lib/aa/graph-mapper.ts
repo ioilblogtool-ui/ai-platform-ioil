@@ -65,6 +65,9 @@ export type RelationEdgeData = {
 };
 export type AaFlowEdge = Edge<RelationEdgeData, 'relation'>;
 
+/** 겹쳐 그리는 순서: 그룹 상자(중첩 깊이 0, 1, 2…) → 선 → 선 위의 이름 → 컴포넌트·메모. ReactFlow에 zIndexMode="manual"이 있어야 선이 이 값을 지킨다 */
+export const LAYER_Z = { edge: 1000, label: 1001, node: 1002 };
+
 /** 선 위에 쓰는 글자. 상세는 프로토콜·이름, 기술은 timeout·재시도·인증까지. 이름이 있으면 뜻이 없는 'Other'는 뺀다 */
 export function relationText(r: Pick<Relation, 'protocol' | 'label' | 'mode' | 'timeoutMs' | 'retry' | 'credential'> & { type?: string }, level: DetailLevel = 'detail'): string {
   if (level === 'overview') return '';
@@ -173,7 +176,7 @@ export function toFlow(
           style: { width: n.width, height: n.height, padding: 0, background: 'transparent', borderStyle: 'none', borderRadius: 8, boxShadow: 'none' },
         });
       } else {
-        nodes.push({ ...base, type: 'component', data });
+        nodes.push({ ...base, type: 'component', zIndex: LAYER_Z.node, data });
       }
     } else if (n.kind === 'group') {
       boxes.set(n.id, { ...absoluteOf(view, n), w: n.width ?? 0, h: n.height ?? 0 });
@@ -186,7 +189,7 @@ export function toFlow(
     } else if (n.kind === 'note') {
       boxes.set(n.id, { ...absoluteOf(view, n), w: 200, h: 64 });
       solid.add(n.id);
-      nodes.push({ ...base, type: 'note', data: { text: n.text ?? '' } });
+      nodes.push({ ...base, type: 'note', zIndex: LAYER_Z.node, data: { text: n.text ?? '' } });
     }
   }
 
@@ -200,7 +203,7 @@ export function toFlow(
       if (!source || !target) return null;
       const layer = relationLayer(r.type);
       const edge: AaFlowEdge = {
-        id: e.id, source, target, type: 'relation',
+        id: e.id, source, target, type: 'relation', zIndex: LAYER_Z.edge,
         markerEnd: { type: 'arrowclosed' as MarkerType, color: 'var(--text-secondary)', width: 16, height: 16 },
         ...(hiddenLayers.has(layer) ? { hidden: true } : {}),
         sourceHandle: e.sourceHandle, targetHandle: e.targetHandle,
