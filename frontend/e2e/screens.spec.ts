@@ -258,6 +258,51 @@ test('가계부: 달을 빠르게 옮기면 먼저 부른 달의 늦은 응답�
   await expect(page.getByText('지금 달 내역')).toBeVisible();
 });
 
+test('가계부: 지난달 리포트는 지난달에 보이고, 앞날 내역도 볼 수 있다', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T03:00:00Z'));
+  const months: Record<string, { type: string; amount: number }[]> = {
+    11: [{ type: 'income', amount: 1000 }, { type: 'expense', amount: 1000 }],
+    12: [{ type: 'income', amount: 1200 }, { type: 'expense', amount: 1500 }],
+    1: [{ type: 'expense', amount: 700 }],
+  };
+  const total = (month: string, type: string) => (months[month] ?? []).filter((r) => r.type === type).reduce((s, r) => s + r.amount, 0);
+  const summary = (month: string) => ({ income: total(month, 'income'), expense: total(month, 'expense'), balance: total(month, 'income') - total(month, 'expense') });
+  await mockApi(page, {
+    'GET /api/my-ai/modules': () => ({ data: [{ module_key: 'budget', is_active: true }] }),
+    'GET /api/my-ai/budget': ({ query }) => {
+      const month = query.get('month')!;
+      return {
+        data: (months[month] ?? []).map((r, i) => ({ id: `${month}-${i}`, record_type: r.type, category: '식비', amount: r.amount, memo: `${month}월 ${r.type}`, recorded_at: '2026-12-01' })),
+        summary: summary(month),
+      };
+    },
+    'GET /api/my-ai/budget/compare': ({ query }) => ({ prev: summary(query.get('month') === '1' ? '12' : String(Number(query.get('month')) - 1)), lastYear: summary('0') }),
+    'GET /api/my-ai/reports': () => ({ data: [{ id: 'r11', module_key: 'budget', report_type: 'monthly', title: 't', period: '2026-11', generated_at: '2026-12-10T00:00:00Z' }] }),
+    'GET /api/my-ai/reports/r11': () => ({ data: { id: 'r11', content: '십일월 리포트 본문' } }),
+  });
+  await page.goto('/my-ai/budget');
+
+  // 12월에 만들었어도 11월 리포트다
+  await expect(page.getByText('다른 달 리포트')).toBeVisible();
+  // 수입 증가는 좋은 색, 지출 증가는 나쁜 색
+  const tone = (text: string) => page.getByText(text, { exact: true }).evaluate((el) => (el as HTMLElement).style.color);
+  expect(await tone('20%')).toBe('var(--success)');
+  expect(await tone('50%')).toBe('var(--danger)');
+  // 카테고리가 하나여도 도넛이 그려진다
+  const ring = page.locator('svg[width="180"] path');
+  await expect(ring).toHaveCount(1);
+  expect(await ring.evaluate((el) => (el as SVGPathElement).getBBox().width)).toBeGreaterThan(140);
+
+  await page.getByRole('button', { name: '‹' }).click();
+  await expect(page.getByText('2026년 11월', { exact: true })).toBeVisible();
+  await expect(page.getByText('다른 달 리포트')).toHaveCount(0);
+
+  await page.getByRole('button', { name: '›' }).click();
+  await page.getByRole('button', { name: '›' }).click();
+  await expect(page.getByText('2027.01')).toBeVisible();
+  await expect(page.getByText('1월 expense', { exact: true })).toBeVisible();
+});
+
 test('모든 화면에 끼워 넣기를 막는 보안 헤더가 붙는다', async ({ request }) => {
   for (const path of ['/auth', '/chat']) {
     const headers = (await request.get(`${BASE_URL}${path}`)).headers();
