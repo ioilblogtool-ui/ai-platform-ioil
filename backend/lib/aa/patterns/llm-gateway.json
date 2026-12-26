@@ -1,6 +1,6 @@
 {
   "patternId": "llm-gateway",
-  "version": 1,
+  "version": 2,
   "minRegistryVersion": 7,
   "order": 3,
   "name": "LLM Gateway",
@@ -148,7 +148,7 @@
         "to": "cmp_gateway",
         "protocol": "HTTPS",
         "mode": "sync",
-        "timeoutMs": 60000,
+        "timeoutMs": 90000,
         "onFailure": "propagate",
         "credential": "api-key",
         "requirementIds": []
@@ -173,7 +173,7 @@
         "to": "cmp_primary",
         "protocol": "HTTPS",
         "mode": "sync",
-        "timeoutMs": 50000,
+        "timeoutMs": 25000,
         "retry": { "max": 1, "backoff": "exponential" },
         "onFailure": "fallback",
         "credential": "service-role",
@@ -187,7 +187,7 @@
         "protocol": "HTTPS",
         "mode": "sync",
         "label": "기본 모델 실패 시",
-        "timeoutMs": 50000,
+        "timeoutMs": 25000,
         "onFailure": "propagate",
         "requirementIds": []
       },

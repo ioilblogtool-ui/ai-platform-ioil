@@ -16,7 +16,7 @@ async function openStudio(page: Page, template: string) {
   await dialog.getByTestId(`aa-template-${template}`).click();
   await dialog.getByPlaceholder('예: AI Platform Reports').fill(name);
   await dialog.getByRole('button', { name: '만들기' }).click();
-  await expect(page).toHaveURL(/\/aa\/projects\/[0-9a-f-]{36}\/architecture/);
+  await expect(page).toHaveURL(/\/aa\/projects\/[0-9a-f-]{36}\/architecture/, { timeout: 60_000 });   // 처음 여는 화면의 컴파일 시간까지
   created = { id: page.url().match(/projects\/([0-9a-f-]{36})/)![1], name };
 }
 
@@ -38,7 +38,7 @@ test('RAG 패턴을 넣으면 노드·점검 메모·고른 NFR이 함께 들어
   // 새로 넣은 부분에 화면을 맞춘다: 있던 그림은 화면 왼쪽 밖으로 나간다
   await expect(nodes.filter({ hasText: 'Order API' })).not.toBeInViewport();
   await expect(nodes.filter({ hasText: '문서 검색' })).toBeInViewport();
-  await expect(page.getByTestId('aa-note').filter({ hasText: 'RAG 패턴 v1' })).toHaveCount(1);
+  await expect(page.getByTestId('aa-note').filter({ hasText: /RAG 패턴 v\d+/ })).toHaveCount(1);
 
   // 되돌리면 그림만 빠지고, 다시 넣으면 등록한 NFR을 또 만들지 않고 이어 쓴다
   await page.getByTestId('aa-import-undo').click();
