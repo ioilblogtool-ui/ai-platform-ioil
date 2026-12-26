@@ -5,6 +5,10 @@ import { TEST_PREFIX, skipReason } from './env';
 
 test.skip(!!skipReason, skipReason || '');
 test.use({ viewport: { width: 390, height: 844 } });
+// 고른 모듈이 없으면 나만의 AI는 설정 화면으로 옮긴다. 새 DB에서도 같은 화면을 보게 고정한다
+test.beforeEach(({ page }) => page.route('**/api/my-ai/modules', (route) => route.fulfill({
+  json: { data: ['assets', 'budget', 'recruit'].map((module_key) => ({ module_key, is_active: true })) },
+})));
 
 test('메뉴를 서랍으로 열고 닫고, 고르면 옮겨 가며 닫힌다', async ({ page }) => {
   await page.goto('/dashboard');
@@ -62,6 +66,8 @@ for (const [service, paths] of Object.entries(SCREENS)) test(`${service}: 본문
     await page.goto(path);
     const main = page.locator('main').first();
     await expect(main).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    expect(new URL(page.url()).pathname).toBe(path);
     expect((await main.boundingBox())!.width, path).toBe(390);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), `${path} 가로 넘침`).toBe(390);
     for (const button of await page.locator('.ui-page-header button').all()) {
