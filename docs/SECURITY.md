@@ -15,7 +15,7 @@
 ❌ 클라이언트 번들에 서버 시크릿 노출 (NEXT_PUBLIC_ 접두사 주의)
 ```
 
-### 필수 환경변수 목록
+### 주요 환경변수 (선택 값은 README의 환경변수 표)
 
 **Backend (`backend/.env`)**
 ```
@@ -37,7 +37,7 @@ AA_TEST_USER_A_ID= AA_TEST_USER_B_ID= AA_TEST_USER_A_EMAIL= AA_TEST_USER_A_PASSW
 ```
 NEXT_PUBLIC_API_URL=        ← 백엔드 URL (공개 가능)
 NEXT_PUBLIC_SUPABASE_URL=   ← 공개 가능
-NEXT_PUBLIC_SUPABASE_ANON_KEY=  ← anon key (공개 가능, RLS로 보호)
+NEXT_PUBLIC_SUPABASE_ANON_KEY=  ← anon 또는 publishable key (공개 가능, 테이블 직접 접근 권한 없음)
 ```
 
 > `SUPABASE_SERVICE_KEY`는 절대 `NEXT_PUBLIC_` 접두사 붙이지 않는다.
@@ -60,8 +60,8 @@ router.get('/items', requireAuth, async (req, res) => {
 
 ### 프론트엔드
 ```typescript
-// (ops)/layout.tsx, (my-ai), (aa)/layout.tsx 에서 인증 체크 — 이미 구현됨
-// 새 라우트 그룹 추가 시 반드시 auth check 포함
+// components/shell/의 서비스별 Shell이 useRequireUser()로 로그인을 확인한다
+// 새 라우트 그룹도 Shell을 만들어 확인을 포함한다. 데이터를 막는 것은 백엔드 requireAuth다
 ```
 
 ### 2단계 로그인 (비밀번호 + 메일 인증번호)
@@ -225,4 +225,3 @@ console.log('[scheduler] 아이디어 생성 완료:', contentId);
 
 - 문서와 연결된 콘텐츠의 소유자가 동일하도록 DB 정책이나 제약을 보강한다.
 - AI 호출의 동시 실행 제한 (사용자별 요청 한도는 `aiRateLimit`으로 적용됨).
-- 프론트 `mermaid`의 low 등급 `npm audit` 2건 (AA 백로그).

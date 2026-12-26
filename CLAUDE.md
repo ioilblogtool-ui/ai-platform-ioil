@@ -38,6 +38,8 @@ ai-platform-ioil/
 │   │   │   ├── templates/  → /templates
 │   │   │   ├── ai-usage/   → /ai-usage
 │   │   │   └── settings/   → /settings
+│   │   ├── portal/         → /portal (통합 홈)
+│   │   ├── (my-ai)/, (aa)/, (casebook)/ # 나머지 서비스 (아래 각 절)
 │   │   ├── chat/           → /chat (기존 채팅 UI)
 │   │   └── auth/           → /auth
 │   ├── components/
@@ -45,7 +47,7 @@ ai-platform-ioil/
 │   │   ├── shell/              # 서비스별 레이아웃 (로그인 확인 + 메뉴)
 │   │   ├── ServiceNav.tsx      # 서비스 이름 표시, 서비스 전환
 │   │   ├── Icon.tsx            # 이름으로 쓰는 아이콘
-│   │   ├── Card.tsx            # Card, CardHeader, CardTitle, EmptyState, Divider
+│   │   ├── Card.tsx            # Card, CardHeader, CardTitle, EmptyState, LoadError, Divider
 │   │   ├── Button.tsx          # variant: primary|secondary|ghost|danger
 │   │   ├── PageHeader.tsx      # title + badge + breadcrumbs + actions 슬롯
 │   │   ├── StatusBadge.tsx     # ContentStatusBadge, DocStatusBadge, JobStatusBadge, DeployStatusDot
@@ -61,6 +63,9 @@ ai-platform-ioil/
 │   │   └── scheduler.js        # 선택적 자동 아이디어 생성 (매일 자정 KST)
 │   └── routes/
 │       ├── auth.js, chat.js, conversations.js, tasks.js
+│       ├── home.js             # 통합 홈 요약
+│       ├── my-ai/, aa/, casebook/ # 서비스별 라우트 (아래 각 절)
+│       ├── ideas.js            # 아이디어 조회 + 선택
 │       ├── contents.js         # Content Ops CRUD + /transition + /stats + /check-similarity + /auto-generate
 │       ├── documents.js        # 문서 CRUD + /approve
 │       ├── generate.js         # AI 생성 (ideas/plan/design/dev-request)
@@ -290,7 +295,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 우측 Detail 패널 (prompt-library, templates): `selected` state로 분할 레이아웃
 
 ### Activity 로그 이벤트 타입
-- `content_created`, `document_generated`, `idea_generated`, `job_failed`
+- `content_created`, `status_changed`, `idea_generated`, `document_generated`, `document_approved`, `job_failed`, `job_retried`, `git_saved`, `deployment_saved`, `deployment_success`
 - 백엔드 응답: `{ data: [...], total: N }` → 프론트에서 `res?.data ?? []` 로 파싱
 
 ---
@@ -341,6 +346,10 @@ node scripts/dev-local.js   # 백엔드 4200 · 프론트 3200, 로그인 e2e-a@
 ### 환경변수
 - `frontend/.env.local`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
 - `backend/.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ANTHROPIC_API_KEY`, `SCHEDULER_USER_ID`, `RECRUIT_USER_ID`(선택, 채용 공고를 수집할 계정), `DB_KEEP_WARM_MINUTES`(선택, 1~60. 넣으면 그 간격으로 DB를 가볍게 조회해 첫 요청 지연을 줄인다. `lib/dbKeepWarm.js`), `ERROR_ALERT_WEBHOOK_URL`(선택. 넣으면 서버 오류를 Slack·Discord로 알린다)
+- 나머지 선택 값은 `backend/.env.example`과 README의 환경변수 표를 본다
+
+### 기능 지도 (`docs/feature-map.html`)
+- 화면·API·테이블 연결은 코드에서 읽고, 이름·설명·상태는 `scripts/feature-map/features.json`에 적는다. 화면이나 API를 더하거나 빼면 `node scripts/feature-map/build.js`로 다시 만든다 (`--check`는 최신인지 확인만)
 
 ### DB 스키마와 마이그레이션
 - DB 스키마의 원본은 `supabase/migrations/`다 (Supabase CLI, 버전은 `npx supabase@3.5.0`으로 고정). 첫 파일 `*_baseline.sql`은 2026-12-04 운영 스키마 덤프다
