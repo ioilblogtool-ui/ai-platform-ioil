@@ -1,0 +1,146 @@
+// 설계에서 뽑는 목록 네 장: 기술, 서버 사양, 인터페이스, 요구사항 추적. 모델에 적힌 값만 쓰고 저장하지 않는다.
+import type { ArchitectureModel, Component, Requirement, TypeRegistry, View } from './architecture-types';
+import { machineOf } from './aws-capacity.ts';
+import { componentPath, innerOwners, viewTitle } from './detail-views.ts';
+import { realizesTargets } from './model-ops.ts';
+import { computeTrace } from './trace.ts';
+import { columnName, type Cell, type Sheet } from './xlsx.ts';
+
+type Column<T> = { title: string; width: number; value: (row: T) => Cell | undefined };
+const sheet = <T>(name: string, rows: T[], columns: Column<T>[]): Sheet => ({
+  name, columns: columns.map(({ title, width }) => ({ title, width })), rows: rows.map((r) => columns.map((c) => c.value(r) ?? null)),
+});
+const lines = (values: (string | null | undefined | false)[]) => [...new Set(values.filter(Boolean))].join('\n');
+const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : '');
+
+const LAYER_ORDER = ['logical', 'deployment', 'aws', 'kubernetes', 'ops', 'general'];
+const LAYER_LABEL: Record<string, string> = { logical: 'Logical', deployment: 'Deployment', aws: 'AWS', kubernetes: 'K8s', ops: '운영 설계', general: '기타' };
+const MODE = { sync: '동기', async: '비동기' };
+const ON_FAILURE = { propagate: '오류 전달', fallback: '대체 동작', queue_retry: '쌓아 두고 재시도', ignore: '무시' };
+const DATA_CLASS = { public: '공개', internal: '내부', personal: '개인', sensitive: '민감' };
+const PRIORITY = { must: '필수', should: '권장', could: '선택' };
+const BACKOFF = { none: '', fixed: ' (고정 간격)', exponential: ' (간격 늘림)' };
+
+/** 배포안 이름까지 적은 View 이름: "Deployment · 현재 · VM" */
+const viewLabel = (model: ArchitectureModel, v: View) => {
+  const kind = LAYER_LABEL[v.kind] ?? v.kind;
+  if (v.kind === 'logical') return v.ownerComponentId ? viewTitle(model, v) : kind;
+  return v.variant ? `${kind} · ${v.variant}` : kind;
+};
+
+/** 서버 사양에 넣는 타입 */
+export const SERVER_TYPES = new Set(['dep.vm', 'dep.managed_db', 'aws.ec2', 'aws.nodegroup', 'aws.rds', 'k8s.deployment']);
+
+type ServerRow = { view: View; component: Component; place: string; runs: string };
+function serverRows(model: ArchitectureModel): ServerRow[] {
+  return model.views.flatMap((view) => {
+    const byId = new Map(view.nodes.map((n) => [n.id, n]));
+    const nameOf = (n: View['nodes'][number]) => (n.componentId ? model.components[n.componentId]?.name : n.label) ?? '';
+    return view.nodes.flatMap((node): ServerRow[] => {
+      const component = node.componentId ? model.components[node.componentId] : undefined;
+      if (!component || !SERVER_TYPES.has(component.type)) return [];
+      const path: string[] = [], seen = new Set([node.id]);
+      for (let p = node.parentId ? byId.get(node.parentId) : undefined; p && !seen.has(p.id); p = p.parentId ? byId.get(p.parentId) : undefined) { seen.add(p.id); path.unshift(nameOf(p)); }
+      const inside = view.nodes.filter((n) => n.parentId === node.id && n.componentId).map(nameOf);
+      const realized = realizesTargets(model, component.id).map((id) => model.components[id]?.name);
+      return [{ view, component, place: path.filter(Boolean).join(' / '), runs: lines(inside.length ? inside : realized) }];
+    });
+  });
+}
+
+function servers(model: ArchitectureModel, label: (type: string) => string): Sheet {
+  const spec = (c: Component) => {
+    const p = c.properties ?? {};
+    return text(p.instanceType) || text(p.instanceClass) || text(p.plan);
+  };
+  const machine = (r: ServerRow) => machineOf(r.component);
+  // 사양만 적고 대수를 비웠으면 캔버스와 같이 1대로 본다. RDS는 대수 속성이 없다.
+  // K8s는 복제 수를 적되 사양은 워커 노드와 겹치므로 비고에만 둔다
+  const count = (r: ServerRow) => {
+    const p = r.component.properties ?? {}, m = machine(r);
+    const written = [p.count, p.replicas].find((v) => typeof v === 'number') as number | undefined;
+    return written ?? (m && (m.cpu !== null || m.memoryGb !== null) ? m.count : null);
+  };
+  const note = ({ component: { type, properties: p = {} } }: ServerRow) => lines([
+    type === 'aws.rds' && (p.role === 'primary' ? '주 DB' : p.role === 'standby' && '대기 DB'), type === 'aws.rds' && p.multiAz === true && 'Multi-AZ',
+    type === 'k8s.deployment' && (text(p.cpuRequest) || text(p.memoryRequest)) && `요청 CPU ${text(p.cpuRequest) || '-'} / 메모리 ${text(p.memoryRequest) || '-'}`,
+    type === 'k8s.deployment' && (text(p.cpuLimit) || text(p.memoryLimit)) && `한도 CPU ${text(p.cpuLimit) || '-'} / 메모리 ${text(p.memoryLimit) || '-'}`,
+  ]);
+  const columns: Column<ServerRow & { line: number }>[] = [
+    { title: '배치안', width: 26, value: (r) => viewLabel(model, r.view) },
+    { title: '위치', width: 34, value: (r) => r.place },
+    { title: '이름', width: 24, value: (r) => r.component.name },
+    { title: '유형', width: 16, value: (r) => label(r.component.type) },
+    { title: '규격', width: 16, value: (r) => spec(r.component) },
+    { title: '대수', width: 8, value: count },
+    { title: '대당 vCPU', width: 11, value: (r) => machine(r)?.cpu },
+    { title: '대당 메모리(GiB)', width: 15, value: (r) => machine(r)?.memoryGb },
+    { title: '합계 vCPU', width: 11, value: (r) => total(r, '대당 vCPU', machine(r)?.cpu) },
+    { title: '합계 메모리(GiB)', width: 15, value: (r) => total(r, '대당 메모리(GiB)', machine(r)?.memoryGb) },
+    { title: 'OS·엔진', width: 18, value: (r) => text(r.component.properties?.os) || text(r.component.properties?.engine) || r.component.technology },
+    { title: '올라가는 것', width: 28, value: (r) => r.runs },
+    { title: '비고', width: 30, value: note },
+  ];
+  const at = (title: string, line: number) => `${columnName(columns.findIndex((c) => c.title === title))}${line}`;
+  // 대수를 고치면 합계도 따라가도록 식으로 넣는다
+  const total = (r: ServerRow & { line: number }, unit: string, each: number | null | undefined): Cell => {
+    const n = machine(r)?.count;
+    return typeof each === 'number' && typeof n === 'number' ? { formula: `${at('대수', r.line)}*${at(unit, r.line)}`, value: n * each } : null;
+  };
+  return sheet('서버 사양', serverRows(model).map((r, i) => ({ ...r, line: i + 2 })), columns);
+}
+
+export function inventorySheets(model: ArchitectureModel, requirements: Requirement[], registry: TypeRegistry | null): Sheet[] {
+  const inner = innerOwners(model);
+  const name = (id: string) => componentPath(model, id, inner);
+  const label = (type: string) => registry?.types[type]?.label ?? type;
+  const codes = new Map(requirements.map((r) => [r.id, r.code]));
+  const codeList = (ids: string[] | undefined) => lines((ids ?? []).map((id) => codes.get(id)));
+  const viewsOf = (has: (v: View) => boolean) => lines(model.views.filter(has).map((v) => viewLabel(model, v)));
+
+  const components = Object.values(model.components).sort((a, b) => LAYER_ORDER.indexOf(a.layer) - LAYER_ORDER.indexOf(b.layer) || name(a.id).localeCompare(name(b.id), 'ko'));
+  const calls = Object.values(model.relations).filter((r) => (r.type === 'calls' || r.type === 'depends_on') && model.components[r.from] && model.components[r.to])
+    .sort((a, b) => name(a.from).localeCompare(name(b.from), 'ko') || name(a.to).localeCompare(name(b.to), 'ko'));
+
+  return [
+    sheet('기술 목록', components, [
+      { title: '구분', width: 13, value: (c) => LAYER_LABEL[c.layer] ?? c.layer },
+      { title: '이름', width: 28, value: (c) => name(c.id) },
+      { title: '유형', width: 20, value: (c) => label(c.type) },
+      { title: '기술', width: 28, value: (c) => c.technology },
+      { title: '그려진 곳', width: 30, value: (c) => viewsOf((v) => v.nodes.some((n) => n.componentId === c.id)) },
+      { title: '구현 대상', width: 24, value: (c) => lines(realizesTargets(model, c.id).map(name)) },
+      { title: '요구사항', width: 14, value: (c) => codeList(c.requirementIds) },
+      { title: '설명', width: 50, value: (c) => c.description },
+    ]),
+    servers(model, label),
+    sheet('인터페이스', calls, [
+      { title: '보내는 곳', width: 26, value: (r) => name(r.from) },
+      { title: '받는 곳', width: 26, value: (r) => name(r.to) },
+      { title: '관계', width: 10, value: (r) => (r.type === 'calls' ? '호출' : '의존') },
+      { title: '이름', width: 24, value: (r) => r.label },
+      { title: '프로토콜', width: 12, value: (r) => r.protocol },
+      { title: '방식', width: 9, value: (r) => r.mode && MODE[r.mode] },
+      { title: 'Timeout(ms)', width: 13, value: (r) => r.timeoutMs },
+      { title: '재시도', width: 18, value: (r) => r.retry && `${r.retry.max}회${BACKOFF[r.retry.backoff] ?? ''}` },
+      { title: '실패 시 동작', width: 18, value: (r) => r.onFailure && ON_FAILURE[r.onFailure] },
+      { title: '인증', width: 16, value: (r) => (r.credential === 'none' ? '없음' : r.credential) },
+      { title: '데이터 등급', width: 12, value: (r) => r.dataClass && DATA_CLASS[r.dataClass] },
+      { title: '그려진 곳', width: 26, value: (r) => viewsOf((v) => v.edges.some((e) => e.relationId === r.id)) },
+      { title: '요구사항', width: 14, value: (r) => codeList(r.requirementIds) },
+    ]),
+    sheet('요구사항 추적', requirements.map((r) => ({ r, t: computeTrace(r, model) })), [
+      { title: '코드', width: 11, value: ({ r }) => r.code },
+      { title: '구분', width: 8, value: ({ r }) => r.kind.toUpperCase() },
+      { title: '제목', width: 36, value: ({ r }) => r.title },
+      { title: '우선순위', width: 10, value: ({ r }) => PRIORITY[r.priority] },
+      { title: '상태', width: 11, value: ({ r }) => (r.status === 'active' ? '사용' : '사용 중단') },
+      { title: '목표', width: 24, value: ({ r }) => r.target },
+      { title: '컴포넌트', width: 28, value: ({ t }) => lines(t.components.map((c) => c.name)) },
+      { title: '관계', width: 32, value: ({ t }) => lines(t.relations.map((x) => `${x.from} → ${x.to}`)) },
+      { title: 'API Flow', width: 24, value: ({ t }) => lines(t.flows.map((f) => f.name)) },
+      { title: '배포 기준', width: 26, value: ({ t }) => lines(t.strategyGates.map((g) => `${g.variant}: ${g.name}`)) },
+      { title: '연결', width: 10, value: ({ r, t }) => (t.components.length || t.relations.length || t.strategyGates.length || t.flows.some((f) => f.linked) ? '있음' : r.status === 'active' ? '없음' : '') },
+    ]),
+  ];
+}

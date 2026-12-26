@@ -72,3 +72,29 @@ test('AWS 타입은 모두 화면 아이콘이 있다', async () => {
   const { TYPE_FALLBACK } = await import('../../components/aa/studio/palette-meta.ts');
   for (const type of Object.keys(registry.types).filter((t) => t.startsWith('aws.'))) assert.equal(TYPE_FALLBACK[type]?.category, 'aws', type);
 });
+
+test('VM·프로세스·K8s 노드에 수량과 사양이 나오고, 적지 않은 값은 만들지 않는다', () => {
+  assert.deepEqual(specLines({ type: 'dep.vm', properties: { cpu: 4, memoryGb: 16, count: 3, os: 'RHEL 9' } }), ['4 vCPU · 16 GiB × 3대', 'RHEL 9']);
+  assert.deepEqual(specLines({ type: 'dep.vm', properties: { cpu: 4 } }), ['4 vCPU']);
+  assert.deepEqual(specLines({ type: 'dep.vm', properties: { count: 2 } }), ['2대']);
+  assert.deepEqual(specLines({ type: 'dep.vm', properties: {} }), []);
+  assert.deepEqual(specLines({ type: 'dep.process', properties: { instances: 2 } }), ['2개 실행']);
+  assert.deepEqual(specLines({ type: 'k8s.deployment', properties: { replicas: 3, cpuRequest: '500m', memoryRequest: '512Mi' } }), ['복제 3 · 500m · 512Mi']);
+  assert.deepEqual(specLines({ type: 'k8s.deployment', properties: {} }), []);
+  assert.deepEqual(specLines({ type: 'k8s.hpa', properties: { min: 3, max: 10, targetCPU: 70 } }), ['복제 3~10 · CPU 70%']);
+});
+
+test('VM 상자에는 자기 사양, 환경·구역 상자에는 VM 합계가 나온다', () => {
+  const m = baseModel();
+  const view = m.views.find((v) => v.id === 'view_dep_migration');
+  m.components.cmp_zone = { id: 'cmp_zone', type: 'dep.zone', layer: 'deployment', name: '내부망', properties: { trust: 'internal' }, requirementIds: [], decisionIds: [] };
+  view.nodes.push({ id: 'nd_zone', kind: 'component', componentId: 'cmp_zone', position: { x: 200, y: -60 }, width: 800, height: 500 });
+  for (const key of ['nd_vm_1', 'nd_vm_2']) view.nodes.find((n) => n.id === key).parentId = 'nd_zone';
+  assert.equal(boxTotals(m, view).get('nd_zone'), 'VM 2');   // 사양을 하나도 적지 않았으면 대수만
+  assert.equal(boxTotals(m, view).has('nd_vm_1'), false);
+  m.components.cmp_vm_1.properties = { cpu: 4, memoryGb: 16, count: 3 };
+  assert.equal(boxTotals(m, view).get('nd_vm_1'), '4 vCPU · 16 GiB × 3대');
+  assert.equal(boxTotals(m, view).get('nd_zone'), 'VM 4 · 일부 사양 미입력');
+  m.components.cmp_vm_2.properties = { cpu: 2, memoryGb: 8 };
+  assert.equal(boxTotals(m, view).get('nd_zone'), 'VM 4 · 14 vCPU · 56 GiB');
+});

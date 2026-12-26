@@ -11,6 +11,7 @@ import { DETAIL_LEVELS, type DetailLevel } from '@/lib/aa/detail-level';
 import { viewTitle } from '@/lib/aa/detail-views';
 import { drawIcon, drawScene, exportFilename, safeScale, sceneToSvg, shapePath, type IconPaths } from '@/lib/aa/diagram-export';
 import { buildScene, sceneIcons, type Palette, type Scene } from '@/lib/aa/diagram-scene';
+import { download } from '@/lib/aa/download';
 import type { RelationLayer } from '@/lib/aa/ops-relations';
 import { buildPptx, smallestPoint } from '@/lib/aa/pptx';
 import { fieldStyle } from './SchemaForm';
@@ -41,17 +42,6 @@ function readTheme(theme: 'light' | 'dark'): { palette: Palette; font: string } 
   const font = style.getPropertyValue('--font-sans').trim() || 'sans-serif';
   probe.remove();
   return { palette, font };
-}
-
-function download(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export default function ExportImageModal({ projectName, model, viewId, registry, level: initialLevel, showMarks, baseViewId, hiddenLayers, onClose }: {
