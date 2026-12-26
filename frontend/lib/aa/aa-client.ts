@@ -9,7 +9,7 @@ import type {
   AskAiExportRequest, AskAiExportResult, ListProjectsParams, ListRequirementsParams, ProjectStatus, ReadmeExportRequest, ReadmeExportResult,
   Requirement, RequirementCreate, ReviewBundle, ReviewDetail, ReviewListItem,
   Decision, DecisionInput, DecisionStatus, Finding, FindingCreate, FindingSeverity, FindingStatus, FindingStatusChange,
-  ArchitecturePattern, RequirementUpdate, SaveDraftResult, TypeRegistry, ValidationIssue,
+  ArchitecturePattern, RequirementUpdate, SaveDraftResult, TechLifecycle, TechLifecycleInput, TechOverview, TechReleases, TypeRegistry, ValidationIssue,
 } from './architecture-types';
 import type { IntakeCreate, IntakeDetail, IntakeRegistration, IntakeSummary, IntakeUpload } from './intake-types';
 
@@ -271,6 +271,22 @@ export function createAaClient(deps: AaClientDeps) {
     /** from: 버전 id, to: 버전 id 또는 'draft'. 모델은 담지 않는다 */
     async compareVersions(projectId: string, params: { from: string; to: string; includeLayout?: boolean }) {
       return (await request<{ data: CompareResult }>(`${p(projectId)}/architecture/compare${deps.buildQuery({ from: params.from, to: params.to, includeLayout: params.includeLayout ? 'true' : undefined })}`)).data;
+    },
+
+    // ── 기술 현황 ──
+    async getTechOverview() {
+      return (await request<{ data: TechOverview }>('/api/aa/tech')).data;
+    },
+    /** 424 SOURCE_UNAVAILABLE(endoflife.date가 답하지 않음) */
+    async getTechReleases(source: string) {
+      return (await request<{ data: TechReleases }>(`/api/aa/tech/releases/${encodeURIComponent(source)}`)).data;
+    },
+    /** 409 LIFECYCLE_CHANGED(다른 곳에서 먼저 고침) */
+    async saveTechLifecycle(body: TechLifecycleInput) {
+      return (await request<{ data: TechLifecycle }>('/api/aa/tech/lifecycles', json('PUT', body))).data;
+    },
+    async deleteTechLifecycle(id: string) {
+      await request<void>(`/api/aa/tech/lifecycles/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
 
     // ── 메타 ──

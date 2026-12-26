@@ -1,0 +1,172 @@
+{
+  "version": 1,
+  "rds": {"postgresql":"amazon-rds-postgresql","mysql":"amazon-rds-mysql","mariadb":"amazon-rds-mariadb"},
+  "products": [
+    {"key":"java","name":"Java","aliases":["java","jdk","jre","openjdk","open jdk","자바"],"sources":["oracle-jdk","eclipse-temurin","amazon-corretto","azul-zulu","redhat-build-of-openjdk","microsoft-build-of-openjdk"],"versions":{"1.6":"6","1.7":"7","1.8":"8"},"checks":"java"},
+    {"key":"oracle-jdk","name":"Oracle JDK","aliases":["oracle jdk","oracle java"],"sources":["oracle-jdk"],"versions":{"1.6":"6","1.7":"7","1.8":"8"},"checks":"java"},
+    {"key":"eclipse-temurin","name":"Eclipse Temurin","aliases":["eclipse temurin","temurin","adoptopenjdk"],"sources":["eclipse-temurin"],"versions":{"1.6":"6","1.7":"7","1.8":"8"},"checks":"java"},
+    {"key":"amazon-corretto","name":"Amazon Corretto","aliases":["amazon corretto","corretto"],"sources":["amazon-corretto"],"versions":{"1.6":"6","1.7":"7","1.8":"8"},"checks":"java"},
+    {"key":"azul-zulu","name":"Azul Zulu","aliases":["azul zulu","zulu"],"sources":["azul-zulu"],"versions":{"1.6":"6","1.7":"7","1.8":"8"},"checks":"java"},
+    {"key":"spring-boot","name":"Spring Boot","aliases":["spring boot","springboot","스프링 부트","스프링부트"],"sources":["spring-boot"],"parts":2,"checks":"spring"},
+    {"key":"spring-framework","name":"Spring Framework","aliases":["spring framework","spring mvc","springframework"],"whole":["spring","스프링"],"sources":["spring-framework"],"parts":2,"checks":"spring"},
+    {"key":"nodejs","name":"Node.js","aliases":["node.js","nodejs","node js"],"whole":["node"],"sources":["nodejs"],"checks":"node"},
+    {"key":"nextjs","name":"Next.js","aliases":["next.js","nextjs"],"sources":["nextjs"]},
+    {"key":"nestjs","name":"NestJS","aliases":["nestjs","nest.js"],"sources":["nestjs"]},
+    {"key":"react","name":"React","aliases":["react.js","reactjs"],"whole":["react"],"sources":["react"]},
+    {"key":"vue","name":"Vue","aliases":["vue.js","vuejs"],"whole":["vue"],"sources":["vue"],"parts":2},
+    {"key":"angular","name":"Angular","aliases":["angular"],"sources":["angular"]},
+    {"key":"python","name":"Python","aliases":[],"whole":["python","파이썬"],"sources":["python"],"parts":2},
+    {"key":"django","name":"Django","aliases":["django"],"sources":["django"],"parts":2},
+    {"key":"go","name":"Go","aliases":["golang"],"whole":["go"],"sources":["go"],"parts":2},
+    {"key":"php","name":"PHP","aliases":["php"],"sources":["php"],"parts":2},
+    {"key":"dotnet","name":".NET","aliases":[".net core","dotnet core","dotnet"],"whole":[".net"],"sources":["dotnet"],"partsBy":{"2":2,"3":2}},
+    {"key":"log4j","name":"Log4j","aliases":["log4j"],"sources":["log4j"]},
+    {"key":"tomcat","name":"Apache Tomcat","aliases":["apache tomcat","tomcat","톰캣"],"sources":["tomcat"],"parts":2,"partsBy":{"4":1,"5":1,"6":1,"7":1},"versions":{"9":"9.0","11":"11.0"},"checks":"tomcat"},
+    {"key":"weblogic","name":"Oracle WebLogic","aliases":["oracle weblogic server","oracle weblogic","weblogic server","weblogic","웹로직"],"parts":2,"checks":"was"},
+    {"key":"jboss-eap","name":"JBoss EAP","aliases":["red hat jboss eap","jboss eap","jboss enterprise application platform"],"sources":["redhat-jboss-eap"],"checks":"was"},
+    {"key":"jeus","name":"JEUS","aliases":["jeus","제우스"],"parts":2,"checks":"was"},
+    {"key":"webtob","name":"WebtoB","aliases":["webtob","웹투비"]},
+    {"key":"jetty","name":"Eclipse Jetty","aliases":["eclipse jetty","jetty"],"sources":["eclipse-jetty"],"partsBy":{"9":2,"12":2},"checks":"was"},
+    {"key":"apache-http-server","name":"Apache HTTP Server","aliases":["apache http server","apache httpd","httpd"],"whole":["apache","아파치"],"sources":["apache-http-server"],"parts":2},
+    {"key":"nginx","name":"NGINX","aliases":["nginx"],"sources":["nginx"],"parts":2},
+    {"key":"haproxy","name":"HAProxy","aliases":["haproxy"],"sources":["haproxy"],"parts":2},
+    {"key":"envoy","name":"Envoy","aliases":["envoy proxy"],"whole":["envoy"],"sources":["envoy"],"parts":2},
+    {"key":"kong-gateway","name":"Kong Gateway","aliases":["kong gateway"],"whole":["kong"],"sources":["kong-gateway"],"parts":2},
+    {"key":"oracle-database","name":"Oracle Database","aliases":["oracle database","oracle db","oracle rac","oracle rdbms"],"whole":["oracle","오라클"],"sources":["oracle-database"],"partsBy":{"9":2,"10":2,"11":2,"12":2},"checks":"oracle"},
+    {"key":"oracle-goldengate","name":"Oracle GoldenGate","aliases":["oracle goldengate","goldengate"]},
+    {"key":"postgresql","name":"PostgreSQL","aliases":["postgresql","postgres"],"sources":["postgresql"],"partsBy":{"8":2,"9":2},"checks":"postgres"},
+    {"key":"mysql","name":"MySQL","aliases":["mysql"],"sources":["mysql"],"parts":2,"checks":"mysql"},
+    {"key":"mariadb","name":"MariaDB","aliases":["mariadb","maria db"],"sources":["mariadb"],"parts":2,"checks":"db"},
+    {"key":"mssqlserver","name":"SQL Server","aliases":["microsoft sql server","ms sql server","sql server","mssql","ms-sql"],"sources":["mssqlserver"],"checks":"db"},
+    {"key":"tibero","name":"Tibero","aliases":["tibero","티베로"],"checks":"db"},
+    {"key":"cubrid","name":"CUBRID","aliases":["cubrid","큐브리드"],"parts":2,"checks":"db"},
+    {"key":"db2","name":"IBM Db2","aliases":["ibm db2","db2"],"sources":["ibm-db2"],"parts":2,"checks":"db"},
+    {"key":"mongodb","name":"MongoDB","aliases":["mongodb","mongo db"],"sources":["mongodb"],"parts":2,"checks":"db"},
+    {"key":"amazon-rds-postgresql","name":"Amazon RDS for PostgreSQL","aliases":["amazon rds for postgresql","rds for postgresql","rds postgresql"],"sources":["amazon-rds-postgresql"],"partsBy":{"9":2},"checks":"postgres"},
+    {"key":"amazon-rds-mysql","name":"Amazon RDS for MySQL","aliases":["amazon rds for mysql","rds for mysql","rds mysql"],"sources":["amazon-rds-mysql"],"parts":2,"checks":"mysql"},
+    {"key":"amazon-rds-mariadb","name":"Amazon RDS for MariaDB","aliases":["amazon rds for mariadb","rds for mariadb","rds mariadb"],"sources":["amazon-rds-mariadb"],"parts":2,"checks":"db"},
+    {"key":"amazon-aurora-postgresql","name":"Amazon Aurora PostgreSQL","aliases":["amazon aurora postgresql","aurora postgresql"],"sources":["amazon-aurora-postgresql"],"checks":"postgres"},
+    {"key":"amazon-aurora-mysql","name":"Amazon Aurora MySQL","aliases":["amazon aurora mysql","aurora mysql"],"sources":["amazon-aurora-mysql"],"parts":2,"checks":"mysql"},
+    {"key":"redis","name":"Redis","aliases":["redis","레디스"],"sources":["redis"],"parts":2,"checks":"redis"},
+    {"key":"valkey","name":"Valkey","aliases":["valkey"],"sources":["valkey"],"parts":2,"checks":"redis"},
+    {"key":"amazon-elasticache-redis","name":"Amazon ElastiCache for Redis","aliases":["amazon elasticache for redis","elasticache for redis","elasticache redis"],"sources":["amazon-elasticache-redis"],"checks":"redis"},
+    {"key":"memcached","name":"Memcached","aliases":["memcached"],"sources":["memcached"],"parts":2},
+    {"key":"elasticsearch","name":"Elasticsearch","aliases":["elasticsearch","elastic search"],"sources":["elasticsearch"],"parts":2,"partsBy":{"6":1,"7":1}},
+    {"key":"opensearch","name":"OpenSearch","aliases":["opensearch"],"sources":["opensearch"]},
+    {"key":"kafka","name":"Apache Kafka","aliases":["apache kafka","kafka","카프카"],"sources":["apache-kafka"],"parts":2,"checks":"kafka"},
+    {"key":"amazon-msk","name":"Amazon MSK","aliases":["amazon msk","aws msk"],"sources":["amazon-msk"],"parts":2,"checks":"kafka"},
+    {"key":"zookeeper","name":"Apache ZooKeeper","aliases":["apache zookeeper","zookeeper"],"sources":["zookeeper"],"parts":2},
+    {"key":"rabbitmq","name":"RabbitMQ","aliases":["rabbitmq"],"sources":["rabbitmq"],"parts":2},
+    {"key":"activemq","name":"Apache ActiveMQ","aliases":["apache activemq","activemq"],"sources":["apache-activemq"],"parts":2},
+    {"key":"ibm-mq","name":"IBM MQ","aliases":["ibm mq","websphere mq"],"sources":["ibm-mq"],"parts":2},
+    {"key":"airflow","name":"Apache Airflow","aliases":["apache airflow","airflow"],"sources":["apache-airflow"],"parts":2,"partsBy":{"2":1}},
+    {"key":"spark","name":"Apache Spark","aliases":["apache spark"],"whole":["spark"],"sources":["apache-spark"],"parts":2},
+    {"key":"kubernetes","name":"Kubernetes","aliases":["kubernetes","k8s","쿠버네티스"],"sources":["kubernetes"],"parts":2,"checks":"k8s"},
+    {"key":"amazon-eks","name":"Amazon EKS","aliases":["amazon eks","aws eks","eks"],"sources":["amazon-eks"],"parts":2,"checks":"k8s"},
+    {"key":"openshift","name":"Red Hat OpenShift","aliases":["red hat openshift","openshift"],"sources":["red-hat-openshift"],"parts":2,"checks":"k8s"},
+    {"key":"argo-cd","name":"Argo CD","aliases":["argo cd","argocd"],"sources":["argo-cd"],"parts":2},
+    {"key":"jenkins","name":"Jenkins","aliases":["jenkins","젠킨스"],"sources":["jenkins"],"parts":2},
+    {"key":"gitlab","name":"GitLab","aliases":["gitlab"],"sources":["gitlab"],"parts":2},
+    {"key":"prometheus","name":"Prometheus","aliases":["prometheus"],"sources":["prometheus"],"parts":2},
+    {"key":"grafana","name":"Grafana","aliases":[],"whole":["grafana"],"sources":["grafana"],"parts":2},
+    {"key":"keycloak","name":"Keycloak","aliases":["keycloak"],"sources":["keycloak"],"parts":2},
+    {"key":"rhel","name":"Red Hat Enterprise Linux","aliases":["red hat enterprise linux server","red hat enterprise linux","redhat enterprise linux","red hat linux","redhat linux","rhel"],"whole":["red hat","redhat","레드햇"],"sources":["rhel"],"checks":"linux"},
+    {"key":"centos-stream","name":"CentOS Stream","aliases":["centos stream"],"sources":["centos-stream"],"checks":"linux"},
+    {"key":"centos","name":"CentOS","aliases":["centos linux","centos"],"sources":["centos"],"checks":"linux"},
+    {"key":"rocky-linux","name":"Rocky Linux","aliases":["rocky linux","rockylinux"],"whole":["rocky"],"sources":["rocky-linux"],"checks":"linux"},
+    {"key":"almalinux","name":"AlmaLinux","aliases":["almalinux","alma linux"],"sources":["almalinux"],"checks":"linux"},
+    {"key":"oracle-linux","name":"Oracle Linux","aliases":["oracle linux"],"sources":["oracle-linux"],"checks":"linux"},
+    {"key":"amazon-linux","name":"Amazon Linux","aliases":["amazon linux"],"sources":["amazon-linux"],"partsBy":{"2017":2,"2018":2},"checks":"linux"},
+    {"key":"sles","name":"SUSE Linux Enterprise Server","aliases":["suse linux enterprise server","suse linux enterprise","suse linux","sles"],"whole":["suse"],"sources":["sles"],"parts":2,"checks":"linux"},
+    {"key":"ubuntu","name":"Ubuntu","aliases":["ubuntu server","ubuntu","우분투"],"sources":["ubuntu"],"parts":2,"checks":"linux"},
+    {"key":"debian","name":"Debian","aliases":["debian"],"sources":["debian"],"checks":"linux"},
+    {"key":"windows-server","name":"Windows Server","aliases":["microsoft windows server","windows server","win server"],"sources":["windows-server"],"checks":"windows"},
+    {"key":"aix","name":"IBM AIX","aliases":["ibm aix","aix"],"sources":["ibm-aix"],"parts":2,"checks":"os"},
+    {"key":"hp-ux","name":"HP-UX","aliases":["hp-ux","hpux"],"parts":2,"checks":"os"}
+  ],
+  "checks": {
+    "common": [
+      {"id":"peers","text":"함께 도는 제품(OS·런타임·DB·미들웨어)이 새 버전을 지원하는지"},
+      {"id":"vendor","text":"상용 솔루션·에이전트 공급사가 새 버전을 지원하는지"},
+      {"id":"rollback","text":"되돌리는 방법과 데이터를 되돌릴 수 있는 시점"}
+    ],
+    "java": [
+      {"id":"vendor-jdk","text":"쓰는 배포판(Oracle JDK, Temurin 등)과 그 배포판의 지원 정책·라이선스"},
+      {"id":"removed","text":"JDK 11에서 빠진 모듈(JAXB, JAX-WS 등)을 쓰는지"},
+      {"id":"internal","text":"JDK 17부터 막히는 내부 API 접근(--add-opens)이 있는지"}
+    ],
+    "spring": [
+      {"id":"java17","text":"3.x(Framework 6)부터 Java 17 이상이 필요함"},
+      {"id":"jakarta","text":"3.x(Framework 6)부터 javax.* 패키지가 jakarta.*로 바뀜. 소스와 라이브러리 모두 확인"},
+      {"id":"servlet","text":"외부 WAS에 올리면 그 WAS의 서블릿 버전이 맞는지"},
+      {"id":"jdbc","text":"JDBC 드라이버와 MyBatis·JPA 등 연동 라이브러리 버전"}
+    ],
+    "tomcat": [
+      {"id":"jakarta","text":"10부터 javax.* 패키지가 jakarta.*로 바뀜. 9 이하용 앱은 그대로 돌지 않음"},
+      {"id":"java","text":"필요한 Java 버전: 10.1은 11 이상, 11은 17 이상"},
+      {"id":"config","text":"server.xml·커넥터 설정과 접속 풀 라이브러리"}
+    ],
+    "was": [
+      {"id":"java","text":"새 버전이 지원하는 Java 버전"},
+      {"id":"spec","text":"지원하는 Java EE·Jakarta EE 버전과 앱의 패키지(javax·jakarta)"},
+      {"id":"config","text":"데이터소스·클러스터·세션 공유 설정을 옮기는 방법"}
+    ],
+    "oracle": [
+      {"id":"jdbc","text":"JDBC 드라이버·클라이언트 버전이 새 DB와 앱의 Java를 모두 지원하는지"},
+      {"id":"cdb","text":"21c부터 non-CDB 구조를 지원하지 않음"},
+      {"id":"plan","text":"실행 계획이 바뀌는 SQL과 통계 수집"},
+      {"id":"charset","text":"문자 집합과 폐기된 초기화 파라미터"}
+    ],
+    "postgres": [
+      {"id":"method","text":"메이저 버전 업그레이드 방법(pg_upgrade, 덤프, 논리 복제)과 중단 시간"},
+      {"id":"ext","text":"쓰는 확장이 새 버전을 지원하는지"},
+      {"id":"driver","text":"JDBC 등 드라이버 버전"}
+    ],
+    "mysql": [
+      {"id":"auth","text":"인증 플러그인: 8.4는 mysql_native_password가 기본으로 꺼져 있음"},
+      {"id":"charset","text":"8.0부터 기본 문자 집합이 utf8mb4"},
+      {"id":"sql","text":"새 예약어와 sql_mode 차이로 실패하는 SQL"},
+      {"id":"driver","text":"JDBC 등 드라이버 버전"}
+    ],
+    "db": [
+      {"id":"driver","text":"JDBC 등 드라이버가 새 버전과 앱의 런타임을 모두 지원하는지"},
+      {"id":"sql","text":"폐기된 기능과 실행 계획이 바뀌는 SQL"},
+      {"id":"method","text":"업그레이드 방법과 중단 시간"}
+    ],
+    "redis": [
+      {"id":"license","text":"버전별 라이선스: Redis는 7.4부터 바뀜"},
+      {"id":"client","text":"클라이언트 라이브러리 버전"},
+      {"id":"persist","text":"저장 파일(RDB·AOF) 호환과 옮기는 방법"}
+    ],
+    "kafka": [
+      {"id":"kraft","text":"4.0부터 ZooKeeper 방식을 지원하지 않음(KRaft만)"},
+      {"id":"client","text":"프로듀서·컨슈머 클라이언트의 최소 버전"},
+      {"id":"java","text":"브로커와 클라이언트에 필요한 Java 버전"}
+    ],
+    "k8s": [
+      {"id":"api","text":"새 버전에서 빠지는 API를 쓰는 매니페스트·차트"},
+      {"id":"step","text":"컨트롤 플레인은 마이너 버전을 하나씩 올림"},
+      {"id":"addon","text":"애드온(CNI, Ingress, CSI, 오토스케일러)의 지원 버전"},
+      {"id":"node","text":"노드(kubelet)와 컨트롤 플레인의 버전 차이 한도"}
+    ],
+    "node": [
+      {"id":"native","text":"네이티브 모듈을 다시 빌드해야 하는지"},
+      {"id":"engines","text":"프레임워크·패키지가 요구하는 Node.js 범위(engines)"}
+    ],
+    "linux": [
+      {"id":"lib","text":"glibc·OpenSSL 버전에 의존하는 실행 파일"},
+      {"id":"agent","text":"백업·모니터링·보안 에이전트의 지원 여부"},
+      {"id":"method","text":"제자리 업그레이드가 되는지, 새로 설치해 옮겨야 하는지"}
+    ],
+    "windows": [
+      {"id":"net","text":"설치된 .NET 버전과 IIS 구성"},
+      {"id":"agent","text":"백업·모니터링·보안 에이전트의 지원 여부"},
+      {"id":"license","text":"Windows Server 라이선스와 CAL"}
+    ],
+    "os": [
+      {"id":"hw","text":"서버 기종(펌웨어)이 새 버전을 지원하는지"},
+      {"id":"agent","text":"백업·모니터링·보안 에이전트의 지원 여부"},
+      {"id":"app","text":"컴파일러·런타임에 의존하는 프로그램"}
+    ]
+  }
+}

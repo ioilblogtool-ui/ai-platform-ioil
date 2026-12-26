@@ -52,6 +52,7 @@ const ROUTES = [
   ['/api/aa/projects', require('./routes/aa/projects')],
   ['/api/aa/meta',     require('./routes/aa/meta')],
   ['/api/aa/intakes',  require('./routes/aa/intakes')],   // 요구사항 자료 분석 (AA_INTAKE_ENABLED=true일 때만 열림)
+  ['/api/aa/tech',     require('./routes/aa/tech')],      // 기술 현황·지원 종료일
 
   // Casebook (케이스 기록·개선 로그). 이벤트·회고는 cases 라우터 안에 중첩
   ['/api/casebook/settings',     require('./routes/casebook/settings')],

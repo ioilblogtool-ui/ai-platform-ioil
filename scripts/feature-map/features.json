@@ -104,13 +104,13 @@
             { "route": "/aa/projects/[id]/reviews", "name": "외부 AI 리뷰", "desc": "외부 AI에 물어본 답변을 저장하고 지적 사항을 뽑는다.", "status": "partial", "note": "지적 사항을 등록할 수는 있지만 모아 보거나 상태를 바꾸는 화면이 없다. API는 있다.", "source": "코드 분석 (화면에서 안 쓰는 findings API)" },
             { "route": "/aa/projects/[id]/decisions", "name": "결정 기록", "desc": "배치안을 나란히 비교하고, 고른 안과 이유를 남긴다. 새 결정이 이전 결정을 대체한다.", "status": "done" },
             { "route": "/aa/projects/[id]/versions", "name": "버전", "desc": "발행한 버전을 보고 되돌린다.", "status": "done" },
-            { "route": "/aa/projects/[id]/compare", "name": "버전 비교", "desc": "두 버전의 차이를 본다.", "status": "done" }
+            { "route": "/aa/projects/[id]/compare", "name": "버전 비교", "desc": "두 버전의 차이를 본다.", "status": "done" },
+            { "route": "/aa/tech", "name": "기술 현황", "desc": "모든 설계의 제품·버전을 한 표로 모으고, 지원 종료일을 출처와 함께 기록한다.", "status": "done" }
           ]
         },
         {
           "name": "계획",
           "items": [
-            { "name": "설계 결정 기록 (ADR)", "status": "planned", "source": "화면 안내 문구 (Phase 3)" },
             { "name": "검증과 결과 (Validation, Evidence)", "status": "planned", "source": "화면 안내 문구 (Phase 3)" }
           ]
         }
@@ -183,6 +183,7 @@
     "aa_review_findings": "리뷰 지적 사항",
     "aa_decisions": "결정 기록(ADR)과 배치안 비교",
     "aa_reviews": "외부 AI 리뷰",
+    "aa_tech_lifecycles": "제품·버전별 지원 종료일 확인 기록",
     "activity_logs": "활동 기록",
     "ai_reports": "AI 리포트",
     "ai_usage": "AI 사용 기록",
