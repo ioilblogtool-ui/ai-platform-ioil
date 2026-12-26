@@ -129,3 +129,38 @@ test('accepting the server draft clears history', async () => {
   assert.equal(state().undo(), false);
   assert.equal(state().redo(), false);
 });
+
+test('switching views keeps the component in view and selects its counterparts', async () => {
+  const { createRequire } = await import('node:module');
+  const model = structuredClone(createRequire(import.meta.url)('../../../backend/lib/aa/templates/sample-migration.js').baseModel());
+  // Process 하나가 두 컴포넌트를 구현한다
+  model.relations.rel_shared = { id: 'rel_shared', type: 'realizes', from: 'cmp_vm_settle', to: 'cmp_query', requirementIds: [] };
+  const flow = (id, cid) => ({ id, name: id, participantIds: [cid, 'cmp_client'], outcomes: [], requirementIds: [], mermaid: '' });
+  model.flows = { flw_db: flow('flw_db', 'cmp_db'), flw_settle: flow('flw_settle', 'cmp_settle') };
+  server = { revision: 1, model };
+  await state().load('layers-test');
+  const nodeOf = (viewId, cid) => model.views.find((v) => v.id === viewId).nodes.find((n) => n.componentId === cid).id;
+  const click = (id) => state().applyNodeChanges([{ id, type: 'select', selected: true }]);
+
+  click(nodeOf('view_logical', 'cmp_settle'));
+  assert.deepEqual(state().linkedIds, ['cmp_settle']);
+  state().setView('view_dep_migration');
+  assert.deepEqual(state().selectedNodeIds, [nodeOf('view_dep_migration', 'cmp_vm_settle')]);
+  assert.equal(state().focusNodeId, state().selectedNodeIds[0]);
+
+  // 짝이 없는 View를 거쳐도, 여러 개를 구현하는 노드를 거쳐도 보던 컴포넌트 하나만 남는다
+  state().setView('view_k8s_migration');
+  assert.deepEqual(state().selectedNodeIds, []);
+  state().openFlows();
+  assert.equal(state().selectedFlowId, 'flw_settle');
+  state().focusNode('view_dep_migration', nodeOf('view_dep_migration', 'cmp_vm_settle'));
+  assert.equal(state().panel, 'canvas');
+  state().setView('view_logical');
+  assert.deepEqual(state().selectedNodeIds, [nodeOf('view_logical', 'cmp_settle')]);
+
+  // 빈 곳을 눌러 선택을 풀면 다음 View에서도 고르지 않는다
+  state().applyNodeChanges([{ id: state().selectedNodeIds[0], type: 'select', selected: false }]);
+  state().setView('view_dep_migration');
+  assert.deepEqual(state().selectedNodeIds, []);
+  assert.equal(state().saveState, 'saved');
+});

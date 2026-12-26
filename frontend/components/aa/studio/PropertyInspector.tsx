@@ -420,7 +420,7 @@ function DeploymentSummary({ edits }: { edits: InspectorEdits }) {
       <strong>{view.variant}</strong>
       <div style={muted}>
         배치안 · 컴포넌트 {sum.components} · 구현체 {sum.implementers} · 구현된 Logical {sum.realizedLogical}<br />
-        {sum.unrealizedLogical.length ? `아직 구현 안 된 Logical: ${sum.unrealizedLogical.join(', ')}` : '모든 Logical 컴포넌트가 이 배치안에서 구현됩니다.'}
+        {sum.unrealizedLogical.length ? `아직 구현 안 된 Logical: ${sum.unrealizedLogical.join(', ')}` : '외부 시스템을 뺀 모든 Logical 컴포넌트가 이 배치안에서 구현됩니다.'}
       </div>
       <div style={{ ...fields }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
