@@ -260,6 +260,10 @@ export interface PropertyDef {
 export interface TypeDef {
   label: string; category: string; layer: ComponentLayer; icon: string;
   nodeKind: NodeKind; views: ViewKind[]; aliases?: string[]; properties: PropertyDef[];
+  /** 화면 아이콘 (components/Icon의 이름). icon은 Mermaid·문서에 쓰는 글자다 */
+  iconName?: string;
+  /** 기술 이름 추천. 목록에 없는 값도 적을 수 있다 */
+  technologies?: string[];
   /** Sprint 7: 자식을 담는 컴포넌트 (배치안의 환경·구역·플랫폼·VM) */
   container?: boolean;
   /** Sprint 7: realizes 관계의 시작(구현체)이 될 수 있음 */
@@ -463,4 +467,26 @@ export interface ListProjectsParams {
   q?: string;
   limit?: number;
   offset?: number;
+}
+
+/** 참조 아키텍처 패턴 (backend/lib/aa/patterns/*.json). modelFragment의 ID는 넣을 때 새로 만든다 */
+export interface ArchitecturePattern {
+  patternId: string;
+  version: number;
+  minRegistryVersion: number;
+  order: number;
+  name: string;
+  viewType: ViewKind;
+  category: string;
+  summary: string;
+  purpose: string;
+  prerequisites: string[];
+  pros: string[];
+  cons: string[];
+  alternatives: { role: string; technologies: string[] }[];
+  failures: string[];
+  /** 고른 것만 요구사항으로 등록한다. appliesTo는 modelFragment의 컴포넌트·관계 ID */
+  requirements: (Required<Pick<RequirementCreate, 'title' | 'priority'>> & { key: string; category: RequirementCategory; description: string; target: string; metric: string; appliesTo: string[] })[];
+  checklist: string[];
+  modelFragment: ArchitectureModel;
 }

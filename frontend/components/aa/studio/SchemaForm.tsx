@@ -21,12 +21,14 @@ type FieldProps = {
   multiline?: boolean;
   rows?: number;
   choices?: string[];
+  /** 추천 값. 고르지 않고 직접 적어도 된다 */
+  suggestions?: string[];
   validate: (value: string) => string | undefined;
   onCommit: (value: string) => void;
   edits: InspectorEdits;
 };
 
-export function InspectorField({ label, value, placeholder, multiline, rows, choices, validate, onCommit, edits }: FieldProps) {
+export function InspectorField({ label, value, placeholder, multiline, rows, choices, suggestions, validate, onCommit, edits }: FieldProps) {
   const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   const error = draft === null ? undefined : validate(draft);
@@ -55,7 +57,8 @@ export function InspectorField({ label, value, placeholder, multiline, rows, cho
           <option value="">미설정</option>
           {choices.map((choice) => <option key={choice} value={choice}>{choice}</option>)}
         </select>
-      ) : multiline ? <textarea {...props} rows={rows ?? 5} /> : <input {...props} />}
+      ) : multiline ? <textarea {...props} rows={rows ?? 5} /> : <input {...props} list={suggestions?.length ? `${id}-list` : undefined} />}
+      {suggestions && suggestions.length > 0 && <datalist id={`${id}-list`}>{suggestions.map((name) => <option key={name} value={name} />)}</datalist>}
       {error && <span id={`${id}-error`} style={{ color: 'var(--danger)', fontSize: 12 }} role="alert">{error}</span>}
     </div>
   );

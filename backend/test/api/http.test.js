@@ -65,12 +65,12 @@ test('가계부: 입력 201, user_id는 서버가 정한다', async () => {
   assert.equal(res.body.data.user_id, USERS.A.id);
 });
 
-// ── AA 타입 레지스트리 캐시 ──
-test('AA 타입 레지스트리: no-cache + ETag, 같은 ETag면 304', async () => {
-  const first = await asA('get', '/api/aa/meta/types');
+// ── AA 타입 레지스트리·패턴 캐시 ──
+for (const name of ['types', 'patterns']) test(`AA ${name}: no-cache + ETag, 같은 ETag면 304`, async () => {
+  const first = await asA('get', `/api/aa/meta/${name}`);
   assert.equal(first.status, 200);
   assert.equal(first.headers['cache-control'], 'private, no-cache');
   assert.ok(first.headers.etag, 'ETag 없음');
-  const again = await asA('get', '/api/aa/meta/types').set('If-None-Match', first.headers.etag);
+  const again = await asA('get', `/api/aa/meta/${name}`).set('If-None-Match', first.headers.etag);
   assert.equal(again.status, 304);
 });

@@ -76,7 +76,7 @@ ai-platform-ioil/
 │   ├── lib/
 │   │   ├── api.ts                   ← 모든 API 호출 함수 + buildQuery() 헬퍼
 │   │   ├── supabase.ts              ← Supabase 클라이언트 (인증용)
-│   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수) 등
+│   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수), pattern-ops(패턴 넣기) 등
 │   │
 │   ├── test/aa/                     ← AA 프론트 단위 테스트 (node:test, *.test.mjs)
 │   ├── test/casebook/               ← Casebook 표시 규칙 테스트 (lib/casebook/format.ts)
@@ -101,7 +101,7 @@ ai-platform-ioil/
 │   │   ├── parseJsonSafe.js, ideaFields.js, contentStatus.js ← 순수 로직 (단위 테스트 대상)
 │   │   ├── errorAlert.js            ← 오류 알림 전송·묶기, 처리되지 않은 예외 알림 (ERROR_ALERT_WEBHOOK_URL이 있을 때만)
 │   │   ├── scheduler.js             ← 활성화 시 매일 자정 KST에 아이디어 생성
-│   │   ├── aa/                      ← AA 검증(V1~V19)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json, intake*.js(요구사항 자료 읽기·분석·등록)
+│   │   ├── aa/                      ← AA 검증(V1~V19)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json, patterns/(참조 패턴), intake*.js(요구사항 자료 읽기·분석·등록)
 │   │   └── casebook/rules.js        ← Casebook 입력 규칙 (메모 길이·이메일/전화번호 거부, 설정 코드 검사, 개선 상태 전이)
 │   └── routes/
 │       ├── auth.js                  ← POST /api/auth/*

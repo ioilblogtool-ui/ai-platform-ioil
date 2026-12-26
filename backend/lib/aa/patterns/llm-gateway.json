@@ -1,0 +1,242 @@
+{
+  "patternId": "llm-gateway",
+  "version": 1,
+  "minRegistryVersion": 7,
+  "order": 3,
+  "name": "LLM Gateway",
+  "viewType": "logical",
+  "category": "AI",
+  "summary": "여러 서비스의 모델 호출을 한곳에서 통제",
+  "purpose": "모델 호출을 한 관문으로 모아 키, 사용량 한도, 모델 교체, 기록을 서비스마다 따로 만들지 않게 합니다.",
+  "prerequisites": [ "모델을 쓰는 서비스가 둘 이상이거나 곧 늘어납니다.", "모델 제공사로 보내도 되는 데이터의 범위를 정했습니다." ],
+  "pros": [ "모델 키를 서비스에 나눠 주지 않습니다.", "모델이 멈추면 대체 모델로 돌릴 수 있습니다.", "팀별 사용량과 비용을 한곳에서 봅니다." ],
+  "cons": [ "Gateway가 멈추면 모든 AI 기능이 멈춥니다.", "모델마다 다른 기능을 쓰려면 Gateway가 지원해야 합니다." ],
+  "alternatives": [
+    { "role": "Gateway", "technologies": [ "LiteLLM", "Kong AI Gateway", "Portkey" ] },
+    { "role": "모델", "technologies": [ "Amazon Bedrock", "Anthropic API", "vLLM" ] },
+    { "role": "사용량 저장", "technologies": [ "Redis", "Valkey" ] }
+  ],
+  "failures": [ "모델 제공사의 호출 한도에 걸려 요청이 한꺼번에 실패합니다.", "재시도가 겹쳐 호출량과 비용이 몇 배로 늘어납니다.", "개인정보가 가려지지 않은 채 프롬프트 기록에 남습니다." ],
+  "requirements": [
+    {
+      "key": "first_token",
+      "title": "첫 글자까지의 시간",
+      "category": "performance",
+      "target": "p95 3초 이내",
+      "metric": "요청부터 첫 토큰까지의 시간 p95",
+      "priority": "should",
+      "description": "스트리밍 응답이 시작되기까지의 목표입니다.",
+      "appliesTo": [ "cmp_gateway", "cmp_primary" ]
+    },
+    {
+      "key": "budget",
+      "title": "팀별 모델 비용 한도",
+      "category": "cost",
+      "target": "한도의 80%에서 알림, 100%에서 차단",
+      "metric": "팀별 월 사용 금액",
+      "priority": "must",
+      "description": "한도를 넘는 호출을 막고 담당자에게 알립니다.",
+      "appliesTo": [ "cmp_gateway", "cmp_usage" ]
+    },
+    {
+      "key": "masking",
+      "title": "프롬프트 개인정보 보호",
+      "category": "security",
+      "target": "정한 개인정보 유형을 모두 가린 뒤 전송",
+      "metric": "시험 문장의 가림 비율",
+      "priority": "must",
+      "description": "모델과 기록 저장소로 보내기 전에 가립니다.",
+      "appliesTo": [ "cmp_gateway", "cmp_log" ]
+    },
+    {
+      "key": "fallback",
+      "title": "모델 장애 시 전환",
+      "category": "availability",
+      "target": "1분 이내 대체 모델 사용",
+      "metric": "장애 시험에서 잰 전환 시간",
+      "priority": "should",
+      "description": "기본 모델이 멈춰도 핵심 기능은 응답해야 합니다.",
+      "appliesTo": [ "cmp_gateway", "cmp_backup" ]
+    }
+  ],
+  "checklist": [
+    "Gateway를 두 대 이상 두었다",
+    "재시도 횟수와 전체 제한 시간을 정했다",
+    "대체 모델의 답변 품질을 확인했다",
+    "프롬프트 기록의 보존 기간과 볼 수 있는 사람을 정했다",
+    "모델 키를 바꾸는 절차가 있다",
+    "팀별 한도와 넘었을 때의 동작을 정했다"
+  ],
+  "modelFragment": {
+    "schemaVersion": 1,
+    "components": {
+      "cmp_app": {
+        "id": "cmp_app",
+        "type": "service",
+        "layer": "logical",
+        "name": "업무 API",
+        "technology": "Spring Boot",
+        "properties": { "stateless": true },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_batch": {
+        "id": "cmp_batch",
+        "type": "worker",
+        "layer": "logical",
+        "name": "문서 요약 배치",
+        "properties": { "trigger": "schedule" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_gateway": {
+        "id": "cmp_gateway",
+        "type": "ai.gateway",
+        "layer": "logical",
+        "name": "LLM Gateway",
+        "technology": "LiteLLM",
+        "properties": { "routing": "업무별 고정, 실패하면 대체 모델", "quota": "팀별 월 한도", "masking": true },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_primary": {
+        "id": "cmp_primary",
+        "type": "ai.model",
+        "layer": "logical",
+        "name": "기본 모델",
+        "technology": "Amazon Bedrock",
+        "properties": { "hosting": "managed" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_backup": {
+        "id": "cmp_backup",
+        "type": "ai.model",
+        "layer": "logical",
+        "name": "대체 모델",
+        "technology": "vLLM",
+        "properties": { "hosting": "self-hosted" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_usage": {
+        "id": "cmp_usage",
+        "type": "cache",
+        "layer": "logical",
+        "name": "사용량·한도",
+        "technology": "Redis",
+        "properties": { "engine": "redis", "purpose": "rate-limit" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_log": {
+        "id": "cmp_log",
+        "type": "storage",
+        "layer": "logical",
+        "name": "호출 기록",
+        "technology": "Amazon S3",
+        "properties": { "kind": "object" },
+        "requirementIds": [],
+        "decisionIds": []
+      }
+    },
+    "relations": {
+      "rel_app_gateway": {
+        "id": "rel_app_gateway",
+        "type": "calls",
+        "from": "cmp_app",
+        "to": "cmp_gateway",
+        "protocol": "HTTPS",
+        "mode": "sync",
+        "timeoutMs": 60000,
+        "onFailure": "propagate",
+        "credential": "api-key",
+        "requirementIds": []
+      },
+      "rel_batch_gateway": {
+        "id": "rel_batch_gateway",
+        "type": "calls",
+        "from": "cmp_batch",
+        "to": "cmp_gateway",
+        "protocol": "HTTPS",
+        "mode": "sync",
+        "timeoutMs": 120000,
+        "retry": { "max": 3, "backoff": "exponential" },
+        "onFailure": "queue_retry",
+        "credential": "api-key",
+        "requirementIds": []
+      },
+      "rel_gateway_primary": {
+        "id": "rel_gateway_primary",
+        "type": "calls",
+        "from": "cmp_gateway",
+        "to": "cmp_primary",
+        "protocol": "HTTPS",
+        "mode": "sync",
+        "timeoutMs": 50000,
+        "retry": { "max": 1, "backoff": "exponential" },
+        "onFailure": "fallback",
+        "credential": "service-role",
+        "requirementIds": []
+      },
+      "rel_gateway_backup": {
+        "id": "rel_gateway_backup",
+        "type": "calls",
+        "from": "cmp_gateway",
+        "to": "cmp_backup",
+        "protocol": "HTTPS",
+        "mode": "sync",
+        "label": "기본 모델 실패 시",
+        "timeoutMs": 50000,
+        "onFailure": "propagate",
+        "requirementIds": []
+      },
+      "rel_gateway_usage": {
+        "id": "rel_gateway_usage",
+        "type": "calls",
+        "from": "cmp_gateway",
+        "to": "cmp_usage",
+        "protocol": "RESP",
+        "mode": "sync",
+        "timeoutMs": 200,
+        "onFailure": "ignore",
+        "requirementIds": []
+      },
+      "rel_gateway_log": {
+        "id": "rel_gateway_log",
+        "type": "calls",
+        "from": "cmp_gateway",
+        "to": "cmp_log",
+        "protocol": "HTTPS",
+        "mode": "async",
+        "label": "가린 기록",
+        "onFailure": "ignore",
+        "requirementIds": []
+      }
+    },
+    "views": [
+      {
+        "id": "view_logical",
+        "kind": "logical",
+        "name": "Logical",
+        "nodes": [
+          { "id": "nd_app", "kind": "component", "componentId": "cmp_app", "position": { "x": 40, "y": 63 } },
+          { "id": "nd_batch", "kind": "component", "componentId": "cmp_batch", "position": { "x": 40, "y": 181 } },
+          { "id": "nd_gateway", "kind": "component", "componentId": "cmp_gateway", "position": { "x": 495, "y": 44 } },
+          { "id": "nd_primary", "kind": "component", "componentId": "cmp_primary", "position": { "x": 949, "y": 40 } },
+          { "id": "nd_backup", "kind": "component", "componentId": "cmp_backup", "position": { "x": 949, "y": 158 } },
+          { "id": "nd_usage", "kind": "component", "componentId": "cmp_usage", "position": { "x": 949, "y": 295 } },
+          { "id": "nd_log", "kind": "component", "componentId": "cmp_log", "position": { "x": 949, "y": 432 } }
+        ],
+        "edges": [
+          { "id": "ed_app_gateway", "relationId": "rel_app_gateway" },
+          { "id": "ed_batch_gateway", "relationId": "rel_batch_gateway" },
+          { "id": "ed_gateway_primary", "relationId": "rel_gateway_primary" },
+          { "id": "ed_gateway_backup", "relationId": "rel_gateway_backup" },
+          { "id": "ed_gateway_usage", "relationId": "rel_gateway_usage" },
+          { "id": "ed_gateway_log", "relationId": "rel_gateway_log" }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,1003 @@
+{
+  "patternId": "eks-multi-az",
+  "version": 1,
+  "minRegistryVersion": 7,
+  "order": 6,
+  "name": "EKS Multi-AZ (운영·개발 분리)",
+  "viewType": "aws",
+  "category": "AWS 인프라",
+  "summary": "운영과 개발을 계정으로 나누고 두 가용 영역에 둔 EKS",
+  "purpose": "가용 영역 하나가 멈춰도 운영 서비스가 이어지고, 개발 작업이 운영에 영향을 주지 않게 합니다.",
+  "prerequisites": [ "컨테이너로 배포하는 서비스가 여러 개이거나 곧 늘어납니다.", "Kubernetes를 운영하고 버전을 올릴 담당자가 있습니다." ],
+  "pros": [ "가용 영역 하나가 멈춰도 서비스가 이어집니다.", "운영과 개발의 권한과 비용이 계정 단위로 나뉩니다.", "같은 이미지를 개발에서 확인한 뒤 운영으로 올립니다." ],
+  "cons": [ "클러스터가 둘이라 버전 관리와 비용이 늘어납니다.", "가용 영역 사이의 통신 비용이 생깁니다." ],
+  "alternatives": [
+    { "role": "컨테이너 실행", "technologies": [ "Amazon EKS", "Amazon ECS", "사내 Kubernetes" ] },
+    { "role": "데이터베이스", "technologies": [ "Amazon RDS", "Amazon Aurora" ] },
+    { "role": "배포", "technologies": [ "Argo CD", "Flux" ] }
+  ],
+  "failures": [ "워커 노드나 Pod가 한 가용 영역에 몰려 영역 장애 때 함께 멈춥니다.", "한 가용 영역의 노드만으로는 전체 부하를 감당하지 못합니다.", "RDS 전환 뒤 끊긴 DB 연결을 애플리케이션이 다시 맺지 못합니다." ],
+  "requirements": [
+    {
+      "key": "az",
+      "title": "가용 영역 장애 대응",
+      "category": "availability",
+      "target": "영역 하나가 멈춰도 5분 이내 정상 응답",
+      "metric": "영역 장애 훈련에서 잰 복구 시간",
+      "priority": "must",
+      "description": "워커 노드와 DB를 두 영역에 나눠 둡니다.",
+      "appliesTo": [ "cmp_prod_eks", "cmp_prod_db_a" ]
+    },
+    {
+      "key": "isolation",
+      "title": "운영·개발 분리",
+      "category": "security",
+      "target": "개발 계정에서 운영 자원 접근 0건",
+      "metric": "계정 간 허용된 접근 경로 수",
+      "priority": "must",
+      "description": "운영 데이터를 개발 계정으로 옮기지 않습니다.",
+      "appliesTo": [ "cmp_prod", "cmp_dev" ]
+    },
+    {
+      "key": "scale",
+      "title": "부하 증가 대응",
+      "category": "scalability",
+      "target": "평소의 3배 부하를 10분 이내 수용",
+      "metric": "부하 시험에서 잰 확장 시간",
+      "priority": "should",
+      "description": "Pod와 워커 노드를 늘리는 시간을 합친 목표입니다.",
+      "appliesTo": [ "cmp_prod_node_a", "cmp_prod_node_c" ]
+    },
+    {
+      "key": "rollback",
+      "title": "배포 되돌리기",
+      "category": "operability",
+      "target": "10분 이내 이전 버전 복구",
+      "metric": "되돌리기 훈련에서 잰 시간",
+      "priority": "should",
+      "description": "배포에 문제가 생기면 이전 이미지로 돌립니다.",
+      "appliesTo": [ "cmp_deploy_gitops" ]
+    }
+  ],
+  "checklist": [
+    "가용 영역 하나의 노드만으로 필수 부하를 감당한다",
+    "Pod를 가용 영역별로 나누는 설정이 있다",
+    "서브넷의 IP가 노드와 Pod 수보다 넉넉하다",
+    "RDS 전환 뒤 애플리케이션이 다시 연결한다",
+    "운영과 개발의 권한과 데이터를 나눴다",
+    "이미지는 개발에서 확인한 것을 그대로 운영에 올린다",
+    "EKS 버전을 올리는 주기와 담당자를 정했다"
+  ],
+  "modelFragment": {
+    "schemaVersion": 1,
+    "components": {
+      "cmp_shared": {
+        "id": "cmp_shared",
+        "type": "aws.account",
+        "layer": "aws",
+        "name": "공용 계정",
+        "properties": { "purpose": "management" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_ecr": { "id": "cmp_ecr", "type": "aws.ecr", "layer": "aws", "name": "이미지 저장소", "properties": {}, "requirementIds": [], "decisionIds": [] },
+      "cmp_prod": {
+        "id": "cmp_prod",
+        "type": "aws.account",
+        "layer": "aws",
+        "name": "운영 계정",
+        "properties": { "purpose": "prod" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_prod_vpc": {
+        "id": "cmp_prod_vpc",
+        "type": "aws.vpc",
+        "layer": "aws",
+        "name": "운영 VPC",
+        "properties": { "cidr": "10.10.0.0/16" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_prod_alb": {
+        "id": "cmp_prod_alb",
+        "type": "aws.alb",
+        "layer": "aws",
+        "name": "운영 ALB",
+        "properties": { "scheme": "internal" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_prod_eks": {
+        "id": "cmp_prod_eks",
+        "type": "aws.eks",
+        "layer": "aws",
+        "name": "운영 EKS",
+        "properties": { "privateApi": true },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_prod_az_a": {
+        "id": "cmp_prod_az_a",
+        "type": "aws.az",
+        "layer": "aws",
+        "name": "가용 영역 A",
+        "properties": { "zone": "ap-northeast-2a" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_prod_app_a": {
+        "id": "cmp_prod_app_a",
+        "type": "aws.subnet",
+        "layer": "aws",
+        "name": "앱 서브넷 A",
+        "properties": { "tier": "private-app", "cidr": "10.10.0.0/20" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_prod_node_a": {
+        "id": "cmp_prod_node_a",
+        "type": "aws.nodegroup",
+        "layer": "aws",
+        "name": "워커 노드 A",
+        "properties": { "instanceType": "m6i.xlarge", "count": 2 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_prod_data_a": {
+        "id": "cmp_prod_data_a",
+        "type": "aws.subnet",
+        "layer": "aws",
+        "name": "데이터 서브넷 A",
+        "properties": { "tier": "private-data", "cidr": "10.10.32.0/24" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_prod_db_a": {
+        "id": "cmp_prod_db_a",
+        "type": "aws.rds",
+        "layer": "aws",
+        "name": "RDS 주",
+        "properties": { "engine": "PostgreSQL", "multiAz": true, "role": "primary" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_prod_az_c": {
+        "id": "cmp_prod_az_c",
+        "type": "aws.az",
+        "layer": "aws",
+        "name": "가용 영역 C",
+        "properties": { "zone": "ap-northeast-2c" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_prod_app_c": {
+        "id": "cmp_prod_app_c",
+        "type": "aws.subnet",
+        "layer": "aws",
+        "name": "앱 서브넷 C",
+        "properties": { "tier": "private-app", "cidr": "10.10.16.0/20" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_prod_node_c": {
+        "id": "cmp_prod_node_c",
+        "type": "aws.nodegroup",
+        "layer": "aws",
+        "name": "워커 노드 C",
+        "properties": { "instanceType": "m6i.xlarge", "count": 2 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_prod_data_c": {
+        "id": "cmp_prod_data_c",
+        "type": "aws.subnet",
+        "layer": "aws",
+        "name": "데이터 서브넷 C",
+        "properties": { "tier": "private-data", "cidr": "10.10.33.0/24" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_prod_db_c": {
+        "id": "cmp_prod_db_c",
+        "type": "aws.rds",
+        "layer": "aws",
+        "name": "RDS 대기",
+        "properties": { "engine": "PostgreSQL", "multiAz": true, "role": "standby" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_dev": {
+        "id": "cmp_dev",
+        "type": "aws.account",
+        "layer": "aws",
+        "name": "개발 계정",
+        "properties": { "purpose": "dev" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_dev_vpc": {
+        "id": "cmp_dev_vpc",
+        "type": "aws.vpc",
+        "layer": "aws",
+        "name": "개발 VPC",
+        "properties": { "cidr": "10.20.0.0/16" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_dev_alb": {
+        "id": "cmp_dev_alb",
+        "type": "aws.alb",
+        "layer": "aws",
+        "name": "개발 ALB",
+        "properties": { "scheme": "internal" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_dev_eks": {
+        "id": "cmp_dev_eks",
+        "type": "aws.eks",
+        "layer": "aws",
+        "name": "개발 EKS",
+        "properties": { "privateApi": true },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_dev_az_a": {
+        "id": "cmp_dev_az_a",
+        "type": "aws.az",
+        "layer": "aws",
+        "name": "가용 영역 A",
+        "properties": { "zone": "ap-northeast-2a" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_dev_app_a": {
+        "id": "cmp_dev_app_a",
+        "type": "aws.subnet",
+        "layer": "aws",
+        "name": "앱 서브넷 A",
+        "properties": { "tier": "private-app", "cidr": "10.20.0.0/20" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_dev_node_a": {
+        "id": "cmp_dev_node_a",
+        "type": "aws.nodegroup",
+        "layer": "aws",
+        "name": "워커 노드 A",
+        "properties": { "instanceType": "m6i.large", "count": 1 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_dev_data_a": {
+        "id": "cmp_dev_data_a",
+        "type": "aws.subnet",
+        "layer": "aws",
+        "name": "데이터 서브넷 A",
+        "properties": { "tier": "private-data", "cidr": "10.20.32.0/24" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_dev_db_a": {
+        "id": "cmp_dev_db_a",
+        "type": "aws.rds",
+        "layer": "aws",
+        "name": "개발 RDS",
+        "properties": { "engine": "PostgreSQL" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_dev_az_c": {
+        "id": "cmp_dev_az_c",
+        "type": "aws.az",
+        "layer": "aws",
+        "name": "가용 영역 C",
+        "properties": { "zone": "ap-northeast-2c" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_dev_app_c": {
+        "id": "cmp_dev_app_c",
+        "type": "aws.subnet",
+        "layer": "aws",
+        "name": "앱 서브넷 C",
+        "properties": { "tier": "private-app", "cidr": "10.20.16.0/20" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_dev_node_c": {
+        "id": "cmp_dev_node_c",
+        "type": "aws.nodegroup",
+        "layer": "aws",
+        "name": "워커 노드 C",
+        "properties": { "instanceType": "m6i.large", "count": 1 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_dev_data_c": {
+        "id": "cmp_dev_data_c",
+        "type": "aws.subnet",
+        "layer": "aws",
+        "name": "데이터 서브넷 C",
+        "properties": { "tier": "private-data", "cidr": "10.20.33.0/24" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_k8s_prod_ns": {
+        "id": "cmp_k8s_prod_ns",
+        "type": "k8s.namespace",
+        "layer": "kubernetes",
+        "name": "app",
+        "properties": {},
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_k8s_prod_ingress": {
+        "id": "cmp_k8s_prod_ingress",
+        "type": "k8s.ingress",
+        "layer": "kubernetes",
+        "name": "app-ingress",
+        "properties": { "className": "alb", "path": "/" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_k8s_prod_svc": {
+        "id": "cmp_k8s_prod_svc",
+        "type": "k8s.service",
+        "layer": "kubernetes",
+        "name": "app-service",
+        "properties": { "type": "ClusterIP", "port": 80, "targetPort": 8080 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_k8s_prod_app": {
+        "id": "cmp_k8s_prod_app",
+        "type": "k8s.deployment",
+        "layer": "kubernetes",
+        "name": "app",
+        "properties": { "replicas": 3, "cpuRequest": "500m", "memoryRequest": "1Gi", "memoryLimit": "1Gi", "readinessPath": "/healthz", "containerPort": 8080 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_k8s_prod_hpa": {
+        "id": "cmp_k8s_prod_hpa",
+        "type": "k8s.hpa",
+        "layer": "kubernetes",
+        "name": "app-hpa",
+        "properties": { "min": 3, "max": 9, "targetCPU": 60 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_k8s_dev_ns": {
+        "id": "cmp_k8s_dev_ns",
+        "type": "k8s.namespace",
+        "layer": "kubernetes",
+        "name": "app",
+        "properties": {},
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_k8s_dev_ingress": {
+        "id": "cmp_k8s_dev_ingress",
+        "type": "k8s.ingress",
+        "layer": "kubernetes",
+        "name": "app-ingress",
+        "properties": { "className": "alb", "path": "/" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_k8s_dev_svc": {
+        "id": "cmp_k8s_dev_svc",
+        "type": "k8s.service",
+        "layer": "kubernetes",
+        "name": "app-service",
+        "properties": { "type": "ClusterIP", "port": 80, "targetPort": 8080 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_k8s_dev_app": {
+        "id": "cmp_k8s_dev_app",
+        "type": "k8s.deployment",
+        "layer": "kubernetes",
+        "name": "app",
+        "properties": { "replicas": 1, "cpuRequest": "500m", "memoryRequest": "1Gi", "memoryLimit": "1Gi", "readinessPath": "/healthz", "containerPort": 8080 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_deploy_ci": {
+        "id": "cmp_deploy_ci",
+        "type": "ops.ci",
+        "layer": "ops",
+        "name": "CI",
+        "properties": { "provider": "GitHub Actions", "stages": [ "test", "build", "push" ] },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_deploy_registry": {
+        "id": "cmp_deploy_registry",
+        "type": "ops.registry",
+        "layer": "ops",
+        "name": "이미지 저장소",
+        "properties": { "provider": "ECR", "tagRule": "git sha, digest 고정" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_deploy_config": {
+        "id": "cmp_deploy_config",
+        "type": "ops.config_repo",
+        "layer": "ops",
+        "name": "배포 설정 Git",
+        "properties": { "repo": "deploy-config" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_deploy_gitops": {
+        "id": "cmp_deploy_gitops",
+        "type": "ops.gitops",
+        "layer": "ops",
+        "name": "Argo CD",
+        "properties": { "provider": "Argo CD", "stagingSync": "auto", "prodSync": "manual", "approvalRole": "서비스 책임자", "healthCheck": "/healthz" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_deploy_dev": {
+        "id": "cmp_deploy_dev",
+        "type": "dep.environment",
+        "layer": "deployment",
+        "name": "개발",
+        "properties": { "stage": "dev" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_deploy_dev_eks": {
+        "id": "cmp_deploy_dev_eks",
+        "type": "dep.platform",
+        "layer": "deployment",
+        "name": "개발 EKS",
+        "properties": { "provider": "Amazon EKS" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_deploy_dev_app": {
+        "id": "cmp_deploy_dev_app",
+        "type": "dep.process",
+        "layer": "deployment",
+        "name": "업무 서비스 (개발)",
+        "properties": { "instances": 1 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_deploy_prod": {
+        "id": "cmp_deploy_prod",
+        "type": "dep.environment",
+        "layer": "deployment",
+        "name": "운영",
+        "properties": { "stage": "prod" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_deploy_prod_eks": {
+        "id": "cmp_deploy_prod_eks",
+        "type": "dep.platform",
+        "layer": "deployment",
+        "name": "운영 EKS",
+        "properties": { "provider": "Amazon EKS" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_deploy_prod_app": {
+        "id": "cmp_deploy_prod_app",
+        "type": "dep.process",
+        "layer": "deployment",
+        "name": "업무 서비스 (운영)",
+        "properties": { "instances": 3 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_deploy_metrics": {
+        "id": "cmp_deploy_metrics",
+        "type": "ops.metrics",
+        "layer": "ops",
+        "name": "Prometheus",
+        "properties": { "scrapeInterval": "30s", "target": "/metrics" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_deploy_alert": {
+        "id": "cmp_deploy_alert",
+        "type": "ops.alerting",
+        "layer": "ops",
+        "name": "장애 알림",
+        "properties": { "channel": "slack", "receiverRole": "운영 담당" },
+        "requirementIds": [],
+        "decisionIds": []
+      }
+    },
+    "relations": {
+      "rel_prod_alb_prod_eks": {
+        "id": "rel_prod_alb_prod_eks",
+        "type": "calls",
+        "from": "cmp_prod_alb",
+        "to": "cmp_prod_eks",
+        "protocol": "HTTPS",
+        "mode": "sync",
+        "requirementIds": []
+      },
+      "rel_prod_eks_prod_node_a": { "id": "rel_prod_eks_prod_node_a", "type": "calls", "from": "cmp_prod_eks", "to": "cmp_prod_node_a", "requirementIds": [] },
+      "rel_prod_eks_prod_node_c": { "id": "rel_prod_eks_prod_node_c", "type": "calls", "from": "cmp_prod_eks", "to": "cmp_prod_node_c", "requirementIds": [] },
+      "rel_prod_node_a_prod_db_a": {
+        "id": "rel_prod_node_a_prod_db_a",
+        "type": "calls",
+        "from": "cmp_prod_node_a",
+        "to": "cmp_prod_db_a",
+        "protocol": "JDBC",
+        "mode": "sync",
+        "requirementIds": []
+      },
+      "rel_prod_node_c_prod_db_a": {
+        "id": "rel_prod_node_c_prod_db_a",
+        "type": "calls",
+        "from": "cmp_prod_node_c",
+        "to": "cmp_prod_db_a",
+        "protocol": "JDBC",
+        "mode": "sync",
+        "requirementIds": []
+      },
+      "rel_ecr_prod_eks": { "id": "rel_ecr_prod_eks", "type": "calls", "from": "cmp_ecr", "to": "cmp_prod_eks", "label": "이미지", "requirementIds": [] },
+      "rel_prod_db_a_prod_db_c": { "id": "rel_prod_db_a_prod_db_c", "type": "calls", "from": "cmp_prod_db_a", "to": "cmp_prod_db_c", "label": "동기 복제", "requirementIds": [] },
+      "rel_dev_alb_dev_eks": {
+        "id": "rel_dev_alb_dev_eks",
+        "type": "calls",
+        "from": "cmp_dev_alb",
+        "to": "cmp_dev_eks",
+        "protocol": "HTTPS",
+        "mode": "sync",
+        "requirementIds": []
+      },
+      "rel_dev_eks_dev_node_a": { "id": "rel_dev_eks_dev_node_a", "type": "calls", "from": "cmp_dev_eks", "to": "cmp_dev_node_a", "requirementIds": [] },
+      "rel_dev_eks_dev_node_c": { "id": "rel_dev_eks_dev_node_c", "type": "calls", "from": "cmp_dev_eks", "to": "cmp_dev_node_c", "requirementIds": [] },
+      "rel_dev_node_a_dev_db_a": {
+        "id": "rel_dev_node_a_dev_db_a",
+        "type": "calls",
+        "from": "cmp_dev_node_a",
+        "to": "cmp_dev_db_a",
+        "protocol": "JDBC",
+        "mode": "sync",
+        "requirementIds": []
+      },
+      "rel_dev_node_c_dev_db_a": {
+        "id": "rel_dev_node_c_dev_db_a",
+        "type": "calls",
+        "from": "cmp_dev_node_c",
+        "to": "cmp_dev_db_a",
+        "protocol": "JDBC",
+        "mode": "sync",
+        "requirementIds": []
+      },
+      "rel_ecr_dev_eks": { "id": "rel_ecr_dev_eks", "type": "calls", "from": "cmp_ecr", "to": "cmp_dev_eks", "label": "이미지", "requirementIds": [] },
+      "rel_k8s_prod_ingress_svc": {
+        "id": "rel_k8s_prod_ingress_svc",
+        "type": "calls",
+        "from": "cmp_k8s_prod_ingress",
+        "to": "cmp_k8s_prod_svc",
+        "protocol": "HTTP",
+        "mode": "sync",
+        "requirementIds": []
+      },
+      "rel_k8s_prod_svc_app": {
+        "id": "rel_k8s_prod_svc_app",
+        "type": "calls",
+        "from": "cmp_k8s_prod_svc",
+        "to": "cmp_k8s_prod_app",
+        "protocol": "HTTP",
+        "mode": "sync",
+        "requirementIds": []
+      },
+      "rel_k8s_prod_hpa_app": {
+        "id": "rel_k8s_prod_hpa_app",
+        "type": "calls",
+        "from": "cmp_k8s_prod_hpa",
+        "to": "cmp_k8s_prod_app",
+        "label": "Pod 수 조절",
+        "requirementIds": []
+      },
+      "rel_k8s_dev_ingress_svc": {
+        "id": "rel_k8s_dev_ingress_svc",
+        "type": "calls",
+        "from": "cmp_k8s_dev_ingress",
+        "to": "cmp_k8s_dev_svc",
+        "protocol": "HTTP",
+        "mode": "sync",
+        "requirementIds": []
+      },
+      "rel_k8s_dev_svc_app": {
+        "id": "rel_k8s_dev_svc_app",
+        "type": "calls",
+        "from": "cmp_k8s_dev_svc",
+        "to": "cmp_k8s_dev_app",
+        "protocol": "HTTP",
+        "mode": "sync",
+        "requirementIds": []
+      },
+      "rel_deploy_ci_registry": { "id": "rel_deploy_ci_registry", "type": "pushes", "from": "cmp_deploy_ci", "to": "cmp_deploy_registry", "requirementIds": [] },
+      "rel_deploy_config_gitops": { "id": "rel_deploy_config_gitops", "type": "syncs", "from": "cmp_deploy_config", "to": "cmp_deploy_gitops", "requirementIds": [] },
+      "rel_deploy_gitops_dev_eks": { "id": "rel_deploy_gitops_dev_eks", "type": "syncs", "from": "cmp_deploy_gitops", "to": "cmp_deploy_dev_eks", "requirementIds": [] },
+      "rel_deploy_gitops_prod_eks": {
+        "id": "rel_deploy_gitops_prod_eks",
+        "type": "syncs",
+        "from": "cmp_deploy_gitops",
+        "to": "cmp_deploy_prod_eks",
+        "label": "승인 후",
+        "requirementIds": []
+      },
+      "rel_deploy_metrics_prod_eks": { "id": "rel_deploy_metrics_prod_eks", "type": "scrapes", "from": "cmp_deploy_metrics", "to": "cmp_deploy_prod_eks", "requirementIds": [] },
+      "rel_deploy_metrics_alert": { "id": "rel_deploy_metrics_alert", "type": "alerts_to", "from": "cmp_deploy_metrics", "to": "cmp_deploy_alert", "requirementIds": [] }
+    },
+    "views": [
+      {
+        "id": "view_aws_main",
+        "kind": "aws",
+        "name": "AWS",
+        "variant": "EKS Multi-AZ",
+        "nodes": [
+          { "id": "nd_shared", "kind": "component", "componentId": "cmp_shared", "position": { "x": 40, "y": 353 }, "width": 208, "height": 131 },
+          { "id": "nd_ecr", "kind": "component", "componentId": "cmp_ecr", "parentId": "nd_shared", "position": { "x": 20, "y": 44 } },
+          { "id": "nd_prod", "kind": "component", "componentId": "cmp_prod", "position": { "x": 436, "y": 40 }, "width": 1326, "height": 650 },
+          {
+            "id": "nd_prod_vpc",
+            "kind": "component",
+            "componentId": "cmp_prod_vpc",
+            "parentId": "nd_prod",
+            "position": { "x": 25, "y": 44 },
+            "width": 1281,
+            "height": 578
+          },
+          { "id": "nd_prod_alb", "kind": "component", "componentId": "cmp_prod_alb", "parentId": "nd_prod_vpc", "position": { "x": 20, "y": 245 } },
+          { "id": "nd_prod_eks", "kind": "component", "componentId": "cmp_prod_eks", "parentId": "nd_prod_vpc", "position": { "x": 366, "y": 258 } },
+          {
+            "id": "nd_prod_az_a",
+            "kind": "component",
+            "componentId": "cmp_prod_az_a",
+            "parentId": "nd_prod_vpc",
+            "position": { "x": 598, "y": 44 },
+            "width": 663,
+            "height": 241
+          },
+          {
+            "id": "nd_prod_app_a",
+            "kind": "component",
+            "componentId": "cmp_prod_app_a",
+            "parentId": "nd_prod_az_a",
+            "position": { "x": 20, "y": 44 },
+            "width": 209,
+            "height": 169
+          },
+          {
+            "id": "nd_prod_node_a",
+            "kind": "component",
+            "componentId": "cmp_prod_node_a",
+            "parentId": "nd_prod_app_a",
+            "position": { "x": 20, "y": 44 }
+          },
+          {
+            "id": "nd_prod_data_a",
+            "kind": "component",
+            "componentId": "cmp_prod_data_a",
+            "parentId": "nd_prod_az_a",
+            "position": { "x": 410, "y": 44 },
+            "width": 233,
+            "height": 169
+          },
+          {
+            "id": "nd_prod_db_a",
+            "kind": "component",
+            "componentId": "cmp_prod_db_a",
+            "parentId": "nd_prod_data_a",
+            "position": { "x": 20, "y": 44 }
+          },
+          {
+            "id": "nd_prod_az_c",
+            "kind": "component",
+            "componentId": "cmp_prod_az_c",
+            "parentId": "nd_prod_vpc",
+            "position": { "x": 598, "y": 309 },
+            "width": 663,
+            "height": 241
+          },
+          {
+            "id": "nd_prod_app_c",
+            "kind": "component",
+            "componentId": "cmp_prod_app_c",
+            "parentId": "nd_prod_az_c",
+            "position": { "x": 20, "y": 44 },
+            "width": 209,
+            "height": 169
+          },
+          {
+            "id": "nd_prod_node_c",
+            "kind": "component",
+            "componentId": "cmp_prod_node_c",
+            "parentId": "nd_prod_app_c",
+            "position": { "x": 20, "y": 44 }
+          },
+          {
+            "id": "nd_prod_data_c",
+            "kind": "component",
+            "componentId": "cmp_prod_data_c",
+            "parentId": "nd_prod_az_c",
+            "position": { "x": 410, "y": 44 },
+            "width": 233,
+            "height": 169
+          },
+          {
+            "id": "nd_prod_db_c",
+            "kind": "component",
+            "componentId": "cmp_prod_db_c",
+            "parentId": "nd_prod_data_c",
+            "position": { "x": 20, "y": 44 }
+          },
+          { "id": "nd_dev", "kind": "component", "componentId": "cmp_dev", "position": { "x": 436, "y": 730 }, "width": 1326, "height": 688 },
+          {
+            "id": "nd_dev_vpc",
+            "kind": "component",
+            "componentId": "cmp_dev_vpc",
+            "parentId": "nd_dev",
+            "position": { "x": 25, "y": 44 },
+            "width": 1281,
+            "height": 616
+          },
+          { "id": "nd_dev_alb", "kind": "component", "componentId": "cmp_dev_alb", "parentId": "nd_dev_vpc", "position": { "x": 20, "y": 264 } },
+          { "id": "nd_dev_eks", "kind": "component", "componentId": "cmp_dev_eks", "parentId": "nd_dev_vpc", "position": { "x": 366, "y": 277 } },
+          {
+            "id": "nd_dev_az_a",
+            "kind": "component",
+            "componentId": "cmp_dev_az_a",
+            "parentId": "nd_dev_vpc",
+            "position": { "x": 598, "y": 44 },
+            "width": 663,
+            "height": 260
+          },
+          {
+            "id": "nd_dev_app_a",
+            "kind": "component",
+            "componentId": "cmp_dev_app_a",
+            "parentId": "nd_dev_az_a",
+            "position": { "x": 20, "y": 44 },
+            "width": 209,
+            "height": 188
+          },
+          {
+            "id": "nd_dev_node_a",
+            "kind": "component",
+            "componentId": "cmp_dev_node_a",
+            "parentId": "nd_dev_app_a",
+            "position": { "x": 20, "y": 44 }
+          },
+          {
+            "id": "nd_dev_data_a",
+            "kind": "component",
+            "componentId": "cmp_dev_data_a",
+            "parentId": "nd_dev_az_a",
+            "position": { "x": 410, "y": 63 },
+            "width": 233,
+            "height": 150
+          },
+          { "id": "nd_dev_db_a", "kind": "component", "componentId": "cmp_dev_db_a", "parentId": "nd_dev_data_a", "position": { "x": 20, "y": 44 } },
+          {
+            "id": "nd_dev_az_c",
+            "kind": "component",
+            "componentId": "cmp_dev_az_c",
+            "parentId": "nd_dev_vpc",
+            "position": { "x": 598, "y": 328 },
+            "width": 663,
+            "height": 260
+          },
+          {
+            "id": "nd_dev_app_c",
+            "kind": "component",
+            "componentId": "cmp_dev_app_c",
+            "parentId": "nd_dev_az_c",
+            "position": { "x": 20, "y": 44 },
+            "width": 209,
+            "height": 188
+          },
+          {
+            "id": "nd_dev_node_c",
+            "kind": "component",
+            "componentId": "cmp_dev_node_c",
+            "parentId": "nd_dev_app_c",
+            "position": { "x": 20, "y": 44 }
+          },
+          {
+            "id": "nd_dev_data_c",
+            "kind": "component",
+            "componentId": "cmp_dev_data_c",
+            "parentId": "nd_dev_az_c",
+            "position": { "x": 410, "y": 63 },
+            "width": 233,
+            "height": 150
+          }
+        ],
+        "edges": [
+          { "id": "ed_prod_alb_prod_eks", "relationId": "rel_prod_alb_prod_eks" },
+          { "id": "ed_prod_eks_prod_node_a", "relationId": "rel_prod_eks_prod_node_a" },
+          { "id": "ed_prod_eks_prod_node_c", "relationId": "rel_prod_eks_prod_node_c" },
+          { "id": "ed_prod_node_a_prod_db_a", "relationId": "rel_prod_node_a_prod_db_a" },
+          { "id": "ed_prod_node_c_prod_db_a", "relationId": "rel_prod_node_c_prod_db_a" },
+          { "id": "ed_ecr_prod_eks", "relationId": "rel_ecr_prod_eks" },
+          { "id": "ed_prod_db_a_prod_db_c", "relationId": "rel_prod_db_a_prod_db_c" },
+          { "id": "ed_dev_alb_dev_eks", "relationId": "rel_dev_alb_dev_eks" },
+          { "id": "ed_dev_eks_dev_node_a", "relationId": "rel_dev_eks_dev_node_a" },
+          { "id": "ed_dev_eks_dev_node_c", "relationId": "rel_dev_eks_dev_node_c" },
+          { "id": "ed_dev_node_a_dev_db_a", "relationId": "rel_dev_node_a_dev_db_a" },
+          { "id": "ed_dev_node_c_dev_db_a", "relationId": "rel_dev_node_c_dev_db_a" },
+          { "id": "ed_ecr_dev_eks", "relationId": "rel_ecr_dev_eks" }
+        ]
+      },
+      {
+        "id": "view_k8s_prod",
+        "kind": "kubernetes",
+        "name": "Kubernetes",
+        "variant": "운영 워크로드",
+        "clusterRef": "cmp_prod_eks",
+        "nodes": [
+          {
+            "id": "nd_k8s_prod_ns",
+            "kind": "component",
+            "componentId": "cmp_k8s_prod_ns",
+            "position": { "x": 40, "y": 40 },
+            "width": 929,
+            "height": 344
+          },
+          {
+            "id": "nd_k8s_prod_ingress",
+            "kind": "component",
+            "componentId": "cmp_k8s_prod_ingress",
+            "parentId": "nd_k8s_prod_ns",
+            "position": { "x": 20, "y": 210 }
+          },
+          {
+            "id": "nd_k8s_prod_svc",
+            "kind": "component",
+            "componentId": "cmp_k8s_prod_svc",
+            "parentId": "nd_k8s_prod_ns",
+            "position": { "x": 359, "y": 200 }
+          },
+          {
+            "id": "nd_k8s_prod_app",
+            "kind": "component",
+            "componentId": "cmp_k8s_prod_app",
+            "parentId": "nd_k8s_prod_ns",
+            "position": { "x": 741, "y": 57 }
+          },
+          {
+            "id": "nd_k8s_prod_hpa",
+            "kind": "component",
+            "componentId": "cmp_k8s_prod_hpa",
+            "parentId": "nd_k8s_prod_ns",
+            "position": { "x": 359, "y": 44 }
+          }
+        ],
+        "edges": [
+          { "id": "ed_k8s_prod_ingress_svc", "relationId": "rel_k8s_prod_ingress_svc" },
+          { "id": "ed_k8s_prod_svc_app", "relationId": "rel_k8s_prod_svc_app" },
+          { "id": "ed_k8s_prod_hpa_app", "relationId": "rel_k8s_prod_hpa_app" }
+        ]
+      },
+      {
+        "id": "view_k8s_dev",
+        "kind": "kubernetes",
+        "name": "Kubernetes",
+        "variant": "개발 워크로드",
+        "clusterRef": "cmp_dev_eks",
+        "nodes": [
+          {
+            "id": "nd_k8s_dev_ns",
+            "kind": "component",
+            "componentId": "cmp_k8s_dev_ns",
+            "position": { "x": 40, "y": 40 },
+            "width": 886,
+            "height": 207
+          },
+          {
+            "id": "nd_k8s_dev_ingress",
+            "kind": "component",
+            "componentId": "cmp_k8s_dev_ingress",
+            "parentId": "nd_k8s_dev_ns",
+            "position": { "x": 20, "y": 63 }
+          },
+          {
+            "id": "nd_k8s_dev_svc",
+            "kind": "component",
+            "componentId": "cmp_k8s_dev_svc",
+            "parentId": "nd_k8s_dev_ns",
+            "position": { "x": 359, "y": 54 }
+          },
+          {
+            "id": "nd_k8s_dev_app",
+            "kind": "component",
+            "componentId": "cmp_k8s_dev_app",
+            "parentId": "nd_k8s_dev_ns",
+            "position": { "x": 698, "y": 44 }
+          }
+        ],
+        "edges": [
+          { "id": "ed_k8s_dev_ingress_svc", "relationId": "rel_k8s_dev_ingress_svc" },
+          { "id": "ed_k8s_dev_svc_app", "relationId": "rel_k8s_dev_svc_app" }
+        ]
+      },
+      {
+        "id": "view_deploy",
+        "kind": "deployment",
+        "name": "Deployment",
+        "variant": "EKS 배포 흐름",
+        "strategyMd": "## 배포 순서\n1. CI가 이미지를 한 번만 만들어 저장소에 올립니다.\n2. 개발 EKS에 자동으로 배포하고 확인합니다.\n3. 승인을 받은 뒤 같은 이미지를 운영 EKS에 배포합니다.\n\n## 되돌리기\n배포 설정 Git을 이전 이미지로 되돌리고 동기화합니다.\n",
+        "nodes": [
+          { "id": "nd_deploy_ci", "kind": "component", "componentId": "cmp_deploy_ci", "position": { "x": 40, "y": 165 } },
+          { "id": "nd_deploy_registry", "kind": "component", "componentId": "cmp_deploy_registry", "position": { "x": 386, "y": 174 } },
+          { "id": "nd_deploy_config", "kind": "component", "componentId": "cmp_deploy_config", "position": { "x": 40, "y": 349 } },
+          { "id": "nd_deploy_gitops", "kind": "component", "componentId": "cmp_deploy_gitops", "position": { "x": 386, "y": 330 } },
+          {
+            "id": "nd_deploy_dev",
+            "kind": "component",
+            "componentId": "cmp_deploy_dev",
+            "position": { "x": 802, "y": 40 },
+            "width": 248,
+            "height": 240
+          },
+          {
+            "id": "nd_deploy_dev_eks",
+            "kind": "component",
+            "componentId": "cmp_deploy_dev_eks",
+            "parentId": "nd_deploy_dev",
+            "position": { "x": 20, "y": 44 },
+            "width": 208,
+            "height": 168
+          },
+          {
+            "id": "nd_deploy_dev_app",
+            "kind": "component",
+            "componentId": "cmp_deploy_dev_app",
+            "parentId": "nd_deploy_dev_eks",
+            "position": { "x": 20, "y": 44 }
+          },
+          {
+            "id": "nd_deploy_prod",
+            "kind": "component",
+            "componentId": "cmp_deploy_prod",
+            "position": { "x": 802, "y": 320 },
+            "width": 248,
+            "height": 240
+          },
+          {
+            "id": "nd_deploy_prod_eks",
+            "kind": "component",
+            "componentId": "cmp_deploy_prod_eks",
+            "parentId": "nd_deploy_prod",
+            "position": { "x": 20, "y": 44 },
+            "width": 208,
+            "height": 168
+          },
+          {
+            "id": "nd_deploy_prod_app",
+            "kind": "component",
+            "componentId": "cmp_deploy_prod_app",
+            "parentId": "nd_deploy_prod_eks",
+            "position": { "x": 20, "y": 44 }
+          },
+          { "id": "nd_deploy_metrics", "kind": "component", "componentId": "cmp_deploy_metrics", "position": { "x": 386, "y": 584 } },
+          { "id": "nd_deploy_alert", "kind": "component", "componentId": "cmp_deploy_alert", "position": { "x": 802, "y": 600 } }
+        ],
+        "edges": [
+          { "id": "ed_deploy_ci_registry", "relationId": "rel_deploy_ci_registry" },
+          { "id": "ed_deploy_config_gitops", "relationId": "rel_deploy_config_gitops" },
+          { "id": "ed_deploy_gitops_dev_eks", "relationId": "rel_deploy_gitops_dev_eks" },
+          { "id": "ed_deploy_gitops_prod_eks", "relationId": "rel_deploy_gitops_prod_eks" },
+          { "id": "ed_deploy_metrics_prod_eks", "relationId": "rel_deploy_metrics_prod_eks" },
+          { "id": "ed_deploy_metrics_alert", "relationId": "rel_deploy_metrics_alert" }
+        ]
+      }
+    ]
+  }
+}

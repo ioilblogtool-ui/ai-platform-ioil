@@ -1,7 +1,8 @@
 {
-  "version": 6,
+  "version": 7,
   "categories": [
     { "key": "application", "label": "Application" },
+    { "key": "ai", "label": "AI" },
     { "key": "data", "label": "Data" },
     { "key": "general", "label": "General" },
     { "key": "deployment", "label": "Deployment" },
@@ -21,6 +22,7 @@
     "gateway": {
       "label": "Gateway", "category": "application", "layer": "logical", "icon": "⇲", "nodeKind": "component", "views": ["logical"],
       "aliases": ["api gateway", "ingress", "proxy", "nginx"],
+      "technologies": ["Spring Cloud Gateway", "Kong", "NGINX", "Amazon API Gateway", "Envoy"],
       "properties": [
         { "key": "product", "label": "제품", "type": "string", "placeholder": "Spring Cloud Gateway" },
         { "key": "rateLimit", "label": "요청 제한", "type": "string", "placeholder": "100 req/s" }
@@ -29,6 +31,7 @@
     "service": {
       "label": "Service", "category": "application", "layer": "logical", "icon": "⬢", "nodeKind": "component", "views": ["logical"],
       "aliases": ["api", "backend", "server", "microservice"],
+      "technologies": ["Spring Boot", "Node.js", "NestJS", "FastAPI", "Go"],
       "properties": [
         { "key": "runtime", "label": "Runtime", "type": "string", "placeholder": "Java 21" },
         { "key": "port", "label": "Port", "type": "number", "min": 1, "max": 65535, "integer": true },
@@ -39,6 +42,7 @@
     "worker": {
       "label": "Worker", "category": "application", "layer": "logical", "icon": "⚙", "nodeKind": "component", "views": ["logical"],
       "aliases": ["batch", "job", "cron", "consumer"],
+      "technologies": ["Spring Batch", "Celery", "BullMQ", "AWS Lambda"],
       "properties": [
         { "key": "runtime", "label": "Runtime", "type": "string" },
         { "key": "trigger", "label": "실행 방식", "type": "enum", "options": ["schedule", "queue", "event"] },
@@ -56,6 +60,7 @@
     "database": {
       "label": "Database", "category": "data", "layer": "logical", "icon": "◫", "nodeKind": "component", "views": ["logical"],
       "aliases": ["db", "postgres", "postgresql", "mysql", "mongodb", "rdbms"],
+      "technologies": ["PostgreSQL", "MySQL", "Oracle Database", "MongoDB", "Amazon Aurora"],
       "properties": [
         { "key": "engine", "label": "엔진", "type": "enum", "options": ["postgres", "mysql", "mongodb", "other"] },
         { "key": "version", "label": "버전", "type": "string" },
@@ -65,6 +70,7 @@
     "cache": {
       "label": "Cache", "category": "data", "layer": "logical", "icon": "⚡", "nodeKind": "component", "views": ["logical"],
       "aliases": ["redis", "memcached"],
+      "technologies": ["Redis", "Valkey", "Memcached", "Amazon ElastiCache"],
       "properties": [
         { "key": "engine", "label": "엔진", "type": "enum", "options": ["redis", "memcached", "other"] },
         { "key": "purpose", "label": "용도", "type": "enum", "options": ["cache", "session", "rate-limit", "lock"] },
@@ -74,6 +80,7 @@
     "queue": {
       "label": "Queue", "category": "data", "layer": "logical", "icon": "☰", "nodeKind": "component", "views": ["logical"],
       "aliases": ["kafka", "rabbitmq", "sqs", "mq", "topic"],
+      "technologies": ["Apache Kafka", "RabbitMQ", "Amazon SQS"],
       "properties": [
         { "key": "engine", "label": "엔진", "type": "enum", "options": ["kafka", "rabbitmq", "sqs", "other"] },
         { "key": "topic", "label": "토픽·큐 이름", "type": "string" }
@@ -82,9 +89,102 @@
     "storage": {
       "label": "Storage", "category": "data", "layer": "logical", "icon": "▥", "nodeKind": "component", "views": ["logical"],
       "aliases": ["s3", "blob", "bucket", "file"],
+      "technologies": ["Amazon S3", "MinIO", "Azure Blob Storage", "NFS"],
       "properties": [
         { "key": "kind", "label": "종류", "type": "enum", "options": ["object", "block", "file"] },
         { "key": "bucket", "label": "버킷·경로", "type": "string" }
+      ]
+    },
+    "ai.gateway": {
+      "label": "LLM Gateway", "category": "ai", "layer": "logical", "icon": "⇲", "iconName": "network", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["llm gateway", "ai gateway", "model gateway", "litellm"],
+      "technologies": ["LiteLLM", "Kong AI Gateway", "Portkey", "Envoy AI Gateway"],
+      "properties": [
+        { "key": "routing", "label": "모델 선택 규칙", "type": "string", "placeholder": "업무별 고정, 실패하면 대체 모델" },
+        { "key": "quota", "label": "사용량 한도", "type": "string", "placeholder": "팀별 일 100만 토큰" },
+        { "key": "caching", "label": "응답 캐시", "type": "boolean" },
+        { "key": "masking", "label": "개인정보 가림", "type": "boolean" }
+      ]
+    },
+    "ai.agent": {
+      "label": "AI Agent", "category": "ai", "layer": "logical", "icon": "◈", "iconName": "sparkles", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["agent", "ai agent", "에이전트", "langgraph"],
+      "technologies": ["LangGraph", "Claude Agent SDK", "OpenAI Agents SDK", "Spring AI"],
+      "properties": [
+        { "key": "runtime", "label": "Runtime", "type": "string", "placeholder": "Python 3.13" },
+        { "key": "maxSteps", "label": "최대 실행 단계", "type": "number", "integer": true, "min": 1, "max": 1000 },
+        { "key": "state", "label": "상태 저장", "type": "enum", "options": ["none", "memory", "external"] },
+        { "key": "approval", "label": "사람 승인이 필요한 작업", "type": "string", "placeholder": "쓰기 도구 호출" }
+      ]
+    },
+    "ai.mcp_server": {
+      "label": "MCP Server", "category": "ai", "layer": "logical", "icon": "⌘", "iconName": "component", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["mcp", "mcp server", "tool server"],
+      "technologies": ["MCP TypeScript SDK", "MCP Python SDK", "Spring AI MCP"],
+      "properties": [
+        { "key": "transport", "label": "연결 방식", "type": "enum", "options": ["stdio", "streamable-http"] },
+        { "key": "tools", "label": "제공 도구", "type": "list" },
+        { "key": "access", "label": "권한", "type": "enum", "options": ["read-only", "read-write"] }
+      ]
+    },
+    "ai.retriever": {
+      "label": "Retriever", "category": "ai", "layer": "logical", "icon": "⌕", "iconName": "search", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["retriever", "retrieval", "rag", "reranker", "검색기"],
+      "technologies": ["LangChain", "LlamaIndex", "Haystack", "Spring AI"],
+      "properties": [
+        { "key": "search", "label": "검색 방식", "type": "enum", "options": ["vector", "keyword", "hybrid"] },
+        { "key": "topK", "label": "가져올 문서 수", "type": "number", "integer": true, "min": 1, "max": 1000 },
+        { "key": "rerank", "label": "재정렬", "type": "boolean" }
+      ]
+    },
+    "ai.vector_db": {
+      "label": "Vector DB", "category": "ai", "layer": "logical", "icon": "◫", "iconName": "database", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["vector db", "vector database", "vector store", "pgvector", "milvus", "qdrant", "벡터 db"],
+      "technologies": ["pgvector", "OpenSearch", "Milvus", "Qdrant", "Weaviate", "Pinecone"],
+      "properties": [
+        { "key": "embeddingModel", "label": "임베딩 모델", "type": "string" },
+        { "key": "dimensions", "label": "차원 수", "type": "number", "integer": true, "min": 1, "max": 65536 },
+        { "key": "index", "label": "인덱스", "type": "string", "placeholder": "HNSW" }
+      ]
+    },
+    "ai.model": {
+      "label": "Model Serving", "category": "ai", "layer": "logical", "icon": "◉", "iconName": "cluster", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["llm", "model serving", "vllm", "bedrock"],
+      "technologies": ["Amazon Bedrock", "Anthropic API", "Azure OpenAI", "vLLM", "Ollama"],
+      "properties": [
+        { "key": "model", "label": "모델", "type": "string" },
+        { "key": "hosting", "label": "제공 방식", "type": "enum", "options": ["external-api", "managed", "self-hosted"] },
+        { "key": "gpu", "label": "GPU", "type": "string", "placeholder": "직접 운영할 때 규격과 장수" },
+        { "key": "contextTokens", "label": "컨텍스트 한도(토큰)", "type": "number", "integer": true, "min": 1 }
+      ]
+    },
+    "data.broker": {
+      "label": "Event Broker", "category": "data", "layer": "logical", "icon": "☰", "iconName": "swap", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["event broker", "message broker", "event bus", "msk"],
+      "technologies": ["Apache Kafka", "Amazon MSK", "RabbitMQ", "Amazon EventBridge", "NATS"],
+      "properties": [
+        { "key": "topics", "label": "토픽", "type": "list" },
+        { "key": "partitions", "label": "파티션 수", "type": "number", "integer": true, "min": 1 },
+        { "key": "replication", "label": "복제 수", "type": "number", "integer": true, "min": 1 },
+        { "key": "retention", "label": "보존 기간", "type": "string", "placeholder": "7일" }
+      ]
+    },
+    "data.cdc": {
+      "label": "CDC", "category": "data", "layer": "logical", "icon": "⇄", "iconName": "refresh", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["cdc", "change data capture", "debezium"],
+      "technologies": ["Debezium", "AWS DMS", "Oracle GoldenGate"],
+      "properties": [
+        { "key": "source", "label": "원본", "type": "string", "placeholder": "주문 DB의 outbox 테이블" },
+        { "key": "snapshot", "label": "처음 전체 복사", "type": "boolean" }
+      ]
+    },
+    "data.etl": {
+      "label": "ETL", "category": "data", "layer": "logical", "icon": "⇉", "iconName": "worker", "nodeKind": "component", "views": ["logical"],
+      "aliases": ["etl", "elt", "data pipeline", "airflow", "배치 수집"],
+      "technologies": ["Apache Airflow", "AWS Glue", "Apache Spark", "dbt", "Spring Batch"],
+      "properties": [
+        { "key": "schedule", "label": "스케줄", "type": "string", "placeholder": "0 3 * * *" },
+        { "key": "mode", "label": "적재 방식", "type": "enum", "options": ["full", "incremental"] }
       ]
     },
     "group": {
