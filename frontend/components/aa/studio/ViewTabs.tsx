@@ -20,7 +20,7 @@ const kinds: { kind: ManagedKind; label: string }[] = [
 
 type Mode = null | 'menu' | 'new' | 'dup' | 'rename' | 'delete' | 'detail-delete';
 
-export default function ViewTabs({ edits, right }: { edits: InspectorEdits; right?: React.ReactNode }) {
+export default function ViewTabs({ edits, right, onServerTable }: { edits: InspectorEdits; right?: React.ReactNode; onServerTable?: () => void }) {
   const s = useStudio();
   const [emptyKind, setEmptyKind] = useState<ManagedKind | null>(null);
   const [lastViews, setLastViews] = useState<Partial<Record<ManagedKind, string>>>({});
@@ -92,6 +92,8 @@ export default function ViewTabs({ edits, right }: { edits: InspectorEdits; righ
             </select>
           </label>
           <button style={item} disabled={locked || deps.length >= limit} onClick={() => open('new')} data-testid="aa-view-add">+ 새 {menuLabel}</button>
+          {activeKind === 'deployment' && onServerTable && <button style={item} disabled={locked} title="Excel에서 복사한 서버 목록을 새 배치안으로 만들기"
+            onClick={() => { edits.flush(); close(); onServerTable(); }} data-testid="aa-server-table-open">서버 표 넣기</button>}
           <button style={item} disabled={locked} aria-label={`${menuLabel} 관리`} aria-expanded={mode === 'menu'}
             onClick={() => { if (mode) close(); else open('menu'); }} data-testid="aa-view-menu"><Icon name="more" /></button>
           {activeKind === 'kubernetes' && (
@@ -138,6 +140,7 @@ export default function ViewTabs({ edits, right }: { edits: InspectorEdits; righ
               onKeyDown={(e) => { if (e.key === 'Enter') submit(); }} placeholder="예: 대안 · VM×2 + LB" style={input} />
             {mode === 'dup' && <span style={hint}>{infraKind === 'aws' ? '복제한 EKS는 클러스터 미지정 상태로 시작합니다.' : '복제본에서도 Logical 컴포넌트와의 구현 연결이 유지됩니다.'}</span>}
             {mode === 'new' && !infraKind && <span style={hint}>배포 전략은 템플릿으로 시작합니다. 아무것도 선택하지 않으면 오른쪽에서 편집합니다.</span>}
+            {mode === 'new' && !infraKind && !deps.length && onServerTable && <button style={item} onClick={() => { close(); onServerTable(); }}>빈 배치안 대신 서버 표로 만들기</button>}
             {error && <span role="alert" style={{ color: 'var(--danger)' }}>{error}</span>}
             <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
               <button style={item} onClick={close}>취소</button>

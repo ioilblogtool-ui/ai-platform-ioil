@@ -35,6 +35,8 @@ import PatternModal from './PatternModal';
 import DesignCheckPanel from './DesignCheckPanel';
 import { relationEdge } from '@/lib/aa/design-check';
 import ExportImageModal from './ExportImageModal';
+import ExportExcelModal from './ExportExcelModal';
+import ServerTableModal from './ServerTableModal';
 import AskAiModal from '../AskAiModal';
 import PasteAnswerModal from '../PasteAnswerModal';
 import PublishModal from '../PublishModal';
@@ -121,7 +123,7 @@ function Studio({ projectId }: { projectId: string }) {
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [importOpen, setImportOpen] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);   // 하단 토스트 (가져오기·리뷰 저장 안내)
-  const [modal, setModal] = useState<null | 'askai' | 'paste' | 'publish' | 'coverage' | 'pattern' | 'image'>(null);
+  const [modal, setModal] = useState<null | 'askai' | 'paste' | 'publish' | 'coverage' | 'pattern' | 'image' | 'excel' | 'servers'>(null);
   const [checkOpen, setCheckOpen] = useState(false);
   // 점검·장애 영향은 팔레트 자리에 열린다. 그때 팔레트 버튼은 칸을 닫고 팔레트를 보인다
   const togglePalette = useCallback(() => {
@@ -353,7 +355,7 @@ function Studio({ projectId }: { projectId: string }) {
         </button>
         <SwitchService className="ui-btn ui-btn-ghost ui-btn-icon" compact />
       </div>
-      <ViewTabs edits={edits} right={<>
+      <ViewTabs edits={edits} onServerTable={() => setModal('servers')} right={<>
         <button onClick={togglePalette} title="팔레트 접기·펴기 ([)" aria-label="팔레트 접기·펴기" className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"><Icon name="panel-left" /></button>
         <button onClick={() => router.push(`/aa/projects/${projectId}`)} className="ui-btn ui-btn-ghost ui-btn-sm">
           개요
@@ -380,6 +382,10 @@ function Studio({ projectId }: { projectId: string }) {
         <button onClick={() => { edits.flush(); setModal('image'); }} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-image-open"
           disabled={!view?.nodes.length || Boolean(s.recovery) || s.saveState === 'loading'} title="지금 구성도를 PNG·SVG·PPTX 파일로 저장">
           이미지·PPT
+        </button>
+        <button onClick={() => { edits.flush(); setModal('excel'); }} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-excel-open"
+          disabled={!s.model || Boolean(s.recovery) || s.saveState === 'loading'} title="기술·서버 사양·인터페이스·요구사항 목록을 Excel로 저장">
+          Excel
         </button>
         <button onClick={() => setModal('paste')} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-paste-open" title="외부 AI 답변을 리뷰로 저장">
           답변 붙여넣기
@@ -560,6 +566,8 @@ function Studio({ projectId }: { projectId: string }) {
       {modal === 'coverage' && <LayerCoverageModal onClose={closeModal} />}
       {modal === 'image' && s.model && view && <ExportImageModal projectName={s.projectName} model={s.model} viewId={s.viewId} registry={s.registry} level={display.level}
         showMarks={boundaryPrefs.show} baseViewId={baseViewId} hiddenLayers={showOpsBar ? hiddenLayers : NO_LAYERS} onClose={closeModal} />}
+      {modal === 'excel' && s.model && <ExportExcelModal model={s.model} onClose={closeModal} />}
+      {modal === 'servers' && <ServerTableModal flushEdits={edits.flush} onClose={closeModal} onInserted={() => { setImportNotice(null); closeModal(); }} />}
       {modal === 'pattern' && <PatternModal projectId={projectId} flushEdits={() => edits.flush()} onClose={closeModal} onInserted={closeModal} />}
       {modal === 'publish' && (
         <PublishModal projectId={projectId} onClose={() => setModal(null)}
@@ -572,12 +580,13 @@ function Studio({ projectId }: { projectId: string }) {
       {(s.importUndo || importNotice) && (
         <div role="status" data-testid="aa-import-toast" style={{ position: 'fixed', left: '50%', bottom: 72, transform: 'translateX(-50%)', zIndex: 30, padding: '10px 14px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border-strong)', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
           {s.importUndo
-            ? <>{s.importUndo.summary.pattern ? `${s.importUndo.summary.pattern} 패턴을 넣었습니다` : '가져오기 완료'} · 새 컴포넌트 {s.importUndo.summary.newComponents} · 기존 연결 {s.importUndo.summary.reused} · 새 관계 {s.importUndo.summary.newRelations}
+            ? <>{s.importUndo.summary.servers ? `서버 ${s.importUndo.summary.servers.toLocaleString()}대를 새 배치안에 넣었습니다`
+                : <>{s.importUndo.summary.pattern ? `${s.importUndo.summary.pattern} 패턴을 넣었습니다` : '가져오기 완료'} · 새 컴포넌트 {s.importUndo.summary.newComponents} · 기존 연결 {s.importUndo.summary.reused} · 새 관계 {s.importUndo.summary.newRelations}</>}
                 <button className="ui-btn ui-btn-sm" data-testid="aa-import-undo" onClick={() => {
                   edits.flush();
-                  const pattern = s.importUndo?.summary.pattern;
-                  if (s.undoImport()) setImportNotice(pattern ? '패턴을 넣기 전으로 되돌렸습니다. 등록한 요구사항은 남아 있습니다.' : '가져오기 전으로 되돌렸습니다.');
-                }}>{s.importUndo.summary.pattern ? '넣기 전으로 되돌리기' : '가져오기 전으로 되돌리기'}</button>
+                  const { pattern, servers } = s.importUndo!.summary;
+                  if (s.undoImport()) setImportNotice(pattern ? '패턴을 넣기 전으로 되돌렸습니다. 등록한 요구사항은 남아 있습니다.' : servers ? '서버 표를 넣기 전으로 되돌렸습니다.' : '가져오기 전으로 되돌렸습니다.');
+                }}>{s.importUndo.summary.pattern || s.importUndo.summary.servers ? '넣기 전으로 되돌리기' : '가져오기 전으로 되돌리기'}</button>
                 <button className="ui-btn ui-btn-ghost ui-btn-sm" onClick={s.dismissImportUndo}>닫기</button></>
             : <>{importNotice}<button className="ui-btn ui-btn-ghost ui-btn-sm" onClick={() => setImportNotice(null)}>닫기</button></>}
         </div>

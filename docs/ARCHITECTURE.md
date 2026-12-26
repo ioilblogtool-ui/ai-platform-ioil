@@ -84,7 +84,7 @@ ai-platform-ioil/
 │   │   ├── portal.ts                ← 통합 홈 항목의 순서·문구·이동할 주소
 │   │   ├── content-status.ts, chat-models.ts ← 백엔드 규칙의 화면용 사본 (다르면 테스트 실패)
 │   │   ├── my-ai/, casebook/        ← 서비스별 계산·표시 규칙
-│   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수), pattern-ops(패턴 넣기), auto-layout·edge-routes(자동 정렬·선 경로), diagram-scene·diagram-export·pptx(이미지·PPTX 내보내기), design-check(설계 점검), failure-impact(장애 영향), layer-links, aws-capacity 등
+│   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수), pattern-ops(패턴 넣기), auto-layout·edge-routes(자동 정렬·선 경로), diagram-scene·diagram-export·pptx(이미지·PPTX 내보내기), design-check(설계 점검), failure-impact(장애 영향), inventory·xlsx(Excel 목록), server-table(서버 표 → 배치안), layer-links, aws-capacity 등
 │   │
 │   ├── test/                        ← 단위 테스트 (node:test, *.test.mjs). aa/, casebook/, my-ai/와 공통
 │   ├── e2e/                         ← 화면 테스트 (Playwright, 로컬 Supabase)
