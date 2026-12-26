@@ -20,7 +20,7 @@ const kinds: { kind: ManagedKind; label: string }[] = [
 
 type Mode = null | 'menu' | 'new' | 'dup' | 'rename' | 'delete' | 'detail-delete';
 
-export default function ViewTabs({ edits, right, onServerTable }: { edits: InspectorEdits; right?: React.ReactNode; onServerTable?: () => void }) {
+export default function ViewTabs({ edits, right, onServerTable, onCompare }: { edits: InspectorEdits; right?: React.ReactNode; onServerTable?: () => void; onCompare?: () => void }) {
   const s = useStudio();
   const [emptyKind, setEmptyKind] = useState<ManagedKind | null>(null);
   const [lastViews, setLastViews] = useState<Partial<Record<ManagedKind, string>>>({});
@@ -94,6 +94,8 @@ export default function ViewTabs({ edits, right, onServerTable }: { edits: Inspe
           <button style={item} disabled={locked || deps.length >= limit} onClick={() => open('new')} data-testid="aa-view-add">+ 새 {menuLabel}</button>
           {activeKind === 'deployment' && onServerTable && <button style={item} disabled={locked} title="Excel에서 복사한 서버 목록을 새 배치안으로 만들기"
             onClick={() => { edits.flush(); close(); onServerTable(); }} data-testid="aa-server-table-open">서버 표 넣기</button>}
+          {activeKind !== 'kubernetes' && onCompare && <button style={item} disabled={locked} title="배치안을 나란히 놓고 비교하고, 고른 이유를 결정 기록으로 남기기"
+            onClick={() => { close(); onCompare(); }} data-testid="aa-plans-compare">대안 비교</button>}
           <button style={item} disabled={locked} aria-label={`${menuLabel} 관리`} aria-expanded={mode === 'menu'}
             onClick={() => { if (mode) close(); else open('menu'); }} data-testid="aa-view-menu"><Icon name="more" /></button>
           {activeKind === 'kubernetes' && (

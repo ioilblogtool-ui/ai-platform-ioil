@@ -8,7 +8,7 @@ import type {
   CompareResult, PublishPreview, PublishRequest, VersionDetail, VersionListItem,
   AskAiExportRequest, AskAiExportResult, ListProjectsParams, ListRequirementsParams, ProjectStatus, ReadmeExportRequest, ReadmeExportResult,
   Requirement, RequirementCreate, ReviewBundle, ReviewDetail, ReviewListItem,
-  Finding, FindingCreate, FindingSeverity, FindingStatus, FindingStatusChange,
+  Decision, DecisionInput, DecisionStatus, Finding, FindingCreate, FindingSeverity, FindingStatus, FindingStatusChange,
   ArchitecturePattern, RequirementUpdate, SaveDraftResult, TypeRegistry, ValidationIssue,
 } from './architecture-types';
 import type { IntakeCreate, IntakeDetail, IntakeRegistration, IntakeSummary, IntakeUpload } from './intake-types';
@@ -168,6 +168,25 @@ export function createAaClient(deps: AaClientDeps) {
     },
     async addReviewAnswer(projectId: string, reviewId: string, body: { tool: string; answerMd: string; followUpOf?: string | null; followUpQuestion?: string | null; clientRequestId: string }) {
       return (await request<{ data: { id: string; existing: boolean } }>(`${p(projectId)}/reviews/${encodeURIComponent(reviewId)}/answers`, json('POST', body))).data;
+    },
+
+    // ── 결정 기록 ──
+    async listDecisions(projectId: string) {
+      return (await request<{ data: Decision[] }>(`${p(projectId)}/decisions`)).data;
+    },
+    async createDecision(projectId: string, body: DecisionInput) {
+      return (await request<{ data: Decision }>(`${p(projectId)}/decisions`, json('POST', body))).data;
+    },
+    /** 409 DECISION_CHANGED(다른 곳에서 먼저 고침)·DECISION_LOCKED(제안이 아님) */
+    async updateDecision(projectId: string, decision: Pick<Decision, 'id' | 'updatedAt'>, body: Partial<DecisionInput>) {
+      return (await request<{ data: Decision }>(`${p(projectId)}/decisions/${encodeURIComponent(decision.id)}`, json('PATCH', { ...body, updatedAt: decision.updatedAt }))).data;
+    },
+    async setDecisionStatus(projectId: string, decision: Pick<Decision, 'id' | 'status'>, status: DecisionStatus) {
+      return (await request<{ data: Decision }>(`${p(projectId)}/decisions/${encodeURIComponent(decision.id)}/status`, json('POST', { status, fromStatus: decision.status }))).data;
+    },
+    /** 409 IN_USE(컴포넌트에 연결됨) */
+    async deleteDecision(projectId: string, id: string) {
+      await request<void>(`${p(projectId)}/decisions/${encodeURIComponent(id)}`, { method: 'DELETE' });
     },
 
     // ── 요구사항 ──

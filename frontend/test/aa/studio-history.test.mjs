@@ -9,6 +9,7 @@ const fixture = {
   getAaProject: async () => ({ name: 'History test' }),
   getDraft: async () => ({ ...server, baseVersion: null, updatedAt: '', warnings: [] }),
   getTypeRegistry: async () => null,
+  listDecisions: async () => [],
   listRequirements: async () => ({ data: [], total: 0 }),
   modelByteSize: (model) => JSON.stringify(model).length,
   saveDraft: (...args) => { requests.push(args); return saveHandler(...args); },

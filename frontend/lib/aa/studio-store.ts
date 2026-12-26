@@ -8,8 +8,8 @@ import type { DeploymentStrategy } from './architecture-types';
 const PLACEMENT_RULES = new Set(['V11', 'V16', 'V19']);
 import { create } from 'zustand';
 import type { Connection, EdgeChange, NodeChange } from '@xyflow/react';
-import type { ValidationIssue, VersionRef, ArchitectureModel, Requirement, TypeRegistry } from './architecture-types';
-import { getAaProject, getDraft, getTypeRegistry, listRequirements, modelByteSize, saveDraft, AaApiError, RevisionConflictError } from './architecture-api';
+import type { ValidationIssue, VersionRef, ArchitectureModel, Decision, Requirement, TypeRegistry } from './architecture-types';
+import { getAaProject, getDraft, getTypeRegistry, listDecisions, listRequirements, modelByteSize, saveDraft, AaApiError, RevisionConflictError } from './architecture-api';
 import { newId } from './ids';
 import type { AaFlowNode } from './graph-mapper';
 import type { LayoutDirection } from './auto-layout';
@@ -60,6 +60,8 @@ type StudioState = {
   /** 현재 프로젝트의 FR/NFR (Inspector 연결 후보). 조회에 실패해도 Studio는 열린다 */
   requirements: Requirement[];
   requirementsError: string | null;
+  decisions: Decision[];
+  decisionsError: string | null;
   selectedNodeIds: string[];
   selectedEdgeIds: string[];
   /** 보고 있는 Logical 컴포넌트. View를 옮겨도 남아 그 View의 짝을 고르고 레이어 띠에 보인다 */
@@ -153,6 +155,8 @@ type StudioState = {
   setStructuredStrategy: (strategy: DeploymentStrategy | null) => void;
   setRealizes: (fromId: string, toId: string, on: boolean) => void;
   loadRequirements: () => Promise<void>;
+  setDecisionLink: (componentId: string, decisionId: string, on: boolean) => void;
+  loadDecisions: () => Promise<void>;
   clearSelection: () => void;
   save: () => Promise<void>;
 
@@ -602,6 +606,8 @@ export const useStudio = create<StudioState>((set, get) => {
     registry: null,
     requirements: [],
     requirementsError: null,
+    decisions: [],
+    decisionsError: null,
     importing: false,
     importUndo: null,
     selectedNodeIds: [],
@@ -639,7 +645,7 @@ export const useStudio = create<StudioState>((set, get) => {
         selectedNodeIds: [], selectedEdgeIds: [], linkedIds: [], pendingDelete: null,
         panel: 'canvas', selectedFlowId: null, highlightFlowId: null, impactOrigin: null, flowRepair: null, detachedClustersOnLoad: 0, opsRepairOnLoad: { fallbackCleared: 0, opsRemoved: 0 },
         conflictRevision: null, saveMessage: null, backupMessage: null, recovery: null, reloading: false,
-        requirements: [], requirementsError: null, importing: false, importUndo: null, aligning: false,
+        requirements: [], requirementsError: null, decisions: [], decisionsError: null, importing: false, importUndo: null, aligning: false,
       });
       try {
         await inFlight.get(projectId)?.catch(() => undefined);
@@ -673,6 +679,7 @@ export const useStudio = create<StudioState>((set, get) => {
           registry, saveState: 'saved', editSeq: 0, recovery, backupMessage,
         });
         void get().loadRequirements();
+        void get().loadDecisions();
         if (clusters.model !== draft.model && !recovery) { set({ model: clusters.model }); commitEdit(); }
       } catch (error) {
         if (session !== currentSession) return;
@@ -897,6 +904,22 @@ export const useStudio = create<StudioState>((set, get) => {
 
     setRequirementLink(target, id, requirementId, on) {
       edit((m) => ops.setRequirementLink(m, target, id, requirementId, on));
+    },
+
+    setDecisionLink(componentId, decisionId, on) {
+      edit((m) => ops.setDecisionLink(m, componentId, decisionId, on));
+    },
+
+    async loadDecisions() {
+      const { projectId } = get();
+      if (!projectId) return;
+      const currentSession = session;
+      try {
+        const decisions = await listDecisions(projectId);
+        if (session === currentSession) set({ decisions, decisionsError: null });
+      } catch (error) {
+        if (session === currentSession) set({ decisionsError: (error as Error).message });
+      }
     },
 
     async loadRequirements() {

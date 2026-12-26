@@ -29,7 +29,8 @@ import { StudioNotesProvider } from './StudioNotes';
 import ImportMermaidModal from './ImportMermaidModal';
 import ContainerNode from './ContainerNode';
 import ViewTabs from './ViewTabs';
-import LayerStrip from './LayerStrip';
+import LayerStrip, { RUN_LAYERS } from './LayerStrip';
+import { comparablePlans, defaultPair } from '@/lib/aa/compare-plans';
 import LayerCoverageModal from './LayerCoverageModal';
 import PatternModal from './PatternModal';
 import DesignCheckPanel from './DesignCheckPanel';
@@ -152,6 +153,15 @@ function Studio({ projectId }: { projectId: string }) {
     if (st.saveState === 'saved' && !st.recovery) { setImportNotice(null); setModal('publish'); }
     else setImportNotice('저장이 끝나지 않아 발행 창을 열지 않았습니다. 저장 상태를 확인하세요.');
   }, [edits]);
+
+  // 비교 화면은 저장된 Draft를 읽으므로 먼저 저장한다
+  const openCompare = useCallback(async () => {
+    edits.flush();
+    if (['dirty', 'error'].includes(useStudio.getState().saveState)) await useStudio.getState().save();
+    const st = useStudio.getState();
+    if (st.model && st.saveState === 'saved' && !st.recovery) router.push(`/aa/projects/${projectId}/decisions?compare=${defaultPair(st.model, st.viewId, RUN_LAYERS).join(',')}`);
+    else setImportNotice('저장이 끝나지 않아 비교 화면을 열지 않았습니다. 저장 상태를 확인하세요.');
+  }, [edits, projectId, router]);
 
   const saveWithInspector = useCallback(() => {
     edits.flush();
@@ -355,7 +365,7 @@ function Studio({ projectId }: { projectId: string }) {
         </button>
         <SwitchService className="ui-btn ui-btn-ghost ui-btn-icon" compact />
       </div>
-      <ViewTabs edits={edits} onServerTable={() => setModal('servers')} right={<>
+      <ViewTabs edits={edits} onServerTable={() => setModal('servers')} onCompare={s.model && comparablePlans(s.model, RUN_LAYERS).length > 1 ? () => void openCompare() : undefined} right={<>
         <button onClick={togglePalette} title="팔레트 접기·펴기 ([)" aria-label="팔레트 접기·펴기" className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"><Icon name="panel-left" /></button>
         <button onClick={() => router.push(`/aa/projects/${projectId}`)} className="ui-btn ui-btn-ghost ui-btn-sm">
           개요
@@ -392,6 +402,9 @@ function Studio({ projectId }: { projectId: string }) {
         </button>
         <button onClick={() => router.push(`/aa/projects/${projectId}/reviews`)} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-reviews-open">
           리뷰
+        </button>
+        <button onClick={() => router.push(`/aa/projects/${projectId}/decisions`)} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-decisions-open">
+          결정
         </button>
         <button onClick={() => router.push(`/aa/projects/${projectId}/versions`)} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-versions-open">
           버전

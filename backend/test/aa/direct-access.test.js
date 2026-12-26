@@ -15,7 +15,7 @@ describe('AA direct browser access is blocked', { skip: dbSkipReason }, () => {
 
   const denied = (r) => r.error && r.error.code === '42501';
 
-  for (const table of ['aa_projects', 'aa_architecture_drafts', 'aa_requirements', 'aa_reviews', 'aa_review_answers', 'aa_architecture_versions']) {
+  for (const table of ['aa_projects', 'aa_architecture_drafts', 'aa_requirements', 'aa_reviews', 'aa_review_answers', 'aa_architecture_versions', 'aa_decisions']) {
     it(`${table} 읽기 거부`, async () => {
       assert.ok(denied(await browser.from(table).select('*').limit(1)));
     });

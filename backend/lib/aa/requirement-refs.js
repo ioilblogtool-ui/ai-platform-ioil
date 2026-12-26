@@ -1,4 +1,5 @@
 const { UUID_RE } = require('./errors');
+const { readAll } = require('../readAll');
 
 /**
  * 모델이 요구사항을 참조하는 모든 자리. V9 정리(reconcile)·삭제 보호(references)·발행 스냅샷이 같은 목록을 쓴다.
@@ -45,6 +46,23 @@ function referencedRequirementIds(model) {
 
 const isUuid = (value) => typeof value === 'string' && UUID_RE.test(value);
 
+/** 지금 프로젝트에 없는 결정(ADR) 연결을 뺀다. 결정을 지운 뒤 예전 버전을 복원하면 생긴다 */
+async function reconcileDecisions(db, projectId, userId, model) {
+  const linked = Object.entries(model?.components ?? {}).filter(([, c]) => Array.isArray(c?.decisionIds) && c.decisionIds.length);
+  if (!linked.length) return { model, warnings: [] };
+  const existing = new Set((await readAll(() => db.from('aa_decisions').select('id').eq('project_id', projectId).eq('user_id', userId))).map(({ id }) => id));
+  const has = (value) => isUuid(value) && existing.has(value.toLowerCase());
+  const warnings = [];
+  const components = { ...model.components };
+  for (const [id, component] of linked) {
+    const removedIds = component.decisionIds.filter((value) => !has(value));
+    if (!removedIds.length) continue;
+    components[id] = { ...component, decisionIds: component.decisionIds.filter(has) };
+    warnings.push({ code: 'V9', path: `components.${id}.decisionIds`, removedIds, message: '현재 프로젝트에서 찾을 수 없는 결정 기록 연결을 제외했습니다.' });
+  }
+  return warnings.length ? { model: { ...model, components }, warnings } : { model, warnings };
+}
+
 async function reconcile(db, projectId, userId, model) {
   const entries = lists(model);
   const ids = [...new Set(entries.flatMap(({ item }) => item.requirementIds).filter(isUuid).map((id) => id.toLowerCase()))];
@@ -82,7 +100,8 @@ async function reconcile(db, projectId, userId, model) {
       message: '현재 프로젝트에서 찾을 수 없는 요구사항 참조를 제외했습니다.',
     });
   }
-  return { model: cleaned, warnings };
+  const decisions = await reconcileDecisions(db, projectId, userId, cleaned);
+  return { model: decisions.model, warnings: [...warnings, ...decisions.warnings] };
 }
 
 module.exports = { isUuid, inUse, lists, reconcile, references, referencedRequirementIds };
