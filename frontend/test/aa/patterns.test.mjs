@@ -5,6 +5,7 @@ import { createRequire } from 'node:module';
 import { insertPattern, reusableComponents, viewLimitError } from '../../lib/aa/pattern-ops.ts';
 import { layoutProblems } from '../../lib/aa/auto-layout.ts';
 import { typeMeta } from '../../components/aa/studio/palette-meta.ts';
+import { designChecks } from '../../lib/aa/design-check.ts';
 
 const require = createRequire(import.meta.url);
 const { PATTERNS } = require('../../../backend/lib/aa/patterns.js');
@@ -26,6 +27,18 @@ const clean = (model) => {
 };
 
 describe('패턴 파일', () => {
+  it('앞의 호출이 뒤의 호출보다 먼저 끊기지 않는다', () => {
+    for (const p of PATTERNS) {
+      const late = designChecks(p.modelFragment).filter((i) => i.rule === 'timeout' && i.level === 'risk');
+      assert.deepEqual(late.map((i) => `${i.title}: ${i.message}`), [], p.patternId);
+    }
+    // 이어서 부르는 호출은 합계로 본다 (점검은 하나씩만 견준다)
+    const total = (r) => r.timeoutMs * (1 + (r.retry?.max ?? 0));
+    const gateway = byId('llm-gateway').modelFragment.relations, rag = byId('rag').modelFragment.relations;
+    assert.ok(total(gateway.rel_gateway_primary) + total(gateway.rel_gateway_backup) < gateway.rel_app_gateway.timeoutMs);
+    assert.ok(total(rag.rel_api_retriever) + total(rag.rel_api_model) < rag.rel_web_api.timeoutMs);
+  });
+
   it('첫 6종이 있고 patternId와 순서가 겹치지 않는다', () => {
     assert.deepEqual(PATTERNS.map((p) => p.patternId), ['three-tier', 'event-outbox', 'llm-gateway', 'rag', 'agent-mcp', 'eks-multi-az']);
     assert.equal(new Set(PATTERNS.map((p) => p.order)).size, PATTERNS.length);
@@ -95,7 +108,7 @@ describe('insertPattern', () => {
     const notes = (r) => r.model.views.flatMap((v) => v.nodes).filter((n) => n.kind === 'note');
     assert.equal(notes(insert(empty(), rag, { note: false })).length, 0);
     const [note] = notes(insert(empty(), rag));
-    assert.ok(note.text.includes('RAG 패턴 v1') && rag.checklist.every((item) => note.text.includes(item)));
+    assert.ok(note.text.includes(`RAG 패턴 v${rag.version}`) && rag.checklist.every((item) => note.text.includes(item)));
   });
   it('EKS: 고른 View만 만들고 K8s View를 새 EKS에 잇는다', () => {
     const { model, viewId } = insert(empty(), eks, { viewIds: ['view_k8s_prod'] });

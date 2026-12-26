@@ -1,6 +1,6 @@
 {
   "patternId": "rag",
-  "version": 1,
+  "version": 2,
   "minRegistryVersion": 7,
   "order": 4,
   "name": "RAG",
@@ -182,7 +182,7 @@
         "protocol": "HTTPS",
         "mode": "sync",
         "label": "질문 + 근거",
-        "timeoutMs": 50000,
+        "timeoutMs": 25000,
         "retry": { "max": 1, "backoff": "exponential" },
         "onFailure": "propagate",
         "credential": "service-role",
