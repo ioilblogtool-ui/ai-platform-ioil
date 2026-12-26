@@ -84,7 +84,7 @@ ai-platform-ioil/
 │   │   ├── portal.ts                ← 통합 홈 항목의 순서·문구·이동할 주소
 │   │   ├── content-status.ts, chat-models.ts ← 백엔드 규칙의 화면용 사본 (다르면 테스트 실패)
 │   │   ├── my-ai/, casebook/        ← 서비스별 계산·표시 규칙
-│   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수), auto-layout·edge-routes(자동 정렬·선 경로), layer-links, aws-capacity 등
+│   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수), pattern-ops(패턴 넣기), auto-layout·edge-routes(자동 정렬·선 경로), layer-links, aws-capacity 등
 │   │
 │   ├── test/                        ← 단위 테스트 (node:test, *.test.mjs). aa/, casebook/, my-ai/와 공통
 │   ├── e2e/                         ← 화면 테스트 (Playwright, 로컬 Supabase)
@@ -120,7 +120,7 @@ ai-platform-ioil/
 │   │   ├── parseJsonSafe.js, ideaFields.js, contentStatus.js ← 순수 로직 (단위 테스트 대상)
 │   │   ├── errorAlert.js            ← 오류 알림 전송·묶기, 처리되지 않은 예외 알림 (ERROR_ALERT_WEBHOOK_URL이 있을 때만)
 │   │   ├── scheduler.js             ← 활성화 시 매일 자정 KST에 아이디어 생성
-│   │   ├── aa/                      ← AA 검증(V1~V19)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json, intake*.js(요구사항 자료 읽기·분석·등록)
+│   │   ├── aa/                      ← AA 검증(V1~V19)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json, patterns/(참조 패턴), intake*.js(요구사항 자료 읽기·분석·등록)
 │   │   ├── recruit/                 ← 채용 공고 출처·수집·점수·관심 조건·매일 08:10 KST 실행
 │   │   └── casebook/                ← rules.js(메모·코드·개선 상태 규칙), summary.js(전체 요약 계산)
 │   └── routes/

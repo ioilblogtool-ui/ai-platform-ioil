@@ -53,14 +53,14 @@ describe('paletteItems', () => {
     for (const c of used) assert.ok(PALETTE_CATEGORY_ORDER.includes(c), `팔레트 순서에 없는 분류: ${c}`);
   });
 
-  it('Logical 팔레트는 11종(컴포넌트 9 + Boundary·Note)', () => {
+  it('Logical 팔레트는 20종(컴포넌트 18 + Boundary·Note)', () => {
     const all = paletteItems(REGISTRY, 'logical');
-    assert.equal(all.length, 11);
+    assert.equal(all.length, 20);
     assert.deepEqual(all.filter((i) => i.category === 'general').map((i) => i.nodeKind).sort(), ['group', 'note']);
   });
 
   it('별칭 검색: postgres→Database, redis→Cache, kafka→Queue, 대소문자 무시', () => {
-    assert.deepEqual(types('postgres'), ['database']);
+    assert.ok(types('postgres').includes('database'));
     assert.deepEqual(types('REDIS'), ['cache']);
     assert.ok(types('kafka').includes('queue'));
     assert.deepEqual(types('boundary'), ['group']);

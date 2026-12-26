@@ -4,6 +4,7 @@ import type { TypeRegistry } from '@/lib/aa/architecture-types';
 // 카테고리 색 (04 §1, 값은 globals.css의 --aa-*). 아이콘에만 쓴다 — 레지스트리를 받기 전에도 노드를 그릴 수 있게 기본값을 둔다
 export const CATEGORY_COLOR: Record<string, string> = {
   application: 'var(--aa-application)',
+  ai: 'var(--aa-ai)',
   data: 'var(--aa-data)',
   networking: 'var(--aa-networking)',
   general: 'var(--aa-general)',
@@ -77,6 +78,12 @@ export const TYPE_FALLBACK: Record<string, { icon: string; category: string }> =
   'ops.gitops': { icon: 'refresh', category: 'operations' },
 };
 
+/** 노드·팔레트의 아이콘과 분류. 레지스트리에 적힌 값이 먼저다 — 새 타입은 레지스트리만 고치면 된다 */
+export function typeMeta(type: string, registry?: TypeRegistry | null): { icon: string; category: string } {
+  const def = registry?.types[type], known = TYPE_FALLBACK[type];
+  return { icon: def?.iconName ?? known?.icon ?? 'component', category: def?.category ?? known?.category ?? 'application' };
+}
+
 /**
  * Sprint 11 (Q11) 호환 배포 플래그: NEXT_PUBLIC_AA_OPS_STRATEGY=false면 운영 설계 팔레트·레이어 토글·구조화 전략 폼만 숨긴다.
  * v5 타입·관계 읽기/보존, V17~V19, strategy 정규화·Diff·저장·발행·복원은 그대로 동작한다(S11-6).
@@ -87,7 +94,7 @@ export const OPS_UI_ENABLED = process.env.NEXT_PUBLIC_AA_OPS_STRATEGY !== 'false
  * 팔레트에 그리는 분류 순서. 여기에 없는 분류의 항목은 화면에 나오지 않는다.
  * Sprint 11 Step 6: 'operations'가 빠져 운영 설계 팔레트가 보이지 않던 Step 3 누락을 고쳤다(테스트로 레지스트리 분류 전부를 확인).
  */
-export const PALETTE_CATEGORY_ORDER = ['deployment', 'operations', 'aws', 'kubernetes', 'application', 'data', 'general'] as const;
+export const PALETTE_CATEGORY_ORDER = ['deployment', 'operations', 'aws', 'kubernetes', 'application', 'ai', 'data', 'general'] as const;
 
 export const DND_MIME = 'application/aa-type';
 /** Sprint 8 (VIEW-05): 다른 View의 컴포넌트를 참조 노드로 끌어 놓을 때 */
@@ -118,7 +125,7 @@ export function paletteItems(registry: TypeRegistry | null, viewKind: string, qu
     if (hidden(d.category)) continue;
     const hay = [d.label, type, ...(d.aliases ?? [])].map((s) => s.toLowerCase());
     if (q && !hay.some((s) => s.includes(q))) continue;
-    out.push({ type, label: d.label, icon: TYPE_FALLBACK[type]?.icon ?? 'component', category: d.category, nodeKind: d.nodeKind });
+    out.push({ type, label: d.label, icon: typeMeta(type, registry).icon, category: d.category, nodeKind: d.nodeKind });
   }
   return out;
 }

@@ -28,6 +28,7 @@ import ContainerNode from './ContainerNode';
 import ViewTabs from './ViewTabs';
 import LayerStrip from './LayerStrip';
 import LayerCoverageModal from './LayerCoverageModal';
+import PatternModal from './PatternModal';
 import AskAiModal from '../AskAiModal';
 import PasteAnswerModal from '../PasteAnswerModal';
 import PublishModal from '../PublishModal';
@@ -92,6 +93,9 @@ function createInspectorEdits(): InspectorEdits & { clear: () => void; hasPendin
   };
 }
 
+// 렌더마다 새 객체를 넘기면 React Flow가 진행 중인 fitView의 대상 노드를 이 값으로 덮어쓴다
+const FIT_OPTIONS = { maxZoom: 1 };
+
 export default function ArchitectureStudio({ projectId }: { projectId: string }) {
   return (
     <ReactFlowProvider>
@@ -110,7 +114,7 @@ function Studio({ projectId }: { projectId: string }) {
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [importOpen, setImportOpen] = useState(false);
   const [importNotice, setImportNotice] = useState<string | null>(null);   // 하단 토스트 (가져오기·리뷰 저장 안내)
-  const [modal, setModal] = useState<null | 'askai' | 'paste' | 'publish' | 'coverage'>(null);
+  const [modal, setModal] = useState<null | 'askai' | 'paste' | 'publish' | 'coverage' | 'pattern'>(null);
   const closeModal = useCallback(() => setModal(null), []);
 
   const edits = useMemo(() => createInspectorEdits(), [projectId]);
@@ -333,6 +337,10 @@ function Studio({ projectId }: { projectId: string }) {
         <button onClick={() => router.push(`/aa/projects/${projectId}/requirements`)} className="ui-btn ui-btn-ghost ui-btn-sm">
           요구사항
         </button>
+        <button onClick={() => { edits.flush(); setImportNotice(null); setModal('pattern'); }} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-pattern-open"
+          disabled={!s.model || Boolean(s.recovery) || s.saveState === 'loading'} title="자주 쓰는 구성을 골라 지금 설계 옆에 넣기">
+          패턴
+        </button>
         <button onClick={() => { edits.flush(); setImportNotice(null); setImportOpen(true); }} className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-import-open"
           disabled={!s.model || Boolean(s.recovery) || s.saveState === 'loading' || view?.kind !== 'logical'} title={view?.kind === 'logical' ? 'Mermaid flowchart를 붙여 넣어 노드·관계 만들기' : 'Mermaid 가져오기는 Logical View에서만'}>
           가져오기
@@ -481,7 +489,7 @@ function Studio({ projectId }: { projectId: string }) {
               snapGrid={[16, 16]}
               fitView
               minZoom={0.1}
-              fitViewOptions={{ maxZoom: 1 }}
+              fitViewOptions={FIT_OPTIONS}
             >
               <Background gap={16} />
               <MiniMap pannable zoomable nodeColor="var(--border-strong)" bgColor="var(--surface)" maskColor="var(--overlay)" />
@@ -515,6 +523,7 @@ function Studio({ projectId }: { projectId: string }) {
           onClose={() => setModal(null)} />
       )}
       {modal === 'coverage' && <LayerCoverageModal onClose={closeModal} />}
+      {modal === 'pattern' && <PatternModal projectId={projectId} flushEdits={() => edits.flush()} onClose={closeModal} onInserted={closeModal} />}
       {modal === 'publish' && (
         <PublishModal projectId={projectId} onClose={() => setModal(null)}
           onPublished={(v) => { s.setBaseVersion(v); setModal(null); setImportNotice(`${v.label}을(를) 발행했습니다. [버전]에서 볼 수 있습니다.`); }} />
@@ -526,11 +535,12 @@ function Studio({ projectId }: { projectId: string }) {
       {(s.importUndo || importNotice) && (
         <div role="status" data-testid="aa-import-toast" style={{ position: 'fixed', left: '50%', bottom: 72, transform: 'translateX(-50%)', zIndex: 30, padding: '10px 14px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border-strong)', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
           {s.importUndo
-            ? <>가져오기 완료 · 새 컴포넌트 {s.importUndo.summary.newComponents} · 기존 연결 {s.importUndo.summary.reused} · 새 관계 {s.importUndo.summary.newRelations}
+            ? <>{s.importUndo.summary.pattern ? `${s.importUndo.summary.pattern} 패턴을 넣었습니다` : '가져오기 완료'} · 새 컴포넌트 {s.importUndo.summary.newComponents} · 기존 연결 {s.importUndo.summary.reused} · 새 관계 {s.importUndo.summary.newRelations}
                 <button className="ui-btn ui-btn-sm" data-testid="aa-import-undo" onClick={() => {
                   edits.flush();
-                  if (s.undoImport()) setImportNotice('가져오기 전으로 되돌렸습니다.');
-                }}>가져오기 전으로 되돌리기</button>
+                  const pattern = s.importUndo?.summary.pattern;
+                  if (s.undoImport()) setImportNotice(pattern ? '패턴을 넣기 전으로 되돌렸습니다. 등록한 요구사항은 남아 있습니다.' : '가져오기 전으로 되돌렸습니다.');
+                }}>{s.importUndo.summary.pattern ? '넣기 전으로 되돌리기' : '가져오기 전으로 되돌리기'}</button>
                 <button className="ui-btn ui-btn-ghost ui-btn-sm" onClick={s.dismissImportUndo}>닫기</button></>
             : <>{importNotice}<button className="ui-btn ui-btn-ghost ui-btn-sm" onClick={() => setImportNotice(null)}>닫기</button></>}
         </div>

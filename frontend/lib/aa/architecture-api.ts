@@ -35,6 +35,7 @@ export const {
   compareVersions,
   saveDraft,
   getTypeRegistry,
+  listPatterns,
   listIntakes,
   createIntake,
   getIntake,

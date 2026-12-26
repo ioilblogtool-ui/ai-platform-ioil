@@ -704,9 +704,9 @@ type ImportLayout = import('./import-layout').LayoutResult;
 
 /** reuse: 재사용할 기존 componentId, null = 새로 만들기, undefined = 아직 고르지 않음(후보가 여러 개) */
 export type ImportChoice = { type: string; reuse: string | null | undefined };
-export type ImportSummary = { newComponents: number; reused: number; newNodes: number; newRelations: number; skippedRelations: number; newGroups: number };
+export type ImportSummary = { newComponents: number; reused: number; newNodes: number; newRelations: number; skippedRelations: number; newGroups: number; /** 패턴을 넣은 경우 그 이름 */ pattern?: string };
 
-const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
+export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** 이름이 정확히 같은(대소문자·공백 무시) 기존 컴포넌트 후보 */
 export function importCandidates(model: ArchitectureModel, preview: ImportPreview): Record<string, string[]> {
@@ -746,7 +746,7 @@ export function importNodesToPlace(model: ArchitectureModel, viewId: string, pre
     .map((n) => n.mermaidId);
 }
 
-const relationKey = (r: { from: string; to: string; type: string; protocol?: string; mode?: string; label?: string }) =>
+export const relationKey = (r: { from: string; to: string; type: string; protocol?: string; mode?: string; label?: string }) =>
   [r.from, r.to, r.type, r.protocol ?? '', r.mode ?? 'sync', r.label ?? ''].join('|');
 
 export function mergeImport(

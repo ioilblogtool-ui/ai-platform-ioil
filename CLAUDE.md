@@ -251,6 +251,8 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 표현 수준(개요·상세·기술)은 `detail-level.ts`. 브라우저에만 저장하고 모델에 넣지 않는다. 정렬은 가장 큰 기술 수준 크기로 계산한다
 - API `backend/routes/aa/`. `/api/aa/projects/:projectId/*`는 `loadProject`가 소유권을 확인한다(없거나 남의 것 → 404). 하위 라우터는 `projects.js` 안에 붙인다
 - 검증·정규화·해시·Diff·내보내기는 `backend/lib/aa/`. 컴포넌트 타입 정의는 `type-registry.json` 한 곳 (`/api/aa/meta/types`가 같은 객체를 `no-cache`로 내보냄)
+- 타입을 더할 때는 `type-registry.json`만 고친다: `iconName`(`components/Icon.tsx`의 이름), `category`, `technologies`(추천 목록이고 직접 입력도 받는다. 버전·지원 종료일은 넣지 않는다). `version`을 올리고 `validator.test.js`의 개수를 맞춘다. 새 분류를 만들 때만 `palette-meta.ts`(순서·색)와 `globals.css`(`--aa-*`)도 고친다
+- 참조 패턴은 `backend/lib/aa/patterns/*.json` 한 파일에 하나(`/api/aa/meta/patterns`). 넣기는 `frontend/lib/aa/pattern-ops.ts`의 `insertPattern()`(ID를 새로 만들고 있던 노드는 옮기지 않는다), 저장은 store의 `applyImport`. 고른 NFR 후보만 요구사항으로 등록하고, 되돌려도 요구사항은 남는다. 컴포넌트나 관계를 고치면 `cd frontend && node scripts/layout-patterns.mjs`로 좌표를 다시 계산하고 `version`을 올린다 (이미 넣은 설계는 바뀌지 않는다). 규칙은 `frontend/test/aa/patterns.test.mjs`가 검사한다
 - DB는 `supabase/migrations/` (원래 블록별 정의는 `supabase/legacy/schema_aa_workbench.sql`). `aa_*` 테이블은 API 전용(anon·authenticated 권한 없음). Draft 저장은 `aa_save_draft` RPC (revision 다르면 409)
 - 오류 응답은 `lib/aa/errors.js`의 `sendError()` (`{ error, code, details }`)
 - 요구사항 자료 분석(Intake, `/api/aa/intakes`): PDF·Word·붙여넣기 → Markdown → Claude 2회(추출·구성) → 확인 → `aa_register_intake`로 한 번에 등록. 서버 `AA_INTAKE_ENABLED=true`일 때만 열리고 아니면 404. 화면은 `NEXT_PUBLIC_AA_INTAKE=true`일 때만 보인다 (둘 다 기본 꺼짐)

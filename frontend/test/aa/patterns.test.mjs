@@ -1,0 +1,139 @@
+// 참조 패턴: 파일 자체의 규칙과, 설계에 넣는 함수(insertPattern)
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { insertPattern, reusableComponents, viewLimitError } from '../../lib/aa/pattern-ops.ts';
+import { layoutProblems } from '../../lib/aa/auto-layout.ts';
+import { typeMeta } from '../../components/aa/studio/palette-meta.ts';
+
+const require = createRequire(import.meta.url);
+const { PATTERNS } = require('../../../backend/lib/aa/patterns.js');
+const { validateModel, REGISTRY } = require('../../../backend/lib/aa/architecture-validator.js');
+
+const ids = () => { let n = 0; return (prefix) => `${prefix}_t${String(++n).padStart(8, '0')}`; };
+const empty = () => ({ schemaVersion: 1, components: {}, relations: {}, views: [{ id: 'view_logical', kind: 'logical', name: 'Logical', nodes: [], edges: [] }] });
+const byId = (id) => PATTERNS.find((p) => p.patternId === id);
+const all = (p, extra = {}) => ({ viewIds: p.modelFragment.views.map((v) => v.id), targetViewId: null, reuse: true, note: true, requirementIds: {}, ...extra });
+const insert = (model, p, extra, newId = ids()) => {
+  const r = insertPattern(model, p, all(p, extra), REGISTRY, newId);
+  assert.ok(!r.error, r.error);
+  return r;
+};
+const clean = (model) => {
+  const { errors, warnings } = validateModel(model);
+  assert.deepEqual([errors, warnings], [[], []]);
+  for (const v of model.views) assert.deepEqual(layoutProblems(model, v.id, REGISTRY), { overlaps: [], outside: [] }, v.id);
+};
+
+describe('패턴 파일', () => {
+  it('첫 6종이 있고 patternId와 순서가 겹치지 않는다', () => {
+    assert.deepEqual(PATTERNS.map((p) => p.patternId), ['three-tier', 'event-outbox', 'llm-gateway', 'rag', 'agent-mcp', 'eks-multi-az']);
+    assert.equal(new Set(PATTERNS.map((p) => p.order)).size, PATTERNS.length);
+  });
+  for (const p of PATTERNS) {
+    it(`${p.patternId}: 필수 항목이 있고, 조각이 저장 검증을 경고 없이 통과하고, 겹치지 않는다`, () => {
+      assert.ok(Number.isInteger(p.version) && p.version > 0 && p.minRegistryVersion <= REGISTRY.version);
+      for (const key of ['name', 'summary', 'purpose', 'category']) assert.ok(p[key].trim(), key);
+      for (const key of ['prerequisites', 'pros', 'cons', 'alternatives', 'failures', 'requirements', 'checklist']) assert.ok(p[key].length, key);
+      assert.equal(p.modelFragment.views[0].kind, p.viewType);
+      clean(p.modelFragment);
+      const known = new Set([...Object.keys(p.modelFragment.components), ...Object.keys(p.modelFragment.relations)]);
+      assert.equal(new Set(p.requirements.map((r) => r.key)).size, p.requirements.length);
+      for (const r of p.requirements) {
+        assert.ok(r.title.length <= 120 && r.target && r.metric && ['must', 'should', 'could'].includes(r.priority));
+        assert.ok(['availability', 'performance', 'scalability', 'security', 'operability', 'cost', 'other'].includes(r.category));
+        assert.ok(r.appliesTo.length && r.appliesTo.every((id) => known.has(id)), r.key);
+      }
+    });
+    it(`${p.patternId}: 빈 설계에도, 이미 넣은 설계 옆에도 들어간다`, () => {
+      const newId = ids();
+      const first = insert(empty(), p, {}, newId);
+      clean(first.model);
+      const second = insert(first.model, p, { reuse: false, viewIds: [] }, newId);
+      clean(second.model);
+      const kept = new Set(first.model.views.flatMap((v) => v.nodes.map((n) => JSON.stringify(n))));
+      const now = new Set(second.model.views.flatMap((v) => v.nodes.map((n) => JSON.stringify(n))));
+      for (const n of kept) assert.ok(now.has(n), '있던 노드가 바뀌었다');
+    });
+  }
+});
+
+describe('insertPattern', () => {
+  const rag = byId('rag'), eks = byId('eks-multi-az');
+
+  it('입력 모델과 패턴 원본을 바꾸지 않는다', () => {
+    const model = empty(), before = JSON.stringify([model, rag]);
+    insert(model, rag);
+    assert.equal(JSON.stringify([model, rag]), before);
+  });
+  it('이름과 종류가 같은 컴포넌트에 이어 붙이고, 끄면 새로 만든다', () => {
+    const model = empty();
+    model.components.cmp_mine = { id: 'cmp_mine', type: 'client', layer: 'logical', name: '질문  화면', technology: 'React', properties: {}, requirementIds: [], decisionIds: [] };
+    model.views[0].nodes.push({ id: 'nd_mine', kind: 'component', componentId: 'cmp_mine', position: { x: 40, y: 80 } });
+    assert.deepEqual([...reusableComponents(model, rag).keys()], ['cmp_web']);
+    const on = insert(model, rag);
+    assert.equal(on.summary.reused, 1);
+    assert.equal(on.model.components.cmp_mine.technology, 'React');
+    assert.ok(Object.values(on.model.relations).some((r) => r.from === 'cmp_mine'));
+    clean(on.model);
+    assert.equal(insert(model, rag, { reuse: false }).summary.reused, 0);
+    model.components.cmp_mine.type = 'service';
+    assert.equal(reusableComponents(model, rag).size, 0);
+  });
+  it('모두 이어 붙이면 노드와 관계와 빈 묶음을 다시 만들지 않는다', () => {
+    const newId = ids();
+    const again = insert(insert(empty(), rag, {}, newId).model, rag, { note: false }, newId);
+    assert.deepEqual([again.summary.newComponents, again.summary.newNodes, again.summary.newRelations, again.summary.newGroups], [0, 0, 0, 0]);
+    clean(again.model);
+  });
+  it('고른 NFR만 해당 컴포넌트에 연결한다', () => {
+    const id = '11111111-1111-4111-8111-111111111111';
+    const { model } = insert(empty(), rag, { requirementIds: { acl: id } });
+    assert.deepEqual(Object.values(model.components).filter((c) => c.requirementIds.includes(id)).map((c) => c.name).sort(), ['문서 검색', '문서 벡터']);
+  });
+  it('점검 항목 메모는 고를 수 있고 저장 한도 안이다', () => {
+    const notes = (r) => r.model.views.flatMap((v) => v.nodes).filter((n) => n.kind === 'note');
+    assert.equal(notes(insert(empty(), rag, { note: false })).length, 0);
+    const [note] = notes(insert(empty(), rag));
+    assert.ok(note.text.includes('RAG 패턴 v1') && rag.checklist.every((item) => note.text.includes(item)));
+  });
+  it('EKS: 고른 View만 만들고 K8s View를 새 EKS에 잇는다', () => {
+    const { model, viewId } = insert(empty(), eks, { viewIds: ['view_k8s_prod'] });
+    assert.deepEqual(model.views.map((v) => v.kind), ['logical', 'aws', 'kubernetes']);
+    assert.equal(viewId, model.views[1].id);
+    assert.equal(model.components[model.views[2].clusterRef].name, '운영 EKS');
+    assert.ok(!Object.values(model.components).some((c) => c.type.startsWith('ops.')));
+    clean(model);
+  });
+  it('EKS: 기존 AWS 배치안 옆에 넣을 수 있고, 새 배치안은 이름이 겹치면 번호를 붙인다', () => {
+    const newId = ids();
+    const one = insert(empty(), eks, { viewIds: [] }, newId);
+    const beside = insert(one.model, eks, { viewIds: [], targetViewId: one.viewId }, newId);
+    assert.equal(beside.model.views.filter((v) => v.kind === 'aws').length, 1);
+    clean(beside.model);
+    const two = insert(one.model, eks, { viewIds: [] }, newId);
+    assert.deepEqual(two.model.views.filter((v) => v.kind === 'aws').map((v) => v.variant), ['EKS Multi-AZ', 'EKS Multi-AZ 2']);
+  });
+  it('View 한도를 넘거나 타입 정보가 오래되면 아무것도 넣지 않는다', () => {
+    const model = empty();
+    for (let i = 0; i < 3; i++) model.views.push({ id: `view_aws_${i}`, kind: 'aws', name: 'AWS', variant: `안 ${i}`, nodes: [], edges: [] });
+    assert.match(viewLimitError(model, 'aws'), /최대 3개/);
+    assert.match(insertPattern(model, eks, all(eks), REGISTRY, ids()).error, /최대 3개/);
+    assert.match(insertPattern(empty(), rag, all(rag), { ...REGISTRY, version: 6 }, ids()).error, /새로고침/);
+    assert.ok(insertPattern(empty(), eks, all(eks, { targetViewId: 'view_gone' }), REGISTRY, ids()).error);
+  });
+});
+
+describe('타입 레지스트리만 고쳐 추가하기', () => {
+  it('화면 아이콘과 분류를 레지스트리에서 읽고, 추천 기술은 비어 있지 않다', () => {
+    const registry = { ...REGISTRY, types: { 'ai.new': { iconName: 'search', category: 'ai' } } };
+    assert.deepEqual(typeMeta('ai.new', registry), { icon: 'search', category: 'ai' });
+    assert.deepEqual(typeMeta('unknown', null), { icon: 'component', category: 'application' });
+    for (const [type, d] of Object.entries(REGISTRY.types)) if (d.technologies) assert.ok(d.technologies.length && new Set(d.technologies).size === d.technologies.length, type);
+  });
+  it('레지스트리의 아이콘 이름은 Icon에 있다', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('../../components/Icon.tsx', import.meta.url), 'utf8');
+    for (const [type, d] of Object.entries(REGISTRY.types)) if (d.iconName) assert.match(source, new RegExp(`^\\s*(['"]?)${d.iconName}\\1\\s*:|[{,]\\s*(['"]?)${d.iconName}\\2\\s*:`, 'm'), `${type}: ${d.iconName}`);
+  });
+});

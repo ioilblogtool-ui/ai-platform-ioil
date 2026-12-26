@@ -1,0 +1,175 @@
+{
+  "patternId": "three-tier",
+  "version": 1,
+  "minRegistryVersion": 7,
+  "order": 1,
+  "name": "3-Tier 웹 서비스",
+  "viewType": "logical",
+  "category": "애플리케이션",
+  "summary": "화면, 업무 처리, 데이터를 나눈 기본 웹 구조",
+  "purpose": "화면과 업무 처리와 데이터 저장을 나눠, 각각 따로 늘리고 고칠 수 있게 합니다.",
+  "prerequisites": [ "요청 대부분이 짧은 조회와 저장입니다.", "API 서버에 사용자 상태를 두지 않습니다. 세션은 캐시나 토큰에 둡니다." ],
+  "pros": [ "구조가 단순해 설명하고 운영하기 쉽습니다.", "API 서버만 여러 대로 늘릴 수 있습니다." ],
+  "cons": [ "모든 기능이 한 DB를 쓰므로 DB가 병목이 되기 쉽습니다.", "오래 걸리는 작업이 섞이면 짧은 요청까지 느려집니다." ],
+  "alternatives": [
+    { "role": "API 서버", "technologies": [ "Spring Boot", "NestJS", "FastAPI" ] },
+    { "role": "데이터베이스", "technologies": [ "PostgreSQL", "MySQL", "Oracle Database" ] },
+    { "role": "캐시", "technologies": [ "Redis", "Valkey" ] }
+  ],
+  "failures": [ "느린 쿼리가 DB 커넥션을 모두 차지해 전체 API가 멈춥니다.", "캐시가 한꺼번에 만료되어 DB로 요청이 몰립니다." ],
+  "requirements": [
+    {
+      "key": "latency",
+      "title": "API 응답 시간",
+      "category": "performance",
+      "target": "p95 1초 이내",
+      "metric": "API 서버에서 잰 응답 시간 p95",
+      "priority": "should",
+      "description": "주요 조회와 저장 요청의 응답 시간 목표입니다.",
+      "appliesTo": [ "cmp_api", "cmp_db" ]
+    },
+    {
+      "key": "availability",
+      "title": "서비스 가용성",
+      "category": "availability",
+      "target": "월 99.9%",
+      "metric": "성공 응답 비율(월)",
+      "priority": "must",
+      "description": "API 서버 한 대가 멈춰도 서비스가 이어져야 합니다.",
+      "appliesTo": [ "cmp_gateway", "cmp_api" ]
+    },
+    {
+      "key": "recovery",
+      "title": "데이터 복구 목표",
+      "category": "availability",
+      "target": "RPO 15분, RTO 1시간",
+      "metric": "복구 훈련에서 잰 유실 시간과 복구 시간",
+      "priority": "must",
+      "description": "백업에서 되살릴 때 허용하는 유실과 중단 시간입니다.",
+      "appliesTo": [ "cmp_db" ]
+    }
+  ],
+  "checklist": [ "API 서버를 두 대 이상 두고 한 대를 꺼도 되는지 확인했다", "DB 커넥션 수 합계가 DB 한도보다 작다", "캐시가 멈춰도 DB만으로 응답한다", "백업에서 실제로 복구해 봤다", "개인정보가 로그와 캐시에 남지 않는다" ],
+  "modelFragment": {
+    "schemaVersion": 1,
+    "components": {
+      "cmp_web": {
+        "id": "cmp_web",
+        "type": "client",
+        "layer": "logical",
+        "name": "웹 화면",
+        "properties": { "channel": "web" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_gateway": {
+        "id": "cmp_gateway",
+        "type": "gateway",
+        "layer": "logical",
+        "name": "API Gateway",
+        "properties": { "rateLimit": "사용자당 초 20회" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_api": {
+        "id": "cmp_api",
+        "type": "service",
+        "layer": "logical",
+        "name": "업무 API",
+        "technology": "Spring Boot",
+        "properties": { "stateless": true, "replicas": 2 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_cache": {
+        "id": "cmp_cache",
+        "type": "cache",
+        "layer": "logical",
+        "name": "조회 캐시",
+        "technology": "Redis",
+        "properties": { "engine": "redis", "purpose": "cache" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_db": {
+        "id": "cmp_db",
+        "type": "database",
+        "layer": "logical",
+        "name": "업무 DB",
+        "technology": "PostgreSQL",
+        "properties": { "engine": "postgres" },
+        "requirementIds": [],
+        "decisionIds": []
+      }
+    },
+    "relations": {
+      "rel_web_gateway": {
+        "id": "rel_web_gateway",
+        "type": "calls",
+        "from": "cmp_web",
+        "to": "cmp_gateway",
+        "protocol": "HTTPS",
+        "mode": "sync",
+        "timeoutMs": 10000,
+        "onFailure": "propagate",
+        "credential": "jwt-bearer",
+        "requirementIds": []
+      },
+      "rel_gateway_api": {
+        "id": "rel_gateway_api",
+        "type": "calls",
+        "from": "cmp_gateway",
+        "to": "cmp_api",
+        "protocol": "HTTP",
+        "mode": "sync",
+        "timeoutMs": 5000,
+        "onFailure": "propagate",
+        "credential": "jwt-bearer",
+        "requirementIds": []
+      },
+      "rel_api_cache": {
+        "id": "rel_api_cache",
+        "type": "calls",
+        "from": "cmp_api",
+        "to": "cmp_cache",
+        "protocol": "RESP",
+        "mode": "sync",
+        "timeoutMs": 200,
+        "onFailure": "fallback",
+        "requirementIds": []
+      },
+      "rel_api_db": {
+        "id": "rel_api_db",
+        "type": "calls",
+        "from": "cmp_api",
+        "to": "cmp_db",
+        "protocol": "JDBC",
+        "mode": "sync",
+        "timeoutMs": 3000,
+        "onFailure": "propagate",
+        "credential": "service-role",
+        "requirementIds": []
+      }
+    },
+    "views": [
+      {
+        "id": "view_logical",
+        "kind": "logical",
+        "name": "Logical",
+        "nodes": [
+          { "id": "nd_web", "kind": "component", "componentId": "cmp_web", "position": { "x": 40, "y": 66 } },
+          { "id": "nd_gateway", "kind": "component", "componentId": "cmp_gateway", "position": { "x": 444, "y": 56 } },
+          { "id": "nd_api", "kind": "component", "componentId": "cmp_api", "position": { "x": 834, "y": 56 } },
+          { "id": "nd_cache", "kind": "component", "componentId": "cmp_cache", "position": { "x": 1231, "y": 40 } },
+          { "id": "nd_db", "kind": "component", "componentId": "cmp_db", "position": { "x": 1231, "y": 177 } }
+        ],
+        "edges": [
+          { "id": "ed_web_gateway", "relationId": "rel_web_gateway" },
+          { "id": "ed_gateway_api", "relationId": "rel_gateway_api" },
+          { "id": "ed_api_cache", "relationId": "rel_api_cache" },
+          { "id": "ed_api_db", "relationId": "rel_api_db" }
+        ]
+      }
+    ]
+  }
+}

@@ -144,6 +144,7 @@ function ComponentEditor({ component, definitions, edits }: { component: Compone
   const [preview, setPreview] = useState(false);
   const textField = (field: 'name' | 'technology' | 'description', label: string) => (
     <InspectorField label={label} value={component[field] ?? ''} multiline={field === 'description'}
+      suggestions={field === 'technology' ? s.registry?.types[component.type]?.technologies : undefined}
       validate={(value) => componentTextError(field, value)}
       onCommit={(value) => s.updateComponentText(component.id, field, value)} edits={edits} />
   );

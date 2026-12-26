@@ -9,7 +9,7 @@ import type {
   AskAiExportRequest, AskAiExportResult, ListProjectsParams, ListRequirementsParams, ProjectStatus, ReadmeExportRequest, ReadmeExportResult,
   Requirement, RequirementCreate, ReviewBundle, ReviewDetail, ReviewListItem,
   Finding, FindingCreate, FindingSeverity, FindingStatus, FindingStatusChange,
-  RequirementUpdate, SaveDraftResult, TypeRegistry, ValidationIssue,
+  ArchitecturePattern, RequirementUpdate, SaveDraftResult, TypeRegistry, ValidationIssue,
 } from './architecture-types';
 import type { IntakeCreate, IntakeDetail, IntakeRegistration, IntakeSummary, IntakeUpload } from './intake-types';
 
@@ -255,6 +255,9 @@ export function createAaClient(deps: AaClientDeps) {
     },
 
     // ── 메타 ──
+    async listPatterns() {
+      return (await request<{ data: ArchitecturePattern[] }>('/api/aa/meta/patterns')).data;
+    },
     async getTypeRegistry() {
       return (await request<{ data: TypeRegistry }>('/api/aa/meta/types')).data;
     },

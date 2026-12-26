@@ -8,10 +8,11 @@ import type { AaContainerFlowNode } from '@/lib/aa/graph-mapper';
 import { textWidth } from '@/lib/aa/diagram-geometry';
 import { GROUP_MIN_SIZE } from '@/lib/aa/model-ops';
 import Icon from '@/components/Icon';
-import { CATEGORY_COLOR, TRUST_COLOR, TYPE_FALLBACK } from './palette-meta';
+import { useStudio } from '@/lib/aa/studio-store';
+import { CATEGORY_COLOR, TRUST_COLOR, typeMeta } from './palette-meta';
 
 export default function ContainerNode({ data, selected, width }: NodeProps<AaContainerFlowNode>) {
-  const meta = TYPE_FALLBACK[data.type] ?? { icon: 'template', category: 'deployment' };
+  const meta = typeMeta(data.type, useStudio((s) => s.registry));
   const subnet = data.type === 'aws.subnet';
   const publicSubnet = data.tier === 'public';
   const color = subnet ? (publicSubnet ? 'var(--success)' : 'var(--info)')
