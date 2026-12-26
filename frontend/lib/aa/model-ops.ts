@@ -730,7 +730,7 @@ type ImportLayout = import('./import-layout').LayoutResult;
 
 /** reuse: 재사용할 기존 componentId, null = 새로 만들기, undefined = 아직 고르지 않음(후보가 여러 개) */
 export type ImportChoice = { type: string; reuse: string | null | undefined };
-export type ImportSummary = { newComponents: number; reused: number; newNodes: number; newRelations: number; skippedRelations: number; newGroups: number; /** 패턴을 넣은 경우 그 이름 */ pattern?: string };
+export type ImportSummary = { newComponents: number; reused: number; newNodes: number; newRelations: number; skippedRelations: number; newGroups: number; /** 패턴을 넣은 경우 그 이름 */ pattern?: string; /** 서버 표를 넣은 경우 서버 대수 */ servers?: number };
 
 export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase();
 
