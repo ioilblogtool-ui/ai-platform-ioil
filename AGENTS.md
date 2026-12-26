@@ -7,38 +7,21 @@
 
 ## 현재 작업 상태
 
-**Content Ops Phase 5 완료.** 이후 나만의 AI와 가계부가 추가됐다. 현재 배포 및 실행 방법은 [README](README.md)를 참조한다.
+Content Ops, 나만의 AI, AA Workbench, Casebook과 통합 홈(`/portal`)이 운영 중이다. 배포와 실행 방법은 [README](README.md)를 본다.
 
-| Phase | 항목 | 상태 |
-|---|---|---|
-| Phase 1 | DB Schema | ✅ |
-| Phase 2 | 백엔드 API | ✅ |
-| Phase 3 | 레이아웃 + 컴포넌트 | ✅ |
-| Phase 4 P0 | Dashboard, Contents, Content 탭 (Overview/Plan/Design/DevReq) | ✅ |
-| Phase 4 P1 | Ideas/Git/Deploy/Activity 탭, Jobs 목록 | ✅ |
-| Phase 5 | Documents, Deployments, Prompt Library, Templates, Settings | ✅ |
-
----
-
-## 다음 작업 후보
-
-현재 남은 미구현 기능은 없음. 아래는 개선/추가 가능한 항목들:
-
-- [ ] Jobs 탭: 실패 작업을 재시도할 때 실제 생성 실행까지 연결
-- [ ] Jobs 탭: WebSocket 실시간 업데이트 (현재 4초 polling)
-- [ ] Settings: API Key 관리, 백엔드 연동 (현재 localStorage 저장)
-- [ ] Contents 탭: 드래그 앤 드롭 칸반 (현재 버튼 클릭 방식)
-- [ ] 전체: 모바일 반응형 대응
+화면별 완료·일부·미개발 상태와 다음 후보는 [기능 지도](docs/feature-map.html)에 있다. 상태와 설명은 `scripts/feature-map/features.json`에서 고치고 `node scripts/feature-map/build.js`로 다시 만든다.
 
 ---
 
 ## 새 페이지 만들 때 체크리스트
 
-- [ ] `app/(ops)/` 하위에 디렉토리 생성
+- [ ] 서비스에 맞는 라우트 그룹(`(ops)`·`(my-ai)`·`(aa)`·`(casebook)`) 하위에 디렉토리 생성
 - [ ] `'use client'` 선언 필수
 - [ ] API 함수는 `frontend/lib/api.ts`의 기존 함수 사용 (`buildQuery` 헬퍼 확인)
 - [ ] 인라인 CSS만 사용 (Tailwind 금지)
 - [ ] `PageHeader` 컴포넌트로 상단 헤더 구성
+- [ ] 불러오기 실패는 `LoadError`로 표시 (빈 목록으로 보이지 않게)
+- [ ] `scripts/feature-map/features.json`에 화면을 더하고 기능 지도를 다시 만든다
 - [ ] Content [id] 탭 추가 시 `layout.tsx`의 `TABS` 배열에도 추가
 
 ---
@@ -47,9 +30,10 @@
 
 ```tsx
 // Card
-import Card, { CardHeader, CardTitle, EmptyState } from '@/components/Card';
+import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 <Card style={{ padding: '16px 20px' }}>...</Card>
 <EmptyState icon="list" text="데이터가 없습니다" />  // icon은 components/Icon.tsx의 이름
+<LoadError what="작업을" message={error} onRetry={load} />  // "작업을 불러오지 못했습니다" + 다시 시도
 
 // Button
 import Button from '@/components/Button';
