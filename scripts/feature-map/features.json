@@ -63,8 +63,8 @@
         {
           "name": "모듈",
           "items": [
-            { "route": "/my-ai/assets", "name": "자산", "desc": "자산, 월별 스냅샷, 연간 요약, 목표, 대출 상환 계산과 AI 리포트.", "status": "done" },
-            { "route": "/my-ai/budget", "name": "가계부", "desc": "수입·지출, 고정 항목, 연간 비교, CSV 내려받기와 AI 리포트.", "status": "done" },
+            { "route": "/my-ai/assets", "name": "자산", "desc": "자산, 전체 기간의 월별 스냅샷, 연간 요약, 목표, 대출 상환 계산과 AI 리포트.", "status": "done" },
+            { "route": "/my-ai/budget", "name": "가계부", "desc": "수입·지출(앞날 내역 포함), 고정 항목, 연간 비교, CSV 내려받기와 달별 AI 리포트.", "status": "done" },
             { "route": "/my-ai/news", "name": "뉴스", "desc": "관심 키워드를 등록하면 AI가 브리핑을 쓴다.", "status": "partial", "note": "실제 뉴스를 가져오지 않는다. 키워드와 날짜만 AI에 보내므로 최신 소식이 아닐 수 있다.", "source": "backend/routes/my-ai/reports.js의 news 분기" },
             { "route": "/my-ai/realestate", "name": "부동산", "desc": "관심 매물을 등록하고 AI 리포트를 만든다.", "status": "done" },
             { "route": "/my-ai/parenting", "name": "육아", "desc": "성장 기록과 AI 리포트. 아이별 나이를 보여주고 아이별로 거른다.", "status": "done" },
