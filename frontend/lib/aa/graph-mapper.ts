@@ -4,6 +4,7 @@
 import type { Edge, MarkerType, Node } from '@xyflow/react';
 import type { ArchitectureModel, Component, Relation, TypeRegistry, View, ViewNode } from './architecture-types';
 import type { EdgeMark } from './boundary';
+import type { ImpactLevel } from './failure-impact';
 import { innerOwners, isDetailView } from './detail-views.ts';
 import { isAiSuggested } from './ai-suggestion.ts';
 import { boxTotals } from './aws-capacity.ts';
@@ -33,6 +34,8 @@ export type ComponentNodeData = {
   aiSuggested?: boolean;
   /** Sprint 8 (FLW-06): 흐름 강조 중 참여가 아닌 노드 */
   dimmed?: boolean;
+  /** 장애 영향을 볼 때 이 노드가 받는 정도 */
+  impact?: ImpactLevel;
 };
 /** 배치안의 컨테이너 컴포넌트(환경·구역·플랫폼·VM) — 크기를 가진 component 노드 (Sprint 7) */
 export type ContainerNodeData = ComponentNodeData & { trust?: string; tier?: string; summary?: string };
@@ -128,7 +131,7 @@ function absoluteOf(view: View, node: ViewNode): { x: number; y: number } {
 export function toFlow(
   model: ArchitectureModel, viewId: string, selectedNodeIds: Set<string> = new Set(), warnings: Map<string, string> = new Map(),
   marks: Map<string, EdgeMark> = new Map(),
-  highlight: { componentIds: Set<string>; relationIds: Set<string> } | null = null,
+  highlight: { componentIds: Set<string>; relationIds: Set<string>; levels?: Map<string, ImpactLevel> } | null = null,
   hiddenLayers: ReadonlySet<RelationLayer> = new Set(),
   { level = 'detail', registry = null, dragging = false }: { level?: DetailLevel; registry?: TypeRegistry | null; dragging?: boolean } = {},
 ): { nodes: AaFlowNode[]; edges: AaFlowEdge[] } {
@@ -166,7 +169,7 @@ export function toFlow(
       boxes.set(n.id, box);
       if (!isBox(n)) solid.add(n.id);
       const shared = viewCount.get(c.id) ?? 0;
-      const dim = highlight && !highlight.componentIds.has(c.id) ? { dimmed: true } : {};
+      const dim = highlight && !highlight.componentIds.has(c.id) ? { dimmed: true } : highlight?.levels?.has(c.id) ? { impact: highlight.levels.get(c.id) } : {};
       const data = { componentId: c.id, name: c.name, type: c.type, technology: c.technology, ...brief, ...(specs.length ? { specs } : {}), ...(warnings.has(n.id) ? { warning: warnings.get(n.id) } : {}), ...(shared > 1 ? { sharedViews: shared } : {}), ...(innerCount.has(c.id) ? { innerCount: innerCount.get(c.id) } : {}), ...(detail && !inner.has(c.id) ? { outside: true } : {}), ...(isAiSuggested(c) ? { aiSuggested: true } : {}), ...dim };
       if (isBox(n)) {
         const trust = typeof c.properties?.trust === 'string' ? (c.properties.trust as string) : undefined;

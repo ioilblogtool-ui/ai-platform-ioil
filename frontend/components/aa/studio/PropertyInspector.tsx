@@ -13,6 +13,7 @@ import {
 } from '@/lib/aa/model-ops';
 import { canHaveDetail, componentPath, detailViewOf, innerOwners, viewTitle } from '@/lib/aa/detail-views';
 import { useStudio } from '@/lib/aa/studio-store';
+import { canFail } from '@/lib/aa/failure-impact';
 import SchemaForm, { fieldStyle, InspectorField, type InspectorEdits } from './SchemaForm';
 import Icon from '@/components/Icon';
 
@@ -66,6 +67,8 @@ export default function PropertyInspector({ edits }: { edits: InspectorEdits }) 
       )}
       {clusterError?.id === component.id && <div role="alert">{clusterError.message}</div>}
       {component.type === 'aws.rds' && component.properties?.multiAz === true && <div style={muted}>Multi-AZ</div>}
+      {canFail(component) && <button style={button} data-testid="aa-impact-open" title="이 노드가 멈추면 어디까지 영향이 가는지 그린 관계로 계산합니다"
+        onClick={() => { edits.flush(); s.showImpact({ viewId: s.viewId, nodeId: node.id }); }}>장애 영향 보기</button>}
       {component.layer === 'logical' && <DetailLink componentId={component.id} external={component.type === 'external'} edits={edits} />}
       {definition?.realizes && <RealizesEditor componentId={component.id} />}
       {component.layer === 'logical' && <RunLocations componentId={component.id} />}
