@@ -9,23 +9,16 @@ import { textWidth } from '@/lib/aa/diagram-geometry';
 import { GROUP_MIN_SIZE } from '@/lib/aa/model-ops';
 import Icon from '@/components/Icon';
 import { useStudio } from '@/lib/aa/studio-store';
-import { CATEGORY_COLOR, TRUST_COLOR, typeMeta } from './palette-meta';
+import { containerKind, containerLook, typeMeta } from './palette-meta';
 
 export default function ContainerNode({ data, selected, width }: NodeProps<AaContainerFlowNode>) {
   const meta = typeMeta(data.type, useStudio((s) => s.registry));
-  const subnet = data.type === 'aws.subnet';
-  const publicSubnet = data.tier === 'public';
-  const color = subnet ? (publicSubnet ? 'var(--success)' : 'var(--info)')
-    : data.type === 'aws.vpc' ? 'var(--text-secondary)'
-      : data.type === 'aws.az' ? 'var(--text-muted)'
-        : data.type === 'dep.zone' && data.trust ? TRUST_COLOR[data.trust] ?? CATEGORY_COLOR.deployment : CATEGORY_COLOR[meta.category];
-  const background = subnet ? (publicSubnet ? 'color-mix(in srgb, var(--success) 10%, transparent)' : 'color-mix(in srgb, var(--info) 10%, transparent)') : undefined;
-  const quietAwsBoundary = data.type.startsWith('aws.') && !subnet;
-  const border = selected ? 'var(--text)' : quietAwsBoundary ? 'var(--border-strong)' : color;
+  const { color, border: tone, dashed, borderWidth, fill } = containerLook(data, meta.category);
+  const border = selected ? 'var(--text)' : tone;
   const isZone = data.type === 'dep.zone' || data.type === 'dep.environment';
   const handle: React.CSSProperties = { width: 8, height: 8, background: 'var(--action)', borderStyle: 'solid', borderWidth: 2, borderColor: 'var(--border)' };
 
-  const kind = data.brief ? '' : data.type === 'dep.zone' ? `zone · ${data.trust ?? ''}` : data.tier || data.technology || data.type.replace(/^dep\./, '');
+  const kind = data.brief ? '' : containerKind(data);
   // 합계는 제목줄 오른쪽에. 이름과 함께 들어갈 자리가 없으면 상자 아래쪽에 둔다
   const totalOnTop = Boolean(data.summary) && textWidth(`${data.name}${kind}${data.summary}`, 12) + 70 <= (width ?? 0);
   const total = data.summary && <span data-testid="aa-container-total" title={data.summary} style={{
@@ -36,8 +29,8 @@ export default function ContainerNode({ data, selected, width }: NodeProps<AaCon
   return (
     <div data-testid="aa-container" data-type={data.type} style={{
       width: '100%', height: '100%', boxSizing: 'border-box', borderRadius: 8,
-      background: background ?? (isZone ? 'var(--surface)' : 'color-mix(in srgb, var(--aa-deployment) 6%, transparent)'),
-      borderStyle: isZone ? 'dashed' : 'solid', borderWidth: isZone ? 1.5 : 1,
+      background: `color-mix(in srgb, ${fill.color} ${fill.percent}%, transparent)`,
+      borderStyle: dashed ? 'dashed' : 'solid', borderWidth,
       borderTopColor: border, borderRightColor: border, borderBottomColor: border, borderLeftColor: border,
     }}>
       <NodeResizer isVisible={selected} minWidth={GROUP_MIN_SIZE} minHeight={GROUP_MIN_SIZE} color="var(--text)"

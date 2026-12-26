@@ -5,12 +5,12 @@
 // 툴팁 = 운영·보안 속성 요약 + 경계 근거.
 import { BaseEdge, EdgeLabelRenderer, useInternalNode, type EdgeProps } from '@xyflow/react';
 import Icon from '@/components/Icon';
-import { BOUNDARY_LABEL, DATA_CLASS_COLOR } from '@/lib/aa/boundary';
+import { BOUNDARY_LABEL } from '@/lib/aa/boundary';
 import { LABEL_BOX } from '@/lib/aa/diagram-geometry';
+import { edgeLook } from '@/lib/aa/edge-look';
 import { fitEnds, pointOnPath, roundedPath } from '@/lib/aa/edge-routes';
 import type { AaFlowEdge } from '@/lib/aa/graph-mapper';
 import { relationSummary } from '@/lib/aa/model-ops';
-import { LAYER_STYLE, isOpsRelationType } from '@/lib/aa/ops-relations';
 
 const bottomOf = (n: ReturnType<typeof useInternalNode>) => (n?.measured.height ? n.internals.positionAbsolute.y + n.measured.height : undefined);
 
@@ -24,25 +24,21 @@ export default function RelationEdge(props: EdgeProps<AaFlowEdge>) {
   const spot = data?.spot ?? { t: 0.5, dy: 0 };   // 상자와 다른 이름을 피한 자리 (graph-mapper)
   const at = pointOnPath(points, spot.t);
   // Sprint 11: 운영 설계 관계는 유형 이름을 라벨로, 레이어별 선 스타일 (04 §6.10.1)
-  const opsType = isOpsRelationType(r?.type);
-  const layerStyle = LAYER_STYLE[data?.layer ?? 'api'];
+  const look = edgeLook(data);
   const label = data?.text;
-  const async = data?.mode === 'async';
   const mark = data?.mark;
-  const dataColor = mark?.dataClass ? DATA_CLASS_COLOR[mark.dataClass] : undefined;
+  const dataColor = look.dataColor;
   const boundary = mark?.boundary;
   const shield = Boolean(boundary);
-  const dash = opsType ? layerStyle.dash : boundary === 'inferred' || boundary === 'possible' ? '2 3' : async ? '6 4' : undefined;
-  const emphasized = Boolean(dataColor || boundary);
   const tooltip = [r ? relationSummary(r) : '', boundary ? `${BOUNDARY_LABEL[boundary]}${mark?.reason ? ` (${mark.reason})` : ''}` : ''].filter(Boolean).join('\n');
   const showLabel = Boolean(label || shield || mark?.dataClass);
 
   return (
     <>
       <BaseEdge id={id} path={path} markerEnd={markerEnd} style={{
-        stroke: selected ? 'var(--text)' : opsType ? layerStyle.color : dataColor ?? (boundary ? 'var(--text)' : 'var(--text-muted)'),
-        strokeWidth: opsType ? (selected ? Math.max(2, layerStyle.width) : layerStyle.width) : selected || emphasized ? 2 : 1.25,
-        strokeDasharray: dash,
+        stroke: selected ? 'var(--text)' : look.color,
+        strokeWidth: selected ? Math.max(2, look.width) : look.width,
+        strokeDasharray: look.dash,
         opacity: data?.dimmed ? 0.18 : 1,
       }} />
       {showLabel && (
