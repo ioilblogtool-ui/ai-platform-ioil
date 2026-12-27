@@ -61,6 +61,8 @@ function seedUser(key) {
   supabase.seed('user_module_records', [{ id: id.record, user_id: uid, module_key: 'health', recorded_at: '2026-01-01' }]);
   supabase.seed('budget_records', [{ id: id.budget, user_id: uid, record_type: 'expense', category: '식비', amount: 1, recorded_at: '2026-01-01' }]);
   supabase.seed('budget_fixed_items', [{ id: id.budgetFixed, user_id: uid, category: '통신', amount: 1, is_active: true }]);
+  supabase.seed('budget_savings_goals', [{ user_id: uid, year: 2026, annual_amount: 120, month_amounts: {} }]);
+  supabase.seed('budget_category_budgets', [{ user_id: uid, category: tag, amount: 1 }]);
   supabase.seed('ai_reports', [{ id: id.report, user_id: uid, module_key: 'assets', report_type: 'monthly', title: tag, content: tag }]);
   supabase.seed('user_modules', [{ id: id.module, user_id: uid, module_key: 'assets', is_active: true }]);
 
