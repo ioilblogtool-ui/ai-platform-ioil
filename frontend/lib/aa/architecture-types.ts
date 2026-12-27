@@ -49,6 +49,8 @@ export interface Relation {
   onFailure?: OnFailure;
   credential?: Credential;
   dataClass?: DataClass;
+  /** 용도. 비어 있으면 양 끝에서 어림한다 (relation-purpose.ts) */
+  purpose?: RelationPurpose;
   requirementIds: string[];
 }
 /** API Flow (Sprint 8 · 03 ApiFlow · D-25). 본문 participant id = componentId */
@@ -70,6 +72,7 @@ export type RetryBackoff = 'none' | 'fixed' | 'exponential';
 export type OnFailure = 'propagate' | 'fallback' | 'queue_retry' | 'ignore';
 export type Credential = 'none' | 'session-cookie' | 'jwt-bearer' | 'api-key' | 'service-role' | 'mtls';
 export type DataClass = 'public' | 'internal' | 'personal' | 'sensitive';
+export type RelationPurpose = 'business' | 'data' | 'auth';
 
 /** View — 표현 계층 ('view_…') */
 export interface View {

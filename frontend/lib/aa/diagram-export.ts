@@ -2,6 +2,7 @@
 import type { Scene, SceneBox, SceneIcon, SceneLabel, SceneLine, SceneTag, SceneText } from './diagram-scene.ts';
 import { isBackdrop } from './diagram-scene.ts';
 import { roundedPath, type Point } from './edge-routes.ts';
+import { PAGE_NUMBER, sceneSpot, SLIDE, TITLE, TITLE_SIZE, type Slide, type SlideText } from './slides.ts';
 
 /** 아이콘 이름 → 24×24 좌표의 선 경로. 화면에서 Icon을 그려 읽은 값이다 */
 export type IconPaths = Map<string, string>;
@@ -12,7 +13,8 @@ export function shapePath(tag: string, attrs: Record<string, string>): string {
   const n = (key: string) => Number(attrs[key] ?? 0);
   const oval = (cx: number, cy: number, rx: number, ry: number) => `M${cx - rx},${cy}a${rx},${ry} 0 1 0 ${rx * 2},0a${rx},${ry} 0 1 0 ${-rx * 2},0z`;
   switch (tag) {
-    case 'path': return attrs.d ?? '';
+    // 여러 경로를 한 줄로 이어 붙이므로, 상대 좌표로 시작하는 경로는 원점에서 시작하게 한다
+    case 'path': return (attrs.d ?? '').trim().replace(/^m/, 'M0 0m');
     case 'line': return `M${n('x1')},${n('y1')}L${n('x2')},${n('y2')}`;
     case 'circle': return oval(n('cx'), n('cy'), n('r'), n('r'));
     case 'ellipse': return oval(n('cx'), n('cy'), n('rx'), n('ry'));
@@ -90,6 +92,27 @@ export function drawScene(ctx: CanvasRenderingContext2D, scene: Scene, icons: Ic
   ctx.setTransform(scale, 0, 0, scale, -x * scale, -y * scale);
   ctx.clearRect(x, y, w, h);
   if (background) { ctx.fillStyle = background; ctx.fillRect(x, y, w, h); }
+  drawShapes(ctx, scene, icons, font);
+}
+
+/** 슬라이드 한 장을 미리 그린다. PPTX와 같은 자리에 놓는다 */
+export function drawSlide(ctx: CanvasRenderingContext2D, slide: Slide, page: number, icons: IconPaths, { scale, background, font, text, muted }: { scale: number; background: string; font: string; text: string; muted: string }) {
+  const at = (k: number, x: number, y: number) => ctx.setTransform(scale * k, 0, 0, scale * k, x * scale, y * scale);
+  at(1, 0, 0);
+  ctx.fillStyle = background; ctx.fillRect(0, 0, SLIDE.w, SLIDE.h);
+  const write = (t: SlideText, middle = t.y + t.h / 2) => {
+    ctx.font = `${t.bold ? 600 : 400} ${t.size}px ${font}`; ctx.fillStyle = t.muted ? muted : text; ctx.textAlign = t.align === 'right' ? 'right' : 'left';
+    ctx.fillText(t.text, t.align === 'right' ? t.x + t.w : t.x, middle + t.size * 0.36, t.w);
+  };
+  const title = slide.titleAt ?? { ...TITLE, size: TITLE_SIZE };
+  write({ ...title, text: slide.title, bold: true }, slide.titleAt ? title.y + title.h - title.size * 0.65 : undefined);
+  for (const t of slide.texts ?? []) write(t);
+  if (slide.numbered) write({ ...PAGE_NUMBER, text: String(page), muted: true, align: 'right' });
+  if (slide.scene) { const s = sceneSpot(slide.scene, slide.area); at(s.k, s.x, s.y); drawShapes(ctx, slide.scene, icons, font); }
+  if (slide.legend) { at(1, slide.legend.x, slide.legend.y); drawShapes(ctx, slide.legend.scene, icons, font); }
+}
+
+function drawShapes(ctx: CanvasRenderingContext2D, scene: Scene, icons: IconPaths, font: string) {
   const stroke = (color: string, width: number, dash?: string) => { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash ? dash.split(' ').map(Number) : []); };
   paint(scene, {
     rect: (r, radius, o) => {

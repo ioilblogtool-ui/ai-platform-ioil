@@ -12,6 +12,7 @@ import { detailLines, nodeSize, type DetailLevel } from './detail-level.ts';
 import { labelSize, placeLabels, type LabelSpot, type Rect } from './diagram-geometry.ts';
 import { cachedRoutes, pointOnPath, type Point } from './edge-routes.ts';
 import { isOpsRelationType, OPS_RELATION_LABEL, relationLayer, type RelationLayer } from './ops-relations.ts';
+import { isPurpose, purposeReader, type LineKey } from './relation-purpose.ts';
 
 export type ComponentNodeData = {
   componentId: string;
@@ -132,7 +133,7 @@ export function toFlow(
   model: ArchitectureModel, viewId: string, selectedNodeIds: Set<string> = new Set(), warnings: Map<string, string> = new Map(),
   marks: Map<string, EdgeMark> = new Map(),
   highlight: { componentIds: Set<string>; relationIds: Set<string>; levels?: Map<string, ImpactLevel> } | null = null,
-  hiddenLayers: ReadonlySet<RelationLayer> = new Set(),
+  hiddenLines: ReadonlySet<LineKey> = new Set(),
   { level = 'detail', registry = null, dragging = false }: { level?: DetailLevel; registry?: TypeRegistry | null; dragging?: boolean } = {},
 ): { nodes: AaFlowNode[]; edges: AaFlowEdge[] } {
   const view = getView(model, viewId);
@@ -196,6 +197,7 @@ export function toFlow(
     }
   }
 
+  const purposeOf = [...hiddenLines].some(isPurpose) ? purposeReader(model) : () => undefined;
   const nodeByComponent = new Map(view.nodes.filter((n) => n.componentId).map((n) => [n.componentId!, n.id]));
   const edges: AaFlowEdge[] = view.edges
     .map((e) => {
@@ -204,11 +206,11 @@ export function toFlow(
       const source = nodeByComponent.get(r.from);
       const target = nodeByComponent.get(r.to);
       if (!source || !target) return null;
-      const layer = relationLayer(r.type);
+      const layer = relationLayer(r.type), purpose = purposeOf(r);
       const edge: AaFlowEdge = {
         id: e.id, source, target, type: 'relation', zIndex: LAYER_Z.edge,
         markerEnd: { type: 'arrowclosed' as MarkerType, color: 'var(--text-secondary)', width: 16, height: 16 },
-        ...(hiddenLayers.has(layer) ? { hidden: true } : {}),
+        ...(hiddenLines.has(layer) || (purpose && hiddenLines.has(purpose)) ? { hidden: true } : {}),
         sourceHandle: e.sourceHandle, targetHandle: e.targetHandle,
         data: { relationId: r.id, protocol: r.protocol, label: r.label, mode: r.mode, relation: r, layer, ...(relationText(r, level) ? { text: relationText(r, level) } : {}), ...(marks.has(r.id) ? { mark: marks.get(r.id) } : {}), ...(highlight && !highlight.relationIds.has(r.id) ? { dimmed: true } : {}) },
       };
