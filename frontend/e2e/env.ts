@@ -43,6 +43,7 @@ export const backendEnv: Record<string, string> = {
   PORT: String(BACKEND_PORT),
   FRONTEND_URL: BASE_URL,
   SCHEDULER_USER_ID: '',
+  MOLIT_API_KEY: '',   // 실거래가를 실제로 받아 오지 않는다
   TWO_STEP_LOGIN: isLocal ? 'on' : 'off',   // 원격에서는 메일함을 읽을 수 없어 비밀번호만 확인한다
   ANTHROPIC_API_KEY: 'e2e-placeholder-no-claude',   // E2E는 Claude를 부르지 않는다 — 실수로 불러도 실제 호출·비용이 생기지 않게
   ANTHROPIC_BASE_URL: `http://127.0.0.1:${FAKE_CLAUDE_PORT}`,   // 자료 분석과 내부 구성 제안은 e2e/fake-claude.mjs가 답한다

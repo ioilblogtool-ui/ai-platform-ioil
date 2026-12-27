@@ -121,6 +121,7 @@ ai-platform-ioil/
 │   │   ├── errorAlert.js            ← 오류 알림 전송·묶기, 처리되지 않은 예외 알림 (ERROR_ALERT_WEBHOOK_URL이 있을 때만)
 │   │   ├── scheduler.js             ← 활성화 시 매일 자정 KST에 아이디어 생성
 │   │   ├── aa/                      ← AA 검증(V1~V20)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json, patterns/(참조 패턴), detail-assist*.js(AI 내부 구성 제안), intake*.js(요구사항 자료 읽기·분석·등록)
+│   │   ├── realestate/              ← 아파트 실거래 API·단지 구분·수집·요약·매일 08:30 KST 실행
 │   │   ├── recruit/                 ← 채용 공고 출처·수집·점수·관심 조건·매일 08:10 KST 실행
 │   │   └── casebook/                ← rules.js(메모·코드·개선 상태 규칙), summary.js(전체 요약 계산)
 │   └── routes/
@@ -220,6 +221,7 @@ users                       로그인 사용자 프로필
   budget_records, budget_fixed_items                                           가계부
   realestate_watchlist, parenting_records, user_module_records, user_keywords  부동산·육아·공용 기록·뉴스 키워드
   user_modules, ai_reports                                                     모듈 설정, AI 리포트
+  apt_complexes, apt_watches, apt_trades                                       관심 단지와 실거래 (API 전용)
   recruit_settings, recruit_sources, recruit_jobs                              채용 (API 전용)
   my_ai_scheduler_logs                                                         아직 쓰지 않음 (리포트 자동 생성용 자리)
 
