@@ -6,10 +6,11 @@ import Button from '@/components/Button';
 import { LoadError } from '@/components/Card';
 import { aaApi } from '@/lib/aa/architecture-api';
 import type { ArchitecturePattern } from '@/lib/aa/architecture-types';
+import { isDetailView } from '@/lib/aa/detail-views';
 import { newId } from '@/lib/aa/ids';
 import { insertFailure } from '@/lib/aa/import-outcome';
 import { miniCanvasLayout } from '@/lib/aa/overview';
-import { checklistText, insertPattern, reusableComponents, sameRequirement, viewLimitError, type PatternChoice, type PatternResult } from '@/lib/aa/pattern-ops';
+import { checklistText, detailTargets, insertPattern, reusableComponents, sameRequirement, viewLimitError, type PatternChoice, type PatternResult } from '@/lib/aa/pattern-ops';
 import { useStudio } from '@/lib/aa/studio-store';
 import MiniCanvas from '../MiniCanvas';
 import { fieldStyle } from './SchemaForm';
@@ -92,6 +93,18 @@ function PatternDetail({ pattern, projectId, flushEdits, busy, setBusy, onInsert
   const [previewId, setPreviewId] = useState(main.id);
   const [viewIds, setViewIds] = useState(() => views.slice(1).filter((v) => !model || !viewLimitError(model, v.kind, views.filter((o) => o.kind === v.kind).length)).map((v) => v.id));
   const [targetViewId, setTargetViewId] = useState<string | null>(canCreateMain ? null : awsViews[0]?.id ?? null);
+  const logical = pattern.viewType === 'logical';
+  const owners = useMemo(() => (model && logical ? detailTargets(model, pattern.innerOf) : []), [model, logical, pattern]);
+  // 내부 구성을 보고 있으면 그 안에, 내부용 패턴이면 고른 컴포넌트나 어울리는 컴포넌트 안에 넣는다
+  const [ownerId, setOwnerId] = useState<string | null>(() => {
+    const { viewId, selectedNodeIds } = useStudio.getState();
+    const view = model?.views.find((v) => v.id === viewId);
+    if (!logical || !view) return null;
+    if (isDetailView(view)) return view.ownerComponentId ?? null;
+    if (!pattern.innerOf) return null;
+    const picked = selectedNodeIds.length === 1 ? view.nodes.find((n) => n.id === selectedNodeIds[0])?.componentId : undefined;
+    return (owners.find((o) => o.id === picked) ?? owners.find((o) => o.fits))?.id ?? null;
+  });
   const [reuse, setReuse] = useState(true);
   const [note, setNote] = useState(true);
   const [nfrs, setNfrs] = useState<string[]>([]);
@@ -100,7 +113,9 @@ function PatternDetail({ pattern, projectId, flushEdits, busy, setBusy, onInsert
   const created = useRef<Record<string, string>>({});
 
   const layout = useMemo(() => miniCanvasLayout(pattern.modelFragment, previewId), [pattern, previewId]);
-  const reusable = useMemo(() => (model ? reusableComponents(model, pattern) : new Map()), [model, pattern]);
+  const reusable = useMemo(() => (model ? reusableComponents(model, pattern, ownerId) : new Map()), [model, pattern, ownerId]);
+  const owner = ownerId ? model?.components[ownerId] : undefined;
+  const sameAsOwner = owner && Object.values(pattern.modelFragment.components).some((c) => c.type === owner.type);
   const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
   async function insert() {
@@ -108,7 +123,7 @@ function PatternDetail({ pattern, projectId, flushEdits, busy, setBusy, onInsert
     setMessage(null);
     setBusy(true);
     try {
-      const choice: PatternChoice = { viewIds, targetViewId, reuse, note, requirementIds: {} };
+      const choice: PatternChoice = { viewIds, targetViewId, ownerId, reuse, note, requirementIds: {} };
       // 요구사항을 만들기 전에, 넣을 수 있는지 먼저 확인한다
       const state = useStudio.getState();
       const trial = state.model ? insertPattern(state.model, pattern, choice, registry, newId) : { error: '설계를 불러오지 못했습니다.' };
@@ -185,6 +200,15 @@ function PatternDetail({ pattern, projectId, flushEdits, busy, setBusy, onInsert
         </Section>
 
         <Section title="넣는 방법">
+          {logical && <label style={{ display: 'grid', gap: 4, maxWidth: 360 }}>
+            넣을 곳
+            <select style={fieldStyle} value={ownerId ?? ''} disabled={busy} data-testid="aa-pattern-owner" onChange={(e) => setOwnerId(e.target.value || null)}>
+              <option value="" disabled={Boolean(pattern.innerOf)}>{pattern.innerOf ? '컴포넌트를 고르세요' : 'Logical'}</option>
+              {owners.map((o) => <option key={o.id} value={o.id}>{o.name} 내부 구성</option>)}
+            </select>
+            {pattern.innerOf && !owners.length && <span style={muted}>먼저 Logical에 안쪽을 그릴 컴포넌트를 놓아 주세요.</span>}
+            {!pattern.innerOf && sameAsOwner && <span style={muted}>{owner.name}과 같은 종류의 컴포넌트가 안에 또 생깁니다. 안쪽 구조를 그리려면 왼쪽의 내부 구성 패턴을 쓰세요.</span>}
+          </label>}
           {pattern.viewType === 'aws' && <label style={{ display: 'grid', gap: 4, maxWidth: 360 }}>
             AWS 구성을 넣을 곳
             <select style={fieldStyle} value={targetViewId ?? ''} disabled={busy} onChange={(e) => setTargetViewId(e.target.value || null)}>
@@ -210,7 +234,7 @@ function PatternDetail({ pattern, projectId, flushEdits, busy, setBusy, onInsert
       </div>
       <div style={{ padding: '12px 20px', borderTop: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12 }}>
         <span role={message ? 'alert' : undefined} style={{ flex: 1, minWidth: 0, color: 'var(--danger)', lineHeight: 1.5 }}>{message}</span>
-        <Button variant="primary" data-testid="aa-pattern-insert" disabled={busy || !model} onClick={() => void insert()}>{busy ? '넣는 중…' : '설계에 넣기'}</Button>
+        <Button variant="primary" data-testid="aa-pattern-insert" disabled={busy || !model || Boolean(pattern.innerOf && !ownerId)} onClick={() => void insert()}>{busy ? '넣는 중…' : '설계에 넣기'}</Button>
       </div>
     </div>
   );

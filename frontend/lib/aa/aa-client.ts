@@ -4,7 +4,7 @@
 // 기존 lib/api.ts의 apiFetch는 오류를 `error` 문자열로만 던지므로,
 // AA는 { status, code, details }를 보존하는 전용 래퍼를 쓴다 (409 충돌 처리에 currentRevision 필요).
 import type {
-  AaProject, AaProjectDetail, AaProjectSummary, ArchitectureModel, DiffSummary, DraftResponse,
+  AaProject, AaProjectDetail, AaProjectSummary, ArchitectureModel, DetailAssistPreview, DetailSuggestion, DiffSummary, DraftResponse,
   CompareResult, PublishPreview, PublishRequest, VersionDetail, VersionListItem,
   AskAiExportRequest, AskAiExportResult, ListProjectsParams, ListRequirementsParams, ProjectStatus, ReadmeExportRequest, ReadmeExportResult,
   Requirement, RequirementCreate, ReviewBundle, ReviewDetail, ReviewListItem,
@@ -287,6 +287,15 @@ export function createAaClient(deps: AaClientDeps) {
     },
     async deleteTechLifecycle(id: string) {
       await request<void>(`/api/aa/tech/lifecycles/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    },
+
+    // ── AI 내부 구성 제안 ──
+    async previewDetailAssist(projectId: string, componentId: string) {
+      return (await request<{ data: DetailAssistPreview }>(`${p(projectId)}/assist/detail/preview`, json('POST', { componentId }))).data;
+    },
+    /** 409 STALE_BASIS(설계가 바뀜), 422 SENSITIVE_DATA_DETECTED, 424 AI_UNAVAILABLE */
+    async suggestDetail(projectId: string, body: { componentId: string; ask: string; revision: number; acknowledgedScan: string | null }, signal?: AbortSignal) {
+      return (await request<{ data: DetailSuggestion }>(`${p(projectId)}/assist/detail`, { ...json('POST', body), signal })).data;
     },
 
     // ── 메타 ──

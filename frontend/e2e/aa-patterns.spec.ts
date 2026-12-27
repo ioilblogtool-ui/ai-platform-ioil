@@ -63,6 +63,37 @@ test('RAG 패턴을 넣으면 노드·점검 메모·고른 NFR이 함께 들어
   await expect(nodes.filter({ hasText: '사내 검색기' })).toHaveCount(1);
 });
 
+test('LLM Gateway 안에 내부용 패턴을 넣고 되돌린다', async ({ page }) => {
+  await openStudio(page, 'empty');
+  const nodes = page.getByTestId('aa-node');
+  const dialog = page.getByTestId('aa-pattern-dialog');
+  await page.getByTestId('aa-pattern-open').click();
+  await dialog.getByTestId('aa-pattern-llm-gateway-inner').click();
+  await expect(dialog.getByTestId('aa-pattern-insert')).toBeDisabled();   // 넣을 컴포넌트가 아직 없다
+  await dialog.getByTestId('aa-pattern-llm-gateway').click();
+  await dialog.getByTestId('aa-pattern-insert').click();
+  await expect(dialog).toBeHidden();
+  await expect(nodes.filter({ hasText: 'LLM Gateway' })).toHaveCount(1);
+  const outer = await nodes.count();
+
+  await page.getByTestId('aa-pattern-open').click();
+  await dialog.getByTestId('aa-pattern-llm-gateway-inner').click();
+  await expect(dialog.getByTestId('aa-pattern-owner').locator('option:checked')).toHaveText('LLM Gateway 내부 구성');
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/inner-pattern.png` });
+  await dialog.getByTestId('aa-pattern-insert').click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByTestId('aa-detail-path')).toContainText('LLM Gateway 내부 구성');
+  await expect(nodes).toHaveCount(9);
+  await expect(page.getByTestId('aa-node-outside').first()).toBeVisible();   // 바깥의 모델에 이어 붙는다
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/inner-pattern-done.png` });
+
+  await page.getByTestId('aa-import-undo').click();
+  await expect(page.getByTestId('aa-detail-path')).toBeHidden();
+  await expect(nodes).toHaveCount(outer);
+  await expect(page.getByTestId('aa-node-detail')).toHaveCount(0);
+  await expect(page.getByTestId('aa-save-state')).toHaveText('저장됨');
+});
+
 test('EKS 패턴은 AWS·K8s·Deployment View를 새로 만든다', async ({ page }) => {
   await openStudio(page, 'empty');
   await page.getByTestId('aa-pattern-open').click();

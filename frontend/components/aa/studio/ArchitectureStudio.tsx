@@ -22,6 +22,8 @@ import ComponentNode from './ComponentNode';
 import GroupNode from './GroupNode';
 import NoteNode from './NoteNode';
 import RelationEdge from './RelationEdge';
+import { ASSIST_ENABLED } from '@/lib/aa/detail-suggest';
+import DetailAssistModal from './DetailAssistModal';
 import PropertyInspector from './PropertyInspector';
 import FailureImpactPanel from './FailureImpactPanel';
 import { failureImpact } from '@/lib/aa/failure-impact';
@@ -134,6 +136,7 @@ function Studio({ projectId }: { projectId: string }) {
     useStudio.getState().showImpact(null);
   }, [checkOpen]);
   const closeModal = useCallback(() => setModal(null), []);
+  const [assistFor, setAssistFor] = useState<string | null>(null);   // AI 제안을 받을 내부 구성의 주인
 
   const edits = useMemo(() => createInspectorEdits(), [projectId]);
   useEffect(() => {
@@ -365,7 +368,7 @@ function Studio({ projectId }: { projectId: string }) {
         </button>
         <SwitchService className="ui-btn ui-btn-ghost ui-btn-icon" compact />
       </div>
-      <ViewTabs edits={edits} onServerTable={() => setModal('servers')} onCompare={s.model && comparablePlans(s.model, RUN_LAYERS).length > 1 ? () => void openCompare() : undefined} right={<>
+      <ViewTabs edits={edits} onAssist={ASSIST_ENABLED ? setAssistFor : undefined} onServerTable={() => setModal('servers')} onCompare={s.model && comparablePlans(s.model, RUN_LAYERS).length > 1 ? () => void openCompare() : undefined} right={<>
         <button onClick={togglePalette} title="팔레트 접기·펴기 ([)" aria-label="팔레트 접기·펴기" className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"><Icon name="panel-left" /></button>
         <button onClick={() => router.push(`/aa/projects/${projectId}`)} className="ui-btn ui-btn-ghost ui-btn-sm">
           개요
@@ -556,7 +559,7 @@ function Studio({ projectId }: { projectId: string }) {
           )}
         </div>
 
-        {inspectorOpen && <PropertyInspector edits={edits} />}
+        {inspectorOpen && <PropertyInspector edits={edits} onAssist={ASSIST_ENABLED ? setAssistFor : undefined} />}
         </>}
       </div>
       {s.model && <LayerStrip flush={() => edits.flush()} onOpenCoverage={() => setModal('coverage')} />}
@@ -576,6 +579,8 @@ function Studio({ projectId }: { projectId: string }) {
           unsaved={s.saveState === 'dirty' || s.saveState === 'error' || s.saveState === 'saving'}
           onClose={() => setModal(null)} />
       )}
+      {assistFor && <DetailAssistModal projectId={projectId} ownerId={assistFor} flushEdits={edits.flush} onClose={() => setAssistFor(null)}
+        onInserted={() => { setAssistFor(null); setImportNotice(null); }} />}
       {modal === 'coverage' && <LayerCoverageModal onClose={closeModal} />}
       {modal === 'image' && s.model && view && <ExportImageModal projectName={s.projectName} model={s.model} viewId={s.viewId} registry={s.registry} level={display.level}
         showMarks={boundaryPrefs.show} baseViewId={baseViewId} hiddenLayers={showOpsBar ? hiddenLayers : NO_LAYERS} onClose={closeModal} />}
@@ -594,12 +599,12 @@ function Studio({ projectId }: { projectId: string }) {
         <div role="status" data-testid="aa-import-toast" style={{ position: 'fixed', left: '50%', bottom: 72, transform: 'translateX(-50%)', zIndex: 30, padding: '10px 14px', borderRadius: 8, background: 'var(--surface)', border: '1px solid var(--border-strong)', color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
           {s.importUndo
             ? <>{s.importUndo.summary.servers ? `서버 ${s.importUndo.summary.servers.toLocaleString()}대를 새 배치안에 넣었습니다`
-                : <>{s.importUndo.summary.pattern ? `${s.importUndo.summary.pattern} 패턴을 넣었습니다` : '가져오기 완료'} · 새 컴포넌트 {s.importUndo.summary.newComponents} · 기존 연결 {s.importUndo.summary.reused} · 새 관계 {s.importUndo.summary.newRelations}</>}
+                : <>{s.importUndo.summary.pattern ? `${s.importUndo.summary.pattern} 패턴을 넣었습니다` : s.importUndo.summary.suggestedFor ? `${s.importUndo.summary.suggestedFor} 내부 구성에 AI 제안을 넣었습니다` : '가져오기 완료'} · 새 컴포넌트 {s.importUndo.summary.newComponents} · 기존 연결 {s.importUndo.summary.reused} · 새 관계 {s.importUndo.summary.newRelations}</>}
                 <button className="ui-btn ui-btn-sm" data-testid="aa-import-undo" onClick={() => {
                   edits.flush();
-                  const { pattern, servers } = s.importUndo!.summary;
-                  if (s.undoImport()) setImportNotice(pattern ? '패턴을 넣기 전으로 되돌렸습니다. 등록한 요구사항은 남아 있습니다.' : servers ? '서버 표를 넣기 전으로 되돌렸습니다.' : '가져오기 전으로 되돌렸습니다.');
-                }}>{s.importUndo.summary.pattern || s.importUndo.summary.servers ? '넣기 전으로 되돌리기' : '가져오기 전으로 되돌리기'}</button>
+                  const { pattern, servers, suggestedFor } = s.importUndo!.summary;
+                  if (s.undoImport()) setImportNotice(pattern ? '패턴을 넣기 전으로 되돌렸습니다. 등록한 요구사항은 남아 있습니다.' : servers ? '서버 표를 넣기 전으로 되돌렸습니다.' : suggestedFor ? 'AI 제안을 넣기 전으로 되돌렸습니다.' : '가져오기 전으로 되돌렸습니다.');
+                }}>{s.importUndo.summary.pattern || s.importUndo.summary.servers || s.importUndo.summary.suggestedFor ? '넣기 전으로 되돌리기' : '가져오기 전으로 되돌리기'}</button>
                 <button className="ui-btn ui-btn-ghost ui-btn-sm" onClick={s.dismissImportUndo}>닫기</button></>
             : <>{importNotice}<button className="ui-btn ui-btn-ghost ui-btn-sm" onClick={() => setImportNotice(null)}>닫기</button></>}
         </div>

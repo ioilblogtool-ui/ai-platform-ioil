@@ -513,6 +513,38 @@ export interface ArchitecturePattern {
   requirements: (Required<Pick<RequirementCreate, 'title' | 'priority'>> & { key: string; category: RequirementCategory; description: string; target: string; metric: string; appliesTo: string[] })[];
   checklist: string[];
   modelFragment: ArchitectureModel;
+  /** 있으면 내부 구성에만 넣는 패턴이다. 값은 어울리는 주인의 타입 */
+  innerOf?: string[];
+}
+
+// ── AI 내부 구성 제안 (/api/aa/projects/:id/assist/detail) ──
+type AssistItem = { key: string; name: string; type: string; technology?: string };
+/** Claude에 보낼 내용 그대로. 빈 칸은 없다 */
+export interface DetailAssistPreview {
+  revision: number;
+  context: {
+    target: Omit<AssistItem, 'key'> & { description?: string; properties?: Record<string, unknown> };
+    neighbors?: AssistItem[];
+    inside?: AssistItem[];
+    requirements?: { code: string; title: string }[];
+    [key: string]: unknown;
+  };
+  /** 너무 많아 보내지 않은 수 */
+  omitted: { neighbors: number; inside: number; requirements: number };
+}
+export interface SuggestedComponent { key: string; type: string; name: string; technology: string; description: string; reason: string; requirementIds: string[] }
+/** from·to는 새 컴포넌트의 key(C1…)이거나 이미 있는 컴포넌트의 ID */
+export interface SuggestedRelation { from: string; to: string; label: string; protocol: Protocol | ''; mode: 'sync' | 'async' }
+export interface DetailSuggestion {
+  revision: number;
+  summary: string;
+  components: SuggestedComponent[];
+  relations: SuggestedRelation[];
+  assumptions: string[];
+  cautions: string[];
+  /** 쓸 수 없어 뺀 제안과 이유 */
+  dropped: string[];
+  usage: { model: string; input: number; output: number; costUsd: number | null };
 }
 
 // ── 기술 현황·지원 종료일 ──

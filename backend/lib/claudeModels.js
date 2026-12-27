@@ -7,6 +7,9 @@ const DEFAULT_MODEL = 'claude-sonnet-5-5';
 // AA 요구사항 자료 분석 (Intake). 누락이 가장 큰 문제라 상위 모델을 쓴다
 const INTAKE_MODEL = process.env.AA_INTAKE_MODEL || 'claude-opus-5-5';
 
+// AA 내부 구성 제안. 결과를 사람이 하나씩 고르므로 기본 모델을 쓴다
+const ASSIST_MODEL = process.env.AA_ASSIST_MODEL || DEFAULT_MODEL;
+
 // 채팅에서 고를 수 있는 모델. effort가 높을수록 답하기 전에 더 오래 생각한다 (생각도 출력 토큰으로 과금)
 const CHAT_MODELS = {
   fast:  { model: 'claude-haiku-5-5',  effort: 'low' },
@@ -82,6 +85,6 @@ function readCited({ stop_reason, content }) {
 }
 
 module.exports = {
-  DEFAULT_MODEL, INTAKE_MODEL, CHAT_MODELS, DEFAULT_CHAT_MODEL, MODEL_PRICES, PRICES_CHECKED_AT,
+  DEFAULT_MODEL, INTAKE_MODEL, ASSIST_MODEL, CHAT_MODELS, DEFAULT_CHAT_MODEL, MODEL_PRICES, PRICES_CHECKED_AT,
   costUsd, resolveChatModel, readText, readCited,
 };

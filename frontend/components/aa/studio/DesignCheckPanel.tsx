@@ -11,7 +11,7 @@ import { useStudio } from '@/lib/aa/studio-store';
 import { RUN_LAYERS } from './LayerStrip';
 import type { InspectorEdits } from './SchemaForm';
 
-const LEVEL: Record<CheckLevel, { label: string; color: string }> = {
+export const LEVEL: Record<CheckLevel, { label: string; color: string }> = {
   risk: { label: '위험', color: 'var(--warning)' },
   blank: { label: '미기재', color: 'var(--text-muted)' },
 };

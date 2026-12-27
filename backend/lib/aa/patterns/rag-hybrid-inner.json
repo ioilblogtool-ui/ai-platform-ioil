@@ -1,0 +1,232 @@
+{
+  "patternId": "rag-hybrid-inner",
+  "version": 1,
+  "minRegistryVersion": 7,
+  "order": 11,
+  "name": "하이브리드 검색 안쪽",
+  "viewType": "logical",
+  "innerOf": [ "ai.retriever" ],
+  "category": "AI 내부 구성",
+  "summary": "키워드와 벡터 검색을 합쳐 다시 순위 매기기",
+  "purpose": "같은 질문을 키워드와 벡터로 함께 찾고, 결과를 합쳐 다시 순위를 매기는 검색기의 안쪽입니다.",
+  "prerequisites": [ "제품명, 조항 번호처럼 글자가 정확히 맞아야 하는 질문이 많습니다.", "검색 품질을 잴 질문과 정답 문서가 있습니다." ],
+  "pros": [ "벡터 검색이 놓치는 고유명사와 번호를 키워드 검색이 찾습니다.", "순위를 다시 매겨 모델에 보내는 문서를 줄입니다." ],
+  "cons": [ "색인을 두 개 관리하고 함께 갱신해야 합니다.", "재순위 모델만큼 지연과 비용이 늘어납니다." ],
+  "alternatives": [
+    { "role": "키워드 색인", "technologies": [ "OpenSearch", "Elasticsearch", "PostgreSQL 전문 검색" ] },
+    { "role": "재순위 모델", "technologies": [ "BGE Reranker", "Cohere Rerank" ] }
+  ],
+  "failures": [ "한쪽 색인만 갱신되어 지운 문서가 계속 나옵니다.", "권한 조건이 한쪽 검색에만 걸려 볼 수 없는 문서가 섞입니다.", "재순위 모델이 멈추면 검색 전체가 실패합니다." ],
+  "requirements": [
+    {
+      "key": "latency",
+      "title": "검색 응답 시간",
+      "category": "performance",
+      "target": "p95 1.5초 이내",
+      "metric": "질문부터 문서 목록까지의 시간 p95",
+      "priority": "should",
+      "description": "두 검색과 재순위를 모두 더한 시간입니다.",
+      "appliesTo": [ "cmp_search", "cmp_rerank" ]
+    },
+    {
+      "key": "recall",
+      "title": "검색 정확도",
+      "category": "other",
+      "target": "시험 질문의 90%에서 정답 문서가 상위 5건 안",
+      "metric": "정답 문서가 상위 5건에 든 비율",
+      "priority": "must",
+      "description": "시험 질문은 실제 업무 질문으로 만듭니다.",
+      "appliesTo": [ "cmp_search", "cmp_merge" ]
+    }
+  ],
+  "checklist": [ "두 검색에 같은 권한 조건을 건다", "문서를 지우면 두 색인에서 모두 지운다", "재순위 모델이 멈췄을 때 합친 순서 그대로 쓸지 정했다", "키워드만, 벡터만, 함께 썼을 때의 정확도를 비교했다" ],
+  "modelFragment": {
+    "schemaVersion": 1,
+    "components": {
+      "cmp_search": {
+        "id": "cmp_search",
+        "type": "service",
+        "layer": "logical",
+        "name": "검색 조정",
+        "description": "질문을 두 검색에 보내고 결과를 모은다",
+        "properties": { "stateless": true },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_keyword": {
+        "id": "cmp_keyword",
+        "type": "ai.retriever",
+        "layer": "logical",
+        "name": "키워드 검색",
+        "properties": { "search": "keyword", "topK": 50 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_semantic": {
+        "id": "cmp_semantic",
+        "type": "ai.retriever",
+        "layer": "logical",
+        "name": "벡터 검색",
+        "properties": { "search": "vector", "topK": 50 },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_merge": {
+        "id": "cmp_merge",
+        "type": "service",
+        "layer": "logical",
+        "name": "결과 합치기",
+        "description": "두 순위를 합치고 겹친 문서를 지운다",
+        "properties": { "stateless": true },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_rerank": {
+        "id": "cmp_rerank",
+        "type": "ai.model",
+        "layer": "logical",
+        "name": "재순위 모델",
+        "technology": "BGE Reranker",
+        "properties": { "hosting": "self-hosted" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_index": {
+        "id": "cmp_index",
+        "type": "database",
+        "layer": "logical",
+        "name": "키워드 색인",
+        "technology": "OpenSearch",
+        "properties": { "engine": "other" },
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_vector": {
+        "id": "cmp_vector",
+        "type": "ai.vector_db",
+        "layer": "logical",
+        "name": "문서 벡터",
+        "technology": "pgvector",
+        "properties": {},
+        "requirementIds": [],
+        "decisionIds": []
+      },
+      "cmp_embed": {
+        "id": "cmp_embed",
+        "type": "ai.model",
+        "layer": "logical",
+        "name": "임베딩 모델",
+        "technology": "Amazon Bedrock",
+        "properties": { "hosting": "managed" },
+        "requirementIds": [],
+        "decisionIds": []
+      }
+    },
+    "relations": {
+      "rel_search_keyword": {
+        "id": "rel_search_keyword",
+        "type": "calls",
+        "from": "cmp_search",
+        "to": "cmp_keyword",
+        "mode": "sync",
+        "timeoutMs": 1000,
+        "onFailure": "ignore",
+        "requirementIds": []
+      },
+      "rel_search_semantic": {
+        "id": "rel_search_semantic",
+        "type": "calls",
+        "from": "cmp_search",
+        "to": "cmp_semantic",
+        "mode": "sync",
+        "timeoutMs": 2000,
+        "onFailure": "ignore",
+        "requirementIds": []
+      },
+      "rel_keyword_index": {
+        "id": "rel_keyword_index",
+        "type": "calls",
+        "from": "cmp_keyword",
+        "to": "cmp_index",
+        "protocol": "HTTPS",
+        "mode": "sync",
+        "label": "권한 조건 검색",
+        "timeoutMs": 800,
+        "onFailure": "propagate",
+        "requirementIds": []
+      },
+      "rel_semantic_embed": {
+        "id": "rel_semantic_embed",
+        "type": "calls",
+        "from": "cmp_semantic",
+        "to": "cmp_embed",
+        "protocol": "HTTPS",
+        "mode": "sync",
+        "label": "질문 임베딩",
+        "timeoutMs": 800,
+        "onFailure": "propagate",
+        "requirementIds": []
+      },
+      "rel_semantic_vector": {
+        "id": "rel_semantic_vector",
+        "type": "calls",
+        "from": "cmp_semantic",
+        "to": "cmp_vector",
+        "mode": "sync",
+        "label": "권한 조건 검색",
+        "timeoutMs": 800,
+        "onFailure": "propagate",
+        "requirementIds": []
+      },
+      "rel_search_merge": {
+        "id": "rel_search_merge",
+        "type": "calls",
+        "from": "cmp_search",
+        "to": "cmp_merge",
+        "mode": "sync",
+        "label": "두 결과",
+        "timeoutMs": 1500,
+        "onFailure": "propagate",
+        "requirementIds": []
+      },
+      "rel_merge_rerank": {
+        "id": "rel_merge_rerank",
+        "type": "calls",
+        "from": "cmp_merge",
+        "to": "cmp_rerank",
+        "protocol": "HTTPS",
+        "mode": "sync",
+        "label": "상위 후보만",
+        "timeoutMs": 1000,
+        "onFailure": "ignore",
+        "requirementIds": []
+      }
+    },
+    "views": [
+      {
+        "id": "view_logical",
+        "kind": "logical",
+        "name": "Logical",
+        "nodes": [
+          { "id": "nd_search", "kind": "component", "componentId": "cmp_search", "position": { "x": 40, "y": 375 } },
+          { "id": "nd_keyword", "kind": "component", "componentId": "cmp_keyword", "position": { "x": 459, "y": 40 } },
+          { "id": "nd_semantic", "kind": "component", "componentId": "cmp_semantic", "position": { "x": 459, "y": 250 } },
+          { "id": "nd_merge", "kind": "component", "componentId": "cmp_merge", "position": { "x": 459, "y": 394 } },
+          { "id": "nd_rerank", "kind": "component", "componentId": "cmp_rerank", "position": { "x": 913, "y": 385 } },
+          { "id": "nd_index", "kind": "component", "componentId": "cmp_index", "position": { "x": 913, "y": 50 } },
+          { "id": "nd_vector", "kind": "component", "componentId": "cmp_vector", "position": { "x": 913, "y": 286 } },
+          { "id": "nd_embed", "kind": "component", "componentId": "cmp_embed", "position": { "x": 913, "y": 168 } }
+        ],
+        "edges": [
+          { "id": "ed_search_keyword", "relationId": "rel_search_keyword" },
+          { "id": "ed_search_semantic", "relationId": "rel_search_semantic" },
+          { "id": "ed_keyword_index", "relationId": "rel_keyword_index" },
+          { "id": "ed_semantic_embed", "relationId": "rel_semantic_embed" },
+          { "id": "ed_semantic_vector", "relationId": "rel_semantic_vector" },
+          { "id": "ed_search_merge", "relationId": "rel_search_merge" },
+          { "id": "ed_merge_rerank", "relationId": "rel_merge_rerank" }
+        ]
+      }
+    ]
+  }
+}
