@@ -263,6 +263,10 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 검증·정규화·해시·Diff·내보내기는 `backend/lib/aa/`. 컴포넌트 타입 정의는 `type-registry.json` 한 곳 (`/api/aa/meta/types`가 같은 객체를 `no-cache`로 내보냄)
 - 타입을 더할 때는 `type-registry.json`만 고친다: `iconName`(`components/Icon.tsx`의 이름), `category`, `technologies`(추천 목록이고 직접 입력도 받는다. 버전·지원 종료일은 넣지 않는다). `version`을 올리고 `validator.test.js`의 개수를 맞춘다. 새 분류를 만들 때만 `palette-meta.ts`(순서·색)와 `globals.css`(`--aa-*`)도 고친다
 - 참조 패턴은 `backend/lib/aa/patterns/*.json` 한 파일에 하나(`/api/aa/meta/patterns`). 넣기는 `frontend/lib/aa/pattern-ops.ts`의 `insertPattern()`(ID를 새로 만들고 있던 노드는 옮기지 않는다), 저장은 store의 `applyImport`. 고른 NFR 후보만 요구사항으로 등록하고, 되돌려도 요구사항은 남는다. 컴포넌트나 관계를 고치면 `cd frontend && node scripts/layout-patterns.mjs`로 좌표를 다시 계산하고 `version`을 올린다 (이미 넣은 설계는 바뀌지 않는다). 규칙은 `frontend/test/aa/patterns.test.mjs`가 검사한다
+  - Logical 패턴은 최상위나 고른 컴포넌트의 내부 구성(`ownerId`, 없으면 만든다)에 넣는다. `innerOf`(어울리는 주인의 타입)가 있으면 내부 구성에만 넣는다
+- AI 내부 구성 제안(`/api/aa/projects/:id/assist/detail`, `aa_assist`): 고른 컴포넌트·이웃·안쪽·연결된 요구사항만 보내고 추가할 컴포넌트와 관계만 받는다. 서버 `AA_ASSIST_ENABLED=true`, 화면 `NEXT_PUBLIC_AA_ASSIST=true`일 때만 열린다 (둘 다 기본 꺼짐)
+  - 보낼 내용과 응답 거르기는 `backend/lib/aa/detail-assist.js`(순수 함수), 프롬프트·스키마는 `detail-assist-ai.js`, 모델은 `AA_ASSIST_MODEL`. 모델 ID 대신 N1·E1 같은 키를 보내고, 자유 속성(`custom`)과 노트는 보내지 않는다. 보내는 칸을 늘리면 `docs/SECURITY.md`도 고친다
+  - 서버는 구성도를 바꾸지 않는다. 화면이 고른 것만 `frontend/lib/aa/detail-suggest.ts`로 조각을 만들어 `insertPattern()` → `applyImport`로 넣는다. 있던 컴포넌트는 `bound`로 잇는다
 - DB는 `supabase/migrations/` (원래 블록별 정의는 `supabase/legacy/schema_aa_workbench.sql`). `aa_*` 테이블은 API 전용(anon·authenticated 권한 없음). Draft 저장은 `aa_save_draft` RPC (revision 다르면 409)
 - 오류 응답은 `lib/aa/errors.js`의 `sendError()` (`{ error, code, details }`)
 - 요구사항 자료 분석(Intake, `/api/aa/intakes`): PDF·Word·붙여넣기 → Markdown → Claude 2회(추출·구성) → 확인 → `aa_register_intake`로 한 번에 등록. 서버 `AA_INTAKE_ENABLED=true`일 때만 열리고 아니면 404. 화면은 `NEXT_PUBLIC_AA_INTAKE=true`일 때만 보인다 (둘 다 기본 꺼짐)

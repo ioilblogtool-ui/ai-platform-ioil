@@ -30,6 +30,7 @@ router.use('/:projectId/reviews', require('./reviews'));
 router.use('/:projectId/findings', require('./findings'));
 router.use('/:projectId/decisions', require('./decisions'));
 router.use('/:projectId/notes', require('./notes'));
+router.use('/:projectId/assist', require('./assist'));   // AI 제안 (AA_ASSIST_ENABLED=true일 때만 열림)
 router.use('/:projectId/architecture/versions', require('./versions'));
 router.use('/:projectId/architecture/compare', require('./compare'));
 

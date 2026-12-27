@@ -20,7 +20,7 @@ const kinds: { kind: ManagedKind; label: string }[] = [
 
 type Mode = null | 'menu' | 'new' | 'dup' | 'rename' | 'delete' | 'detail-delete';
 
-export default function ViewTabs({ edits, right, onServerTable, onCompare }: { edits: InspectorEdits; right?: React.ReactNode; onServerTable?: () => void; onCompare?: () => void }) {
+export default function ViewTabs({ edits, right, onServerTable, onCompare, onAssist }: { edits: InspectorEdits; right?: React.ReactNode; onServerTable?: () => void; onCompare?: () => void; onAssist?: (ownerId: string) => void }) {
   const s = useStudio();
   const [emptyKind, setEmptyKind] = useState<ManagedKind | null>(null);
   const [lastViews, setLastViews] = useState<Partial<Record<ManagedKind, string>>>({});
@@ -122,6 +122,7 @@ export default function ViewTabs({ edits, right, onServerTable, onCompare }: { e
                 {details.map((v) => <option key={v.id} value={v.id}>{viewTitle(model, v)}</option>)}
               </select>
             : <b aria-current="page">{viewTitle(model, detail)}</b>}
+          {onAssist && <button className="ui-btn ui-btn-sm" disabled={locked} onClick={() => { close(); onAssist(detail.ownerComponentId!); }} data-testid="aa-detail-assist"><Icon name="sparkles" size={12} /> AI 제안 받기</button>}
           <button className="ui-btn ui-btn-ghost ui-btn-sm" disabled={locked} onClick={() => open('detail-delete')} data-testid="aa-detail-delete">내부 구성 삭제</button>
         </nav>
       )}

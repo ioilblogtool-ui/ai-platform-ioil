@@ -45,12 +45,14 @@ export const backendEnv: Record<string, string> = {
   SCHEDULER_USER_ID: '',
   TWO_STEP_LOGIN: isLocal ? 'on' : 'off',   // 원격에서는 메일함을 읽을 수 없어 비밀번호만 확인한다
   ANTHROPIC_API_KEY: 'e2e-placeholder-no-claude',   // E2E는 Claude를 부르지 않는다 — 실수로 불러도 실제 호출·비용이 생기지 않게
-  ANTHROPIC_BASE_URL: `http://127.0.0.1:${FAKE_CLAUDE_PORT}`,   // 자료 분석은 e2e/fake-claude.mjs가 답한다
+  ANTHROPIC_BASE_URL: `http://127.0.0.1:${FAKE_CLAUDE_PORT}`,   // 자료 분석과 내부 구성 제안은 e2e/fake-claude.mjs가 답한다
   AA_INTAKE_ENABLED: 'true',
+  AA_ASSIST_ENABLED: 'true',
 };
 export const frontendEnv: Record<string, string> = {
   NEXT_PUBLIC_SUPABASE_URL: supabaseConfig.url,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: supabaseConfig.anonKey,
   NEXT_PUBLIC_API_URL: API_URL,
   NEXT_PUBLIC_AA_INTAKE: 'true',
+  NEXT_PUBLIC_AA_ASSIST: 'true',
 };

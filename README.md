@@ -79,6 +79,7 @@ SUPABASE_SERVICE_KEY=sb_secret_...
 | `RECRUIT_USER_ID` | 이 계정으로 매일 08:10(한국 시간)에 채용 공고를 모은다 |
 | `SCHEDULER_USER_ID` | 이 계정으로 매일 자정(한국 시간)에 아이디어를 만든다 |
 | `AA_INTAKE_ENABLED`, `AA_INTAKE_MODEL` | AA 요구사항 자료 분석을 켜고 모델을 정한다 |
+| `AA_ASSIST_ENABLED`, `AA_ASSIST_MODEL` | AA 내부 구성 AI 제안을 켜고 모델을 정한다 (한 번에 약 $0.03) |
 | `AI_RATE_LIMIT_WINDOW_MS`, `AI_RATE_LIMIT_MAX` | 사용자별 AI 호출 한도 (기본 10분당 30회) |
 | `TWO_STEP_LOGIN` | 메일 장애 때만 `off` ([2단계 로그인](#2단계-로그인-비밀번호--메일-인증번호)) |
 
@@ -89,7 +90,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<Supabase publishable 또는 anon 키>
 NEXT_PUBLIC_API_URL=http://localhost:4000
 ```
 
-선택 값: `NEXT_PUBLIC_AA_INTAKE=true`면 AA 요구사항 자료 화면이 보인다 (백엔드 `AA_INTAKE_ENABLED=true`와 함께 켠다). `NEXT_PUBLIC_AA_OPS_STRATEGY`, `NEXT_PUBLIC_AA_INFRA_VIEWS`, `NEXT_PUBLIC_AA_FINDINGS`는 `false`로 두면 AA의 해당 기능을 숨긴다 (기본 켜짐). 프론트 값은 빌드에 들어가므로 바꾸면 다시 배포한다.
+선택 값: `NEXT_PUBLIC_AA_INTAKE=true`면 AA 요구사항 자료 화면이 보인다 (백엔드 `AA_INTAKE_ENABLED=true`와 함께 켠다). `NEXT_PUBLIC_AA_ASSIST=true`면 AA Studio에 [AI 제안 받기]가 보인다 (백엔드 `AA_ASSIST_ENABLED=true`와 함께 켠다). `NEXT_PUBLIC_AA_OPS_STRATEGY`, `NEXT_PUBLIC_AA_INFRA_VIEWS`, `NEXT_PUBLIC_AA_FINDINGS`는 `false`로 두면 AA의 해당 기능을 숨긴다 (기본 켜짐). 프론트 값은 빌드에 들어가므로 바꾸면 다시 배포한다.
 
 ## Content 파이프라인
 

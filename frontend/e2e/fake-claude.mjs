@@ -1,4 +1,4 @@
-// E2E용 가짜 Claude 서버. 요구사항 자료 분석(Intake)의 두 호출에 정해진 답을 스트리밍으로 돌려준다.
+// E2E용 가짜 Claude 서버. 요구사항 자료 분석(Intake)의 두 호출과 내부 구성 제안에 정해진 답을 스트리밍으로 돌려준다.
 // 백엔드는 ANTHROPIC_BASE_URL로 이 서버만 부른다 (e2e/env.ts). 문장은 가상 문서 backend/test/fixtures/intake-main.*에 있는 것이다.
 import http from 'node:http';
 
@@ -22,13 +22,31 @@ const COMPOSE = {
   relations: [{ from: 'C1', to: 'C2', label: '주문 접수', protocol: 'HTTPS', mode: 'sync' }],
 };
 
+// 내부 구성 제안. N1은 고른 컴포넌트의 첫 이웃이다
+const DETAIL = {
+  summary: '요청 처리와 저장을 나눴습니다.',
+  components: [
+    { key: 'C1', type: 'service', name: '주문 접수', technology: '', description: '주문을 받아 확인합니다.', reason: '바깥 요청을 받는 곳이라 따로 둡니다.', requirementCodes: [] },
+    { key: 'C2', type: 'worker', name: '주문 후처리', technology: '', description: '접수한 주문을 나중에 처리합니다.', reason: '실패해도 접수를 막지 않습니다.', requirementCodes: [] },
+    { key: 'C3', type: 'cache', name: '임시 저장', technology: '', description: '중복 요청을 거릅니다.', reason: '재시도가 두 번 처리되지 않게 합니다.', requirementCodes: [] },
+  ],
+  relations: [
+    { from: 'N1', to: 'C1', label: '주문 요청', protocol: 'HTTPS', mode: 'sync' },
+    { from: 'C1', to: 'C2', label: '접수된 주문', protocol: '', mode: 'async' },
+    { from: 'C1', to: 'C3', label: '중복 확인', protocol: '', mode: 'sync' },
+  ],
+  assumptions: ['주문은 한 번만 처리해야 한다고 가정했습니다.'],
+  cautions: ['후처리가 밀렸을 때의 알림을 정하세요.'],
+};
+
 http.createServer((request, response) => {
   if (request.method !== 'POST') { response.end('ok'); return; }
   let body = '';
   request.on('data', (chunk) => { body += chunk; });
   request.on('end', () => {
     const { model, output_config: config } = JSON.parse(body);
-    const answer = config?.format?.schema?.properties?.components ? COMPOSE : EXTRACT;
+    const fields = config?.format?.schema?.properties ?? {};
+    const answer = fields.assumptions ? DETAIL : fields.components ? COMPOSE : EXTRACT;
     const usage = { input_tokens: 10, output_tokens: 10 };
     const events = [
       { type: 'message_start', message: { id: 'msg_e2e', type: 'message', role: 'assistant', model, content: [], stop_reason: null, stop_sequence: null, usage } },

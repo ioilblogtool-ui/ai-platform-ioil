@@ -28,7 +28,7 @@ const button: React.CSSProperties = {
 };
 const fields: React.CSSProperties = { display: 'grid', gap: 10, marginTop: 12 };
 
-export default function PropertyInspector({ edits }: { edits: InspectorEdits }) {
+export default function PropertyInspector({ edits, onAssist }: { edits: InspectorEdits; onAssist?: (ownerId: string) => void }) {
   const s = useStudio();
   const [clusterError, setClusterError] = useState<{ id: string; message: string } | null>(null);
   const view = s.model?.views.find((entry) => entry.id === s.viewId);
@@ -58,7 +58,7 @@ export default function PropertyInspector({ edits }: { edits: InspectorEdits }) 
         <div key={w.message} role="status" data-testid={`aa-inspector-${w.rule.toLowerCase()}`} style={{ ...muted, color: 'var(--warning)' }}><Icon name="alert" /> {w.message}</div>
       ))}
       {isAiSuggested(component) && <div data-testid="aa-inspector-ai" style={{ ...muted, display: 'grid', gap: 8, justifyItems: 'start', margin: '8px 0' }}>
-        <span><span style={{ color: 'var(--warning)' }}><Icon name="sparkles" size={12} /> AI 제안</span> · 원문에 없어 AI가 제안한 구성요소입니다. 필요한지 확인해 주세요.</span>
+        <span><span style={{ color: 'var(--warning)' }}><Icon name="sparkles" size={12} /> AI 제안</span> · AI가 제안한 구성요소입니다. 필요한지 확인해 주세요.</span>
         <button style={button} onClick={() => { edits.flush(); s.confirmSuggestion(component.id); }}><Icon name="check" size={12} /> 확인함</button>
       </div>}
       {workloads && <button style={button} onClick={() => { edits.flush(); s.setView(workloads.id); }}>K8s 워크로드 보기 <Icon name="chevron-right" /></button>}
@@ -72,7 +72,7 @@ export default function PropertyInspector({ edits }: { edits: InspectorEdits }) 
       {component.type === 'aws.rds' && component.properties?.multiAz === true && <div style={muted}>Multi-AZ</div>}
       {canFail(component) && <button style={button} data-testid="aa-impact-open" title="이 노드가 멈추면 어디까지 영향이 가는지 그린 관계로 계산합니다"
         onClick={() => { edits.flush(); s.showImpact({ viewId: s.viewId, nodeId: node.id }); }}>장애 영향 보기</button>}
-      {component.layer === 'logical' && <DetailLink componentId={component.id} external={component.type === 'external'} edits={edits} />}
+      {component.layer === 'logical' && <DetailLink componentId={component.id} external={component.type === 'external'} edits={edits} onAssist={onAssist} />}
       {definition?.realizes && <RealizesEditor componentId={component.id} />}
       {component.layer === 'logical' && <RunLocations componentId={component.id} />}
       <Placements componentId={component.id} />
@@ -435,11 +435,12 @@ function RealizesEditor({ componentId }: { componentId: string }) {
 }
 
 /** 내부 구성으로 들어가기. 안쪽에 연결한 요구사항 수도 함께 보여 준다 (연결은 이은 컴포넌트에만 있다) */
-function DetailLink({ componentId, external, edits }: { componentId: string; external: boolean; edits: InspectorEdits }) {
+function DetailLink({ componentId, external, edits, onAssist }: { componentId: string; external: boolean; edits: InspectorEdits; onAssist?: (ownerId: string) => void }) {
   const s = useStudio();
   if (!s.model) return null;
   const detail = detailViewOf(s.model, componentId);
   if (!detail && (external || !canHaveDetail(s.model, componentId))) return null;
+  const locked = Boolean(s.recovery) || s.importing || s.reloading;
   const sum = detail && detail.id !== s.viewId ? detailSummary(s.model, detail.id) : null;
   return (
     <div style={{ ...fields, gap: 6 }} data-testid="aa-detail-link">
@@ -447,8 +448,11 @@ function DetailLink({ componentId, external, edits }: { componentId: string; ext
       <span style={{ ...muted, marginTop: 0 }}>{sum
         ? <>컴포넌트 {sum.components} · 관계 {sum.relations}{sum.requirementIds.length > 0 && <> · 안쪽에 연결한 요구사항 {sum.requirementIds.length}</>}</>
         : '이 컴포넌트 안에 무엇이 있는지 따로 그립니다.'}</span>
-      <button className="ui-btn ui-btn-sm" style={{ justifySelf: 'start' }} data-testid="aa-detail-open" disabled={!detail && (Boolean(s.recovery) || s.importing || s.reloading)}
-        onClick={() => { edits.flush(); s.openDetail(componentId); }}>{detail ? '내부 구성 열기' : '내부 구성 만들기'} <Icon name="chevron-right" size={12} /></button>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <button className="ui-btn ui-btn-sm" data-testid="aa-detail-open" disabled={!detail && locked}
+          onClick={() => { edits.flush(); s.openDetail(componentId); }}>{detail ? '내부 구성 열기' : '내부 구성 만들기'} <Icon name="chevron-right" size={12} /></button>
+        {onAssist && !external && <button className="ui-btn ui-btn-sm" data-testid="aa-assist-open" disabled={locked} onClick={() => onAssist(componentId)}><Icon name="sparkles" size={12} /> AI 제안 받기</button>}
+      </div>
     </div>
   );
 }

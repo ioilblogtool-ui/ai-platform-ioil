@@ -4,10 +4,11 @@ const assert = require('node:assert/strict');
 const { supabase, USERS, resetDb, auth, http, claudeCalls, setClaudeReply } = require('../helpers/testApp');
 const { IDS, seedUser } = require('../helpers/fixtures');
 const { AI_FEATURES } = require('../../lib/aiUsage');
-const { CHAT_MODELS, DEFAULT_MODEL, INTAKE_MODEL } = require('../../lib/claudeModels');
+const { CHAT_MODELS, DEFAULT_MODEL, INTAKE_MODEL, ASSIST_MODEL } = require('../../lib/claudeModels');
 const { kstDate } = require('../../lib/kst');
 const { runAutoGenerate } = require('../../lib/scheduler');
 const { extractItems, composeDraft } = require('../../lib/aa/intake-ai');
+const { suggestDetail } = require('../../lib/aa/detail-assist-ai');
 
 const A = IDS.A;
 const SECRET = '비밀 응답';
@@ -52,6 +53,7 @@ const CASES = [
     await extractItems('자료', { userId: USERS.A.id });
     await composeDraft({}, { userId: USERS.A.id });
   }, 2, INTAKE_MODEL],
+  ['aa_assist', async () => { await suggestDetail({}, { userId: USERS.A.id }); }, 1, ASSIST_MODEL],
 ];
 
 test('모든 기능에 검사 케이스가 있다', () => {

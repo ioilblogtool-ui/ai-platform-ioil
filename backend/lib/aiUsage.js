@@ -13,6 +13,7 @@ const AI_FEATURES = {
   auto_ideas_scheduled: '자동 아이디어 (매일 예약)',
   my_ai_report: '나만의 AI 리포트',
   aa_intake: 'AA 요구사항 자료 분석',
+  aa_assist: 'AA 내부 구성 제안',
 };
 
 // 달은 한국 시간으로 나눈다 (서버는 UTC로 돈다)
