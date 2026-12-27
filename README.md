@@ -76,6 +76,7 @@ SUPABASE_SERVICE_KEY=sb_secret_...
 |---|---|
 | `ERROR_ALERT_WEBHOOK_URL` | 서버 오류를 Slack·Discord로 알린다 ([설정 방법](#서버-오류-알림)) |
 | `DB_KEEP_WARM_MINUTES` | 1~60분마다 DB를 조회해 첫 요청 지연을 줄인다 |
+| `MOLIT_API_KEY` | 공공데이터포털의 아파트 매매(15126468)·전월세(15126474) 실거래가 API 인증키. 넣으면 관심 단지를 등록할 수 있고 매일 08:30(한국 시간)에 실거래를 모은다 |
 | `RECRUIT_USER_ID` | 이 계정으로 매일 08:10(한국 시간)에 채용 공고를 모은다 |
 | `SCHEDULER_USER_ID` | 이 계정으로 매일 자정(한국 시간)에 아이디어를 만든다 |
 | `AA_INTAKE_ENABLED`, `AA_INTAKE_MODEL` | AA 요구사항 자료 분석을 켜고 모델을 정한다 |

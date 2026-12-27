@@ -17,6 +17,7 @@ function idsFor(prefix) {
     cbCase: make(60), cbEvent: make(61), cbRetro: make(62), cbImprovement: make(63), cbVersion: make(64),
     aiUsage: make(70),
     recruitJob: make(71),
+    aptComplex: make(72), aptWatch: make(73),
   };
 }
 
@@ -72,6 +73,9 @@ function seedUser(key) {
   }]);
   supabase.seed('recruit_settings', [{ user_id: uid, criteria: { fields: [`${key}직군`] }, updated_at: '2026-12-01T00:00:00.000Z' }]);
   supabase.seed('recruit_sources', [{ user_id: uid, source_key: 'src', name: `${tag} 출처`, page_url: 'https://example.test', error: '', warning: '' }]);
+  // 단지와 거래는 함께 쓰는 공개 자료지만, 등록하지 않은 단지는 보이지 않아야 한다
+  supabase.seed('apt_complexes', [{ id: id.aptComplex, lawd_cd: '11110', umd: '가상동', jibun: key, apt_key: key, apt_seq: null, name: `${tag} 단지`, names: [], areas: [84], backfilled_at: '2026-12-01T00:00:00.000Z', error: '' }]);
+  supabase.seed('apt_watches', [{ id: id.aptWatch, user_id: uid, complex_id: id.aptComplex, area_group: 84, role: 'interest', target_kind: 'sale', target_price: null, note: tag }]);
   supabase.seed('ai_usage', [{
     id: id.aiUsage, user_id: uid, feature: 'chat', model: 'claude-sonnet-5-5', input_tokens: 1000, output_tokens: 100, created_at: new Date().toISOString(),
   }]);

@@ -38,6 +38,7 @@ test('대조군: A는 자기 데이터를 조회할 수 있다', async () => {
     ['get', `/api/tasks?project_id=${A.project}`],
     ['get', `/api/git?content_item_id=${A.item}`],
     ['get', `/api/my-ai/reports/${A.report}`],
+    ['get', `/api/my-ai/apartments/${A.aptWatch}`],
     ['get', `/api/casebook/cases/${A.cbCase}`],
     ['get', '/api/home'],
   ];
@@ -118,6 +119,9 @@ const NOT_FOUND_CASES = [
   ['put',    `/api/my-ai/budget/fixed/${B.budgetFixed}`, { amount: 999 }],
   ['get',    `/api/my-ai/reports/${B.report}`],
   ['patch',  `/api/my-ai/recruit/jobs/${B.recruitJob}`, { mark: 'hidden' }],
+  ['get',    `/api/my-ai/apartments/${B.aptWatch}`],
+  ['patch',  `/api/my-ai/apartments/${B.aptWatch}`, { note: '탈취' }],
+  ['delete', `/api/my-ai/apartments/${B.aptWatch}`],
   // AA 요구사항 자료: router.param의 소유권 확인을 거친다 (Claude 호출 전에 막혀야 함)
   ['get',    `/api/aa/intakes/${B.aaIntake}`],
   ['get',    `/api/aa/intakes/${B.aaIntake}/file`],
@@ -224,6 +228,7 @@ test('AI 사용량 합계에 B의 호출이 들어가지 않는다', async () =>
 
 // ── 목록 조회에 B의 데이터가 섞이지 않는다 ──
 const LIST_PATHS = [
+  '/api/my-ai/apartments',
   '/api/my-ai/recruit',
   '/api/my-ai/recruit/status',
   '/api/my-ai/recruit/settings',

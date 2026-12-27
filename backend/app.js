@@ -40,6 +40,7 @@ const ROUTES = [
   ['/api/my-ai/assets',     require('./routes/my-ai/assets')],
   ['/api/my-ai/budget',     require('./routes/my-ai/budget')],
   ['/api/my-ai/realestate', require('./routes/my-ai/realestate')],
+  ['/api/my-ai/apartments', require('./routes/my-ai/apartments')],
   ['/api/my-ai/keywords',   require('./routes/my-ai/keywords')],
   ['/api/my-ai/parenting',  require('./routes/my-ai/parenting')],
   ['/api/my-ai/reports',    require('./routes/my-ai/reports')],

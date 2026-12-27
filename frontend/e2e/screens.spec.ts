@@ -176,6 +176,37 @@ test('부동산: 지운 칸은 null로 보낸다', async ({ page }) => {
   });
 });
 
+test('관심 단지: 지역에서 단지를 골라 등록하고, 상세에서 그래프와 해제된 거래를 본다', async ({ page }) => {
+  const complex = { id: 'c1', name: '가상단지', umd: '가상동', jibun: '1', district: '가상시 가상구', build_year: 2000, areas: [59, 84], ready: true, running: false, last_success_at: null, error: '' };
+  const summary = { lastSale: { price: 8e8, date: '2026-11-10', floor: 5 }, lastJeonse: null, jeonseRatio: null, saleChange: null, jeonseChange: null, newTrades: 1 };
+  const watch = { id: 'w1', role: 'interest', area_group: 84, target_kind: 'sale', target_price: 780_000_000, note: '', complex, summary };
+  const trade = { id: 't1', kind: 'sale', deal_date: '2026-11-10', area: 84.9, floor: 5, price: 8e8, monthly_rent: 0, canceled: false, contract: '', renewal_right: false, dealing: '중개거래' };
+  let watches: unknown[] = [];
+  const calls = await mockApi(page, {
+    'GET /api/my-ai/modules': () => ({ data: [{ module_key: 'realestate', is_active: true }] }),
+    'GET /api/my-ai/apartments': () => ({ data: { enabled: true, watches } }),
+    'GET /api/my-ai/apartments/districts': () => ({ data: [{ code: '00000', sido: '가상시', name: '가상구' }] }),
+    'GET /api/my-ai/apartments/complexes': () => ({ data: [{ key: 'k1', umd: '가상동', jibun: '1', name: '가상단지', build_year: 2000, areas: [59, 84], sales: 3, rents: 5, last_date: '2026-11-10' }] }),
+    'POST /api/my-ai/apartments': () => { watches = [watch]; return { data: { id: 'w1' } }; },
+    'GET /api/my-ai/apartments/w1': () => ({ data: { ...watch, monthly: [{ ym: '2026-11', sale: 8e8, jeonse: null, sales: 1, jeonses: 0, wolses: 0 }], trades: [trade, { ...trade, id: 't2', price: 9e8, canceled: true }] } }),
+  });
+  await page.goto('/my-ai/realestate');
+  await page.getByRole('button', { name: '단지 추가' }).click();
+  await page.getByLabel('시·도').selectOption('가상시');
+  await page.getByLabel('시·군·구').selectOption('00000');
+  await page.getByRole('button', { name: /가상단지/ }).click();
+  await page.getByLabel('전용면적').selectOption('84');
+  await page.getByLabel('목표가 (억, 선택)').fill('7.8');
+  await page.getByRole('button', { name: '추가', exact: true }).click();
+  await expect(page.getByText('2,000만 높음')).toBeVisible();
+  expect(calls.find((c) => c.method === 'POST')?.body).toEqual({
+    lawd_cd: '00000', umd: '가상동', jibun: '1', key: 'k1', area_group: 84, role: 'interest', target_kind: 'sale', target_price: 780_000_000, note: '',
+  });
+  await page.getByRole('link', { name: '가상단지' }).click();
+  await expect(page.getByRole('img', { name: /실거래가 추이/ }).locator('circle')).toHaveCount(1);
+  await expect(page.getByRole('row', { name: /9억/ })).toContainText('해제');
+});
+
 const planItem = { id: 'c1', title: '가상 콘텐츠', status: 'idea', content_type: 'report', category: '생활' };
 const planReplies = {
   'GET /api/contents/c1': () => planItem,
