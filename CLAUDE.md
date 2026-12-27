@@ -284,6 +284,13 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
   - 컴포넌트 연결의 원본은 모델의 `components[].decisionIds`다. 없는 결정은 저장할 때 `requirement-refs.js`가 뺀다. 결정은 버전에 묶이지 않는다
 - 배포 플래그: `NEXT_PUBLIC_AA_OPS_STRATEGY=false`면 운영 설계 팔레트·구조화 전략 폼을 숨긴다
 
+### 나만의 AI 가계부의 목표와 예산 (`/my-ai/budget`)
+- 계산은 `backend/lib/budgetPlan.js` 한 곳(월별 목표 나누기, 누적 실적, 고정비·변동비 구성, 예산 대비, 핵심 분석)이고, 화면은 `GET /api/my-ai/budget/overview`(월별)와 `/yearly`의 `progress`(연간)를 보이기만 한다. 핵심 분석은 AI를 부르지 않는다
+- '저축'은 모두 수입−지출인 저축 가능액이다. 실제로 적립한 금액이 아니므로 화면에도 그렇게 적는다
+- 고정비는 '고정비 적용'으로 넣었거나(`fixed_item_id`) 직전 두 달에 같은 카테고리·메모로 있던 지출이다. 카테고리 예산을 정하지 않으면 켜 둔 고정비의 합을 예산으로 쓴다
+- 연간 실적은 이번 달까지 중 내역이 있는 마지막 달까지만 센다 (앞날 내역 제외)
+- DB `budget_savings_goals`(`month_amounts`에는 따로 정한 달만)·`budget_category_budgets`는 API 전용. 화면은 `components/my-ai/budget/`, 입력·표시 규칙은 `lib/my-ai/budget-plan.ts`
+
 ### 나만의 AI 리포트 (`routes/my-ai/reports.js`)
 - 리포트마다 자료의 기간·잠정 여부·주의할 점·출처를 `metadata.basis`에 남기고 화면은 `components/my-ai/ReportBasis.tsx`로 보인다. 기간 규칙은 `backend/lib/reportBasis.js`
 - 자산은 오늘이 아니라 마지막 스냅샷의 달로 만들고 가계부도 같은 달을 쓴다. 건강·학습·육아는 최근 7일, 커리어는 최근 30일. 자료가 없으면 422로 알리고 AI를 부르지 않는다

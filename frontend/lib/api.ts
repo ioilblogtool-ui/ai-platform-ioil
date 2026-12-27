@@ -730,7 +730,62 @@ export async function getBudget(params?: { year?: number; month?: number; record
   return apiFetch(`/api/my-ai/budget${buildQuery(params)}`);
 }
 
-export async function getBudgetYearly(year: number): Promise<{ year: number; months: MonthSummary[]; total: { income: number; expense: number; balance: number } }> {
+export interface SavingsGoal {
+  year: number;
+  annual_amount: number;
+  month_amounts: Record<string, number>;
+  targets: number[];
+}
+
+/** 한 해의 누적 저축과 목표 대비 실적. 목표가 없으면 목표 쪽 값은 null */
+export interface SavingsProgress {
+  through: number;
+  provisional: boolean;
+  saved: number;
+  savings_rate: number | null;
+  forecast: number | null;
+  annual_amount: number | null;
+  targets: number[] | null;
+  planned: number | null;
+  gap: number | null;
+  achieved_rate: number | null;
+  needed_per_month: number | null;
+}
+
+export interface CategoryBudgetStatus { category: string; spent: number; budget: number | null; source: 'set' | 'fixed' | null }
+export interface BudgetInsight { kind: 'change' | 'over' | 'missing' | 'spike'; tone: 'good' | 'bad' | 'same' | 'check'; text: string }
+
+export interface BudgetOverview {
+  target: number | null;
+  provisional: boolean;
+  composition: { income: number; expense: number; fixed: number; variable: number; saving: number };
+  categories: CategoryBudgetStatus[];
+  insights: BudgetInsight[];
+  trend: { month: string; income: number; expense: number; balance: number }[];
+}
+
+export async function getBudgetOverview(year: number, month: number): Promise<{ data: BudgetOverview }> {
+  return apiFetch(`/api/my-ai/budget/overview${buildQuery({ year, month })}`);
+}
+
+export async function getSavingsGoal(year: number): Promise<{ data: SavingsGoal | null }> {
+  return apiFetch(`/api/my-ai/budget/goal${buildQuery({ year })}`);
+}
+
+export async function saveSavingsGoal(params: { year: number; annual_amount: number; month_amounts: Record<string, number> }): Promise<{ data: SavingsGoal }> {
+  return apiFetch('/api/my-ai/budget/goal', { method: 'PUT', body: JSON.stringify(params) });
+}
+
+export async function deleteSavingsGoal(year: number) {
+  return apiFetch(`/api/my-ai/budget/goal/${year}`, { method: 'DELETE' });
+}
+
+/** amount가 null이면 그 카테고리의 예산을 지운다 */
+export async function saveCategoryBudgets(items: { category: string; amount: number | null }[]): Promise<{ data: { category: string; amount: number }[] }> {
+  return apiFetch('/api/my-ai/budget/category-budgets', { method: 'PUT', body: JSON.stringify({ items }) });
+}
+
+export async function getBudgetYearly(year: number): Promise<{ year: number; months: MonthSummary[]; total: { income: number; expense: number; balance: number }; progress: SavingsProgress }> {
   return apiFetch(`/api/my-ai/budget/yearly${buildQuery({ year })}`);
 }
 
