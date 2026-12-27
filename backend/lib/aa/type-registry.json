@@ -1,5 +1,5 @@
 {
-  "version": 7,
+  "version": 8,
   "categories": [
     { "key": "application", "label": "Application" },
     { "key": "ai", "label": "AI" },
@@ -513,7 +513,7 @@
       "properties": []
     },
     "aws.service": {
-      "label": "기타 AWS 서비스", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "aliases": ["control tower", "guardduty", "secrets manager", "cloudwatch", "nat gateway"],
+      "label": "기타 AWS 서비스", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "realizes": true, "aliases": ["elasticache", "amazon mq", "msk", "sqs", "opensearch", "dynamodb", "control tower", "guardduty", "secrets manager", "cloudwatch", "nat gateway"],
       "properties": [
         { "key": "service", "label": "서비스 이름", "type": "string", "placeholder": "AWS Control Tower" }
       ]
