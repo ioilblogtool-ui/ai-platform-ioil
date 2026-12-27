@@ -51,8 +51,8 @@ test('제안에서 고른 것만 넣고, 한 번에 되돌리고, 비용이 사�
   await expect(page.getByTestId('aa-node-ai')).toHaveCount(2);
   await expect(page.getByTestId('aa-node-outside')).toHaveCount(1);
   await expect(page.getByTestId('aa-save-state')).toHaveText('저장됨');
-  // 넣은 것이 모두 화면 안에 들어온다
-  for (const name of ['주문 접수', '주문 후처리']) await expect(nodes.filter({ hasText: name })).toBeInViewport({ ratio: 1 });
+  // 넣은 것이 모두 화면 안에 들어온다. 확대 비율 때문에 0.9999993처럼 나올 수 있어 1로 비교하지 않는다
+  for (const name of ['주문 접수', '주문 후처리']) await expect(nodes.filter({ hasText: name })).toBeInViewport({ ratio: 0.99 });
   if (shot) await page.screenshot({ path: `${shot}/assist-done.png` });
 
   await page.getByTestId('aa-import-undo').click();
