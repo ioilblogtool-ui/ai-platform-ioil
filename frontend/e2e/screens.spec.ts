@@ -258,6 +258,71 @@ test('가계부: 달을 빠르게 옮기면 먼저 부른 달의 늦은 응답�
   await expect(page.getByText('지금 달 내역')).toBeVisible();
 });
 
+test('가계부: 저축 목표·핵심 분석·누적 추이를 보이고, 목표를 정한다', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T03:00:00Z'));
+  const trend = Array.from({ length: 12 }, (_, i) => ({ month: `2026-${String(i + 1).padStart(2, '0')}`, income: 7_000_000, expense: 4_000_000, balance: 3_000_000 }));
+  let target: number | null = null;
+  let failOverview = true;
+  const saved: unknown[] = [];
+  await mockApi(page, {
+    'GET /api/my-ai/modules': () => ({ data: [{ module_key: 'budget', is_active: true }] }),
+    'GET /api/my-ai/budget': () => ({ data: [{ id: 'r', record_type: 'expense', category: '문화', amount: 4_000_000, memo: '가상 지출', recorded_at: '2026-12-01' }], summary: { income: 7_000_000, expense: 4_000_000, balance: 3_000_000 } }),
+    'GET /api/my-ai/budget/compare': () => ({ prev: { income: 5_000_000, expense: 3_000_000, balance: 2_000_000 }, lastYear: { income: 0, expense: 0, balance: 0 } }),
+    'GET /api/my-ai/reports': () => ({ data: [] }),
+    'GET /api/my-ai/budget/overview': () => ({ data: {
+      target, provisional: true, trend,
+      composition: { income: 7_000_000, expense: 4_000_000, fixed: 1_000_000, variable: 3_000_000, saving: 3_000_000 },
+      categories: [{ category: '문화', spent: 4_000_000, budget: 3_800_000, source: 'fixed' }],
+      insights: [{ kind: 'over', tone: 'bad', text: '문화 예산보다 20만원 초과' }],
+    } }),
+    'GET /api/my-ai/budget/goal': () => ({ data: null }),
+    'PUT /api/my-ai/budget/goal': ({ body }) => {
+      saved.push(body);
+      target = 5_000_000;
+      return { data: { year: 2026, annual_amount: 60_000_000, month_amounts: { 2: 16_000_000 }, targets: [] } };
+    },
+    'GET /api/my-ai/budget/yearly': () => ({
+      year: 2026, months: trend.map((m, i) => ({ ...m, month: i + 1 })), total: { income: 84_000_000, expense: 48_000_000, balance: 36_000_000 },
+      progress: { through: 12, provisional: true, saved: 36_000_000, savings_rate: 42.9, forecast: 36_000_000, annual_amount: 60_000_000, targets: Array(12).fill(5_000_000), planned: 60_000_000, gap: -24_000_000, achieved_rate: 60, needed_per_month: null },
+    }),
+  });
+  await page.route(`${API_URL}/api/my-ai/budget/overview?*`, (route) => (failOverview ? route.fulfill({ status: 500, headers: cors, json: { error: '가상 오류' } }) : route.fallback()));
+  await page.goto('/my-ai/budget');
+
+  // 요약을 못 불러와도 내역은 보인다
+  await expect(page.getByText('목표와 분석을 불러오지 못했습니다')).toBeVisible();
+  await expect(page.getByText('가상 지출')).toBeVisible();
+  failOverview = false;
+  await page.getByRole('button', { name: '다시 시도' }).click();
+  await expect(page.getByText('문화 예산보다 20만원 초과')).toBeVisible();
+  await expect(page.getByText('+100만원', { exact: true })).toBeVisible();
+  await expect(page.getByText('+2.9%p')).toBeVisible();
+
+  // 목표 정하기: 한 달만 다르게
+  await page.getByRole('region', { name: '월간 저축 목표' }).getByRole('button', { name: '목표 정하기' }).click();
+  const form = page.getByRole('region', { name: '저축 목표 설정' });
+  await form.getByRole('button', { name: '6,000만' }).click();
+  await expect(form.getByText('500만원', { exact: true })).toBeVisible();
+  await expect(form.getByText('60.0%')).toBeVisible();
+  await form.getByLabel('2월', { exact: true }).fill('7000');
+  await expect(form.getByRole('alert')).toContainText('1,000만원 많습니다');
+  await expect(form.getByRole('button', { name: '목표 저장' })).toBeDisabled();
+  await form.getByLabel('2월', { exact: true }).fill('1600');
+  await expect(form.getByLabel('1월', { exact: true })).toHaveAttribute('placeholder', '400 (자동)');
+  await form.getByRole('button', { name: '목표 저장' }).click();
+  await expect(form.getByRole('status')).toHaveText('저장했습니다.');
+  expect(saved).toEqual([{ year: 2026, annual_amount: 60_000_000, month_amounts: { 2: 16_000_000 } }]);
+
+  // 월별로 돌아오면 새 목표로 다시 보인다
+  await page.getByRole('button', { name: '월별', exact: true }).click();
+  await expect(page.getByText('60.0% 달성')).toBeVisible();
+  await expect(page.getByText('목표까지 200만원 남음')).toBeVisible();
+
+  await page.getByRole('button', { name: '연간 요약' }).click();
+  await expect(page.getByRole('img', { name: '2026년 누적 저축 추이' })).toBeVisible();
+  await expect(page.getByText('−2,400만원', { exact: true })).toBeVisible();
+});
+
 test('가계부: 지난달 리포트는 지난달에 보이고, 앞날 내역도 볼 수 있다', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-15T03:00:00Z'));
   const months: Record<string, { type: string; amount: number }[]> = {
@@ -282,8 +347,6 @@ test('가계부: 지난달 리포트는 지난달에 보이고, 앞날 내역도
   });
   await page.goto('/my-ai/budget');
 
-  // 12월에 만들었어도 11월 리포트다
-  await expect(page.getByText('다른 달 리포트')).toBeVisible();
   // 수입 증가는 좋은 색, 지출 증가는 나쁜 색
   const tone = (text: string) => page.getByText(text, { exact: true }).evaluate((el) => (el as HTMLElement).style.color);
   expect(await tone('20%')).toBe('var(--success)');
@@ -293,10 +356,14 @@ test('가계부: 지난달 리포트는 지난달에 보이고, 앞날 내역도
   await expect(ring).toHaveCount(1);
   expect(await ring.evaluate((el) => (el as SVGPathElement).getBBox().width)).toBeGreaterThan(140);
 
+  // 12월에 만들었어도 11월 리포트다
+  await page.getByRole('button', { name: 'AI 리포트', exact: true }).click();
+  await expect(page.getByText('다른 달 리포트')).toBeVisible();
   await page.getByRole('button', { name: '‹' }).click();
   await expect(page.getByText('2026년 11월', { exact: true })).toBeVisible();
   await expect(page.getByText('다른 달 리포트')).toHaveCount(0);
 
+  await page.getByRole('button', { name: '월별', exact: true }).click();
   await page.getByRole('button', { name: '›' }).click();
   await page.getByRole('button', { name: '›' }).click();
   await expect(page.getByText('2027.01')).toBeVisible();

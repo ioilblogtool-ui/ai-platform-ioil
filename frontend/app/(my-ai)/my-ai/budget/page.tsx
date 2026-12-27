@@ -3,16 +3,21 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { localDateString } from '@/lib/date';
 import { budgetCsvFileName, budgetToCsv } from '@/lib/my-ai/budget-csv';
+import { signedWon } from '@/lib/my-ai/budget-plan';
 import { changeTone, donutArc, isReportOf, reportMonth } from '@/lib/my-ai/budget-view';
 import {
-  getBudget, getBudgetYearly, getBudgetCompare, getBudgetFixed,
+  getBudget, getBudgetYearly, getBudgetCompare, getBudgetFixed, getBudgetOverview,
   createBudgetFixed, updateBudgetFixed, deleteBudgetFixed, applyBudgetFixed,
   createBudgetRecord, deleteBudgetRecord,
   generateMyAiReport, getMyAiReports, getMyAiReport,
-  BudgetRecord, BudgetFixedItem, MonthSummary, AiReport,
+  BudgetRecord, BudgetFixedItem, BudgetOverview, MonthSummary, SavingsProgress, AiReport,
 } from '@/lib/api';
 import Icon from '@/components/Icon';
 import ReportBasis from '@/components/my-ai/ReportBasis';
+import { TrendCard } from '@/components/my-ai/budget/Charts';
+import { CategoryBudgets, MonthGoal } from '@/components/my-ai/budget/MonthOverview';
+import PlanTab from '@/components/my-ai/budget/PlanTab';
+import YearGoalCard from '@/components/my-ai/budget/YearGoalCard';
 import { LoadError } from '@/components/Card';
 import { useLatest } from '@/hooks/useLatest';
 import { clickable } from '@/lib/clickable';
@@ -24,7 +29,8 @@ const MONTH_LABELS = ['1월','2월','3월','4월','5월','6월','7월','8월','9
 // 항목 구분은 무채색 농도로 한다. 옆 범례에 이름과 금액이 함께 나온다
 const PALETTE = [100, 78, 60, 46, 35, 27, 21, 16, 12, 9].map(p => `color-mix(in srgb, var(--text) ${p}%, var(--surface))`);
 
-type TabId = 'monthly' | 'yearly' | 'fixed';
+type TabId = 'monthly' | 'yearly' | 'fixed' | 'plan' | 'report';
+const TABS: [TabId, string][] = [['monthly', '월별'], ['yearly', '연간 요약'], ['plan', '예산·저축 목표'], ['fixed', '정기 수입·지출'], ['report', 'AI 리포트']];
 
 // ─── 유틸 ─────────────────────────────────────────────────────────────────────
 
@@ -121,42 +127,6 @@ function DonutChart({ groups, total }: { groups: { cat: string; sum: number }[];
           <text x={CX} y={CY - 6} textAnchor="middle" fontSize={9} fill="var(--text-muted)">총 지출</text>
           <text x={CX} y={CY + 10} textAnchor="middle" fontSize={14} fontWeight="700" fill="var(--text)">{fmt(total)}</text>
         </>
-      )}
-    </svg>
-  );
-}
-
-// ─── 연간 막대 차트 ───────────────────────────────────────────────────────────
-
-function YearBarChart({ months }: { months: MonthSummary[] }) {
-  const W = 660, H = 150, PX = 6;
-  const maxVal = Math.max(...months.flatMap(m => [m.income, m.expense]), 1);
-  const groupW = (W - PX * 2) / 12;
-  const bw = Math.min(12, (groupW - 8) / 2);
-  return (
-    <svg width="100%" viewBox={`0 0 ${W} ${H + 24}`} style={{ display: 'block' }}>
-      {[0.25, 0.5, 0.75, 1].map(p => (
-        <line key={p} x1={PX} x2={W - PX} y1={H - p * H} y2={H - p * H} stroke="var(--border)" strokeWidth={1} />
-      ))}
-      {months.map((m, i) => {
-        const cx = PX + groupW * i + groupW / 2;
-        const incH = (m.income / maxVal) * H;
-        const expH = (m.expense / maxVal) * H;
-        return (
-          <g key={i}>
-            {m.income  > 0 && <rect x={cx - bw - 1} y={H - incH} width={bw} height={incH} fill="var(--success)" rx={2} opacity={0.85} />}
-            {m.expense > 0 && <rect x={cx + 1}      y={H - expH} width={bw} height={expH} fill="var(--danger)" rx={2} opacity={0.85} />}
-            <text x={cx} y={H + 16} textAnchor="middle" fontSize={9} fill="var(--text-muted)">{i + 1}</text>
-          </g>
-        );
-      })}
-      {months.some(m => m.balance !== 0) && (
-        <polyline
-          points={months.map((m, i) => {
-            const cx = PX + groupW * i + groupW / 2;
-            return `${cx},${H - (Math.max(m.balance, 0) / maxVal) * H}`;
-          }).join(' ')}
-          fill="none" stroke="var(--text)" strokeWidth={1.5} strokeDasharray="4,2" opacity={0.55} />
       )}
     </svg>
   );
@@ -302,6 +272,11 @@ export default function BudgetPage() {
   const [loading,    setLoading]    = useState(true);
   const [error,      setError]      = useState('');
 
+  // ── 목표·예산·추이·핵심 분석 (따로 불러와 실패해도 내역은 그대로 보인다)
+  const [overview, setOverview] = useState<{ key: string; data?: BudgetOverview; error?: string } | null>(null);
+  const beginOverview = useLatest();
+  const [planYear, setPlanYear] = useState(now.getFullYear());
+
   // ── AI 리포트
   const [allReports,     setAllReports]     = useState<AiReport[]>([]);
   const [selectedReport, setSelectedReport] = useState<AiReport | null>(null);
@@ -317,7 +292,7 @@ export default function BudgetPage() {
 
   // ── 연간
   const [yearlyYear,    setYearlyYear]    = useState(now.getFullYear());
-  const [yearlyData,    setYearlyData]    = useState<{ months: MonthSummary[]; total: any } | null>(null);
+  const [yearlyData,    setYearlyData]    = useState<{ year: number; months: MonthSummary[]; total: any; progress: SavingsProgress } | null>(null);
   const [yearlyLoading, setYearlyLoading] = useState(false);
   const [yearlyError,   setYearlyError]   = useState('');
   const [csvLoading,    setCsvLoading]    = useState(false);
@@ -356,7 +331,17 @@ export default function BudgetPage() {
   }, [beginReport]);
 
   // ── 월별 데이터 로드
+  const loadOverview = useCallback(async () => {
+    const isLatest = beginOverview();
+    const key = `${year}-${month}`;
+    try {
+      const { data } = await getBudgetOverview(year, month);
+      if (isLatest()) setOverview({ key, data });
+    } catch (e: any) { if (isLatest()) setOverview({ key, error: e.message || '잠시 후 다시 시도하세요' }); }
+  }, [year, month, beginOverview]);
+
   const loadMonthly = useCallback(async () => {
+    loadOverview();
     const isLatest = beginMonth();
     setLoading(true); setError('');
     try {
@@ -382,7 +367,7 @@ export default function BudgetPage() {
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [year, month, beginMonth, showReport]);
+  }, [year, month, beginMonth, showReport, loadOverview]);
 
   useEffect(() => { loadMonthly(); }, [loadMonthly]);
 
@@ -417,6 +402,13 @@ export default function BudgetPage() {
   }, []);
 
   useEffect(() => { if (tab === 'fixed') loadFixed(); }, [tab, loadFixed]);
+
+  // ── 탭 이동. 다른 탭에서 목표·예산·고정비를 바꿨을 수 있어 월별로 돌아오면 위쪽 요약을 다시 받는다
+  function openTab(id: TabId) {
+    if (id === 'monthly' && tab !== 'monthly') loadOverview();
+    setTab(id);
+  }
+  function openPlan(target: number) { setPlanYear(target); openTab('plan'); }
 
   // ── 리포트 선택
   function selectReport(rpt: AiReport) {
@@ -511,6 +503,10 @@ export default function BudgetPage() {
   const fixedByCategory = fixedItems.reduce((acc, item) => { const k = item.category; if (!acc[k]) acc[k] = []; acc[k].push(item); return acc; }, {} as Record<string, BudgetFixedItem[]>);
   const fixedTotal = fixedItems.filter(i => i.is_active && i.record_type === 'expense').reduce((s, i) => s + Number(i.amount), 0);
   const displayed  = typeFilter === 'all' ? records : records.filter(r => r.record_type === typeFilter);
+  const hasPrev = !!compare && (compare.prev.income > 0 || compare.prev.expense > 0);
+  const rateChange = compare && compare.prev.income > 0 && summary.income > 0
+    ? Math.round((savingsRate - (compare.prev.balance / compare.prev.income) * 100) * 10) / 10 : null;
+  const shownOverview = overview?.key === `${year}-${month}` ? overview : null;
   const isMonthReport = !!selectedReport && isReportOf(selectedReport, year, month);
 
   // ══════════════════════════════════════════════════════════════════════════════
@@ -523,23 +519,31 @@ export default function BudgetPage() {
           <div style={s.title}><Icon name="chart" /> 가계부</div>
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' as const }}>
-          {tab === 'monthly' && <>
+          {(tab === 'monthly' || tab === 'report') && (
             <div style={s.monthNav}>
               <span style={s.monthBtn} {...clickable(prevMonth)}>‹</span>
               <span style={s.monthLabel}>{year}.{String(month).padStart(2, '0')}</span>
               <span style={s.monthBtn} {...clickable(nextMonth)}>›</span>
             </div>
+          )}
+          {tab === 'plan' && (
+            <div style={s.monthNav}>
+              <span style={s.monthBtn} {...clickable(() => setPlanYear(y => y - 1))}>‹</span>
+              <span style={{ ...s.monthLabel, minWidth: 44 }}>{planYear}년</span>
+              <span style={s.monthBtn} {...clickable(() => setPlanYear(y => y + 1))}>›</span>
+            </div>
+          )}
+          {tab === 'monthly' && <>
             <button style={s.btnSecondary} onClick={() => { setRecForm(emptyRec()); setRecFormErr(''); setRecModal(true); }}>+ 내역 추가</button>
             <button style={{ ...s.btnSecondary, opacity: applying ? 0.7 : 1 }} onClick={handleApplyFixed} disabled={applying}>{applying ? '적용 중...' : '고정비 적용'}</button>
-            <button style={{ ...s.btnPrimary, opacity: generating ? 0.7 : 1 }} onClick={handleGenerate} disabled={generating}>{generating ? '생성 중...' : 'AI 리포트'}</button>
           </>}
         </div>
       </div>
 
       {/* ── 탭 바 */}
       <div style={s.tabBar}>
-        {([['monthly','월별'], ['yearly','연간 요약'], ['fixed','고정비 관리']] as [TabId, string][]).map(([id, label]) => (
-          <div key={id} className="ui-chip" style={{ ...s.tabItem, ...(tab === id ? s.tabActive : {}) }} {...clickable(() => setTab(id))}>{label}</div>
+        {TABS.map(([id, label]) => (
+          <div key={id} className="ui-chip" style={{ ...s.tabItem, ...(tab === id ? s.tabActive : {}) }} {...clickable(() => openTab(id))}>{label}</div>
         ))}
       </div>
 
@@ -548,6 +552,10 @@ export default function BudgetPage() {
         loading ? <div style={s.center}>불러오는 중...</div>
         : error   ? <div style={s.center} onClick={loadMonthly} role="button"><Icon name="alert" /> {error} — 다시 시도</div>
         : <>
+          {!shownOverview ? <div style={{ ...s.card, ...s.empty }}>목표와 분석을 불러오는 중...</div>
+            : shownOverview.error ? <LoadError what="목표와 분석을" message={shownOverview.error} onRetry={loadOverview} />
+            : <MonthGoal month={month} overview={shownOverview.data!} onSetGoal={() => openPlan(year)} onOpenReport={() => openTab('report')} />}
+
           {/* 4 stat 카드 */}
           <div className="ui-cols-4" style={s.fourCol}>
             <div style={s.statCard}>
@@ -567,13 +575,14 @@ export default function BudgetPage() {
               </div>
             </div>
             <div style={s.statCard}>
-              <div style={s.statLabel}>잔액</div>
+              <div style={s.statLabel}>저축 가능액 (수입−지출)</div>
               <div style={{ ...s.statValue, color: summary.balance >= 0 ? 'var(--text)' : 'var(--danger)' }}>
                 {summary.balance >= 0 ? '+' : ''}{fmt(summary.balance)}
               </div>
               <div style={s.statMeta}>
                 <span style={s.statSub}>{summary.balance >= 0 ? '흑자' : '적자'}</span>
-                {compare && <><span style={s.cmpLabel}>작년 동월 잔액</span><span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{fmt(compare.lastYear.balance)}</span></>}
+                {hasPrev && <><span style={s.cmpLabel}>전월보다</span><span style={{ fontSize: 12, fontWeight: 600, color: TONE_COLOR[changeTone(summary.balance - compare!.prev.balance, 'income')] }}>{signedWon(summary.balance - compare!.prev.balance)}</span></>}
+                {compare && <><span style={s.cmpLabel}>작년 동월</span><span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{fmt(compare.lastYear.balance)}</span></>}
               </div>
             </div>
             <div style={s.statCard}>
@@ -582,10 +591,11 @@ export default function BudgetPage() {
                 ? <SavingsDonut rate={savingsRate} income={summary.income} expense={summary.expense} />
                 : <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--text-muted)', marginTop: 4 }}>—</div>
               }
+              {rateChange !== null && <div style={s.statMeta}><span style={s.cmpLabel}>전월보다</span><span style={{ fontSize: 12, fontWeight: 600, color: TONE_COLOR[changeTone(rateChange, 'income')] }}>{rateChange > 0 ? '+' : rateChange < 0 ? '−' : ''}{Math.abs(rateChange).toFixed(1)}%p</span></div>}
             </div>
           </div>
 
-          {/* 차트 + AI 리포트 */}
+          {/* 카테고리별 지출 + 예산 */}
           <div className="ui-cols-2" style={s.twoCol}>
             {/* 도넛 차트 + 범례 */}
             <div style={s.card}>
@@ -620,63 +630,15 @@ export default function BudgetPage() {
               )}
             </div>
 
-            {/* AI 리포트 패널 */}
-            <div style={s.card}>
-              <div style={{ ...s.cardTitle, marginBottom: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span>AI 월간 리포트</span>
-                  {isMonthReport
-                    ? <span style={s.monthBadgeOn}>{year}년 {month}월</span>
-                    : selectedReport
-                      ? <span style={s.monthBadgeOff}>다른 달 리포트</span>
-                      : null}
-                </div>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  {allReports.length > 0 && (
-                    <span style={s.linkBtn} {...clickable(() => setShowReportList(v => !v))}>{showReportList ? '닫기' : `목록 (${allReports.length})`}</span>
-                  )}
-                  <button style={{ ...s.btnPrimary, fontSize: 12, padding: '4px 10px', opacity: generating ? 0.7 : 1 }} onClick={handleGenerate} disabled={generating}>
-                    {generating ? '생성 중...' : '생성'}
-                  </button>
-                </div>
-              </div>
-
-              {/* 리포트 목록 */}
-              {showReportList && (
-                <div style={s.rptList}>
-                  {allReports.map(rpt => {
-                    const d  = new Date(rpt.generated_at);
-                    const target = reportMonth(rpt);
-                    const isMon = isReportOf(rpt, year, month);
-                    return (
-                      <div key={rpt.id} style={{ ...s.rptItem, ...(selectedReport?.id === rpt.id ? s.rptItemActive : {}) }} {...clickable(() => selectReport(rpt))}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{target.year}년 {target.month}월</span>
-                          {isMon && <span style={s.monthBadgeOn}>이달</span>}
-                        </div>
-                        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{d.toLocaleDateString('ko-KR')}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* 리포트 내용 */}
-              {reportLoading ? (
-                <div style={{ ...s.empty, marginTop: 12 }}>리포트 로딩 중...</div>
-              ) : reportError ? (
-                <LoadError what="리포트를" message={reportError} onRetry={() => showReport(selectedReport)} />
-              ) : reportContent ? (
-                <div style={s.rptBody}><ReportBasis report={selectedReport} /><MdView content={reportContent} /></div>
-              ) : (
-                <div style={s.emptyReport}>
-                  <div style={s.emptyIcon}><Icon name="chart" /></div>
-                  <div style={s.emptyText}>{year}년 {month}월 리포트가 없습니다</div>
-                  <div style={s.emptySub}>내역 입력 후 AI 리포트를 생성해보세요.</div>
-                </div>
-              )}
-            </div>
+            {shownOverview?.data && <CategoryBudgets categories={shownOverview.data.categories} onSetBudget={() => openPlan(year)} />}
           </div>
+
+          {shownOverview?.data && (
+            <TrendCard title="최근 12개월 수입·지출·저축" rows={shownOverview.data.trend.map((m, i) => {
+              const [y, mm] = m.month.split('-').map(Number);
+              return { ...m, name: `${y}년 ${mm}월`, label: i === 0 || mm === 1 ? `${String(y).slice(2)}.${mm}` : `${mm}월` };
+            })} />
+          )}
 
           {/* 내역 목록 */}
           <div style={s.card}>
@@ -714,6 +676,72 @@ export default function BudgetPage() {
         </>
       )}
 
+      {/* ══ 탭: AI 리포트 ══ */}
+      {tab === 'report' && (
+        loading ? <div style={s.center}>불러오는 중...</div>
+        : error ? <LoadError what="리포트를" message={error} onRetry={loadMonthly} />
+        : (
+        <div style={s.card}>
+          <div style={{ ...s.cardTitle, marginBottom: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span>AI 월간 리포트</span>
+              {isMonthReport
+                ? <span style={s.monthBadgeOn}>{year}년 {month}월</span>
+                : selectedReport
+                  ? <span style={s.monthBadgeOff}>다른 달 리포트</span>
+                  : null}
+            </div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              {allReports.length > 0 && (
+                <span style={s.linkBtn} {...clickable(() => setShowReportList(v => !v))}>{showReportList ? '닫기' : `목록 (${allReports.length})`}</span>
+              )}
+              <button style={{ ...s.btnPrimary, fontSize: 12, padding: '4px 10px', opacity: generating ? 0.7 : 1 }} onClick={handleGenerate} disabled={generating}>
+                {generating ? '생성 중...' : '생성'}
+              </button>
+            </div>
+          </div>
+
+          {/* 리포트 목록 */}
+          {showReportList && (
+            <div style={s.rptList}>
+              {allReports.map(rpt => {
+                const d  = new Date(rpt.generated_at);
+                const target = reportMonth(rpt);
+                const isMon = isReportOf(rpt, year, month);
+                return (
+                  <div key={rpt.id} style={{ ...s.rptItem, ...(selectedReport?.id === rpt.id ? s.rptItemActive : {}) }} {...clickable(() => selectReport(rpt))}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{target.year}년 {target.month}월</span>
+                      {isMon && <span style={s.monthBadgeOn}>이달</span>}
+                    </div>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{d.toLocaleDateString('ko-KR')}</span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* 리포트 내용 */}
+          {reportLoading ? (
+            <div style={{ ...s.empty, marginTop: 12 }}>리포트 로딩 중...</div>
+          ) : reportError ? (
+            <LoadError what="리포트를" message={reportError} onRetry={() => showReport(selectedReport)} />
+          ) : reportContent ? (
+            <div style={s.rptBody}><ReportBasis report={selectedReport} /><MdView content={reportContent} /></div>
+          ) : (
+            <div style={s.emptyReport}>
+              <div style={s.emptyIcon}><Icon name="chart" /></div>
+              <div style={s.emptyText}>{year}년 {month}월 리포트가 없습니다</div>
+              <div style={s.emptySub}>내역 입력 후 AI 리포트를 생성해보세요.</div>
+            </div>
+          )}
+        </div>
+        )
+      )}
+
+      {/* ══ 탭: 예산·목표 ══ */}
+      {tab === 'plan' && <PlanTab year={planYear} today={{ year: now.getFullYear(), month: now.getMonth() + 1 }} />}
+
       {/* ══ 탭: 연간 요약 ══ */}
       {tab === 'yearly' && (
         <div>
@@ -729,6 +757,7 @@ export default function BudgetPage() {
           </div>
           {yearlyLoading ? <div style={s.center}>불러오는 중...</div> : yearlyError ? <LoadError what="연간 내역을" message={yearlyError} onRetry={loadYearly} /> : !yearlyData ? null : (
             <>
+              <YearGoalCard year={yearlyData.year} progress={yearlyData.progress} balances={yearlyData.months.map(m => m.balance)} onSetGoal={() => openPlan(yearlyData.year)} />
               <div className="ui-cols-4" style={s.fourCol}>
                 <div style={s.statCard}>
                   <div style={s.statLabel}>연간 총 수입</div>
@@ -756,19 +785,7 @@ export default function BudgetPage() {
                 </div>
               </div>
 
-              <div style={{ ...s.card, marginBottom: 14 }}>
-                <div style={s.cardTitle}>
-                  월별 수입·지출
-                  <div style={{ display: 'flex', gap: 14 }}>
-                    {[['var(--success)','수입'],['var(--danger)','지출'],['var(--text)','잔액']].map(([c, l]) => (
-                      <span key={l} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: 'var(--text-muted)' }}>
-                        <span style={{ width: 10, height: l === '잔액' ? 2 : 10, background: c, borderRadius: l === '잔액' ? 1 : 2, display: 'inline-block', opacity: l === '잔액' ? 0.6 : 1 }} />{l}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <YearBarChart months={yearlyData.months} />
-              </div>
+              <TrendCard title="월별 수입·지출·저축" rows={yearlyData.months.map((m, i) => ({ ...m, name: `${yearlyData.year}년 ${i + 1}월`, label: MONTH_LABELS[i] }))} />
 
               <div style={s.card}>
                 <div style={s.cardTitle}>월별 상세</div>
@@ -776,7 +793,7 @@ export default function BudgetPage() {
                   <table style={s.table}>
                     <thead>
                       <tr>
-                        {['월','수입','지출','잔액','저축률'].map((h, i) => (
+                        {['월','수입','지출','잔액','저축률', ...(yearlyData.progress.targets ? ['저축 목표','달성률'] : [])].map((h, i) => (
                           <th key={h} style={{ ...s.th, color: ['','var(--success)','var(--danger)','var(--text)','var(--warning)'][i] || s.th.color }}>{h}</th>
                         ))}
                       </tr>
@@ -792,6 +809,10 @@ export default function BudgetPage() {
                             <td style={{ ...s.td, color: 'var(--danger)' }}>{m.expense > 0 ? '-' + fmt(m.expense) : '-'}</td>
                             <td style={{ ...s.td, color: m.balance >= 0 ? 'var(--text)' : 'var(--danger)', fontWeight: 600 }}>{has ? (m.balance >= 0 ? '+' : '') + fmt(m.balance) : '-'}</td>
                             <td style={{ ...s.td, color: sv >= 20 ? 'var(--success)' : sv < 0 ? 'var(--danger)' : 'var(--text-muted)' }}>{has ? `${sv}%` : '-'}</td>
+                            {yearlyData.progress.targets && <>
+                              <td style={s.td}>{fmt(yearlyData.progress.targets[i])}</td>
+                              <td style={s.td}>{has && yearlyData.progress.targets[i] > 0 ? `${Math.round((m.balance / yearlyData.progress.targets[i]) * 100)}%` : '-'}</td>
+                            </>}
                           </tr>
                         );
                       })}
@@ -801,6 +822,10 @@ export default function BudgetPage() {
                         <td style={{ ...s.td, color: 'var(--danger)' }}>-{fmt(yearlyData.total.expense)}</td>
                         <td style={{ ...s.td, color: yearlyData.total.balance >= 0 ? 'var(--text)' : 'var(--danger)' }}>{yearlyData.total.balance >= 0 ? '+' : ''}{fmt(yearlyData.total.balance)}</td>
                         <td style={s.td}>{yearlyData.total.income > 0 ? `${Math.round((yearlyData.total.balance / yearlyData.total.income) * 100)}%` : '-'}</td>
+                        {yearlyData.progress.annual_amount !== null && <>
+                          <td style={s.td}>{fmt(yearlyData.progress.annual_amount)}</td>
+                          <td style={s.td}>{Math.round((yearlyData.total.balance / yearlyData.progress.annual_amount) * 100)}%</td>
+                        </>}
                       </tr>
                     </tbody>
                   </table>
@@ -1000,8 +1025,8 @@ const s: Record<string, React.CSSProperties> = {
   monthNav:      { display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 10px' },
   monthBtn:      { fontSize: 16, color: 'var(--text)', cursor: 'pointer', lineHeight: 1, userSelect: 'none' },
   monthLabel:    { fontSize: 13, fontWeight: 600, color: 'var(--text)', minWidth: 52, textAlign: 'center' },
-  tabBar:        { display: 'flex', marginBottom: 20, borderBottom: '2px solid var(--border)' },
-  tabItem:       { fontSize: 13, padding: '9px 18px', cursor: 'pointer', color: 'var(--text-muted)', borderBottomWidth: 2, borderBottomStyle: 'solid', borderBottomColor: 'transparent', marginBottom: -2, fontWeight: 500 },
+  tabBar:        { display: 'flex', marginBottom: 20, boxShadow: 'inset 0 -2px var(--border)', overflowX: 'auto' },
+  tabItem:       { fontSize: 13, padding: '9px 18px', cursor: 'pointer', color: 'var(--text-muted)', borderBottomWidth: 2, borderBottomStyle: 'solid', borderBottomColor: 'transparent', fontWeight: 500, whiteSpace: 'nowrap', flexShrink: 0 },
   tabActive:     { color: 'var(--text)', borderBottomColor: 'var(--text)', fontWeight: 600 },
   fourCol:       { gap: 12, marginBottom: 16 },
   statCard:      { background: 'var(--surface)', borderRadius: 12, padding: '14px 16px', border: '1px solid var(--border)' },
@@ -1024,7 +1049,7 @@ const s: Record<string, React.CSSProperties> = {
   rptList:       { maxHeight: 180, overflowY: 'auto', border: '1px solid var(--border)', borderRadius: 8, marginBottom: 10 },
   rptItem:       { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', cursor: 'pointer', borderBottom: '1px solid var(--border)' },
   rptItemActive: { background: 'var(--surface-raised)' },
-  rptBody:       { background: 'var(--bg)', borderRadius: 8, padding: '14px', maxHeight: 340, overflowY: 'auto' },
+  rptBody:       { background: 'var(--bg)', borderRadius: 8, padding: '14px' },
   typeTab:       { fontSize: 12, padding: '3px 9px', borderRadius: 8, cursor: 'pointer', color: 'var(--text-muted)', border: '1px solid transparent' },
   typeTabActive: { color: 'var(--text)', background: 'var(--surface-raised)', fontWeight: 600 },
   recRow:        { display: 'flex', alignItems: 'center', gap: 10, padding: '9px 0', borderBottom: '1px solid var(--border)' },

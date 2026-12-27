@@ -55,6 +55,15 @@ describe('한 대뿐인 구성', () => {
     Object.values(m.components).find((c) => c.type === 'k8s.hpa').properties.min = 1;
     assert.equal(hit(), true);
   });
+  it('기타 AWS 서비스에 연결하면 배치 누락이 사라지고, 대수는 따지지 않는다', () => {
+    const rules = (linked) => {
+      const m = model([comp('cache', 'cache'), comp('ec', 'aws.service', { service: 'ElastiCache' }, 'aws')], linked ? [runs('ec', 'cache')] : [], [['ec']]);
+      Object.assign(m.views[1], { id: 'view_aws', kind: 'aws' });
+      return designChecks(m).filter((i) => i.title === 'cache').map((i) => i.rule);
+    };
+    assert.deepEqual(rules(false), ['placement']);
+    assert.deepEqual(rules(true), []);
+  });
   it('DB 고가용성 none과 브로커 복제 수 1을 알린다', () => {
     assert.deepEqual(found(model([comp('db', 'database', { ha: 'none' }), comp('mq', 'data.broker', { replication: 1 }), comp('ok', 'database', { ha: 'replica' }), comp('빈칸', 'database')]), 'spof'), [['risk', 'db'], ['risk', 'mq']]);
   });

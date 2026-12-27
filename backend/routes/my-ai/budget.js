@@ -4,6 +4,8 @@ const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
 const { monthRange } = require('../../lib/monthRange');
 const { readAll } = require('../../lib/readAll');
+const { kstDate } = require('../../lib/kst');
+const { isAmount, shiftMonth, readGoal, monthTargets, yearProgress, composition, categoryStatus, insights } = require('../../lib/budgetPlan');
 
 const router = express.Router();
 
@@ -151,20 +153,135 @@ router.delete('/fixed/:id', requireAuth, async (req, res) => {
   res.json({ success: true });
 });
 
+// ─── 저축 목표와 카테고리 예산 ────────────────────────────────────────────────
+
+/** 오류면 던진다. 빈 값으로 계산한 숫자를 보이지 않기 위해서다 */
+async function mustRead(buildQuery) {
+  const { data, error } = await buildQuery();
+  if (error) throw error;
+  return data;
+}
+
+const readSavingsGoal = (userId, year) => mustRead(() => supabase
+  .from('budget_savings_goals')
+  .select('year, annual_amount, month_amounts')
+  .eq('user_id', userId)
+  .eq('year', year)
+  .maybeSingle());
+
+const readBudgets = (userId) => mustRead(() => supabase
+  .from('budget_category_budgets')
+  .select('category, amount')
+  .eq('user_id', userId)
+  .order('category'));
+
+// GET /api/my-ai/budget/goal?year=
+router.get('/goal', requireAuth, async (req, res) => {
+  const goal = await readSavingsGoal(req.user.id, Number(req.query.year) || Number(kstDate().slice(0, 4)));
+  res.json({ data: goal && { ...goal, targets: monthTargets(goal) } });
+});
+
+// PUT /api/my-ai/budget/goal — { year, annual_amount, month_amounts: { "1": 6000000 } }
+router.put('/goal', requireAuth, async (req, res) => {
+  const { goal, error: invalid } = readGoal(req.body);
+  if (invalid) return res.status(400).json({ error: invalid });
+  const { data, error } = await supabase
+    .from('budget_savings_goals')
+    .upsert({ user_id: req.user.id, ...goal, updated_at: new Date().toISOString() }, { onConflict: 'user_id,year' })
+    .select('year, annual_amount, month_amounts')
+    .single();
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ data: { ...data, targets: monthTargets(data) } });
+});
+
+// DELETE /api/my-ai/budget/goal/:year
+router.delete('/goal/:year', requireAuth, async (req, res) => {
+  const { error } = await supabase
+    .from('budget_savings_goals')
+    .delete()
+    .eq('user_id', req.user.id)
+    .eq('year', Number(req.params.year));
+  if (error) return res.status(500).json({ error: error.message });
+  res.json({ success: true });
+});
+
+// PUT /api/my-ai/budget/category-budgets — { items: [{ category, amount }] }. amount가 null이면 그 예산을 지운다
+router.put('/category-budgets', requireAuth, async (req, res) => {
+  const items = Array.isArray(req.body.items) ? req.body.items : [];
+  const valid = items.length > 0 && items.length <= 100 && items.every((i) => i
+    && typeof i.category === 'string' && i.category.trim() && i.category.trim().length <= 50
+    && (i.amount === null || isAmount(i.amount)));
+  const names = valid ? items.map((i) => i.category.trim()) : [];
+  if (!valid || new Set(names).size !== names.length) return res.status(400).json({ error: '카테고리 예산을 올바르게 입력해주세요.' });
+
+  const updated_at = new Date().toISOString();
+  const saved = items.filter((i) => i.amount !== null).map((i) => ({ user_id: req.user.id, category: i.category.trim(), amount: i.amount, updated_at }));
+  const removed = items.filter((i) => i.amount === null).map((i) => i.category.trim());
+  if (saved.length) await mustRead(() => supabase.from('budget_category_budgets').upsert(saved, { onConflict: 'user_id,category' }));
+  if (removed.length) await mustRead(() => supabase.from('budget_category_budgets').delete().eq('user_id', req.user.id).in('category', removed));
+  res.json({ data: await readBudgets(req.user.id) });
+});
+
+// GET /api/my-ai/budget/overview?year=&month= — 월별 화면 위쪽: 달 목표, 구성, 예산, 최근 12개월, 핵심 분석
+router.get('/overview', requireAuth, async (req, res) => {
+  const today = kstDate();
+  const year  = Number(req.query.year)  || Number(today.slice(0, 4));
+  const month = Number(req.query.month) || Number(today.slice(5, 7));
+  const key = `${year}-${String(month).padStart(2, '0')}`;
+  const keys = Array.from({ length: 12 }, (_, i) => shiftMonth(key, i - 11));
+  const userId = req.user.id;
+
+  const [records, goal, budgets, fixedItems] = await Promise.all([
+    readAll(() => supabase
+      .from('budget_records')
+      .select('id, record_type, category, amount, memo, recorded_at, fixed_item_id')
+      .eq('user_id', userId)
+      .gte('recorded_at', `${keys[0]}-01`)
+      .lte('recorded_at', monthRange(year, month).to)),
+    readSavingsGoal(userId, year),
+    readBudgets(userId),
+    mustRead(() => supabase.from('budget_fixed_items').select('record_type, category, amount, is_active').eq('user_id', userId)),
+  ]);
+
+  const inMonth = new Map(keys.map((k) => [k, []]));
+  for (const r of records) inMonth.get(r.recorded_at.slice(0, 7))?.push(r);
+  const current = inMonth.get(key);
+  const previous = [11, 10, 9].map((i) => inMonth.get(keys[i - 1]));
+  const categories = categoryStatus(current, budgets, fixedItems);
+  const provisional = key === today.slice(0, 7);
+
+  res.json({
+    data: {
+      target: goal ? monthTargets(goal)[month - 1] : null,
+      provisional,
+      composition: composition(current, previous),
+      categories,
+      insights: key > today.slice(0, 7) ? [] : insights({ records: current, previous, categories, provisional }),
+      trend: keys.map((k) => {
+        const { income, expense, saving } = composition(inMonth.get(k), []);
+        return { month: k, income, expense, balance: saving };
+      }),
+    },
+  });
+});
+
 // ─── 연간 요약 ─────────────────────────────────────────────────────────────────
 
-// GET /api/my-ai/budget/yearly?year=
+// GET /api/my-ai/budget/yearly?year= — progress는 누적 저축과 목표 대비 실적
 router.get('/yearly', requireAuth, async (req, res) => {
   const year = Number(req.query.year) || new Date().getFullYear();
   const from = `${year}-01-01`;
   const to   = `${year}-12-31`;
 
-  const data = await readAll(() => supabase
-    .from('budget_records')
-    .select('id, record_type, amount, recorded_at')
-    .eq('user_id', req.user.id)
-    .gte('recorded_at', from)
-    .lte('recorded_at', to));
+  const [data, goal] = await Promise.all([
+    readAll(() => supabase
+      .from('budget_records')
+      .select('id, record_type, amount, recorded_at')
+      .eq('user_id', req.user.id)
+      .gte('recorded_at', from)
+      .lte('recorded_at', to)),
+    readSavingsGoal(req.user.id, year),
+  ]);
 
   const months = Array.from({ length: 12 }, (_, i) => ({
     month: i + 1, income: 0, expense: 0, balance: 0,
@@ -184,7 +301,7 @@ router.get('/yearly', requireAuth, async (req, res) => {
   };
   total.balance = total.income - total.expense;
 
-  res.json({ year, months, total });
+  res.json({ year, months, total, progress: yearProgress({ year, months, goal, today: kstDate() }) });
 });
 
 // ─── 전월/작년 비교 ────────────────────────────────────────────────────────────
