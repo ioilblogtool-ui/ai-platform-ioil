@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import Sidebar, { type NavItem } from '@/components/Sidebar';
 import { useRequireUser } from './useRequireUser';
 
-const NAV: NavItem[][] = [[{ icon: 'layers', label: '프로젝트', href: '/aa/projects' }]];
+const NAV: NavItem[][] = [[{ icon: 'layers', label: '프로젝트', href: '/aa/projects' }, { icon: 'clock', label: '기술 현황', href: '/aa/tech' }]];
 
 export default function AaShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

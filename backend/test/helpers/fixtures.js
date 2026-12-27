@@ -13,7 +13,7 @@ function idsFor(prefix) {
     asset: make(30), goal: make(31), realestate: make(32), snapshot: make(33),
     keyword: make(34), parenting: make(35), record: make(36), budget: make(37),
     budgetFixed: make(38), report: make(39), module: make(40),
-    aaProject: make(50), aaIntake: make(51),
+    aaProject: make(50), aaIntake: make(51), aaLifecycle: make(52),
     cbCase: make(60), cbEvent: make(61), cbRetro: make(62), cbImprovement: make(63), cbVersion: make(64),
     aiUsage: make(70),
     recruitJob: make(71),
@@ -75,7 +75,9 @@ function seedUser(key) {
   }]);
 
   // AA Workbench: 하위 경로는 모두 router.param(loadProject)의 소유권 확인을 거친다
-  supabase.seed('aa_projects', [{ id: id.aaProject, user_id: uid, name: `${tag} AA 프로젝트` }]);
+  supabase.seed('aa_projects', [{ id: id.aaProject, user_id: uid, name: `${tag} AA 프로젝트`, status: 'active' }]);
+  supabase.seed('aa_architecture_drafts', [{ project_id: id.aaProject, user_id: uid, revision: 1, model: { components: { c: { id: 'c', name: tag, type: 'service', layer: 'logical', technology: 'Tomcat 9' } }, relations: {}, views: [] } }]);
+  supabase.seed('aa_tech_lifecycles', [{ id: id.aaLifecycle, user_id: uid, product_key: 'tomcat', product_name: 'Apache Tomcat', version: '9.0', status: 'check', note: tag, evidence: {} }]);
 
   supabase.seed('aa_intakes', [{
     id: id.aaIntake, user_id: uid, project_id: null, status: 'extracted', source_kind: 'text', source_name: `${tag} 자료`,

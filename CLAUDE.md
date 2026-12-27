@@ -272,6 +272,10 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
   - 원본은 비공개 버킷 `aa-intake`에 두고 백엔드가 만든 짧은 유효 시간의 주소로만 올리고 연다. 지울 때는 파일을 먼저 지운다. 자료 원문과 AI 응답은 로그에 남기지 않는다
   - 테스트는 가상 문서(`backend/test/fixtures/intake-*`, `intake-word-*`는 Word 2021에서 저장)로만 한다. 실제 고객 자료를 넣지 않는다
 - 결정 기록(ADR, `/aa/projects/[id]/decisions`): 비교표의 자동 칸은 `frontend/lib/aa/compare-plans.ts`가 설계에서 계산하고, 결정과 함께 글자로 저장한다. 나중에 설계를 고쳐도 판단 당시 값이 남고, 다르면 편집 화면이 다시 계산할지 묻는다. 길이 한도는 `backend/lib/aa/decision-rules.js`와 `compare-plans.ts` 두 곳에 있고 테스트가 견준다
+- 기술 현황(`/aa/tech`, `/api/aa/tech`): 활성 프로젝트의 Draft에서 제품·버전을 `backend/lib/aa/tech-stack.js`가 볼 때마다 읽는다. 저장하는 것은 사용자별 확인 기록 `aa_tech_lifecycles`(종료일·출처·확인한 날·판단·근거)뿐이다. 표시 규칙은 `frontend/lib/aa/tech-format.ts`
+  - 제품 이름·버전을 끊는 단위·확인 항목은 `tech-catalog.json`에 둔다. 지원 종료일은 넣지 않는다. `aliases`는 글 안에서 찾고, 다른 제품 이름의 앞부분이기도 한 짧은 이름(Oracle, Spring)은 칸 전체가 그 이름일 때만 맞는 `whole`에 넣는다. 제품 `key`는 저장된 기록이 쓰므로 바꾸지 않는다
+  - 출처와 확인한 날이 없으면 판단은 '확인 필요'로만 남는다(API와 DB 모두 검사). 기본 지원과 연장 지원(유료)을 섞지 않는다. 호환 여부는 판정하지 않고 확인할 항목만 보인다
+  - 날짜 후보는 서버가 endoflife.date에 카탈로그에 있는 제품 이름만 보내 가져온다. 설계 내용·버전·프로젝트 이름은 보내지 않는다. 자동으로 저장하지 않는다
   - 상태는 `proposed → accepted → superseded`. 내용은 제안일 때만 고치고 지운다. 채택·취소는 RPC `aa_set_decision_status`만 쓴다(대체되는 이전 결정의 상태를 함께 바꾼다)
   - 컴포넌트 연결의 원본은 모델의 `components[].decisionIds`다. 없는 결정은 저장할 때 `requirement-refs.js`가 뺀다. 결정은 버전에 묶이지 않는다
 - 배포 플래그: `NEXT_PUBLIC_AA_OPS_STRATEGY=false`면 운영 설계 팔레트·구조화 전략 폼을 숨긴다

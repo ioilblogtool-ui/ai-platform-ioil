@@ -127,6 +127,7 @@ const NOT_FOUND_CASES = [
   ['post',   `/api/aa/intakes/${B.aaIntake}/register`, { name: '탈취', requirements: [] }],
   ['delete', `/api/aa/intakes/${B.aaIntake}/source`],
   ['delete', `/api/aa/intakes/${B.aaIntake}`],
+  ['delete', `/api/aa/tech/lifecycles/${B.aaLifecycle}`],
   // Casebook: 케이스 하위 경로는 loadCase, 개선·버전은 user_id 조건으로 막는다
   ['get',    `/api/casebook/cases/${B.cbCase}`],
   ['patch',  `/api/casebook/cases/${B.cbCase}`, { stage: 'stage-2' }],
@@ -257,6 +258,7 @@ const LIST_PATHS = [
   '/api/my-ai/reports',
   '/api/my-ai/snapshots',
   '/api/aa/intakes',
+  '/api/aa/tech',
   '/api/casebook/settings',
   '/api/casebook/cases',
   '/api/casebook/cases?package_code=pkg-a',
@@ -275,6 +277,11 @@ test('목록 조회 응답에 B의 데이터가 없다', async () => {
     if (found.length) leaks.push(`${path} → B 데이터 ${found.join(', ')}`);
   }
   assert.deepEqual(leaks, []);
+});
+
+test('기술 현황에는 내 설계와 내 확인 기록만 모인다', async () => {
+  const { data } = (await send('get', '/api/aa/tech')).body;
+  assert.deepEqual(data.rows.map(r => [r.id, r.lifecycle.note, r.uses.map(u => u.projectId)]), [['tomcat@9.0', 'A 소유', [IDS.A.aaProject]]]);
 });
 
 test('대조군: 목록 조회에 A 자신의 데이터는 나온다', async () => {

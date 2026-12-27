@@ -141,7 +141,7 @@ ai-platform-ioil/
 │       ├── templates.js             ← /api/templates (문서 템플릿 CRUD)
 │       ├── ai-usage.js              ← /api/ai-usage (기능별·월별 토큰과 예상 비용. 기록은 lib/claude.js → lib/aiUsageLog.js)
 │       ├── my-ai/                   ← /api/my-ai/* (자산·스냅샷·목표·가계부·부동산·육아·기록·뉴스 키워드·채용·리포트)
-│       ├── aa/                      ← /api/aa/projects (+ 하위: requirements·decisions·notes·reviews·export·architecture/versions·compare), /api/aa/meta, /api/aa/intakes (요구사항 자료 분석)
+│       ├── aa/                      ← /api/aa/projects (+ 하위: requirements·decisions·notes·reviews·export·architecture/versions·compare), /api/aa/meta, /api/aa/intakes (요구사항 자료 분석), /api/aa/tech (기술 현황)
 │       └── casebook/                ← /api/casebook/{settings,cases(+events·retro),summary,improvements,versions}
 │
 └── supabase/
@@ -223,6 +223,7 @@ users                       로그인 사용자 프로필
   recruit_settings, recruit_sources, recruit_jobs                              채용 (API 전용)
   my_ai_scheduler_logs                                                         아직 쓰지 않음 (리포트 자동 생성용 자리)
 
+aa_tech_lifecycles                      제품·버전별 지원 종료일 확인 기록 (사용자별, 설계와는 제품·버전 글자로 이어짐)
 aa_projects (1)                         AA Workbench (API 전용 — 아래 SECURITY.md 참고)
   ├──1 aa_architecture_drafts           현재 Draft (revision으로 낙관적 잠금)
   ├──< aa_architecture_versions         발행된 버전 (불변)
