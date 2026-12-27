@@ -127,7 +127,7 @@ function hasSemanticChanges(summary) {
 // ── 상세 변경 목록 (Sprint 7 Step 4 · 05 §4 compare · 03 §4) ─────────────────────
 const SNAP_FIELDS = ['code', 'kind', 'category', 'title', 'target', 'metric', 'priority'];
 const COMPONENT_FIELDS = ['name', 'type', 'technology', 'description'];
-const RELATION_FIELDS = ['type', 'from', 'to', 'protocol', 'mode', 'label', 'timeoutMs', 'retry', 'onFailure', 'credential', 'dataClass'];
+const RELATION_FIELDS = ['type', 'from', 'to', 'protocol', 'mode', 'label', 'timeoutMs', 'retry', 'onFailure', 'credential', 'dataClass', 'purpose'];
 const SECURITY_FIELDS = new Set(['credential', 'dataClass']);   // Sprint 8: relation.security → relation.modified.security
 
 /** 두 값의 경로별 차이 (객체는 한 단계 펼침: properties.port, custom.key) */

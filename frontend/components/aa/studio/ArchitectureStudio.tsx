@@ -14,8 +14,9 @@ import FlowPanel from './FlowPanel';
 import { edgeMarks, resolveBaseView } from '@/lib/aa/boundary';
 import BoundaryBar, { useBoundaryPrefs } from './BoundaryBar';
 import LayoutBar, { useDisplayPrefs } from './LayoutBar';
-import OpsLayerBar, { hasOpsContent } from './OpsLayerBar';
-import type { RelationLayer } from '@/lib/aa/ops-relations';
+import LineFilterBar, { hasOpsContent } from './LineFilterBar';
+import { relationLayer } from '@/lib/aa/ops-relations';
+import { isPurpose, purposeCounts, purposeReader, showsPurposes, type LineKey } from '@/lib/aa/relation-purpose';
 import { shouldWarnOnLeave } from '@/lib/aa/autosave';
 import { modelByteSize } from '@/lib/aa/architecture-api';
 import ComponentNode from './ComponentNode';
@@ -61,7 +62,6 @@ import { ServiceBrand, SwitchService } from '@/components/ServiceNav';
 // React Flow가 렌더마다 새로 만들지 않도록 컴포넌트 밖에 둔다
 const nodeTypes = { component: ComponentNode, group: GroupNode, note: NoteNode, container: ContainerNode };
 const edgeTypes = { relation: RelationEdge };
-const NO_LAYERS: ReadonlySet<RelationLayer> = new Set();
 const MODEL_WARN_BYTES = 900 * 1024;
 // 팔레트 묶음 순서. View 종류에 맞지 않는 묶음은 항목이 없어 숨겨진다 (Sprint 7: deployment 추가)
 const CATEGORY_ORDER = PALETTE_CATEGORY_ORDER;
@@ -224,15 +224,19 @@ function Studio({ projectId }: { projectId: string }) {
   // 장애 영향을 보는 동안에는 그 결과만 진하게 (흐름 강조보다 먼저)
   const impact = useMemo(() => (s.model && s.impactOrigin ? failureImpact(s.model, s.impactOrigin) : null), [s.model, s.impactOrigin]);
   const highlight = useMemo(() => (impact ? { componentIds: new Set(impact.levels.keys()), relationIds: impact.relationIds, levels: impact.levels } : flowMarks), [impact, flowMarks]);
-  // Sprint 11 (OPS-06): 운영 설계 레이어 토글 — 화면 상태(저장 안 함)
-  const [hiddenLayers, setHiddenLayers] = useState<ReadonlySet<RelationLayer>>(() => new Set());
-  const toggleLayer = useCallback((layer: RelationLayer) => setHiddenLayers((cur) => {
+  // 연결선 켜고 끄기: 운영 설계 레이어(Sprint 11 · OPS-06)와 호출의 용도 — 화면 상태(저장 안 함)
+  const [hiddenLines, setHiddenLines] = useState<ReadonlySet<LineKey>>(() => new Set());
+  const toggleLine = useCallback((key: LineKey) => setHiddenLines((cur) => {
     const next = new Set(cur);
-    if (next.has(layer)) next.delete(layer); else next.add(layer);
+    if (next.has(key)) next.delete(key); else next.add(key);
     return next;
   }), []);
   const showOpsBar = Boolean(OPS_UI_ENABLED && s.model && s.panel === 'canvas' && hasOpsContent(s.model, s.viewId));   // Q11: 숨김 빌드에서는 토글 없음(모두 표시)
-  const flow = useMemo(() => (s.model ? toFlow(s.model, s.viewId, selected, warnMap, marks, highlight, showOpsBar ? hiddenLayers : new Set(), { level: display.level, registry: s.registry, dragging }) : { nodes: [], edges: [] }), [s.model, s.viewId, selected, warnMap, marks, highlight, showOpsBar, hiddenLayers, display.level, s.registry, dragging]);
+  const purposes = useMemo(() => (s.model ? purposeCounts(s.model, s.viewId) : new Map()), [s.model, s.viewId]);
+  // 토글이 보이지 않는 레이어는 숨기지 않는다
+  const shownHidden = useMemo<ReadonlySet<LineKey>>(() => new Set([...hiddenLines].filter((key) => showOpsBar || isPurpose(key))), [hiddenLines, showOpsBar]);
+  const showPurposes = s.panel === 'canvas' && showsPurposes(purposes, hiddenLines);
+  const flow = useMemo(() => (s.model ? toFlow(s.model, s.viewId, selected, warnMap, marks, highlight, shownHidden, { level: display.level, registry: s.registry, dragging }) : { nodes: [], edges: [] }), [s.model, s.viewId, selected, warnMap, marks, highlight, shownHidden, display.level, s.registry, dragging]);
 
   // Sprint 8: Trace에서 넘어올 때 ?flow=<id>(빈 값이면 흐름 탭) / ?focus=<componentId> — 처음 모델이 왔을 때 한 번
   const deepLinked = useRef(false);
@@ -261,6 +265,12 @@ function Studio({ projectId }: { projectId: string }) {
     // 선을 골랐으면 양 끝이 보이게 맞춘다
     const relationId = st.model?.views.find((v) => v.id === st.viewId)?.edges.find((e) => e.id === st.selectedEdgeIds[0])?.relationId;
     const ends = st.model && relationId ? relationEdge(st.model, relationId, st.viewId)?.nodeIds ?? [] : [];
+    // 숨긴 선으로 이동하면 그 선이 보이게 켠다
+    const relation = relationId ? st.model?.relations[relationId] : undefined;
+    if (relation) {
+      const keys: (LineKey | undefined)[] = [relationLayer(relation.type), purposeReader(st.model!)(relation)];
+      setHiddenLines((cur) => (keys.some((k) => k && cur.has(k)) ? new Set([...cur].filter((k) => !keys.includes(k))) : cur));
+    }
     const nodes = (st.selectedNodeIds.length ? st.selectedNodeIds : ends).map((id) => ({ id }));
     const t = setTimeout(() => { fitView({ ...(nodes.length ? { nodes } : {}), maxZoom: 1, duration: 250 }); useStudio.setState({ focusNodeId: null }); }, 60);
     return () => clearTimeout(t);
@@ -418,7 +428,7 @@ function Studio({ projectId }: { projectId: string }) {
         <button onClick={() => setInspectorOpen((v) => !v)} title="Inspector 접기·펴기 (])" aria-label="Inspector 접기·펴기" className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"><Icon name="panel-right" /></button>
         </>} />
       {s.model && s.panel === 'canvas' && <BoundaryBar model={s.model} viewId={s.viewId} baseViewId={baseViewId} prefs={boundaryPrefs} right={<LayoutBar prefs={display} edits={edits} />} />}
-      {showOpsBar && <OpsLayerBar hidden={hiddenLayers} onToggle={toggleLayer} />}
+      {(showOpsBar || showPurposes) && <LineFilterBar layers={showOpsBar} purposes={showPurposes ? purposes : null} hidden={hiddenLines} hiddenCount={flow.edges.filter((e) => e.hidden).length} onToggle={toggleLine} />}
       {flowMarks && !impact && s.panel === 'canvas' && s.model?.flows?.[s.highlightFlowId!] && (
         <div role="status" data-testid="aa-flow-highlight" style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '4px 14px', fontSize: 12, color: 'var(--text)', background: 'var(--surface-raised)', borderBottom: '1px solid var(--border)' }}>
           흐름 강조: <b>{s.model.flows[s.highlightFlowId!].name}</b>
@@ -583,7 +593,7 @@ function Studio({ projectId }: { projectId: string }) {
         onInserted={() => { setAssistFor(null); setImportNotice(null); }} />}
       {modal === 'coverage' && <LayerCoverageModal onClose={closeModal} />}
       {modal === 'image' && s.model && view && <ExportImageModal projectName={s.projectName} model={s.model} viewId={s.viewId} registry={s.registry} level={display.level}
-        showMarks={boundaryPrefs.show} baseViewId={baseViewId} hiddenLayers={showOpsBar ? hiddenLayers : NO_LAYERS} onClose={closeModal} />}
+        showMarks={boundaryPrefs.show} baseViewId={baseViewId} hiddenLines={shownHidden} onClose={closeModal} />}
       {modal === 'excel' && s.model && <ExportExcelModal model={s.model} onClose={closeModal} />}
       {modal === 'servers' && <ServerTableModal flushEdits={edits.flush} onClose={closeModal} onInserted={() => { setImportNotice(null); closeModal(); }} />}
       {modal === 'pattern' && <PatternModal projectId={projectId} flushEdits={() => edits.flush()} onClose={closeModal} onInserted={closeModal} />}

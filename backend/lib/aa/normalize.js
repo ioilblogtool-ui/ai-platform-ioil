@@ -28,12 +28,13 @@ function firstLine(text) {
  * @param {object} model Draft 모델
  * @param {{ requirements?: Array<{id:string,code:string,kind:string,title:string,status?:string,category?:string|null,target?:string|null,metric?:string|null}> }} [context]
  */
+const PURPOSE_LABEL = { business: '업무', data: '데이터', auth: '인증' };
 const ON_FAILURE_LABEL = { propagate: '오류 전파', fallback: '대체 응답', queue_retry: '큐 재처리', ignore: '무시' };
 /** calls 운영·보안 속성 한 줄 (없으면 null). 자격증명은 유형만 */
 function relationOps(r) {
   const timeout = r.timeoutMs === undefined ? null : r.timeoutMs % 1000 === 0 ? `timeout ${r.timeoutMs / 1000}s` : `timeout ${r.timeoutMs}ms`;
   const parts = [timeout, r.retry ? `retry ${r.retry.max}회 ${r.retry.backoff}` : null, r.onFailure ? `실패 시 ${ON_FAILURE_LABEL[r.onFailure] ?? r.onFailure}` : null,
-    r.credential ? `자격증명 ${r.credential}` : null, r.dataClass ? `데이터 ${r.dataClass}` : null].filter(Boolean);
+    r.credential ? `자격증명 ${r.credential}` : null, r.dataClass ? `데이터 ${r.dataClass}` : null, r.purpose ? `용도 ${PURPOSE_LABEL[r.purpose] ?? r.purpose}` : null].filter(Boolean);
   return parts.length ? parts.join(' · ') : null;
 }
 

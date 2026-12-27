@@ -14,7 +14,7 @@ const reqs = [
   { id: R3, code: 'FR-001', kind: 'fr', title: '월별 리포트 조회', status: 'active' },
 ];
 const project = { name: 'AI Platform Reports (샘플)', readmeMd: sample.readmeMd };
-const ATTRS = ['timeoutMs', 'retry', 'onFailure', 'credential', 'dataClass'];
+const ATTRS = ['timeoutMs', 'retry', 'onFailure', 'credential', 'dataClass', 'purpose'];
 /** Sprint 7 모양: 관계 속성·흐름·측정 기준 없음 */
 function sprint7Shape(model) {
   const m = structuredClone(model);
@@ -39,6 +39,13 @@ describe('없는 모델은 Sprint 7과 같다', () => {
 
 describe('README', () => {
   const m = sample.model({ nfr_latency: R1, fr_monthly_report: R3 });
+
+  it('writes the purpose only when it is set', () => {
+    const set = structuredClone(m);
+    set.relations.rel_api_db.purpose = 'data';
+    const body = (model) => buildReadme({ project, model, revision: 3, requirements: reqs }).body;
+    assert.ok(!body(m).includes('용도') && body(set).includes('데이터 personal · 용도 데이터 |'));
+  });
 
   it('adds an operations column, a measurement column and the chosen flows only', () => {
     const body = buildReadme({ project, model: m, revision: 3, requirements: reqs, sections: { apiFlows: ['flw_reportlist'] } }).body;

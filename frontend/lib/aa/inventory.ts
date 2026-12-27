@@ -4,6 +4,7 @@ import { machineOf } from './aws-capacity.ts';
 import { DECISION_STATUS, decisionsFor, EFFORT_LABEL, linkedComponents } from './decision-format.ts';
 import { componentPath, innerOwners, viewTitle } from './detail-views.ts';
 import { realizesTargets } from './model-ops.ts';
+import { PURPOSE_LABEL, purposeReader } from './relation-purpose.ts';
 import { computeTrace } from './trace.ts';
 import { columnName, type Cell, type Sheet } from './xlsx.ts';
 
@@ -124,6 +125,7 @@ export function inventorySheets(model: ArchitectureModel, requirements: Requirem
   const viewsOf = (has: (v: View) => boolean) => lines(model.views.filter(has).map((v) => viewLabel(model, v)));
 
   const components = Object.values(model.components).sort((a, b) => LAYER_ORDER.indexOf(a.layer) - LAYER_ORDER.indexOf(b.layer) || name(a.id).localeCompare(name(b.id), 'ko'));
+  const purposeOf = purposeReader(model);
   const calls = Object.values(model.relations).filter((r) => (r.type === 'calls' || r.type === 'depends_on') && model.components[r.from] && model.components[r.to])
     .sort((a, b) => name(a.from).localeCompare(name(b.from), 'ko') || name(a.to).localeCompare(name(b.to), 'ko'));
 
@@ -144,6 +146,7 @@ export function inventorySheets(model: ArchitectureModel, requirements: Requirem
       { title: '받는 곳', width: 26, value: (r) => name(r.to) },
       { title: '관계', width: 10, value: (r) => (r.type === 'calls' ? '호출' : '의존') },
       { title: '이름', width: 24, value: (r) => r.label },
+      { title: '용도', width: 9, value: (r) => { const p = purposeOf(r); return p && PURPOSE_LABEL[p]; } },
       { title: '프로토콜', width: 12, value: (r) => r.protocol },
       { title: '방식', width: 9, value: (r) => r.mode && MODE[r.mode] },
       { title: 'Timeout(ms)', width: 13, value: (r) => r.timeoutMs },

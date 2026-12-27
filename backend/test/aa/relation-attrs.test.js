@@ -27,6 +27,8 @@ describe('V2: calls 운영·보안 속성', () => {
     ['unknown onFailure', (m) => { m.relations.rel_web_api.onFailure = 'crash'; }, 'relations.rel_web_api.onFailure'],
     ['unknown credential', (m) => { m.relations.rel_web_api.credential = 'password'; }, 'relations.rel_web_api.credential'],
     ['unknown dataClass', (m) => { m.relations.rel_web_api.dataClass = 'secret'; }, 'relations.rel_web_api.dataClass'],
+    ['unknown purpose', (m) => { m.relations.rel_web_api.purpose = '업무'; }, 'relations.rel_web_api.purpose'],
+    ['realizes with purpose', (m) => { m.relations.rel_rz_paas_be.purpose = 'data'; }, 'relations.rel_rz_paas_be.purpose'],
     ['realizes with credential', (m) => { m.relations.rel_rz_paas_be.credential = 'jwt-bearer'; }, 'relations.rel_rz_paas_be.credential'],
     ['realizes with timeout', (m) => { m.relations.rel_rz_paas_be.timeoutMs = 1000; }, 'relations.rel_rz_paas_be.timeoutMs'],
   ]) {
@@ -56,14 +58,16 @@ describe('의미 해시·Diff', () => {
     b.relations.rel_web_api.timeoutMs = 5000;
     delete b.relations.rel_api_db.retry;
     b.relations.rel_api_auth.credential = 'mtls';
+    b.relations.rel_web_auth.purpose = 'auth';
     const changes = diffModels({ model: a, snapshot: {} }, { model: b, snapshot: {} }).changes;
     const byId = Object.fromEntries(changes.map((c) => [c.relationId, c]));
     assert.deepEqual(byId.rel_web_api.fields, [{ path: 'timeoutMs', before: 3000, after: 5000 }]);
     assert.equal(byId.rel_web_api.security, undefined);
     assert.deepEqual(byId.rel_api_db.fields, [{ path: 'retry', before: { max: 1, backoff: 'fixed' }, after: null }]);
     assert.equal(byId.rel_api_auth.security, true);
+    assert.deepEqual(byId.rel_web_auth.fields, [{ path: 'purpose', before: null, after: 'auth' }]);
     const s = summarize({ model: a, snapshot: {} }, { model: b, snapshot: {} });
-    assert.equal(s.relationsModified, 3);
+    assert.equal(s.relationsModified, 4);
     assert.ok(hasSemanticChanges(s));
   });
 });

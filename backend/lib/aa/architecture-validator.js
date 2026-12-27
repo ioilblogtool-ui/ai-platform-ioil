@@ -42,11 +42,12 @@ const STRATEGY_MAX_BYTES = 64 * 1024;
 // Sprint 8 (REL-05·06): calls 운영·보안 속성. 수치는 Sprint 8에서 정한 제한 (03 §2.2)
 const TIMEOUT_MAX_MS = 600000;
 const RETRY_MAX = 10;
-const RELATION_ATTRS = ['timeoutMs', 'retry', 'onFailure', 'credential', 'dataClass'];
+const RELATION_ATTRS = ['timeoutMs', 'retry', 'onFailure', 'credential', 'dataClass', 'purpose'];
 const BACKOFFS = new Set(['none', 'fixed', 'exponential']);
 const ON_FAILURE = new Set(['propagate', 'fallback', 'queue_retry', 'ignore']);
 const CREDENTIALS = new Set(['none', 'session-cookie', 'jwt-bearer', 'api-key', 'service-role', 'mtls']);
 const DATA_CLASSES = new Set(['public', 'internal', 'personal', 'sensitive']);
+const PURPOSES = new Set(['business', 'data', 'auth']);   // 화면용 이름은 frontend/lib/aa/relation-purpose.ts
 
 function checkRelationAttrs(r, p, err) {
   const present = RELATION_ATTRS.filter((k) => r[k] !== undefined);
@@ -65,6 +66,7 @@ function checkRelationAttrs(r, p, err) {
   if (r.onFailure !== undefined && !ON_FAILURE.has(r.onFailure)) err('V2', `${p}.onFailure`, `실패 시 동작은 ${[...ON_FAILURE].join('/')} 중 하나여야 합니다.`);
   if (r.credential !== undefined && !CREDENTIALS.has(r.credential)) err('V2', `${p}.credential`, `자격증명 유형은 ${[...CREDENTIALS].join('/')} 중 하나여야 합니다.`);
   if (r.dataClass !== undefined && !DATA_CLASSES.has(r.dataClass)) err('V2', `${p}.dataClass`, `데이터 등급은 ${[...DATA_CLASSES].join('/')} 중 하나여야 합니다.`);
+  if (r.purpose !== undefined && !PURPOSES.has(r.purpose)) err('V2', `${p}.purpose`, `용도는 ${[...PURPOSES].join('/')} 중 하나여야 합니다.`);
 }
 
 // Sprint 8 (V14): API Flow 구조·한도 — Sprint 8에서 정한 제한 (03 §2.2)
