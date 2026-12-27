@@ -55,3 +55,27 @@ test('컴포넌트를 고르면 레이어를 옮겨도 짝이 선택되고, 연�
   // 보기만 했으므로 저장할 변경이 없다
   await expect(page.getByTestId('aa-save-state')).toHaveText('저장됨');
 });
+
+test('기타 AWS 서비스를 실행 위치로 연결하면 연결 현황에 나타나고 저장된다', async ({ page }) => {
+  test.setTimeout(120_000);   // 처음 여는 화면의 컴파일 시간까지
+  const name = `${TEST_PREFIX} aws service ${new Date().toISOString().slice(0, 19)}`;
+  await page.goto('/aa/projects');
+  await page.getByRole('button', { name: '새 프로젝트' }).first().click();
+  const dialog = page.getByRole('dialog', { name: '새 프로젝트' });
+  await dialog.getByTestId('aa-template-sample-migration').click();
+  await dialog.getByPlaceholder('예: AI Platform Reports').fill(name);
+  await dialog.getByRole('button', { name: '만들기' }).click();
+  await expect(page).toHaveURL(/\/aa\/projects\/[0-9a-f-]{36}\/architecture/, { timeout: 60_000 });
+  created = { id: page.url().match(/projects\/([0-9a-f-]{36})/)![1], name };
+
+  await page.getByTestId('aa-view-tab-aws').click();
+  await page.getByTestId('aa-palette-aws.service').click();
+  const target = page.getByTestId('aa-realizes').getByLabel('조회 DB 구현');
+  await target.check();
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByTestId('aa-save-state')).toHaveText('저장됨');
+
+  await page.reload();
+  await page.getByTestId('aa-coverage-open').click();
+  await expect(page.getByTestId('aa-coverage-dialog').getByRole('row', { name: /조회 DB/ })).toContainText('기타 AWS 서비스');
+});

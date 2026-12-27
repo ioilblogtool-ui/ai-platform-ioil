@@ -123,6 +123,14 @@ describe('AWS 구성도 타입 (사내망·계정·워커 노드)', () => {
     assert.deepEqual(validateModel(withInfra()).errors, []);
   });
 
+  it('기타 AWS 서비스(ElastiCache 등)도 구현 대상에 연결한다', () => {
+    const m = withInfra();
+    m.components.cmp_cache = { id: 'cmp_cache', type: 'aws.service', layer: 'aws', name: 'cache', properties: { service: 'ElastiCache' }, requirementIds: [], decisionIds: [] };
+    awsView(m).nodes.push({ id: 'nd_cache', kind: 'component', componentId: 'cmp_cache', position: { x: 0, y: 0 } });
+    m.relations.rel_cache = { id: 'rel_cache', type: 'realizes', from: 'cmp_cache', to: 'cmp_db', requirementIds: [] };
+    assert.deepEqual(validateModel(m).errors, []);
+  });
+
   it('목록에 없는 용도, 음수 대수, 워커 노드의 구현 대상 연결은 거부한다', () => {
     const wrong = [
       (m) => { m.components.cmp_account.properties.purpose = 'etc'; },
