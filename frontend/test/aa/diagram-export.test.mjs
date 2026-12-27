@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { arrow, exportFilename, safeScale, sceneToSvg, shapePath, xml } from '../../lib/aa/diagram-export.ts';
 import { buildScene, mix } from '../../lib/aa/diagram-scene.ts';
-import { buildPptx, connectorOf, siteOf, slideScale } from '../../lib/aa/pptx.ts';
+import { buildPptx, connectorOf, siteOf } from '../../lib/aa/pptx.ts';
+import { slideScale } from '../../lib/aa/slides.ts';
 import { crc32, zip } from '../../lib/aa/zip.ts';
 import { toFlow } from '../../lib/aa/graph-mapper.ts';
 import { edgeMarks } from '../../lib/aa/boundary.ts';
@@ -87,7 +88,7 @@ describe('도형 목록', () => {
     assert.ok(far.l.label.y < far.y && far.l.label.y + far.l.label.h > far.y);
   });
 
-  it('숨긴 레이어의 선은 넣지 않는다', () => assert.equal(scene(model(), { hiddenLayers: new Set(['api']) }).lines.length, 0));
+  it('숨긴 레이어의 선은 넣지 않는다', () => assert.equal(scene(model(), { hiddenLines: new Set(['api']) }).lines.length, 0));
 
   it('빈 View는 크기가 0이다', () => assert.deepEqual(scene({ ...model(), views: [{ id: 'view_logical', kind: 'logical', name: 'Logical', nodes: [], edges: [] }] }).bounds, { x: 0, y: 0, w: 0, h: 0 }));
 
@@ -128,6 +129,7 @@ describe('SVG', () => {
     assert.equal(shapePath('polyline', { points: '1 2 3 4' }), 'M1 2 3 4');
     assert.equal(shapePath('polygon', { points: '1 2 3 4' }), 'M1 2 3 4z');
     assert.equal(shapePath('path', { d: 'M0 0' }), 'M0 0');
+    assert.equal(shapePath('path', { d: 'm16 21 4-4-4-4' }), 'M0 0m16 21 4-4-4-4');
     assert.match(shapePath('circle', { cx: '12', cy: '12', r: '3' }), /^M9,12a3,3/);
     assert.equal(shapePath('rect', { x: '2', y: '2', width: '4', height: '5' }), 'M2,2h4v5h-4z');
     assert.match(shapePath('rect', { x: '2', y: '2', width: '20', height: '8', rx: '2' }), /^M4,2h16a2,2/);

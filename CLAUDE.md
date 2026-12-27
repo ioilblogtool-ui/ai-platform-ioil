@@ -258,6 +258,9 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 서버 표 넣기(Deployment 탭)는 붙여넣은 표를 브라우저에서만 읽어 새 배치안 하나로 만든다(`server-table.ts`, 저장은 store의 `applyImport`). 시스템·환경·역할·OS·미들웨어·DB·사양이 같은 서버를 VM 하나로 묶고 `count`를 더한다. 읽지 못한 줄은 이유와 함께 보이고, 서버 이름·IP는 고른 경우에만 설명에 적는다. 연결은 추측하지 않는다
 - Excel 목록 내보내기(Studio의 Excel)는 브라우저에서만 만든다. 시트 4개의 내용은 `inventory.ts`, 파일은 `xlsx.ts`(+`zip.ts`)다. 글자 칸은 모두 `inlineStr`로 넣어 수식이 되지 않게 한다. `xlsx.ts`를 고치면 실제 Excel에서 복구 경고 없이 열리는지 확인한다
 - 이미지·PPTX 내보내기(Studio의 이미지·PPT)는 브라우저에서만 만든다. `diagram-scene.ts`가 `toFlow` 결과를 도형 목록으로 바꾸고 `diagram-export.ts`(SVG·PNG)와 `pptx.ts`(+`zip.ts`)가 같은 목록을 그린다. 캔버스 노드의 모양을 바꾸면 `diagram-scene.ts`도 같이 고친다. 상자 색은 `palette-meta.ts`의 `containerLook()`, 선은 `edge-look.ts`를 캔버스와 함께 쓴다. PPTX의 관계는 상자에 붙은 연결선이고, 꺾임이 0·2·4번이 아니면 자유형이다. PPTX 구조를 고치면 실제 PowerPoint에서 복구 경고 없이 열리는지 확인한다
+  - 슬라이드 구성(표지·목록·범례·숨긴 용도 안내·쪽 번호)은 `slides.ts`의 `buildSlides()`가 정하고, `pptx.ts`와 창의 미리보기(`drawSlide`)가 같은 결과를 그린다. 범례는 그림에 실제로 쓰인 표시만 `Scene.legend`에 모은다. 선 모양이나 표시를 더하면 여기도 더한다
+  - 슬라이드 글자가 7pt보다 작아지면 `diagram-split.ts`가 전체 그림 뒤에 나눈 장을 붙인다. 노드 자리는 바꾸지 않고, 다른 장과 이어지는 관계는 글로 적는다
+- 연결선 용도(업무·데이터·인증)는 `calls` 관계의 `purpose`다. 비어 있으면 `relation-purpose.ts`가 양 끝의 유형·이름에서 어림하고 모델에 저장하지 않는다. 값 목록은 `architecture-validator.js`의 `PURPOSES`와 같아야 한다. 선 켜고 끄기(`LineFilterBar.tsx`)는 화면 상태이고, 용도와 운영 설계 레이어를 한 집합(`LineKey`)으로 다룬다
 - 설계 점검(Studio의 점검, `lib/aa/design-check.ts`)은 적힌 값에서 한 대뿐인 구성·인증·timeout·모델 대체 경로·배치 누락·요구사항 미대응을 찾는다. 저장·발행을 막지 않고 결과를 저장하지 않는다. 적힌 값이 문제면 `risk`, 값이 없어 모르면 `blank`로 나눈다. 모양 검사와 서버 경고(V11·V16·V19)는 `architecture-validator.js`에 두고 여기서 다시 만들지 않는다. '확인함'은 항목 id로 브라우저에만 남으므로 id를 바꾸지 않는다
 - API `backend/routes/aa/`. `/api/aa/projects/:projectId/*`는 `loadProject`가 소유권을 확인한다(없거나 남의 것 → 404). 하위 라우터는 `projects.js` 안에 붙인다
 - 검증·정규화·해시·Diff·내보내기는 `backend/lib/aa/`. 컴포넌트 타입 정의는 `type-registry.json` 한 곳 (`/api/aa/meta/types`가 같은 객체를 `no-cache`로 내보냄)

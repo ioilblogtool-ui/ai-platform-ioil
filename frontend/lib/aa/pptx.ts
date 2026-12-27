@@ -4,25 +4,16 @@ import { xml } from './diagram-export.ts';
 import { isBackdrop, type Scene, type SceneBox, type SceneIcon, type SceneLine, type SceneParagraph } from './diagram-scene.ts';
 import type { Rect } from './diagram-geometry';
 import type { Point } from './edge-routes';
+import { PAGE_NUMBER, sceneSpot, SLIDE, TITLE, TITLE_SIZE, type Slide, type SlideText } from './slides.ts';
 import { zip } from './zip.ts';
 
-export type Slide = { title: string; scene: Scene };
-export type PptxOptions = { background: string; text: string; iconPng: (name: string, color: string) => Uint8Array };
+export type PptxOptions = { background: string; text: string; /** 흐린 글자. 없으면 text */ muted?: string; iconPng: (name: string, color: string) => Uint8Array };
 
 const EMU = 9525;                 // 1px (96dpi)
-const SLIDE = { w: 1280, h: 720 };
-const TITLE = { x: 40, y: 24, w: 1200, h: 44 };
-const AREA = { x: 40, y: 84, w: 1200, h: 606 };
-const MAX_SCALE = 1.25;
 const FONT = '맑은 고딕';
 const NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
 const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
-
-/** 슬라이드에 맞추는 배율 */
-export const slideScale = ({ w, h }: { w: number; h: number }) => Math.min(MAX_SCALE, AREA.w / Math.max(w, 1), AREA.h / Math.max(h, 1));
-/** 슬라이드에서 가장 작은 글자(12px)의 크기(pt) */
-export const smallestPoint = (bounds: { w: number; h: number }) => 12 * 0.75 * slideScale(bounds);
 
 const near = (a: number, b: number) => Math.abs(a - b) < 0.6;
 /** 이 점이 상자의 어느 연결점인가 (사각형: 0 위, 1 왼쪽, 2 아래, 3 오른쪽) */
@@ -58,14 +49,10 @@ export function connectorOf(points: Point[]): Connector | null {
 const fill = (color: string, alpha = 1) => `<a:solidFill><a:srgbClr val="${color.slice(1).toUpperCase()}">${alpha < 1 ? `<a:alpha val="${Math.round(alpha * 100000)}"/>` : ''}</a:srgbClr></a:solidFill>`;
 const dashOf = (dash?: string) => (dash ? `<a:prstDash val="${Number(dash.split(' ')[0]) <= 2 ? 'sysDot' : 'sysDash'}"/>` : '');
 
-/** 슬라이드 한 장의 도형들. ids·media는 이 슬라이드 안에서만 쓴다 */
-function slideShapes({ scene }: Slide, options: PptxOptions, media: (icon: SceneIcon) => string): string {
-  const k = slideScale(scene.bounds), { bounds } = scene;
-  const ox = AREA.x + (AREA.w - bounds.w * k) / 2 - bounds.x * k, oy = AREA.y + (AREA.h - bounds.h * k) / 2 - bounds.y * k;
+/** 그림 하나의 도형들. next는 이 슬라이드 안에서 겹치지 않는 번호를 준다 */
+function sceneShapes(scene: Scene, { k, x: ox, y: oy }: { k: number; x: number; y: number }, next: () => number, media: (icon: SceneIcon) => string): string {
   const emu = (n: number) => Math.round(n * k * EMU);
   const xfrm = (r: Rect, attrs = '', tail = '') => `<a:xfrm${attrs}><a:off x="${Math.round((r.x * k + ox) * EMU)}" y="${Math.round((r.y * k + oy) * EMU)}"/><a:ext cx="${emu(r.w)}" cy="${emu(r.h)}"/>${tail}</a:xfrm>`;
-  let id = 2;
-  const next = () => ++id;
   const boxIds = new Map(scene.boxes.map((b) => [b.id, next()]));
   const rects = new Map(scene.boxes.map((b) => [b.id, b as Rect]));
 
@@ -127,6 +114,11 @@ function slideShapes({ scene }: Slide, options: PptxOptions, media: (icon: Scene
 
 const px = (r: Rect) => `<a:xfrm><a:off x="${r.x * EMU}" y="${r.y * EMU}"/><a:ext cx="${r.w * EMU}" cy="${r.h * EMU}"/></a:xfrm>`;
 const ROOT = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+/** 슬라이드에 바로 놓는 글 상자 (목록, 안내, 쪽 번호) */
+const textShape = (id: number, t: SlideText, options: PptxOptions, field = false) => {
+  const props = `<a:rPr lang="ko-KR" altLang="en-US" sz="${Math.round(t.size * 75)}"${t.bold ? ' b="1"' : ''} dirty="0">${fill(t.muted ? options.muted ?? options.text : options.text)}<a:latin typeface="${FONT}"/><a:ea typeface="${FONT}"/></a:rPr><a:t>${xml(t.text)}</a:t>`;
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${field ? '쪽 번호' : '글'}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${px(t)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="ctr"><a:noAutofit/></a:bodyPr><a:lstStyle/><a:p><a:pPr algn="${t.align === 'right' ? 'r' : 'l'}"/>${field ? `<a:fld id="{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}" type="slidenum">${props}</a:fld>` : `<a:r>${props}</a:r>`}</a:p></p:txBody></p:sp>`;
+};
 const titleShape = (geometry: string, content: string) => `<p:sp><p:nvSpPr><p:cNvPr id="2" name="제목"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr><p:spPr>${geometry}</p:spPr><p:txBody>${content}</p:txBody></p:sp>`;
 const rels = (items: { type: string; target: string }[]) => `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${items.map((r, i) => `<Relationship Id="rId${i + 1}" Type="${REL}/${r.type}" Target="${r.target}"/>`).join('')}</Relationships>`;
 
@@ -141,11 +133,13 @@ export function buildPptx(slides: Slide[], options: PptxOptions): Uint8Array<Arr
   const files: { name: string; data: Uint8Array | string }[] = [];
   const images = new Map<string, string>();
   const background = `<p:bg><p:bgPr>${fill(options.background)}<a:effectLst/></p:bgPr></p:bg>`;
-  const titleStyle = `<a:lvl1pPr algn="l"><a:defRPr sz="2000" b="1">${fill(options.text)}<a:latin typeface="${FONT}"/><a:ea typeface="${FONT}"/></a:defRPr></a:lvl1pPr>`;
+  const titleStyle = `<a:lvl1pPr algn="l"><a:defRPr sz="${Math.round(TITLE_SIZE * 75)}" b="1">${fill(options.text)}<a:latin typeface="${FONT}"/><a:ea typeface="${FONT}"/></a:defRPr></a:lvl1pPr>`;
 
   const slideFiles = slides.map((slide, i) => {
     const used: string[] = [];
-    const shapes = slideShapes(slide, options, (icon) => {
+    let id = 2;
+    const next = () => ++id;
+    const media = (icon: SceneIcon) => {
       const key = `${icon.name}|${icon.color}`;
       if (!images.has(key)) {
         const file = `icon${images.size + 1}.png`;
@@ -155,8 +149,15 @@ export function buildPptx(slides: Slide[], options: PptxOptions): Uint8Array<Arr
       const file = images.get(key)!;
       if (!used.includes(file)) used.push(file);
       return `rId${used.indexOf(file) + 2}`;
-    });
-    const title = titleShape('', `<a:bodyPr/><a:lstStyle/><a:p><a:r><a:rPr lang="ko-KR" altLang="en-US" dirty="0"/><a:t>${xml(slide.title)}</a:t></a:r></a:p>`);
+    };
+    const shapes = [
+      slide.scene ? sceneShapes(slide.scene, sceneSpot(slide.scene, slide.area), next, media) : '',
+      slide.legend ? sceneShapes(slide.legend.scene, { k: 1, x: slide.legend.x, y: slide.legend.y }, next, media) : '',
+      ...(slide.texts ?? []).map((t) => textShape(next(), t, options)),
+      slide.numbered ? textShape(next(), { ...PAGE_NUMBER, text: String(i + 1), muted: true, align: 'right' }, options, true) : '',
+    ].join('');
+    const at = slide.titleAt;
+    const title = titleShape(at ? px(at) : '', `<a:bodyPr${at ? ' anchor="b"' : ''}><a:normAutofit/></a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr lang="ko-KR" altLang="en-US"${at ? ` sz="${Math.round(at.size * 75)}"` : ''} dirty="0"/><a:t>${xml(slide.title)}</a:t></a:r></a:p>`);
     return [
       { name: `ppt/slides/slide${i + 1}.xml`, data: `${HEAD}<p:sld ${NS}><p:cSld>${background}<p:spTree>${ROOT}${title}${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>` },
       { name: `ppt/slides/_rels/slide${i + 1}.xml.rels`, data: rels([{ type: 'slideLayout', target: '../slideLayouts/slideLayout1.xml' }, ...used.map((f) => ({ type: 'image', target: `../media/${f}` }))]) },

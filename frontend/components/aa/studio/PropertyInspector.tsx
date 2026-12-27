@@ -6,8 +6,9 @@ import { StatusText } from '@/components/StatusBadge';
 import { DECISION_STATUS } from '@/lib/aa/decision-format';
 import MarkdownPreview from '@/components/MarkdownPreview';
 import { StudioNotes } from './StudioNotes';
-import type { Component, PropertyDef, Relation } from '@/lib/aa/architecture-types';
+import type { ArchitectureModel, Component, PropertyDef, Relation } from '@/lib/aa/architecture-types';
 import { OPS_RELATION_LABEL, OPS_RELATION_TYPES, isOpsRelationType, type OpsRelationType } from '@/lib/aa/ops-relations';
+import { PURPOSE_LABEL, purposeReader, RELATION_PURPOSES } from '@/lib/aa/relation-purpose';
 import { isAiSuggested } from '@/lib/aa/ai-suggestion';
 import StrategyForm from './StrategyForm';
 import { OPS_UI_ENABLED } from './palette-meta';
@@ -100,7 +101,7 @@ export default function PropertyInspector({ edits, onAssist }: { edits: Inspecto
       <strong>{from} <Icon name="arrow-right" /> {to}</strong>
       <div style={mono}>{relation.id}</div>
       <div style={muted}>관계 유형: {relation.type}</div>
-      {relation.type === 'calls' && <RelationEditor key={`${s.projectId}:${relation.id}`} relation={relation} edits={edits} />}
+      {relation.type === 'calls' && <RelationEditor key={`${s.projectId}:${relation.id}`} relation={relation} edits={edits} model={s.model!} />}
       {isOpsRelationType(relation.type) && <OpsRelationEditor key={`${s.projectId}:${relation.id}`} relation={relation} />}
     </>;
   } else if (view?.kind === 'deployment') {
@@ -334,8 +335,10 @@ function OpsRelationEditor({ relation }: { relation: Relation }) {
   );
 }
 
-function RelationEditor({ relation, edits }: { relation: Relation; edits: InspectorEdits }) {
+function RelationEditor({ relation, edits, model }: { relation: Relation; edits: InspectorEdits; model: ArchitectureModel }) {
   const update = useStudio((s) => s.updateRelationField);
+  const updateAttr = useStudio((s) => s.updateRelationAttr);
+  const guessed = purposeReader(model)({ ...relation, purpose: undefined })!;
   return (
     <div style={fields}>
       {([
@@ -347,6 +350,13 @@ function RelationEditor({ relation, edits }: { relation: Relation; edits: Inspec
           validate={(value) => relationFieldError(field, value)}
           onCommit={(value) => update(relation.id, field, value)} edits={edits} />
       ))}
+      <label style={{ display: 'grid', gap: 4 }}>
+        용도
+        <select data-testid="aa-relation-purpose" value={relation.purpose ?? ''} onChange={(e) => updateAttr(relation.id, 'purpose', e.target.value)} style={fieldStyle}>
+          <option value="">자동 ({PURPOSE_LABEL[guessed]})</option>
+          {RELATION_PURPOSES.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+        </select>
+      </label>
       <RelationAttrs relation={relation} edits={edits} />
       <RequirementLinks target="relations" id={relation.id} linked={relation.requirementIds} />
     </div>
