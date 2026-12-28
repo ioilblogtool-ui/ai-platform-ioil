@@ -38,6 +38,9 @@ import { transitionPlans } from '@/lib/aa/transition';
 import LayerCoverageModal from './LayerCoverageModal';
 import PatternModal from './PatternModal';
 import DesignCheckPanel from './DesignCheckPanel';
+import QuickFind from './QuickFind';
+import PresentMode from './PresentMode';
+import type { QuickAction, QuickItem } from '@/lib/aa/quick-find';
 import { relationEdge } from '@/lib/aa/design-check';
 import ExportImageModal from './ExportImageModal';
 import ExportExcelModal from './ExportExcelModal';
@@ -144,6 +147,10 @@ function Studio({ projectId }: { projectId: string }) {
   const closeDraft = useCallback(() => setDraftKind(null), []);
   const [assistFor, setAssistFor] = useState<string | null>(null);   // AI 제안을 받을 내부 구성의 주인
 
+  const [finding, setFinding] = useState(false);     // Ctrl+K 찾기
+  const [presenting, setPresenting] = useState(false);
+  const dialogOpen = Boolean(modal || importOpen || draftKind || assistFor || finding || presenting);
+
   const edits = useMemo(() => createInspectorEdits(), [projectId]);
   useEffect(() => {
     useStudio.getState().load(projectId);
@@ -184,8 +191,15 @@ function Studio({ projectId }: { projectId: string }) {
       const st = useStudio.getState();
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); saveWithInspector(); return; }
+      if (presenting) return;   // 발표 화면이 자기 키를 받는다
+      if (mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();   // 브라우저의 주소창 검색 대신
+        if (finding) setFinding(false);
+        else if (st.model && !st.pendingDelete && !dialogOpen) { edits.flush(); setFinding(true); }
+        return;
+      }
       if (st.pendingDelete) { if (e.key === 'Escape') st.cancelDelete(); return; }
-      if (isEditable(e.target) || modal || importOpen) return;
+      if (isEditable(e.target) || dialogOpen) return;
       const key = e.key.toLowerCase();
       if (mod && !e.altKey && (key === 'z' || key === 'y')) {
         e.preventDefault();
@@ -203,7 +217,7 @@ function Studio({ projectId }: { projectId: string }) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [fitView, saveWithInspector, edits, modal, importOpen, togglePalette]);
+  }, [fitView, saveWithInspector, edits, dialogOpen, finding, presenting, togglePalette]);
 
   // 저장 안 한 변경이 있으면 이탈 경고
   useEffect(() => {
@@ -340,6 +354,41 @@ function Studio({ projectId }: { projectId: string }) {
     }
   }, [getInternalNode]);
 
+  // 찾기 창의 기능 목록. 지금 쓸 수 없는 것은 넣지 않는다
+  const ready = Boolean(s.model) && !s.recovery && s.saveState !== 'loading';
+  const startPresenting = () => { edits.flush(); setFinding(false); setPresenting(true); };
+  const stopPresenting = useCallback(() => setPresenting(false), []);
+  const presentMarks = useMemo(() => ({ show: boundaryPrefs.show, baseViewId }), [boundaryPrefs.show, baseViewId]);
+  const open = (path: string) => () => router.push(`/aa/projects/${projectId}${path}`);
+  const showModal = (name: NonNullable<typeof modal>) => () => { setImportNotice(null); setModal(name); };
+  const commands: (QuickAction & { on: boolean; run: () => void })[] = [
+    { id: 'present', label: '발표 모드', words: '전체 화면 프레젠테이션', on: ready, run: startPresenting },
+    { id: 'check', label: '설계 점검', words: '검사', on: ready, run: () => { s.showImpact(null); useStudio.setState({ panel: 'canvas' }); setCheckOpen(true); } },
+    { id: 'pattern', label: '패턴 넣기', on: ready, run: showModal('pattern') },
+    { id: 'import', label: 'Mermaid 가져오기', on: ready && view?.kind === 'logical', run: () => { setImportNotice(null); setImportOpen(true); } },
+    { id: 'export', label: '내보내기 (검토 자료·Mermaid)', words: 'AI', on: ready, run: showModal('askai') },
+    { id: 'image', label: '이미지·PPT로 저장', words: 'png svg pptx 파워포인트 그림', on: ready && Boolean(view?.nodes.length), run: showModal('image') },
+    { id: 'excel', label: 'Excel 목록으로 저장', words: '엑셀 xlsx', on: ready, run: showModal('excel') },
+    { id: 'servers', label: '서버 표 넣기', words: '엑셀 붙여넣기', on: ready, run: showModal('servers') },
+    { id: 'coverage', label: '연결 현황', words: '실행 위치 배치', on: ready, run: showModal('coverage') },
+    { id: 'paste', label: '외부 AI 답변 붙여넣기', words: '리뷰', on: ready, run: showModal('paste') },
+    { id: 'publish', label: '버전 발행', on: ready && s.saveState !== 'saving' && s.saveState !== 'conflict', run: () => void openPublish() },
+    { id: 'requirements', label: '요구사항 화면', words: 'FR NFR', on: true, run: open('/requirements') },
+    { id: 'reviews', label: '리뷰 화면', on: true, run: open('/reviews') },
+    { id: 'decisions', label: '결정 기록 화면', words: 'ADR', on: true, run: open('/decisions') },
+    { id: 'versions', label: '버전 화면', words: '이력', on: true, run: open('/versions') },
+    { id: 'overview', label: '프로젝트 개요 화면', on: true, run: open('') },
+  ];
+  const pickFound = (item: QuickItem) => {
+    setFinding(false);
+    const st = useStudio.getState(), t = item.target;
+    if (t.type === 'node') st.focusNode(t.viewId, t.nodeId);
+    else if (t.type === 'relation') st.focusRelation(t.relationId);
+    else if (t.type === 'view') st.setView(t.viewId);
+    else if (t.type === 'flow') st.openFlows(t.flowId);
+    else commands.find((c) => c.id === t.id)?.run();
+  };
+
   if (s.loadError) {
     return (
       <div style={{ height: '100vh', display: 'grid', placeItems: 'center', background: 'var(--bg)', color: 'var(--text-secondary)' }}>
@@ -354,7 +403,7 @@ function Studio({ projectId }: { projectId: string }) {
   const label = SAVE_LABEL[s.saveState];
 
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--text)', fontFamily: 'var(--font-sans)', fontSize: 13 }}>
+    <div inert={presenting} style={{ height: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg)', color: 'var(--text)', fontFamily: 'var(--font-sans)', fontSize: 13 }}>
       {/* Toolbar */}
       <div style={{ height: 56, flexShrink: 0, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px', borderBottom: '1px solid var(--border)', background: 'var(--bg)' }}>
         <Link href="/aa/projects" title="프로젝트 목록" style={{ color: 'inherit', textDecoration: 'none' }}><ServiceBrand name="AA Workbench" /></Link>
@@ -366,6 +415,8 @@ function Studio({ projectId }: { projectId: string }) {
         <button aria-label="다시 실행" title="다시 실행 (Ctrl/⌘+Shift+Z)" className="ui-btn ui-btn-ghost ui-btn-icon" data-testid="aa-redo"
           disabled={!s.future.length || s.importing || s.reloading || !!s.recovery || !!s.pendingDelete}
           onClick={() => { edits.flush(); s.redo(); }}><Icon name="redo" /></button>
+        <button className="ui-btn ui-btn-ghost ui-btn-sm" data-testid="aa-find-open" title="컴포넌트·연결·화면·기능 찾기 (Ctrl/⌘+K)" disabled={!s.model}
+          onClick={() => { edits.flush(); setFinding(true); }}><Icon name="search" /> 찾기</button>
         <span style={{ fontSize: 12, color: 'var(--text-muted)' }} data-testid="aa-revision">Draft · rev {s.baseRevision || '–'}{s.baseVersion ? ` · base ${s.baseVersion.label}` : ''}</span>
         <div style={{ flex: 1 }} />
         {bytes > MODEL_WARN_BYTES && <span style={{ fontSize: 12, color: 'var(--warning)' }}>설계 크기 {Math.round(bytes / 1024)}KB (한도 1MB)</span>}
@@ -373,6 +424,7 @@ function Studio({ projectId }: { projectId: string }) {
           <span style={{ width: 8, height: 8, borderRadius: '50%', background: label.color }} />{label.text}
         </span>
         {s.saveMessage && s.saveState !== 'conflict' && <span data-testid="aa-save-message" role={s.saveState === 'error' ? 'alert' : undefined} style={{ fontSize: 12, color: s.saveState === 'error' ? 'var(--danger)' : 'var(--text-muted)' }}>{s.saveMessage}</span>}
+        <button onClick={startPresenting} disabled={!ready} className="ui-btn" data-testid="aa-present-open" title="전체 화면에서 구성도와 API Flow를 한 장씩 넘겨 보기">발표</button>
         <button onClick={() => void openPublish()} data-testid="aa-publish-open"
           disabled={!s.model || Boolean(s.recovery) || s.saveState === 'loading' || s.saveState === 'saving' || s.saveState === 'conflict'}
           title="저장된 Draft를 버전으로 발행 (저장 안 된 변경은 먼저 저장)" className="ui-btn">
@@ -533,7 +585,7 @@ function Studio({ projectId }: { projectId: string }) {
             {items.length === 0 && <div style={{ marginTop: 14, fontSize: 12, color: 'var(--text-muted)' }}>“{query}”와 맞는 타입이 없습니다</div>}
             <div style={{ marginTop: 14, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.7 }}>
               끌어다 놓거나 클릭해서 추가 · 오른쪽 점 → 왼쪽 점으로 연결 · Boundary 위에 놓으면 그룹에 들어감<br />
-              Delete 삭제 · Ctrl+D 복제 · Shift+클릭 다중 선택 · F 화면 맞춤 · Esc 선택 해제 · [ ] 패널 · Ctrl+S 저장
+              Ctrl+K 찾기 · Delete 삭제 · Ctrl+D 복제 · Shift+클릭 다중 선택 · F 화면 맞춤 · Esc 선택 해제 · [ ] 패널 · Ctrl+S 저장
             </div>
           </div>
         )}
@@ -580,6 +632,9 @@ function Studio({ projectId }: { projectId: string }) {
       </div>
       {s.model && <LayerStrip flush={() => edits.flush()} onOpenCoverage={() => setModal('coverage')} />}
 
+      {finding && s.model && <QuickFind model={s.model} viewId={s.viewId} registry={s.registry} actions={commands.filter((c) => c.on)} onPick={pickFound} onClose={() => setFinding(false)} />}
+      {presenting && s.model && <PresentMode projectName={s.projectName} model={s.model} startId={s.panel === 'flows' && s.selectedFlowId ? s.selectedFlowId : s.viewId} registry={s.registry}
+        level={display.level} marks={presentMarks} hiddenLines={shownHidden} onClose={stopPresenting} />}
       {s.pendingDelete && <DeleteDialog />}
       {importOpen && (
         <ImportMermaidModal

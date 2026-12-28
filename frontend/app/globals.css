@@ -206,6 +206,10 @@ body:has([data-theme]) { background: var(--bg); }
 .ui-nav:hover { background: var(--surface-raised); color: var(--text); }
 .ui-nav[aria-current="page"] { background: var(--surface-raised); color: var(--text); font-weight: 600; }
 .ui-nav[aria-current="page"] svg { color: var(--accent); }
+/* 찾기 창의 결과 줄 (role="option") */
+.ui-option { display: flex; align-items: center; gap: 12px; padding: 6px 10px; border-radius: 8px; cursor: pointer; }
+.ui-option[aria-selected="true"] { background: var(--surface-raised); }
+
 .ui-nav-icon { justify-content: center; width: 40px; height: 40px; padding: 0; }
 
 .ui-tab {
@@ -363,6 +367,7 @@ button.ui-row { background: none; }
 
 .react-flow__node .react-flow__handle { opacity: 0; }
 .react-flow__node:hover > * > .react-flow__handle, .react-flow__node.selected .react-flow__handle, .react-flow__handle.connectingto, .react-flow__handle.connectingfrom { opacity: 1; }
+.ui-present .react-flow__node .react-flow__handle { opacity: 0 !important; }   /* 발표 모드에서는 잇지 않는다 */
 
 /* ── 좁은 화면(720px 이하). 폭 기준은 Sidebar.tsx의 matchMedia와 같다 ── */
 @media (max-width: 720px) {
