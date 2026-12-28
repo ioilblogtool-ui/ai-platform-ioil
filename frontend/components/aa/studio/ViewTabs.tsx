@@ -20,7 +20,7 @@ const kinds: { kind: ManagedKind; label: string }[] = [
 
 type Mode = null | 'menu' | 'new' | 'dup' | 'rename' | 'delete' | 'detail-delete';
 
-export default function ViewTabs({ edits, right, onServerTable, onDraft, onCompare, onAssist }: { edits: InspectorEdits; right?: React.ReactNode; onServerTable?: () => void; onDraft?: (kind: ManagedKind) => void; onCompare?: () => void; onAssist?: (ownerId: string) => void }) {
+export default function ViewTabs({ edits, right, onServerTable, onDraft, onCompare, onTransition, onAssist }: { edits: InspectorEdits; right?: React.ReactNode; onServerTable?: () => void; onDraft?: (kind: ManagedKind) => void; onTransition?: () => void; onCompare?: () => void; onAssist?: (ownerId: string) => void }) {
   const s = useStudio();
   const [emptyKind, setEmptyKind] = useState<ManagedKind | null>(null);
   const [lastViews, setLastViews] = useState<Partial<Record<ManagedKind, string>>>({});
@@ -98,6 +98,8 @@ export default function ViewTabs({ edits, right, onServerTable, onDraft, onCompa
             onClick={() => { edits.flush(); close(); onServerTable(); }} data-testid="aa-server-table-open">서버 표 넣기</button>}
           {activeKind !== 'kubernetes' && onCompare && <button style={item} disabled={locked} title="배치안을 나란히 놓고 비교하고, 고른 이유를 결정 기록으로 남기기"
             onClick={() => { close(); onCompare(); }} data-testid="aa-plans-compare">대안 비교</button>}
+          {onTransition && <button style={item} disabled={locked} title="지금 구성과 목표 구성을 컴포넌트마다 짝지어 달라지는 것을 보기"
+            onClick={() => { close(); onTransition(); }} data-testid="aa-transition-open">AS-IS/TO-BE</button>}
           <button style={item} disabled={locked} aria-label={`${menuLabel} 관리`} aria-expanded={mode === 'menu'}
             onClick={() => { if (mode) close(); else open('menu'); }} data-testid="aa-view-menu"><Icon name="more" /></button>
           {activeKind === 'kubernetes' && (

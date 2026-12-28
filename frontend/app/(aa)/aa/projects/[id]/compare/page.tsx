@@ -2,7 +2,7 @@
 
 // Version Compare (Sprint 7 Step 4 · VER-06 · 05 §4).
 // 위: 비교 대상(from 버전 → to 버전 또는 Draft)과 [배치 포함] 토글. 왼쪽: 종류별 변경 목록. 오른쪽: View 선택 + 미니 캔버스
-// (to 기준, 새로 생긴 노드는 초록·바뀐 노드는 주황). to에서 지운 View는 from 모델로 그린다. 읽기 전용.
+// (to 기준, 새로 생긴 노드는 초록·바뀐 노드는 주황, 지운 노드와 선은 from 자리에 빨간 점선). to에서 지운 View는 from 모델로 그린다. 읽기 전용.
 import { Suspense, use, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Button from '@/components/Button';
@@ -12,7 +12,7 @@ import MiniCanvas from '@/components/aa/MiniCanvas';
 import { AaApiError, compareVersions, getAaProject, getDraft, getVersion, listVersions } from '@/lib/aa/architecture-api';
 import type { ArchitectureModel, CompareResult, VersionListItem } from '@/lib/aa/architecture-types';
 import { groupChanges, highlightNodes, onlyLayout, viewLabel, type Tone } from '@/lib/aa/compare-format';
-import { miniCanvasLayout } from '@/lib/aa/overview';
+import { miniCanvasLayout, withRemoved } from '@/lib/aa/overview';
 import { layoutNote, summaryParts } from '@/lib/aa/version-format';
 import Icon from '@/components/Icon';
 
@@ -98,7 +98,9 @@ function Compare({ id }: { id: string }) {
   const groups = useMemo(() => (result ? groupChanges(result.changes, [...(result.views.from ?? []), ...(result.views.to ?? [])]) : []), [result]);
   const current = allViews.find((v) => v.id === viewId) ?? allViews[0];
   const canvasModel = current?.removed ? models.from : models.to;
-  const layout = current ? miniCanvasLayout(canvasModel, current.id) : null;
+  const drawn = current ? miniCanvasLayout(canvasModel, current.id) : null;
+  // 두 모델을 모두 읽은 뒤에만 지운 것을 가린다
+  const { layout, removed } = current && !current.removed && models.from && models.to ? withRemoved(drawn, miniCanvasLayout(models.from, current.id)) : { layout: drawn, removed: undefined };
   const marks = current && !current.removed && result ? highlightNodes(result.changes, models.to, current.id) : { added: new Set<string>(), modified: new Set<string>() };
   const toLabel = result ? (result.to.type === 'draft' ? `Draft rev ${result.to.revision}` : result.to.label) : '';
 
@@ -181,12 +183,13 @@ function Compare({ id }: { id: string }) {
                 <span style={{ flex: 1 }} />
                 <span style={{ fontSize: 12, color: 'var(--success)' }}><Icon name="plus" size={12} /> 새로 생김</span>
                 <span style={{ fontSize: 12, color: 'var(--warning)' }}><Icon name="edit" size={12} /> 바뀜</span>
+                <span style={{ fontSize: 12, color: 'var(--danger)' }}><Icon name="x" size={12} /> 지움</span>
               </div>
               <div style={{ ...muted, fontSize: 12, marginTop: 6 }}>
-                {current?.removed ? `${toLabel}에서 지운 View입니다. ${result.from.label}의 모습을 보여줍니다.` : `${toLabel} 기준. 지운 항목은 왼쪽 목록에서 확인하세요.`}
+                {current?.removed ? `${toLabel}에서 지운 View입니다. ${result.from.label}의 모습을 보여줍니다.` : `${toLabel} 기준. 지운 것은 ${result.from.label}의 자리에 빨간 점선으로 보입니다.`}
               </div>
               <div style={{ marginTop: 10 }}>
-                {layout ? <MiniCanvas layout={layout} height={380} highlight={marks.added} modified={marks.modified} label={`${current ? viewLabel(current) : ''} 비교`} testId="aa-compare-canvas" />
+                {layout ? <MiniCanvas layout={layout} height={380} highlight={marks.added} modified={marks.modified} removed={removed} label={`${current ? viewLabel(current) : ''} 비교`} testId="aa-compare-canvas" />
                   : <span style={muted}>{canvasModel ? '이 View에 그린 노드가 없습니다.' : '구성도를 불러오는 중…'}</span>}
               </div>
             </Card>

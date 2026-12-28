@@ -281,6 +281,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
   - 원본은 비공개 버킷 `aa-intake`에 두고 백엔드가 만든 짧은 유효 시간의 주소로만 올리고 연다. 지울 때는 파일을 먼저 지운다. 자료 원문과 AI 응답은 로그에 남기지 않는다
   - 테스트는 가상 문서(`backend/test/fixtures/intake-*`, `intake-word-*`는 Word 2021에서 저장)로만 한다. 실제 고객 자료를 넣지 않는다
 - 결정 기록(ADR, `/aa/projects/[id]/decisions`): 비교표의 자동 칸은 `frontend/lib/aa/compare-plans.ts`가 설계에서 계산하고, 결정과 함께 글자로 저장한다. 나중에 설계를 고쳐도 판단 당시 값이 남고, 다르면 편집 화면이 다시 계산할지 묻는다. 길이 한도는 `backend/lib/aa/decision-rules.js`와 `compare-plans.ts` 두 곳에 있고 테스트가 견준다
+- AS-IS/TO-BE(`/aa/projects/[id]/transition`): 두 배치안을 Logical 컴포넌트 기준으로 `frontend/lib/aa/transition.ts`가 짝지어 계산하고 저장하지 않는다. 한쪽에만 적힌 값은 바뀐 것이 아니라 '적지 않음'이고, 위치(상자 이름)는 보여 주기만 한다. Excel은 `transitionSheets()`가 만든다. AI를 쓰지 않는다
 - 기술 현황(`/aa/tech`, `/api/aa/tech`): 활성 프로젝트의 Draft에서 제품·버전을 `backend/lib/aa/tech-stack.js`가 볼 때마다 읽는다. 저장하는 것은 사용자별 확인 기록 `aa_tech_lifecycles`(종료일·출처·확인한 날·판단·근거)뿐이다. 표시 규칙은 `frontend/lib/aa/tech-format.ts`
   - 제품 이름·버전을 끊는 단위·확인 항목은 `tech-catalog.json`에 둔다. 지원 종료일은 넣지 않는다. `aliases`는 글 안에서 찾고, 다른 제품 이름의 앞부분이기도 한 짧은 이름(Oracle, Spring)은 칸 전체가 그 이름일 때만 맞는 `whole`에 넣는다. 제품 `key`는 저장된 기록이 쓰므로 바꾸지 않는다
   - 출처와 확인한 날이 없으면 판단은 '확인 필요'로만 남는다(API와 DB 모두 검사). 기본 지원과 연장 지원(유료)을 섞지 않는다. 호환 여부는 판정하지 않고 확인할 항목만 보인다

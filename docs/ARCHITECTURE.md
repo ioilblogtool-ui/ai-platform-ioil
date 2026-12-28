@@ -34,7 +34,7 @@ ai-platform-ioil/
 │   │   ├── portal/                  ← /portal 통합 홈 (오늘 확인할 것 + 서비스 선택)
 │   │   ├── (my-ai)/                 ← 나만의 AI: /my-ai 홈, assets, budget, realestate, parenting, news, portfolio, health, career, learning, recruit(+settings), reports, setup
 │   │   ├── (aa)/                    ← AA Workbench
-│   │   │   ├── aa/projects/         ← /aa/projects (목록), [id]/ 개요·architecture(Studio, 전체 화면)·requirements·reviews·versions·compare
+│   │   │   ├── aa/projects/         ← /aa/projects (목록), [id]/ 개요·architecture(Studio, 전체 화면)·requirements·reviews·decisions·versions·compare·transition(AS-IS/TO-BE)
 │   │   │   └── aa/intakes/          ← 요구사항 자료: new(올리기), [id](분석·등록)
 │   │   ├── (casebook)/              ← Casebook: /casebook → cases, cases/[id], summary, improvements, versions, settings
 │   │   ├── auth/                    ← /auth (비밀번호 + 메일 인증번호 로그인. 공개 가입은 막혀 있다)
@@ -84,7 +84,7 @@ ai-platform-ioil/
 │   │   ├── portal.ts                ← 통합 홈 항목의 순서·문구·이동할 주소
 │   │   ├── content-status.ts, chat-models.ts ← 백엔드 규칙의 화면용 사본 (다르면 테스트 실패)
 │   │   ├── my-ai/, casebook/        ← 서비스별 계산·표시 규칙
-│   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수), pattern-ops(패턴 넣기), detail-suggest(AI 제안 넣기), auto-layout·edge-routes(자동 정렬·선 경로), diagram-scene·diagram-export·slides·diagram-split·pptx(이미지·PPTX 내보내기, 범례·표지·장 나누기), relation-purpose(연결선 용도), design-check(설계 점검), failure-impact(장애 영향), inventory·xlsx(Excel 목록), server-table(서버 표 → 배치안), draft-views(Logical → 배치 초안), layer-links, aws-capacity 등
+│   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수), pattern-ops(패턴 넣기), detail-suggest(AI 제안 넣기), auto-layout·edge-routes(자동 정렬·선 경로), diagram-scene·diagram-export·slides·diagram-split·pptx(이미지·PPTX 내보내기, 범례·표지·장 나누기), relation-purpose(연결선 용도), design-check(설계 점검), failure-impact(장애 영향), inventory·xlsx(Excel 목록), server-table(서버 표 → 배치안), draft-views(Logical → 배치 초안), transition(AS-IS/TO-BE 대응표), layer-links, aws-capacity 등
 │   │
 │   ├── test/                        ← 단위 테스트 (node:test, *.test.mjs). aa/, casebook/, my-ai/와 공통
 │   ├── e2e/                         ← 화면 테스트 (Playwright, 로컬 Supabase)
