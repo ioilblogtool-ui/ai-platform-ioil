@@ -105,7 +105,8 @@
             { "route": "/aa/projects/[id]/reviews", "name": "외부 AI 리뷰", "desc": "외부 AI에 물어본 답변을 저장하고 지적 사항을 뽑는다.", "status": "partial", "note": "지적 사항을 등록할 수는 있지만 모아 보거나 상태를 바꾸는 화면이 없다. API는 있다.", "source": "코드 분석 (화면에서 안 쓰는 findings API)" },
             { "route": "/aa/projects/[id]/decisions", "name": "결정 기록", "desc": "배치안을 나란히 비교하고, 고른 안과 이유를 남긴다. 새 결정이 이전 결정을 대체한다.", "status": "done" },
             { "route": "/aa/projects/[id]/versions", "name": "버전", "desc": "발행한 버전을 보고 되돌린다.", "status": "done" },
-            { "route": "/aa/projects/[id]/compare", "name": "버전 비교", "desc": "두 버전의 차이를 본다.", "status": "done" },
+            { "route": "/aa/projects/[id]/compare", "name": "버전 비교", "desc": "두 버전의 차이를 본다. 새로 생긴 것, 바뀐 것, 지운 것을 구성도에 표시한다.", "status": "done" },
+            { "route": "/aa/projects/[id]/transition", "name": "AS-IS / TO-BE", "desc": "두 배치안을 컴포넌트마다 짝지어 실행 방식·기술·실행 수·사양이 어떻게 달라지는지 보고 Excel로 내려받는다.", "status": "done" },
             { "route": "/aa/tech", "name": "기술 현황", "desc": "모든 설계의 제품·버전을 한 표로 모으고, 지원 종료일을 출처와 함께 기록한다.", "status": "done" }
           ]
         },

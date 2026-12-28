@@ -281,6 +281,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
   - 원본은 비공개 버킷 `aa-intake`에 두고 백엔드가 만든 짧은 유효 시간의 주소로만 올리고 연다. 지울 때는 파일을 먼저 지운다. 자료 원문과 AI 응답은 로그에 남기지 않는다
   - 테스트는 가상 문서(`backend/test/fixtures/intake-*`, `intake-word-*`는 Word 2021에서 저장)로만 한다. 실제 고객 자료를 넣지 않는다
 - 결정 기록(ADR, `/aa/projects/[id]/decisions`): 비교표의 자동 칸은 `frontend/lib/aa/compare-plans.ts`가 설계에서 계산하고, 결정과 함께 글자로 저장한다. 나중에 설계를 고쳐도 판단 당시 값이 남고, 다르면 편집 화면이 다시 계산할지 묻는다. 길이 한도는 `backend/lib/aa/decision-rules.js`와 `compare-plans.ts` 두 곳에 있고 테스트가 견준다
+- AS-IS/TO-BE(`/aa/projects/[id]/transition`): 두 배치안을 Logical 컴포넌트 기준으로 `frontend/lib/aa/transition.ts`가 짝지어 계산하고 저장하지 않는다. 한쪽에만 적힌 값은 바뀐 것이 아니라 '적지 않음'이고, 위치(상자 이름)는 보여 주기만 한다. Excel은 `transitionSheets()`가 만든다. AI를 쓰지 않는다
 - 기술 현황(`/aa/tech`, `/api/aa/tech`): 활성 프로젝트의 Draft에서 제품·버전을 `backend/lib/aa/tech-stack.js`가 볼 때마다 읽는다. 저장하는 것은 사용자별 확인 기록 `aa_tech_lifecycles`(종료일·출처·확인한 날·판단·근거)뿐이다. 표시 규칙은 `frontend/lib/aa/tech-format.ts`
   - 제품 이름·버전을 끊는 단위·확인 항목은 `tech-catalog.json`에 둔다. 지원 종료일은 넣지 않는다. `aliases`는 글 안에서 찾고, 다른 제품 이름의 앞부분이기도 한 짧은 이름(Oracle, Spring)은 칸 전체가 그 이름일 때만 맞는 `whole`에 넣는다. 제품 `key`는 저장된 기록이 쓰므로 바꾸지 않는다
   - 출처와 확인한 날이 없으면 판단은 '확인 필요'로만 남는다(API와 DB 모두 검사). 기본 지원과 연장 지원(유료)을 섞지 않는다. 호환 여부는 판정하지 않고 확인할 항목만 보인다
@@ -322,7 +323,8 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 단지와 전용면적을 등록하면 국토교통부 실거래가를 모아 추이를 보여 준다. AI를 쓰지 않는다. 같은 화면의 "관심 매물"(`realestate_watchlist`)은 직접 적는 별개 기능이다.
 - `backend/lib/realestate/`: `molit.js`(API 호출·해석), `complexes.js`(단지 구분), `collect.js`(수집·저장), `summary.js`(숫자 계산), `schedule.js`(매일 08:30 KST). API는 `routes/my-ai/apartments.js`, 화면은 `components/my-ai/apartments/`, 표시와 그래프 좌표는 `frontend/lib/my-ai/apartments.ts`
 - `MOLIT_API_KEY`가 없으면 수집과 단지 찾기를 끈다. 키가 요청 주소에 들어가므로 주소와 원래 오류 문구를 로그에 남기지 않는다. 하루 한도는 API마다 10,000회다
-- 전월세 자료에는 단지 일련번호가 없어 법정동·지번·이름으로 잇는다 (`belongsTo()`)
+- 매매와 전월세를 단지 일련번호로 잇는다. 전월세의 번호는 공개 명세에 없는 항목이라, 빠져 오면 법정동·지번·이름으로 잇는다 (`belongsTo()`)
+- 계약일·층·면적·금액이 모두 같은 전월세는 한 계약이 두 번 신고된 것으로 보고 한 건으로 센다 (`summary.js`의 `mergeRents()`). DB에는 받은 그대로 두고 읽을 때 합친다
 - 처음 등록하면 36개월, 이후 매일 최근 4개월(일요일 12개월)을 다시 받아 해제·정정을 반영한다. 한 달 자료를 끝까지 읽지 못하면 저장된 거래를 지우지 않는다. `first_seen_at`이 비어 있으면 처음 받은 과거 자료이고 "새 거래"로 세지 않는다
 - 시세 계산에서 해제된 거래와 갱신 전세 계약은 뺀다. 거래가 부족하면 숫자를 만들지 않고 "거래 부족"으로 둔다
 - 시·군·구 코드 `districts.json`은 `node scripts/realestate-districts.mjs`로 만든다. 행정구역이 바뀌면 다시 실행한다

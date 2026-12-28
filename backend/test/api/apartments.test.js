@@ -115,6 +115,18 @@ test('단지를 찾아 등록하고, 요약과 상세를 본다', async () => {
   assert.equal(trades().length, 1);
 });
 
+test('두 번 신고된 전월세는 저장은 그대로 하고 화면에는 한 건으로 보낸다', async () => {
+  seedWatch();
+  const rent = trade({ kind: 'jeonse', price: 400_000_000 });
+  months.rent = [rent, { ...rent }];
+  await run();
+  assert.equal(trades().length, 3);
+  const [watch] = (await send('get')).body.data.watches;
+  assert.equal(watch.summary.jeonseRatio.jeonses, 1);
+  const detail = (await send('get', `/${watch.id}`)).body.data;
+  assert.deepEqual([detail.trades.length, detail.monthly.at(-1).jeonses], [2, 1]);
+});
+
 test('인증키가 없으면 찾기와 수집만 막고 목록은 보인다', async () => {
   seedWatch();
   delete process.env.MOLIT_API_KEY;

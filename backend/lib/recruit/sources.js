@@ -127,6 +127,52 @@ const SOURCES = [
     },
     detail: null,
   },
+  {
+    key: 'hanwha', name: '한화그룹', page: 'https://www.hanwhain.com/portal/apply/recruit',
+    async list() {
+      const all = [];
+      let total = 0;
+      for (let page = 0; page < 10; page++) {
+        const d = await getHanwha('search-rcrt', { page, size: 100, langCd: 'ko' });
+        if (!Array.isArray(d.list)) throw new Error('목록 응답 형식이 바뀜');
+        total = d.totalCount;
+        all.push(...d.list);
+        if (!d.hasNext) break;
+        await sleep(PAGE_DELAY_MS);
+      }
+      return { total, items: all.map((x) => ({
+        externalId: String(x.rtSeq), company: x.sdNm.replace(/\(주\)/g, '').trim(), title: x.rtNm.replace(/\s+/g, ' ').trim(), category: '',
+        location: (x.tagList || []).map((g) => g.rttgNm).join(', '), employment: '', careerText: '',
+        deadline: x.rtAcptEndDttm ? x.rtAcptEndDttm.slice(0, 10).replaceAll('.', '-') : null, url: `https://www.hanwhain.com/portal/apply/recruit/detail?rtSeq=${x.rtSeq}`,
+      })) };
+    },
+    async detail(p) {
+      const { item } = await getHanwha('get-rcrt', { rtSeq: Number(p.externalId), hidnKey: null, langCd: 'ko' });
+      const lines = toLines(item.rtMdeCont); // 직접 꾸민 본문. 이미지뿐인 공고가 많다
+      for (const u of item.unitDt || []) if (u.ruDtlJob?.trim()) lines.push(`[${u.ruNm}]`, '담당업무', ...plain(u.ruDtlJob), ...(u.ruWorkpl ? [`근무지: ${plain(u.ruWorkpl).join(' ')}`] : []));
+      need(lines);
+      return item.rtExmQlf ? [...lines, '지원자격', ...plain(item.rtExmQlf)] : lines;
+    },
+  },
+  {
+    key: 'lotte', name: '롯데그룹', page: 'https://recruit.lotte.co.kr/apply/announcement',
+    async list() {
+      const html = await (await get('https://recruit.lotte.co.kr/apply/announcement')).text();
+      const total = toLines(html).map((l) => l.match(/^(?:선택됨)?전체 ?\((\d+)\)$/)?.[1]).find(Boolean);
+      if (!total) throw new Error('페이지 구조가 바뀜(전체 건수 없음)');
+      const items = html.split('<div class="job-card-group">').slice(1).flatMap((card) => {
+        const txt = (re) => toLines(card.match(re)?.[1]).join(' ');
+        const id = card.match(/href="\/apply\/announcement\/detail\/(\d+)"/)?.[1];
+        const end = txt(/class="date">([\s\S]*?)<\/p>/).match(/~\s*(\d{4})\.(\d{2})\.(\d{2})/);
+        return id ? [{
+          externalId: id, company: txt(/class="cmp-name">([\s\S]*?)<\/div>/), title: txt(/class="card-tit">([\s\S]*?)<\/div>/), category: '', location: '', employment: '',
+          careerText: txt(/class="ico-bage-anncmtype">([\s\S]*?)<\/span>/), deadline: end ? end.slice(1).join('-') : null, url: `https://recruit.lotte.co.kr/apply/announcement/detail/${id}`,
+        }] : [];
+      });
+      return { total: +total, emptyOk: total === '0', items };
+    },
+    async detail(p) { return need(between(toLines(jobTables(await (await get(p.url)).text())), /^접수중/, /^관련 채용공고/)); },
+  },
   // 같은 채용 시스템(recruiter.co.kr)의 공개 API. 로그인 없이 응답하는 회사만 넣는다
   recruiter('hi', '현대해상', 'hi.recruiter.co.kr'),
   recruiter('kbinsure', 'KB손해보험', 'kbinsure.recruiter.co.kr'),
@@ -169,6 +215,37 @@ const SOURCES = [
   },
   toss(),
 ];
+
+/** 한화인 화면이 로그인 없이 부르는 공개 API */
+async function getHanwha(path, body) {
+  const j = await (await get(`https://hwadm.hanwhain.com/new-backend/portal/api/rcRecruit/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })).json();
+  if (!j.success || !j.data) throw new Error('응답 실패');
+  return j.data;
+}
+
+/** 모집부문 표(직무·주요업무·자격요건·근무지)를 칸 제목 → 내용 순서로 푼다. 그대로 두면 칸 제목이 한데 모여 업무와 자격이 섞인다 */
+function jobTables(html) {
+  return html.replace(/<table\b(?:(?!<table\b)[\s\S])*?<\/table>/gi, (table) => {
+    const grid = [];
+    [...table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].forEach(([, tr], y) => {
+      grid[y] ||= [];
+      let x = 0;
+      for (const [, attrs, cell] of tr.matchAll(/<t[hd]\b([^>]*)>([\s\S]*?)<\/t[hd]>/gi)) {
+        const span = (name) => Math.min(50, +(attrs.match(new RegExp(`${name}="?(\\d+)`, 'i'))?.[1] || 1) || 1);
+        while (grid[y][x]) x++;
+        for (let dy = 0; dy < span('rowspan'); dy++) for (let dx = 0; dx < span('colspan'); dx++) (grid[y + dy] ||= [])[x + dx] = { cell, first: !dy && !dx };
+      }
+    });
+    const heads = (grid[0] || []).map((c) => toLines(c?.cell).join(' '));
+    if (!heads.some((h) => /업무/.test(h)) || !heads.some((h) => /자격/.test(h))) return table;
+    return grid.slice(1).map((row) => heads.map((h, x) => {
+      const c = row[x];
+      if (!c?.first) return '';
+      if (/근무지|location/i.test(h)) return `<p>근무지: ${toLines(c.cell).join(' ')}</p>`;
+      return `<p>${/자격/.test(h) ? '자격요건' : /업무/.test(h) ? '주요업무' : '기타 안내'}</p><p>${c.cell}</p>`;
+    }).join('')).join('');
+  });
+}
 
 // 토스 채용 화면이 쓰는 공개 목록. 계열사(토스뱅크·토스증권 등) 공고와 본문이 한 응답에 모두 들어 있다
 const TOSS = { employment: 4112432003, company: 4169410003, category: 51060902003, subCategory: 51382465003, body: 4155730003, hidden: 5038345003, deadline: 11431213003 };
@@ -273,4 +350,4 @@ function recruiter(key, name, host) {
   };
 }
 
-module.exports = { SOURCES, sleep, enDate, companyIn, tossLines };
+module.exports = { SOURCES, sleep, enDate, companyIn, tossLines, jobTables };

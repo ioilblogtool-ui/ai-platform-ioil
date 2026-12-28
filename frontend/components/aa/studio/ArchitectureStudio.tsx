@@ -34,6 +34,7 @@ import ContainerNode from './ContainerNode';
 import ViewTabs from './ViewTabs';
 import LayerStrip, { RUN_LAYERS } from './LayerStrip';
 import { comparablePlans, defaultPair } from '@/lib/aa/compare-plans';
+import { transitionPlans } from '@/lib/aa/transition';
 import LayerCoverageModal from './LayerCoverageModal';
 import PatternModal from './PatternModal';
 import DesignCheckPanel from './DesignCheckPanel';
@@ -163,11 +164,11 @@ function Studio({ projectId }: { projectId: string }) {
   }, [edits]);
 
   // 비교 화면은 저장된 Draft를 읽으므로 먼저 저장한다
-  const openCompare = useCallback(async () => {
+  const openCompare = useCallback(async (screen: 'decisions' | 'transition') => {
     edits.flush();
     if (['dirty', 'error'].includes(useStudio.getState().saveState)) await useStudio.getState().save();
     const st = useStudio.getState();
-    if (st.model && st.saveState === 'saved' && !st.recovery) router.push(`/aa/projects/${projectId}/decisions?compare=${defaultPair(st.model, st.viewId, RUN_LAYERS).join(',')}`);
+    if (st.model && st.saveState === 'saved' && !st.recovery) router.push(`/aa/projects/${projectId}/${screen === 'decisions' ? `decisions?compare=${defaultPair(st.model, st.viewId, RUN_LAYERS).join(',')}` : `transition?view=${encodeURIComponent(st.viewId)}`}`);
     else setImportNotice('저장이 끝나지 않아 비교 화면을 열지 않았습니다. 저장 상태를 확인하세요.');
   }, [edits, projectId, router]);
 
@@ -383,7 +384,7 @@ function Studio({ projectId }: { projectId: string }) {
         </button>
         <SwitchService className="ui-btn ui-btn-ghost ui-btn-icon" compact />
       </div>
-      <ViewTabs edits={edits} onAssist={ASSIST_ENABLED ? setAssistFor : undefined} onServerTable={() => setModal('servers')} onDraft={openDraft} onCompare={s.model && comparablePlans(s.model, RUN_LAYERS).length > 1 ? () => void openCompare() : undefined} right={<>
+      <ViewTabs edits={edits} onAssist={ASSIST_ENABLED ? setAssistFor : undefined} onServerTable={() => setModal('servers')} onDraft={openDraft} onCompare={s.model && comparablePlans(s.model, RUN_LAYERS).length > 1 ? () => void openCompare('decisions') : undefined} onTransition={s.model && transitionPlans(s.model, RUN_LAYERS).length > 1 ? () => void openCompare('transition') : undefined} right={<>
         <button onClick={togglePalette} title="팔레트 접기·펴기 ([)" aria-label="팔레트 접기·펴기" className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon"><Icon name="panel-left" /></button>
         <button onClick={() => router.push(`/aa/projects/${projectId}`)} className="ui-btn ui-btn-ghost ui-btn-sm">
           개요
