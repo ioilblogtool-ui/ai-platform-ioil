@@ -10,8 +10,11 @@ import { countDays, withinDays } from '@/lib/my-ai/recent-days';
 
 const emptyForm = () => ({ subject: '', goal: '', study_min: '', progress: '', memo: '', recorded_at: localDateString() });
 
+const PAGE = 14; // 처음에 보이는 기록 수, '더 보기'로 늘어나는 수
+
 export default function LearningPage() {
   const [records, setRecords]     = useState<ModuleRecord[]>([]);
+  const [shown, setShown]         = useState(PAGE);
   const [report, setReport]       = useState<AiReport | null>(null);
   const [reportContent, setReportContent] = useState('');
   const [loading, setLoading]     = useState(true);
@@ -98,7 +101,7 @@ export default function LearningPage() {
         {/* 학습 기록 */}
         <div style={s.card}>
           <div style={s.cardTitle}>학습 기록<span style={s.cardAction} {...clickable(() => { setForm(emptyForm()); setFormError(''); setModalOpen(true); })}>+ 추가</span></div>
-          {records.length === 0 ? <div style={s.empty}>오늘의 학습을 기록해보세요.</div> : records.slice(0, 14).map(rec => {
+          {records.length === 0 ? <div style={s.empty}>오늘의 학습을 기록해보세요.</div> : records.slice(0, shown).map(rec => {
             const d = rec.data;
             const hrs = Math.floor(Number(d.study_min) / 60);
             const mins = Number(d.study_min) % 60;
@@ -119,6 +122,7 @@ export default function LearningPage() {
               </div>
             );
           })}
+          {records.length > shown && <div style={s.more}><button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" onClick={() => setShown(shown + PAGE)}>이전 기록 더 보기 ({records.length - shown}개 남음)</button></div>}
         </div>
 
         {/* AI 리포트 */}
@@ -179,6 +183,7 @@ const s: Record<string, React.CSSProperties> = {
   rowMeta: { display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-muted)', marginTop: 3, flexWrap: 'wrap' as const },
   timeChip: { color: 'var(--text)', background: 'var(--surface-raised)', padding: '1px 6px', borderRadius: 4, fontWeight: 600, fontSize: 12 },
   rowDetail: { fontSize: 12, color: 'var(--text-muted)', marginTop: 3 },
+  more: { paddingTop: 12, textAlign: 'center' },
   delBtn: { fontSize: 16, color: 'var(--text-muted)', cursor: 'pointer', flexShrink: 0 },
   reportDate: { fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 },
   reportPreview: { background: 'var(--bg)', borderRadius: 8, padding: '14px', fontSize: 13, lineHeight: 1.85, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' as const },
