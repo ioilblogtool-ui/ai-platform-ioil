@@ -11,7 +11,7 @@ beforeEach(resetDb);
 
 test('이력이 없으면 빈 목록을 준다', async () => {
   const res = await http('get', URL).set(auth(USERS.A));
-  assert.deepEqual(res.body.data, { profile: { headline: '', goal: '' }, employments: [], projects: [], credentials: [] });
+  assert.deepEqual(res.body.data, { profile: { headline: '', goal: '', stages: [], stage: '' }, employments: [], projects: [], credentials: [], goals: [] });
 });
 
 test('회사와 프로젝트를 만들고 고치고 지운다', async () => {
@@ -28,6 +28,28 @@ test('회사와 프로젝트를 만들고 고치고 지운다', async () => {
   assert.equal((await send('delete', `/projects/${p.body.data.id}`)).status, 200);
   assert.equal((await send('delete', `/projects/${p.body.data.id}`)).status, 404);
   assert.equal((await send('patch', '/projects/not-a-uuid', { name: '이름' })).status, 404);
+});
+
+test('프로젝트에 의사결정과 근거를 적고, 내부 주소는 거절한다', async () => {
+  const e = (await send('post', '/employments', company())).body.data;
+  const p = (await send('post', '/projects', { employment_id: e.id, name: '하나', start_month: '2020-01' })).body.data;
+  const decisions = [{ title: '메시지 큐', options: 'A, B', choice: 'A', reason: '순서 보장', result: '' }];
+  const saved = await send('patch', `/projects/${p.id}`, { decisions, evidence: ['설계서 v1'], basis: 'guess' });
+  assert.deepEqual([saved.status, saved.body.data.decisions, saved.body.data.evidence, saved.body.data.basis], [200, decisions, ['설계서 v1'], 'guess']);
+  const refused = await send('patch', `/projects/${p.id}`, { evidence: ['https://wiki.example.com/1'] });
+  assert.equal(refused.status, 400);
+  assert.match(refused.body.error, /인터넷 주소/);
+  assert.deepEqual(supabase.rows('career_projects')[0].evidence, ['설계서 v1']);
+});
+
+test('목표를 만들고 끝냄으로 바꾸고 지운다', async () => {
+  const goal = await send('post', '/goals', { title: '자격증', due_month: '2027-03', user_id: USERS.B.id });
+  assert.equal(goal.status, 201, JSON.stringify(goal.body));
+  assert.equal(supabase.rows('career_goals')[0].user_id, USERS.A.id);
+  const done = await send('patch', `/goals/${goal.body.data.id}`, { status: 'done' });
+  assert.deepEqual([done.status, done.body.data.status, done.body.data.due_month], [200, 'done', '2027-03']);
+  assert.equal((await send('patch', `/goals/${goal.body.data.id}`, { status: 'later' })).status, 400);
+  assert.equal((await send('delete', `/goals/${goal.body.data.id}`)).status, 200);
 });
 
 test('프로젝트를 다른 회사로 옮긴다', async () => {

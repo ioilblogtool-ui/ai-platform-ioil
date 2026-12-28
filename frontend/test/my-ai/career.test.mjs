@@ -1,7 +1,7 @@
 // 커리어 이력: 기간 계산, Markdown 읽기와 내보내기. 회사·프로젝트는 모두 가상이다
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { countMonths, gaps, linesOf, showMonths, showPeriod, techsOf, timeline } from '../../lib/my-ai/career.ts';
+import { countMonths, coverage, gaps, isLate, linesOf, mainTechs, missingOf, showMonths, showPeriod, sortGoals, techsOf, timeline } from '../../lib/my-ai/career.ts';
 import { careerMarkdown, compareImport, leakedNames, parseCareer, readPeriod } from '../../lib/my-ai/career-markdown.ts';
 
 const SAMPLE = `# 경력기술서
@@ -64,7 +64,7 @@ const parsed = parseCareer(SAMPLE);
 const career = (p = parsed) => {
   const employments = p.employments.map(({ projects: _p, ...e }, i) => ({ ...e, id: `e${i}` }));
   return {
-    profile: { headline: '', goal: '' }, employments,
+    profile: { headline: '', goal: '', stages: [], stage: '' }, goals: [], employments,
     projects: p.employments.flatMap((e, i) => e.projects.map((x, j) => ({ ...x, id: `p${i}${j}`, employment_id: `e${i}` }))),
     credentials: p.credentials.map((c, i) => ({ ...c, id: `c${i}` })),
   };
@@ -138,6 +138,31 @@ describe('있는 이력과 견주기', () => {
 });
 
 describe('내보내기', () => {
+  const detailed = () => {
+    const mine = career();
+    Object.assign(mine.projects[0], {
+      category: '구축', scope: '설계 전부 / 개발 일부', own_techs: ['Kafka(발행, 소비)'],
+      decisions: [{ title: '메시지 큐', options: 'A / B', choice: 'A', reason: '이유: 순서 보장', result: '' }, { title: '저장소', options: '', choice: '', reason: '', result: '역할: 분리' }],
+      problems: [{ title: '배치 지연', action: '묶음 처리', result: '30분 → 10분' }],
+      evidence: ['설계서 v1.2', '부하 시험 결과표'], retro: '먼저 재고 나서 고친다', interview: [{ question: '왜 A였나요?', answer: '순서가 중요했다' }, { question: '다시 한다면?', answer: '' }],
+    });
+    return mine;
+  };
+  it('의사결정·문제 해결·근거도 내보냈다 다시 읽으면 같다', () => {
+    const again = parseCareer(careerMarkdown(detailed(), { open: false }));
+    assert.deepEqual(again.skipped, []);
+    const { id: _id, employment_id: _e, ...want } = detailed().projects[0];
+    assert.deepEqual(again.employments[0].projects.find((p) => p.name === want.name), want);
+  });
+  it('공개용에는 의사결정과 문제 해결만 싣고 근거·회고·면접 준비는 뺀다', () => {
+    const text = careerMarkdown(detailed());
+    assert.match(text, /\*\*기술적 의사결정\*\*\n- 정한 것: 메시지 큐\n  - 대안: A \/ B/);
+    for (const hidden of ['설계서', '먼저 재고', '왜 A였나요']) assert.ok(!text.includes(hidden), hidden);
+  });
+  it('굵게 쓰지 않은 "문제 해결:"은 하던 칸에 둔다', () => {
+    const [e] = parseCareer('### 가상상점 (2020.01 ~ 2020.02)\n#### 하나 (2020.01 ~ 2020.02)\n**담당 업무**\n- 문제 해결: 배치 지연').employments;
+    assert.deepEqual([e.projects[0].duties, e.projects[0].problems], [['문제 해결: 배치 지연'], []]);
+  });
   it('내보낸 글을 다시 읽으면 같은 이력이 된다', () => {
     const mine = career();
     mine.projects[0].public_name = '유통사 주문 개편';
@@ -166,9 +191,27 @@ describe('표시', () => {
   it('채울 것을 알린다', () => {
     const mine = career();
     mine.employments[0].basis = 'check';
+    mine.projects[0].basis = 'guess';
     mine.employments[1].end_month = null;
-    assert.deepEqual(gaps(mine), ['확인 필요로 표시한 항목 1개', '재직 중인 회사가 2곳 — 퇴사 월을 확인하세요', '성과를 적지 않은 프로젝트 3개']);
+    assert.deepEqual(gaps(mine), ['확인 필요로 표시한 항목 1개', '추정으로 표시한 항목 1개', '재직 중인 회사가 2곳 — 퇴사 월을 확인하세요']);
     assert.deepEqual(gaps({ profile: {}, employments: [], projects: [], credentials: [] }), []);
+  });
+  it('프로젝트마다 비어 있는 것과 전체 현황을 센다', () => {
+    const { projects } = career();
+    const found = Object.fromEntries(coverage(projects).map((c) => [c.key, `${c.done}/${c.total}`]));
+    assert.deepEqual([found.outcomes, found.numbers, found.techs, found.decisions], ['1/4', '1/4', '3/4', '0/4']);
+    assert.deepEqual(missingOf(projects[0]).map((m) => m.key), ['role', 'decisions', 'problems', 'evidence']);
+    assert.deepEqual(missingOf({ ...projects[0], outcomes: ['빨라짐'] }).map((m) => m.key).includes('numbers'), true);
+  });
+  it('자주 쓴 기술보다 직접 설계한 기술을 앞에 둔다', () => {
+    const p = (techs, own_techs = []) => ({ techs, own_techs });
+    assert.deepEqual(mainTechs([p(['Java', 'Redis']), p(['Java']), p(['Kafka'], ['Kafka'])], 2), ['Kafka', 'Java']);
+    assert.deepEqual(mainTechs([]), []);
+  });
+  it('목표는 기한이 가까운 것부터, 달성한 것은 뒤에 둔다', () => {
+    const g = (title, due_month, status = 'planned') => ({ id: title, title, due_month, status, note: '' });
+    assert.deepEqual(sortGoals([g('끝', '2026-01', 'done'), g('중장기', null), g('여름', '2027-06'), g('봄', '2027-03')]).map((x) => x.title), ['봄', '여름', '중장기', '끝']);
+    assert.deepEqual([g('a', '2026-11'), g('b', '2026-12'), g('c', '2026-11', 'done'), g('d', null)].map((x) => isLate(x, '2026-12-28')), [true, false, false, false]);
   });
   it('여러 줄과 쉼표를 나눈다', () => {
     assert.deepEqual(linesOf('- 하나\n\n 둘 \n* 셋'), ['하나', '둘', '셋']);

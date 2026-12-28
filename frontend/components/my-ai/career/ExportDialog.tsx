@@ -34,7 +34,7 @@ export default function ExportDialog({ career, onClose }: { career: Career; onCl
       </fieldset>
       {leaked.length > 0 && <div role="alert" style={{ fontSize: 13, lineHeight: '20px', color: 'var(--warning)' }}>공개용 이름을 정했지만 글에 본래 이름이 남아 있습니다: {leaked.join(', ')}</div>}
       <textarea className="ui-input" aria-label="내보낼 글" readOnly value={text} rows={18} style={{ height: 'auto', padding: '8px 12px', fontFamily: 'monospace', fontSize: 12, lineHeight: '18px', resize: 'vertical' }} />
-      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>연락처·커리어 목표·메모는 넣지 않습니다. 고객사 이름은 공개용 이름을 적은 프로젝트에서만 바뀝니다.</div>
+      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>연락처·커리어 목표·메모는 넣지 않습니다. 근거·회고·면접 준비는 본래 이름으로 내보낼 때만 넣습니다. 고객사 이름은 공개용 이름을 적은 프로젝트에서만 바뀝니다.</div>
     </Dialog>
   );
 }
