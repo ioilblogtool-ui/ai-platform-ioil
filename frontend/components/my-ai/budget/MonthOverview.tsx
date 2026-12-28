@@ -4,6 +4,7 @@
 import Icon from '@/components/Icon';
 import type { BudgetInsight, BudgetOverview, CategoryBudgetStatus } from '@/lib/api';
 import { compactWon } from '@/lib/my-ai/budget-plan';
+import CategoryDot from './CategoryDot';
 import { st } from './style';
 
 const TONE: Record<BudgetInsight['tone'], { icon: string; color: string }> = {
@@ -90,7 +91,7 @@ export function CategoryBudgets({ categories, onSetBudget }: { categories: Categ
         return (
           <div key={c.category} style={{ marginBottom: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', fontSize: 12, marginBottom: 4 }}>
-              <span style={{ color: 'var(--text)' }}>{c.category}{c.source === 'fixed' && <span style={{ color: 'var(--text-muted)' }}> · 고정비 기준</span>}</span>
+              <span style={{ color: 'var(--text)' }}><CategoryDot category={c.category} />{c.category}{c.source === 'fixed' && <span style={{ color: 'var(--text-muted)' }}> · 고정비 기준</span>}</span>
               <span style={{ color: over ? 'var(--danger)' : 'var(--text-muted)', fontWeight: over ? 600 : 400 }}>
                 {compactWon(c.spent)}{c.budget === null ? ' · 예산 없음' : ` / ${compactWon(c.budget)}${rate === null ? '' : ` · ${Math.round(rate)}%`}${over ? ` · ${compactWon(c.spent - c.budget)} 초과` : ''}`}
               </span>

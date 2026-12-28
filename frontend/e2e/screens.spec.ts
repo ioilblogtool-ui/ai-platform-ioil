@@ -258,6 +258,37 @@ test('가계부: 달을 빠르게 옮기면 먼저 부른 달의 늦은 응답�
   await expect(page.getByText('지금 달 내역')).toBeVisible();
 });
 
+test('가계부: 카테고리는 달과 금액 순위가 바뀌어도 같은 색이고 모두 보인다', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T03:00:00Z'));
+  const names = ['주거', '식비', '보험료', '생활비', '개인활동', '교통비', '문화·여가', '통신비', '의료', '교육', '쇼핑', '기타'];
+  await mockApi(page, {
+    'GET /api/my-ai/modules': () => ({ data: [{ module_key: 'budget', is_active: true }] }),
+    'GET /api/my-ai/budget': ({ query }) => {
+      const order = query.get('month') === '12' ? names : [...names].reverse();
+      const data = order.map((category, i) => ({ id: category, record_type: 'expense', category, amount: (12 - i) * 100_000, memo: `가상 ${category}`, recorded_at: '2026-12-01' }));
+      return { data, summary: { income: 0, expense: 7_800_000, balance: -7_800_000 } };
+    },
+    'GET /api/my-ai/budget/compare': () => ({ prev: { income: 0, expense: 0, balance: 0 }, lastYear: { income: 0, expense: 0, balance: 0 } }),
+    'GET /api/my-ai/reports': () => ({ data: [] }),
+    'GET /api/my-ai/budget/overview': () => ({ data: {
+      target: null, provisional: true, insights: [], trend: [{ month: '2026-12', income: 0, expense: 7_800_000, balance: -7_800_000 }],
+      composition: { income: 0, expense: 7_800_000, fixed: 0, variable: 7_800_000, saving: -7_800_000 },
+      categories: names.map((category, i) => ({ category, spent: (12 - i) * 100_000, budget: i % 3 ? 500_000 : null, source: i % 3 ? 'set' : null })),
+    } }),
+  });
+  await page.goto('/my-ai/budget');
+  const card = page.getByRole('region', { name: '카테고리별 지출' });
+  const colorOf = (name: string) => card.getByText(name, { exact: true }).locator('span').evaluate((el) => getComputedStyle(el).backgroundColor);
+  for (const name of names) await expect(card.getByText(name, { exact: true })).toBeVisible();
+  await expect(card.locator('svg path')).toHaveCount(names.length);
+  const december = await Promise.all(names.map(colorOf));
+  expect(new Set(december).size).toBe(names.length);
+  await page.getByRole('button', { name: '‹' }).click();
+  await expect(card.getByText('15.4% · 120만')).toBeVisible();
+  await expect(card.getByText('기타', { exact: true }).locator('xpath=..')).toContainText('120만');
+  expect(await Promise.all(names.map(colorOf))).toEqual(december);
+});
+
 test('가계부: 저축 목표·핵심 분석·누적 추이를 보이고, 목표를 정한다', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-15T03:00:00Z'));
   const trend = Array.from({ length: 12 }, (_, i) => ({ month: `2026-${String(i + 1).padStart(2, '0')}`, income: 7_000_000, expense: 4_000_000, balance: 3_000_000 }));

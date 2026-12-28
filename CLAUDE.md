@@ -174,7 +174,7 @@ ALTER TABLE generation_jobs ADD CONSTRAINT generation_jobs_status_check
 - 색 토큰 뒤에 투명도를 붙이지 않는다 (`${color}30` 불가). `color-mix()`를 쓴다
 - 누를 수 있는 `div`·`tr`에는 `lib/clickable.ts`의 `clickable()`·`clickableRow()`를 펼쳐 넣는다 (키보드로도 동작). 가능하면 `button`을 쓴다
 - 상태 표시는 `StatusBadge.tsx`의 `StatusText`(점 + 글자). 메뉴와 버튼은 한국어, 고유명사와 기술 용어는 영어
-- 차트에서 항목 구분은 무채색 농도 + 이름, 자산 증감은 `--gain`(빨강)·`--loss`(파랑)와 부호
+- 차트에서 항목 구분은 무채색 농도 + 이름(예외: 가계부 지출 카테고리는 `lib/my-ai/category-color.ts`의 정해진 색 `--cat-*` + 이름), 자산 증감은 `--gain`(빨강)·`--loss`(파랑)와 부호
 - 예외: AA 캔버스의 분류 색(`--aa-*`)은 아이콘에만 쓴다. Mermaid·README로 내보내는 글 안의 기호는 바꾸지 않는다
 - 데스크톱이 기본이다. 720px 이하는 공통 틀만 맞춘다: 메뉴 서랍(`Sidebar.tsx`), 제목 줄 줄바꿈, 44px 버튼, 16px 입력 글자. 규칙은 `globals.css`의 "좁은 화면" 한 곳에 두고, 폭 기준을 바꾸면 `hooks/useDrawer.ts`와 `hooks/usePhoneDetail.ts`의 `matchMedia`도 고친다. AA Studio 편집은 데스크톱 전용이고, 휴대폰에서는 보기 화면이 열린다
   - 새 화면의 틀은 `ui-shell`·`PageHeader`·`ui-page-actions`, 두 칸 카드는 `ui-split`을 쓴다. 나만의 AI의 칸 나누기는 `ui-cols-*`, 입력창은 `ui-dialog`, 목록과 상세는 `ui-pair`와 `hooks/usePhoneDetail.ts`(좁으면 하나씩 보이고 뒤로 가기로 목록에 돌아온다)를 쓴다. 칸 비율을 화면이 정할 때는 `ui-grid`와 `--cols`, 표는 `ui-stack-table`(제목 칸에 `ui-cell-main`, 값만 보고 알 수 없는 칸에 `data-label`), 칸으로 만든 목록은 `ui-list`·`ui-list-row`를 쓴다. 메뉴 서랍의 동작은 `hooks/useDrawer.ts`에 있다. 좁아져도 버튼이 화면 밖으로 나가지 않게 하고, 넓은 표는 `overflow: auto` 안에 둔다 (`frontend/e2e/mobile.spec.ts`)
