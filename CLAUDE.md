@@ -319,6 +319,14 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 뉴스·부동산만 `askClaudeWithSearch()`로 웹을 검색한다(버튼을 눌렀을 때만, 최대 5번). 출처가 하나도 없으면 저장하지 않는다. 검색 요금(1,000번에 $10)은 `ai_usage`에 남지 않는다. 다른 리포트에는 시장 상황을 짐작해 쓰지 말라고 지시한다
 - 목표 달성은 `lib/assetGoals.js`가 기록에서 계산한다(연간 목표는 그 해 기록만). 스냅샷·목표가 바뀌면 `syncAssetGoals()`가 달성 표시와 마일스톤을 맞춘다
 
+### 나만의 AI 커리어 (`/my-ai/career`)
+이력 탭은 회사 → 프로젝트와 학력·자격증, 기록 탭(`?tab=records`)은 날짜별 커리어 기록과 월간 AI 리포트다. 이력 탭은 AI를 쓰지 않는다.
+- 이력은 DB `career_*`(API 전용)에, 날짜별 기록은 전처럼 `user_module_records`에 있다. 기간은 'YYYY-MM' 글자이고 `end_month`가 비면 재직·진행 중이다
+- 입력 규칙은 `backend/lib/careerRules.js`(DB 제약과 같은 한도), API는 `routes/my-ai/career.js`, 화면은 `components/my-ai/career/`, 기간 계산은 `frontend/lib/my-ai/career.ts`
+- 이력서 가져오기와 내보내기는 `career-markdown.ts`가 브라우저에서만 한다. 읽지 못한 줄은 이유와 함께 보이고, 인용문·연락처·연봉은 넣지 않는다. 본래 이름으로 내보낸 글은 다시 읽을 수 있어야 한다 (테스트가 왕복을 견준다)
+- 고객사가 드러나는 프로젝트는 `public_name`(공개용 이름)을 적고, 내보내기는 공개용이 기본이다
+- 기록에 적은 연봉은 리포트를 만들 때 AI에 보내지 않는다. 실제 이력은 DB에만 두고 코드·테스트·문서에는 가상의 회사만 쓴다
+
 ### 나만의 AI 채용 (`/my-ai/recruit`)
 회사 공식 채용 페이지의 공개 공고를 서버가 매일 모으고, 관심 조건으로 점수를 매겨 보여 준다. AI를 쓰지 않고 단어로 비교한다.
 - 수집 `backend/lib/recruit/`: `sources.js`(출처별 목록·상세), `collect.js`(합치기·종료·저장), `judge.js`(점수 규칙, 바꾸면 `collect.js`의 `RULES_VERSION`을 올린다), `criteria.js`(조건 검사·단어 비교), `schedule.js`(매일 08:10 KST)

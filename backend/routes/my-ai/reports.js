@@ -591,7 +591,8 @@ async function recentReport({ userId, table, columns, moduleKey, days, label, as
   const earlier = await mustRead(mine().lt('recorded_at', from).order('recorded_at', { ascending: false }).limit(10));
 
   const basis = { key: `${from}~${to}`, from, to, provisional: false, notes: [`최근 ${days}일 기록 ${records.length}건으로 만들었습니다.`] };
-  const text = (rows) => JSON.stringify(rows.map(({ id: _id, ...row }) => row), null, 2);
+  // 커리어 기록에 적은 연봉은 AI에 보내지 않는다
+  const text = (rows) => JSON.stringify(rows.map(({ id: _id, ...row }) => (row.data?.salary === undefined ? row : { ...row, data: { ...row.data, salary: undefined } })), null, 2);
   return {
     name: `${label} (${from} ~ ${to})`, basis, contextData: { records },
     promptContent: `${basisText(basis)}[이 기간의 기록]\n${text(records)}\n\n[그 전 기록 — 비교할 때만 쓰고 이 기간의 일로 쓰지 마십시오]\n${earlier.length ? text(earlier) : '(없음)'}\n\n${ask}`,

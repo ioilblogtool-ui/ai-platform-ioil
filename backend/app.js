@@ -50,6 +50,7 @@ const ROUTES = [
   ['/api/my-ai/snapshots',  require('./routes/my-ai/snapshots')],
   ['/api/my-ai/goals',      require('./routes/my-ai/goals')],
   ['/api/my-ai/recruit',    require('./routes/my-ai/recruit')],
+  ['/api/my-ai/career',     require('./routes/my-ai/career')],
 
   // AA Workbench (버전·리뷰·내보내기 등은 projects 라우터 안에 중첩)
   ['/api/aa/projects', require('./routes/aa/projects')],
