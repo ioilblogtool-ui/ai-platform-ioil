@@ -3,7 +3,7 @@ const { test, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { parsePage, toTrade, fetchMonth } = require('../lib/realestate/molit');
 const { listComplexes, belongsTo, normName, areaGroup } = require('../lib/realestate/complexes');
-const { monthsBefore, summarize, monthly } = require('../lib/realestate/summary');
+const { monthsBefore, mergeRents, summarize, monthly } = require('../lib/realestate/summary');
 const DISTRICTS = require('../lib/realestate/districts.json');
 
 const xml = (items, total = items.length) => `<response><header><resultCode>000</resultCode><resultMsg>OK</resultMsg></header><body><items>${items.map((i) => `<item>${i}</item>`).join('')}</items><numOfRows>1000</numOfRows><pageNo>1</pageNo><totalCount>${total}</totalCount></body></response>`;
@@ -59,7 +59,7 @@ test('연결 오류는 한 번 다시 시도하고, 인증키 오류는 바로 �
 test('일련번호가 없는 전월세를 지번과 이름으로 같은 단지에 잇는다', () => {
   const sale = toTrade(fields(SALE), 'sale');
   const rent = toTrade(fields(RENT), 'rent');
-  const [one, ...rest] = listComplexes([rent, sale]);
+  const [one, ...rest] = listComplexes([rent, sale, { ...rent, contract: '신규' }]); // 전월세 둘은 두 번 신고된 한 계약
   assert.equal(rest.length, 0);
   assert.deepEqual([one.key, one.sales, one.rents, one.areas, one.soleOnLot], ['11110-1', 1, 1, [84], true]);
 });
@@ -98,6 +98,20 @@ test('비교할 거래가 기간마다 2건이 안 되면 변화율을 비운다
   assert.equal(summarize([...before, row('sale', '2026-12-01', 110)], TODAY).saleChange, null);
   const change = summarize([...before, row('sale', '2026-12-01', 110), row('sale', '2026-12-02', 110)], TODAY).saleChange;
   assert.deepEqual([Math.round(change.percent), change.before, change.after], [10, 2, 2]);
+});
+
+test('내용이 같은 전월세는 한 건으로 합치고 매매는 그대로 둔다', () => {
+  const seen = '2026-12-26T00:00:00+00:00';
+  const rent = (over) => row('jeonse', '2026-12-05', 450, { complex_id: 'c', monthly_rent: 0, renewal_right: false, ...over });
+  const merged = mergeRents([
+    rent({ ordinal: 1, contract: '갱신', renewal_right: true, first_seen_at: seen }), rent({ ordinal: 0, contract: '신규' }),
+    rent({ floor: 6 }), rent({ complex_id: 'd' }), rent({ kind: 'wolse', monthly_rent: 10 }), rent({ kind: 'wolse', monthly_rent: 20 }),
+    row('sale', '2026-12-01', 800, { canceled: true }), row('sale', '2026-12-01', 800),
+  ]);
+  assert.equal(merged.length, 7);
+  const [one] = merged.filter((t) => t.kind === 'jeonse' && t.floor === 5 && t.complex_id === 'c');
+  assert.deepEqual([one.contract, one.renewal_right, one.first_seen_at], ['갱신', true, null]);
+  assert.equal(mergeRents([rent({ first_seen_at: '2026-12-27T00:00:00Z' }), rent({ first_seen_at: seen })])[0].first_seen_at, seen);
 });
 
 test('새 거래는 등록한 뒤 7일 안에 처음 본 것만 센다', () => {
