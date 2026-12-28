@@ -2,10 +2,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { computeTrace, gapTodo } from '../../lib/aa/trace.ts';
+import { alertSummary, computeTrace, gapTodo } from '../../lib/aa/trace.ts';
 
 const require = createRequire(import.meta.url);
 const sample = require('../../../backend/lib/aa/templates/sample-reports.js');
+const migration = require('../../../backend/lib/aa/templates/sample-migration.js');
 const R1 = '11111111-1111-4111-8111-111111111111';
 const R2 = '22222222-2222-4222-8222-222222222222';
 const R3 = '33333333-3333-4333-8333-333333333333';
@@ -53,5 +54,29 @@ describe('computeTrace', () => {
     assert.deepEqual(t.gaps, []);
     const lonely = computeTrace({ id: '44444444-4444-4444-8444-444444444444', kind: 'fr' }, model());
     assert.deepEqual(lonely.gaps, ['no-component']);
+  });
+});
+
+describe('알림 규칙', () => {
+  const alertOf = (m) => computeTrace({ id: R1, kind: 'nfr' }, m).components.find((c) => c.id === 'cmp_alert').alert;
+
+  it('연결된 알림 규칙의 식·임계값·지속 시간·받는 곳을 보인다', () => {
+    const m = migration.model({ nfr_query_latency: R1 });
+    m.components.cmp_query.requirementIds = [R1];   // 알림 규칙이 아닌 컴포넌트에는 조건이 붙지 않는다
+    const { components } = computeTrace({ id: R1, kind: 'nfr' }, m);
+    const alert = alertOf(m);
+    assert.match(alert.expr, /histogram_quantile/);
+    assert.equal(alertSummary(alert), '임계값 300ms · 5m 지속 · 알림 pagerduty · on-call');
+    assert.equal(components.length, 2);
+    assert.deepEqual(components.filter((c) => c.alert).map((c) => c.id), ['cmp_alert']);
+  });
+
+  it('비운 칸은 빼고, 모두 비어 있으면 빈 문자열이다', () => {
+    const m = migration.model({ nfr_query_latency: R1 });
+    m.components.cmp_alert.properties = { threshold: ' 300ms ' };
+    assert.deepEqual(alertOf(m), { expr: '', threshold: '300ms', hold: '', receiver: '' });
+    assert.equal(alertSummary(alertOf(m)), '임계값 300ms');
+    delete m.components.cmp_alert.properties;
+    assert.equal(alertSummary(alertOf(m)), '');
   });
 });
