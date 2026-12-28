@@ -4,7 +4,7 @@ const MODULES = ['budget', 'learning', 'health', 'career', 'parenting'];
 const EXPENSE_CATEGORIES = ['식비', '교통', '쇼핑', '의료', '교육', '문화·여가', '통신', '주거·관리비', '보험', '기타'];
 const INCOME_CATEGORIES = ['월급', '부업·프리랜서', '투자수익', '이자', '기타'];
 const EXERCISES = ['달리기', '걷기', '헬스', '수영', '자전거', '요가', '필라테스', '기타'];
-const CAREER_TYPES = ['목표', '스킬 습득', '성과', '교육·자격증', '네트워킹', '기타'];
+const { LOG_TYPES: CAREER_TYPES } = require('./careerLog');
 const PARENTING_TYPES = ['growth', 'milestone', 'health', 'daily'];
 
 const MAX_TEXT = 1000;
@@ -34,7 +34,7 @@ const GUIDE = {
   budget: `- budget: 돈을 쓰거나 받은 것. amount는 원 단위 숫자("1만2천원"은 12000). category는 아래 목록에서 고르고, 맞는 것이 없으면 "기타". memo는 무엇에 썼는지 짧게.`,
   learning: `- learning: 공부한 것. subject는 과목이나 시험 이름만("CKA 공부"는 "CKA"). 아래에 이미 쓰던 과목이 있으면 그 표기를 쓴다. study_min은 분 단위. progress는 진도가 적혀 있을 때만.`,
   health: `- health: 체중(kg), 수면(시간), 운동. 같은 날의 체중·수면·운동은 한 건으로 묶되 운동이 둘 이상이면 운동마다 나눈다. 셋 중 숫자가 하나도 없으면 만들지 않고 skipped에 넣는다.`,
-  career: `- career: 회사 일의 성과, 목표, 익힌 기술, 자격증 취득, 만난 사람. 공부한 시간만 적은 것은 learning이다. title은 한 줄 제목.`,
+  career: `- career: 회사에서 한 일과 성과, 결정, 제안, 장애 해결, 목표, 익힌 기술, 자격증 취득, 만난 사람. 공부한 시간만 적은 것은 learning이다. title은 한 줄 제목.`,
   parenting: `- parenting: 아이에 대한 것. type은 growth(키·몸무게), milestone(처음 해낸 것), health(병원·접종·아픔), daily(그 밖). child_name은 글에 이름이 있을 때만 조사를 빼고 적는다. title은 한 줄 제목.`,
 };
 const WITHOUT = { budget: '돈', learning: '공부', health: '건강', career: '커리어', parenting: '육아' };

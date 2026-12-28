@@ -1,9 +1,13 @@
-// 나만의 AI 커리어: 프로필, 회사, 프로젝트, 학력·자격증. AI를 부르지 않는다
+// 나만의 AI 커리어: 프로필, 회사, 프로젝트, 학력·자격증, 업무 기록. AI는 업무 기록을 정리할 때만 부른다
 const express = require('express');
 const { randomUUID } = require('crypto');
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
 const { readAll } = require('../../lib/readAll');
+const { aiRateLimit } = require('../../middleware/aiRateLimit');
+const { answerForm } = require('../../lib/answerForm');
+const { CAREER_MODEL } = require('../../lib/claudeModels');
+const { SCHEMA, SYSTEM, readText, cleanSuggestion, readLog, readApply } = require('../../lib/careerLog');
 const { CareerError, readFields, checkPeriod, readImport } = require('../../lib/careerRules');
 
 const router = express.Router();
@@ -128,5 +132,67 @@ for (const [path, { type, table, label }] of Object.entries(TYPES)) {
     res.json({ success: true });
   }));
 }
+
+// 업무 기록은 다른 모듈의 기록과 같은 테이블(user_module_records)에 있다. 목록과 삭제는 /api/my-ai/records가 맡는다
+const LOG_COLUMNS = 'id, module_key, record_type, data, recorded_at, created_at';
+const findLog = async (id, userId) => {
+  const log = await find('user_module_records', LOG_COLUMNS, id, userId);
+  return log?.module_key === 'career' ? log : null;
+};
+const saveLog = async (id, userId, values) => check(await supabase.from('user_module_records').update(values)
+  .eq('id', id).eq('user_id', userId).select(LOG_COLUMNS).maybeSingle());
+
+// POST /api/my-ai/career/logs/draft { text } → 정리한 후보. 저장하지 않는다
+router.post('/logs/draft', requireAuth, aiRateLimit, handle(async (req, res) => {
+  const text = readText(req.body);
+  await answerForm(res, {
+    where: '커리어 업무 기록 정리',
+    ask: { userId: req.user.id, feature: 'career_log', model: CAREER_MODEL, effort: 'low', maxTokens: 6000, system: SYSTEM, prompt: text, schema: SCHEMA },
+    toData: (raw) => cleanSuggestion(raw, text),
+  });
+}));
+
+/** 연결할 프로젝트. 비어 있으면 null, 내 것이 아니면 undefined */
+const projectOf = async (req) => (req.body?.project_id ? (await find('career_projects', 'id', req.body.project_id, req.user.id))?.id : null);
+
+router.post('/logs', requireAuth, handle(async (req, res) => {
+  const log = readLog(req.body);
+  const project_id = await projectOf(req);
+  if (project_id === undefined) return notFound(res, '프로젝트');
+  const data = check(await supabase.from('user_module_records')
+    .insert({ ...log, data: { ...log.data, project_id }, user_id: req.user.id, module_key: 'career' }).select(LOG_COLUMNS).single());
+  res.status(201).json({ data });
+}));
+
+router.patch('/logs/:id', requireAuth, handle(async (req, res) => {
+  const old = await findLog(req.params.id, req.user.id);
+  if (!old) return notFound(res, '기록');
+  const log = readLog(req.body);
+  const project_id = await projectOf(req);
+  if (project_id === undefined) return notFound(res, '프로젝트');
+  const data = await saveLog(old.id, req.user.id, { ...log, data: { ...old.data, ...log.data, project_id } });
+  if (!data) return notFound(res, '기록');
+  res.json({ data });
+}));
+
+// POST /api/my-ai/career/logs/:id/apply { project_id, section, text } → 확인한 문장을 프로젝트의 성과나 한 일에 한 줄 더한다
+router.post('/logs/:id/apply', requireAuth, handle(async (req, res) => {
+  const { section, text } = readApply(req.body);
+  const log = await findLog(req.params.id, req.user.id);
+  if (!log) return notFound(res, '기록');
+  const project = await find('career_projects', `${COLUMNS.project}, updated_at`, req.body.project_id, req.user.id);
+  if (!project) return notFound(res, '프로젝트');
+
+  // 이미 있는 문장이면 다시 넣지 않는다 (기록 표시만 실패했을 때 다시 눌러도 된다)
+  if (!project[section].includes(text)) {
+    const fields = readFields('project', { [section]: [...project[section], text] }, { partial: true });
+    const saved = check(await supabase.from('career_projects').update({ ...fields, updated_at: new Date().toISOString() })
+      .eq('id', project.id).eq('user_id', req.user.id).eq('updated_at', project.updated_at).select('id').maybeSingle());
+    if (!saved) return res.status(409).json({ error: '그사이 프로젝트가 바뀌었습니다. 다시 시도해 주세요.' });
+  }
+  const data = await saveLog(log.id, req.user.id, { data: { ...log.data, project_id: project.id, applied: { project_id: project.id, section, text } } });
+  if (!data) return notFound(res, '기록');
+  res.json({ data });
+}));
 
 module.exports = router;

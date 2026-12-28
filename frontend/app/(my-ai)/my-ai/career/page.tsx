@@ -6,7 +6,7 @@ import Link from 'next/link';
 import HistoryTab from '@/components/my-ai/career/HistoryTab';
 import RecordsTab from '@/components/my-ai/career/RecordsTab';
 
-const TABS = [['history', '이력'], ['records', '기록과 AI 리포트']] as const;
+const TABS = [['history', '이력'], ['records', '업무 기록과 AI 리포트']] as const;
 
 function Career() {
   const router = useRouter();

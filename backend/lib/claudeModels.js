@@ -13,6 +13,9 @@ const ASSIST_MODEL = process.env.AA_ASSIST_MODEL || DEFAULT_MODEL;
 // 나만의 AI 통합 입력. 짧은 글을 정해진 칸으로 나누고 사람이 확인하므로 저렴한 모델을 쓴다
 const ENTRY_MODEL = 'claude-haiku-5-5';
 
+// 커리어 업무 기록 정리. 경력기술서에 쓸 문장을 만들므로 기본 모델을 쓴다
+const CAREER_MODEL = DEFAULT_MODEL;
+
 // 채팅에서 고를 수 있는 모델. effort가 높을수록 답하기 전에 더 오래 생각한다 (생각도 출력 토큰으로 과금)
 const CHAT_MODELS = {
   fast:  { model: 'claude-haiku-5-5',  effort: 'low' },
@@ -88,6 +91,6 @@ function readCited({ stop_reason, content }) {
 }
 
 module.exports = {
-  DEFAULT_MODEL, INTAKE_MODEL, ASSIST_MODEL, ENTRY_MODEL, CHAT_MODELS, DEFAULT_CHAT_MODEL, MODEL_PRICES, PRICES_CHECKED_AT,
+  DEFAULT_MODEL, INTAKE_MODEL, ASSIST_MODEL, ENTRY_MODEL, CAREER_MODEL, CHAT_MODELS, DEFAULT_CHAT_MODEL, MODEL_PRICES, PRICES_CHECKED_AT,
   costUsd, resolveChatModel, readText, readCited,
 };
