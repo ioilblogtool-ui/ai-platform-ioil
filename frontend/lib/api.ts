@@ -2,6 +2,7 @@ import type { ChatModelKey } from './chat-models';
 import type { QuickEntryResult } from './my-ai/quick-entry';
 import type { AiUsage } from './ai-usage';
 import type { HomeServices } from './portal';
+import type { Career, CareerProfile } from './my-ai/career';
 import type { Mark, RecruitCriteria, RecruitData, RecruitStatus } from './my-ai/recruit';
 import type { AptCandidate, AptDetail, AptDistrict, AptWatchFields, AptWatchItem } from './my-ai/apartments';
 import type { CbCase, CbEvent, CbImprovement, CbRetro, CbSummary, CbVersion, CodeLists } from './casebook/format';
@@ -972,6 +973,25 @@ export async function createModuleRecord(params: { module_key: string; record_ty
 
 export async function deleteModuleRecord(id: string) {
   return apiFetch(`/api/my-ai/records/${id}`, { method: 'DELETE' });
+}
+
+// 커리어 이력
+export type CareerSection = 'employments' | 'projects' | 'credentials';
+export async function getCareer(): Promise<{ data: Career }> {
+  return apiFetch('/api/my-ai/career');
+}
+export async function saveCareerProfile(params: CareerProfile) {
+  return apiFetch('/api/my-ai/career/profile', { method: 'PUT', body: JSON.stringify(params) });
+}
+/** id가 없으면 새로 만든다 */
+export async function saveCareerItem(section: CareerSection, id: string | null, params: object) {
+  return apiFetch(`/api/my-ai/career/${section}${id ? `/${encodeURIComponent(id)}` : ''}`, { method: id ? 'PATCH' : 'POST', body: JSON.stringify(params) });
+}
+export async function deleteCareerItem(section: CareerSection, id: string) {
+  return apiFetch(`/api/my-ai/career/${section}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+export async function importCareer(params: object): Promise<{ data: { employments: number; projects: number; credentials: number } }> {
+  return apiFetch('/api/my-ai/career/import', { method: 'POST', body: JSON.stringify(params) });
 }
 
 // 통합 입력: 적은 글을 기록 후보로 나눈다 (저장하지 않는다)

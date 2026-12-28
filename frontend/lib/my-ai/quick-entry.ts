@@ -34,7 +34,7 @@ export const ENTRY_MODULES: Record<EntryModule, { label: string; path: string; f
     { key: 'exercise_min', label: '운동 시간(분)', kind: 'number' },
     { key: 'memo', label: '메모', kind: 'text', wide: true },
   ] },
-  career: { label: '커리어', path: '/my-ai/career', fields: [
+  career: { label: '커리어', path: '/my-ai/career?tab=records', fields: [
     { key: 'type', label: '유형', kind: 'select', options: same(['목표', '스킬 습득', '성과', '교육·자격증', '네트워킹', '기타']) },
     { key: 'title', label: '제목', kind: 'text', wide: true },
     { key: 'detail', label: '자세한 내용', kind: 'text', wide: true },
