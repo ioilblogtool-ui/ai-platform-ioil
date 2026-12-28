@@ -3,6 +3,7 @@ import type { QuickEntryResult } from './my-ai/quick-entry';
 import type { AiUsage } from './ai-usage';
 import type { HomeServices } from './portal';
 import type { Career, CareerProfile } from './my-ai/career';
+import type { Section, Suggestion } from './my-ai/career-log';
 import type { Mark, RecruitCriteria, RecruitData, RecruitStatus } from './my-ai/recruit';
 import type { AptCandidate, AptDetail, AptDistrict, AptWatchFields, AptWatchItem } from './my-ai/apartments';
 import type { CbCase, CbEvent, CbImprovement, CbRetro, CbSummary, CbVersion, CodeLists } from './casebook/format';
@@ -989,6 +990,17 @@ export async function saveCareerItem(section: CareerSection, id: string | null, 
 }
 export async function deleteCareerItem(section: CareerSection, id: string) {
   return apiFetch(`/api/my-ai/career/${section}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+/** 적은 글을 AI로 정리한다. 저장하지 않는다 */
+export async function draftCareerLog(text: string): Promise<{ data: Suggestion }> {
+  return apiFetch('/api/my-ai/career/logs/draft', { method: 'POST', body: JSON.stringify({ text }) });
+}
+export async function saveCareerLog(id: string | null, params: object): Promise<{ data: ModuleRecord }> {
+  return apiFetch(`/api/my-ai/career/logs${id ? `/${encodeURIComponent(id)}` : ''}`, { method: id ? 'PATCH' : 'POST', body: JSON.stringify(params) });
+}
+/** 확인한 문장을 프로젝트의 성과나 한 일에 더한다 */
+export async function applyCareerLog(id: string, params: { project_id: string; section: Section; text: string }): Promise<{ data: ModuleRecord }> {
+  return apiFetch(`/api/my-ai/career/logs/${encodeURIComponent(id)}/apply`, { method: 'POST', body: JSON.stringify(params) });
 }
 export async function importCareer(params: object): Promise<{ data: { employments: number; projects: number; credentials: number } }> {
   return apiFetch('/api/my-ai/career/import', { method: 'POST', body: JSON.stringify(params) });

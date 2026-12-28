@@ -25,7 +25,7 @@ const RESUME = `## 상세 경력
 | 2019.01~04 | 화면 개편 | 분석 및 개발 | Spring |
 `;
 
-/** 로그인한 화면의 토큰으로 이 테스트가 만든 회사만 지운다 */
+/** 로그인한 화면의 토큰으로 이 테스트가 만든 회사와 업무 기록만 지운다 */
 async function clean(page: Page) {
   const seen = page.waitForRequest((r) => r.url() === `${API_URL}/api/my-ai/career` && r.method() === 'GET');
   await page.goto('/my-ai/career');
@@ -33,6 +33,10 @@ async function clean(page: Page) {
   const { data } = await (await page.request.get(`${API_URL}/api/my-ai/career`, { headers })).json();
   for (const e of data.employments.filter((x: { company: string }) => x.company.startsWith('[aa-test]'))) {
     await page.request.delete(`${API_URL}/api/my-ai/career/employments/${e.id}`, { headers });
+  }
+  const records = await (await page.request.get(`${API_URL}/api/my-ai/records?module_key=career`, { headers })).json();
+  for (const r of records.data.filter((x: { data: { detail?: string } }) => x.data.detail?.startsWith('[aa-test]'))) {
+    await page.request.delete(`${API_URL}/api/my-ai/records/${r.id}`, { headers });
   }
 }
 
@@ -117,5 +121,56 @@ test('회사를 직접 추가하고 지우고, 기록 탭으로 바로 들어간
   await expect(shop).toHaveCount(0);
 
   await page.goto('/my-ai/career?tab=records');
-  await expect(page.getByRole('button', { name: '+ 기록 추가' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '업무 기록하기' })).toBeVisible();
+});
+
+test('업무를 적어 AI로 정리하고, 확인한 문장만 이력에 넣는다', async ({ page }) => {
+  await page.getByRole('button', { name: '회사 추가' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('회사 (필수)').fill(SHOP);
+  await dialog.getByLabel('입사 월 (필수)').fill('2020-01');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  const shop = page.getByRole('region', { name: SHOP });
+  await shop.getByRole('button', { name: `${SHOP}에 프로젝트 추가` }).click();
+  await dialog.getByLabel('프로젝트 이름 (필수)').fill('[aa-test] 정산');
+  await dialog.getByLabel('시작 월 (필수)').fill('2020-02');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(shop.getByText('[aa-test] 정산')).toBeVisible();
+
+  await page.getByRole('button', { name: '업무 기록과 AI 리포트' }).click();
+  await page.getByRole('button', { name: '업무 기록하기' }).click();
+  const work = dialog.getByLabel('한 일');
+  await work.fill('[aa-test] 서버 10.20.30.40의 배치를 나눴다');
+  await dialog.getByRole('button', { name: 'AI로 정리' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('서버 IP');
+  await work.fill('[aa-test] Spring Batch 배치를 나눠 30분이 10분이 됐다');
+  await dialog.getByRole('button', { name: 'AI로 정리' }).click();
+  await expect(dialog.getByLabel('제목')).toHaveValue('배치 처리 시간 단축');
+  await expect(dialog.getByLabel('기술 (쉼표로 나눔)')).toHaveValue('Spring Batch');
+  await expect(dialog.getByRole('status')).toContainText('적은 글에 없는 숫자가 들어 있습니다: 40.');
+  await shot(page, 'log-dialog');
+
+  await dialog.getByRole('textbox', { name: '처리 대상은 몇 건이었나요?' }).fill('1,200건');
+  await dialog.getByLabel('경력기술서 문장').fill('배치 작업 분리로 처리 시간 30분 → 10분 단축');
+  await dialog.getByLabel('프로젝트').selectOption({ label: '[aa-test] 정산' });
+  await dialog.getByRole('button', { name: '저장' }).click();
+  const log = page.getByRole('article', { name: '배치 처리 시간 단축' });
+  await expect(log).toContainText('확인할 것 1개: 검토한 다른 방법이 있었나요?');
+  await shot(page, 'logs');
+
+  await log.getByRole('button', { name: /이력에 넣기/ }).click();
+  await expect(dialog.getByLabel('넣을 문장')).toHaveValue('배치 작업 분리로 처리 시간 30분 → 10분 단축');
+  await shot(page, 'apply');
+  await dialog.getByRole('button', { name: '넣기' }).click();
+  await expect(log).toContainText('이력에 넣음: [aa-test] 정산 · 성과');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await log.getByRole('button', { name: /고치기/ }).click();
+  await expect(dialog.getByLabel('한 일')).toHaveValue(/처리 대상은 몇 건이었나요\? 1,200건$/);
+  await shot(page, 'log-phone');
+  await dialog.getByRole('button', { name: '취소' }).click();
+  await page.getByRole('button', { name: '이력', exact: true }).click();
+  await shop.getByText('[aa-test] 정산').click();
+  await expect(shop.getByText('배치 작업 분리로 처리 시간 30분 → 10분 단축')).toBeVisible();
 });

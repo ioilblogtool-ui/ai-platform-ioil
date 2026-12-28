@@ -1,4 +1,4 @@
-// E2E용 가짜 Claude 서버. 요구사항 자료 분석(Intake)의 두 호출과 내부 구성 제안에 정해진 답을 스트리밍으로 돌려준다.
+// E2E용 가짜 Claude 서버. 요구사항 자료 분석(Intake)의 두 호출, 내부 구성 제안, 커리어 업무 기록 정리에 정해진 답을 스트리밍으로 돌려준다.
 // 백엔드는 ANTHROPIC_BASE_URL로 이 서버만 부른다 (e2e/env.ts). 문장은 가상 문서 backend/test/fixtures/intake-main.*에 있는 것이다.
 import http from 'node:http';
 
@@ -39,6 +39,12 @@ const DETAIL = {
   cautions: ['후처리가 밀렸을 때의 알림을 정하세요.'],
 };
 
+// 커리어 업무 기록 정리. 40은 적은 글에 없는 숫자, Kafka는 적은 글에 없는 기술이다 (서버가 알리거나 버린다)
+const CAREER_LOG = {
+  type: '성과', title: '배치 처리 시간 단축', role: '설계', sentence: '배치 작업 분리로 처리 시간 40% 단축', outcomes: ['처리 시간 30분 → 10분'],
+  skills: ['성능 개선'], techs: ['Spring Batch', 'Kafka'], questions: ['처리 대상은 몇 건이었나요?', '검토한 다른 방법이 있었나요?'],
+};
+
 http.createServer((request, response) => {
   if (request.method !== 'POST') { response.end('ok'); return; }
   let body = '';
@@ -46,7 +52,7 @@ http.createServer((request, response) => {
   request.on('end', () => {
     const { model, output_config: config } = JSON.parse(body);
     const fields = config?.format?.schema?.properties ?? {};
-    const answer = fields.assumptions ? DETAIL : fields.components ? COMPOSE : EXTRACT;
+    const answer = fields.sentence ? CAREER_LOG : fields.assumptions ? DETAIL : fields.components ? COMPOSE : EXTRACT;
     const usage = { input_tokens: 10, output_tokens: 10 };
     const events = [
       { type: 'message_start', message: { id: 'msg_e2e', type: 'message', role: 'assistant', model, content: [], stop_reason: null, stop_sequence: null, usage } },

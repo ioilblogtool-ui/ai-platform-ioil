@@ -132,6 +132,11 @@ const NOT_FOUND_CASES = [
   ['delete', `/api/my-ai/career/credentials/${B.careerCredential}`],
   ['post',   '/api/my-ai/career/projects', { employment_id: B.careerEmployment, name: '끼워 넣기', start_month: '2020-01' }],
   ['patch',  `/api/my-ai/career/projects/${IDS.A.careerProject}`, { employment_id: B.careerEmployment }],
+  ['patch',  `/api/my-ai/career/logs/${B.careerLog}`, { type: '업무', title: '탈취', recorded_at: '2026-01-01' }],
+  ['patch',  `/api/my-ai/career/logs/${IDS.A.careerLog}`, { type: '업무', title: '끼워 넣기', recorded_at: '2026-01-01', project_id: B.careerProject }],
+  ['post',   '/api/my-ai/career/logs', { type: '업무', title: '끼워 넣기', recorded_at: '2026-01-01', project_id: B.careerProject }],
+  ['post',   `/api/my-ai/career/logs/${B.careerLog}/apply`, { section: 'outcomes', text: '끼워 넣기', project_id: IDS.A.careerProject }],
+  ['post',   `/api/my-ai/career/logs/${IDS.A.careerLog}/apply`, { section: 'outcomes', text: '끼워 넣기', project_id: B.careerProject }],
   ['post',   '/api/my-ai/career/import', { employments: [{ id: B.careerEmployment, projects: [{ name: '끼워 넣기', start_month: '2020-01' }] }] }],
   // AA 요구사항 자료: router.param의 소유권 확인을 거친다 (Claude 호출 전에 막혀야 함)
   ['get',    `/api/aa/intakes/${B.aaIntake}`],

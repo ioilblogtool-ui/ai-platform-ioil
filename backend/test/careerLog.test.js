@@ -1,0 +1,55 @@
+// 커리어 업무 기록: AI 응답 거르기, 밖에 보내면 안 되는 내용 막기, 저장 규칙
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { LOG_TYPES, SCHEMA, SYSTEM, readText, cleanSuggestion, readLog, readApply, forReport } = require('../lib/careerLog');
+
+const log = (over) => ({ type: '업무', title: '배포 절차 정리', recorded_at: '2026-12-28', ...over });
+
+test('지시문과 응답 모양이 유형 목록과 같다', () => {
+  for (const type of LOG_TYPES) assert.ok(SYSTEM.includes(type), type);
+  assert.deepEqual(SCHEMA.required, Object.keys(SCHEMA.properties));
+});
+
+test('글에 없는 기술은 버리고, 글에 없는 숫자는 알린다', () => {
+  const text = 'spring boot 배치를 나눠 1,200건 처리가 30분에서 10분이 됐다';
+  const out = cleanSuggestion({
+    type: '없는 유형', title: ' 배치 개선 ', role: 3, sentence: '배치 분리로 처리 시간 67% 단축', outcomes: ['30분 → 10분 (1200건)', '30분 → 10분 (1200건)', 7],
+    skills: ['성능 개선'], techs: ['Spring Boot', 'Kafka'], questions: Array(9).fill(0).map((_, i) => `질문 ${i}`), hidden: 'x',
+  }, text);
+  assert.deepEqual(out, {
+    type: '기타', title: '배치 개선', role: '', sentence: '배치 분리로 처리 시간 67% 단축', outcomes: ['30분 → 10분 (1200건)'],
+    skills: ['성능 개선'], techs: ['Spring Boot'], questions: ['질문 0', '질문 1', '질문 2', '질문 3', '질문 4'], unsupported: ['67'],
+  });
+  assert.equal(cleanSuggestion(null, text).title, '');
+});
+
+test('주소·연락처·비밀값은 보내기 전에 막고, 값은 되풀이하지 않는다', () => {
+  for (const [text, label] of [
+    ['https://wiki.example.com/a 참고', '인터넷 주소'], ['jenkins.internal 점검', '인터넷 주소'], ['kim@example.com 요청', '이메일'],
+    ['담당자 010-1234-5678', '전화번호'], ['서버 10.20.30.40 증설', '서버 IP'], ['password: hunter2', '비밀번호'], ['키 sk-abcdefghijklmnop', '비밀번호'],
+  ]) assert.throws(() => readText({ text }), (e) => e.message.includes(label) && !/hunter2|1234|example/.test(e.message), text);
+  for (const text of ['Java 21, Spring 3.2.1로 올림', '2026-12-28 배포, 0.5초 개선', '1,234,567건 처리', 'SK-계열 표준 검토']) assert.equal(readText({ text }), text);
+  assert.throws(() => readText({ text: ' ' }), /적어 주세요/);
+  assert.throws(() => readText({ text: '가'.repeat(2001) }), /2,000자/);
+});
+
+test('저장할 칸만 고르고 잘못된 값은 막는다', () => {
+  const read = readLog(log({ techs: [' Redis ', '', 'Redis'], applied: { x: 1 }, unsupported: ['9'], salary: 100 }));
+  assert.deepEqual(read, {
+    record_type: '업무', recorded_at: '2026-12-28',
+    data: { detail: '', title: '배포 절차 정리', role: '', sentence: '', outcomes: [], skills: [], techs: ['Redis'], questions: [], salary: 100 },
+  });
+  for (const bad of [{ type: '업무2' }, { recorded_at: '2026-02-30' }, { recorded_at: undefined }, { title: ' ' }, { title: {} }, { techs: 'Redis' }, { techs: [1] },
+    { salary: -1 }, { salary: '100' }, { outcomes: Array.from({ length: 11 }, (_, i) => `성과 ${i}`) }, { detail: 'http://a.b' }, { outcomes: ['a@b.co'] }]) {
+    assert.throws(() => readLog(log(bad)), { constructor: require('../lib/careerRules').CareerError }, JSON.stringify(bad));
+  }
+  assert.throws(() => readLog(null));
+});
+
+test('이력에 넣을 문장은 한 줄이고, 리포트에는 연봉과 연결 값을 보내지 않는다', () => {
+  assert.deepEqual(readApply({ section: 'outcomes', text: ' 1초로 단축 ' }), { section: 'outcomes', text: '1초로 단축' });
+  for (const bad of [{ section: 'techs', text: 'a' }, { section: 'constructor', text: 'a' }, { section: 'duties', text: '' }, { section: 'duties', text: 'a\nb' }, { section: 'duties', text: '가'.repeat(501) }, null]) {
+    assert.throws(() => readApply(bad), { constructor: require('../lib/careerRules').CareerError });
+  }
+  assert.deepEqual(forReport({ title: 'a', detail: null, techs: [], salary: 5, project_id: 'p', applied: {} }), { title: 'a' });
+});

@@ -18,7 +18,7 @@ function idsFor(prefix) {
     aiUsage: make(70),
     recruitJob: make(71),
     aptComplex: make(72), aptWatch: make(73),
-    careerEmployment: make(74), careerProject: make(75), careerCredential: make(76),
+    careerEmployment: make(74), careerProject: make(75), careerCredential: make(76), careerLog: make(77),
   };
 }
 
@@ -69,6 +69,7 @@ function seedUser(key) {
   supabase.seed('career_profiles', [{ user_id: uid, headline: tag, goal: '' }]);
   supabase.seed('career_employments', [{ id: id.careerEmployment, user_id: uid, company: `${tag} 회사`, start_month: '2020-01', end_month: null }]);
   supabase.seed('career_projects', [{ id: id.careerProject, user_id: uid, employment_id: id.careerEmployment, name: `${tag} 프로젝트`, start_month: '2020-02', end_month: null, duties: [], outcomes: [], techs: [] }]);
+  supabase.seed('user_module_records', [{ id: id.careerLog, user_id: uid, module_key: 'career', record_type: '업무', recorded_at: '2026-01-01', data: { title: `${tag} 업무` } }]);
   supabase.seed('career_credentials', [{ id: id.careerCredential, user_id: uid, kind: 'certificate', name: tag, start_month: null, end_month: null }]);
   supabase.seed('user_modules', [{ id: id.module, user_id: uid, module_key: 'assets', is_active: true }]);
 
