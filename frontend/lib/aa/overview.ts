@@ -25,7 +25,8 @@ const SIZE = { note: { w: 200, h: 64 } } as const;
 const PAD = 24;
 
 export type MiniBox = { id: string; kind: 'component' | 'group' | 'note'; x: number; y: number; w: number; h: number; label: string; sub?: string; aiSuggested?: boolean };
-export type MiniLine = { id: string; x1: number; y1: number; x2: number; y2: number; label?: string; labelX?: number; labelY?: number };
+/** a·b는 양 끝 상자의 id */
+export type MiniLine = { id: string; a: string; b: string; x1: number; y1: number; x2: number; y2: number; label?: string; labelX?: number; labelY?: number };
 export type MiniCanvas = { boxes: MiniBox[]; lines: MiniLine[]; viewBox: { x: number; y: number; w: number; h: number } };
 
 /** Logical View를 읽기 전용 SVG로 그릴 좌표. 노드가 없으면 null */
@@ -64,7 +65,7 @@ export function miniCanvasLayout(model: ArchitectureModel | null | undefined, vi
     const from = relation && byComponent.get(relation.from);
     const to = relation && byComponent.get(relation.to);
     if (!from || !to) continue;
-    lines.push({ id: edge.id, x1: from.x + from.w, y1: from.y + from.h / 2, x2: to.x, y2: to.y + to.h / 2, label: relation.protocol === 'Other' ? undefined : relation.protocol });
+    lines.push({ id: edge.id, a: from.id, b: to.id, x1: from.x + from.w, y1: from.y + from.h / 2, x2: to.x, y2: to.y + to.h / 2, label: relation.protocol === 'Other' ? undefined : relation.protocol });
   }
 
   const spots = placeLabels(lines.filter((l) => l.label).map((l) => ({
@@ -79,11 +80,32 @@ export function miniCanvasLayout(model: ArchitectureModel | null | undefined, vi
   }
 
   if (!boxes.length) return null;
+  return { boxes, lines, viewBox: boundsOf(boxes) };
+}
+
+function boundsOf(boxes: MiniBox[]) {
   const minX = Math.min(...boxes.map((b) => b.x)) - PAD;
   const minY = Math.min(...boxes.map((b) => b.y)) - PAD;
   const maxX = Math.max(...boxes.map((b) => b.x + b.w)) + PAD;
   const maxY = Math.max(...boxes.map((b) => b.y + b.h)) + PAD;
-  return { boxes, lines, viewBox: { x: minX, y: minY, w: maxX - minX, h: maxY - minY } };
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+}
+
+/** 지금 그림에 예전 그림에만 있던 상자와 선을 예전 자리에 더한다. 돌려주는 removed는 더한 것의 id */
+export function withRemoved(now: MiniCanvas | null, before: MiniCanvas | null): { layout: MiniCanvas | null; removed: Set<string> } {
+  if (!before) return { layout: now, removed: new Set() };
+  const has = new Set([...(now?.boxes ?? []), ...(now?.lines ?? [])].map((x) => x.id));
+  const goneBoxes = before.boxes.filter((b) => !has.has(b.id)), goneLines = before.lines.filter((l) => !has.has(l.id));
+  // 지운 것을 먼저 그려 지금 있는 것이 위에 보이게 한다
+  const boxes = [...goneBoxes, ...(now?.boxes ?? [])];
+  if (!boxes.length) return { layout: now, removed: new Set() };
+  const at = new Map(boxes.map((b) => [b.id, b]));
+  // 남은 노드가 자리를 옮겼을 수 있어 선은 지금 상자에 맞춰 다시 잇는다
+  const lines = goneLines.flatMap((l) => {
+    const a = at.get(l.a), b = at.get(l.b);
+    return a && b ? [{ id: l.id, a: l.a, b: l.b, x1: a.x + a.w, y1: a.y + a.h / 2, x2: b.x, y2: b.y + b.h / 2 }] : [];
+  });
+  return { layout: { boxes, lines: [...lines, ...(now?.lines ?? [])], viewBox: boundsOf(boxes) }, removed: new Set([...goneBoxes, ...lines].map((x) => x.id)) };
 }
 
 /** 활성 NFR 중 Draft의 어느 컴포넌트·관계에도 연결되지 않은 개수 */
