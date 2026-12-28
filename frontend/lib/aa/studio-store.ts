@@ -16,6 +16,7 @@ import type { LayoutDirection } from './auto-layout';
 import { detailViewOf } from './detail-views';
 import * as ops from './model-ops';
 import * as flowOps from './flow-ops';
+import { applyBulk, changedCount, linkRequirements, type BulkChanges, type BulkTarget } from './bulk-edit';
 import type { ImpactOrigin } from './failure-impact';
 import { counterpartNodes, flowsWith, linkedLogicalIds } from './layer-links';
 import { relationEdge } from './design-check';
@@ -128,6 +129,10 @@ type StudioState = {
   /** Sprint 8: calls 운영·보안 속성 (빈 값 = 지우기) */
   updateRelationAttr: (id: string, attr: ops.RelationAttr, value: string) => void;
   setRequirementLink: (target: ops.RequirementTarget, id: string, requirementId: string, on: boolean) => void;
+
+  /** 고른 것 모두에 적은 칸만 적용한다 (되돌리기 한 번). 바뀐 개수를 돌려준다 */
+  bulkEdit: (target: BulkTarget, changes: BulkChanges) => number;
+  bulkLinkRequirement: (target: ops.RequirementTarget, ids: string[], requirementId: string, on: boolean) => void;
 
   // ── 배치안 (Sprint 7) ──
   /** 서버가 돌려준 경고 중 V11(배치안의 Process 위치). 저장·조회 때마다 갱신 */
@@ -904,6 +909,15 @@ export const useStudio = create<StudioState>((set, get) => {
 
     setRequirementLink(target, id, requirementId, on) {
       edit((m) => ops.setRequirementLink(m, target, id, requirementId, on));
+    },
+
+    bulkEdit(target, changes) {
+      const before = get().model;
+      return edit((m) => applyBulk(m, get().registry, target, changes)) && before ? changedCount(before, get().model!) : 0;
+    },
+
+    bulkLinkRequirement(target, ids, requirementId, on) {
+      edit((m) => linkRequirements(m, target, ids, requirementId, on));
     },
 
     setDecisionLink(componentId, decisionId, on) {

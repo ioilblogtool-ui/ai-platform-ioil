@@ -20,7 +20,7 @@ function loadMermaid() {
   return loader;
 }
 
-export default function MermaidPreview({ source, label, fallbackSource, actualSize }: { source: string; label: string; fallbackSource?: string; /** 줄이지 않고 원래 크기로 (옆으로 밀어 볼 때) */ actualSize?: boolean }) {
+export default function MermaidPreview({ source, label, fallbackSource, actualSize, light }: { /** 밝은 배경에 그릴 때 */ light?: boolean; source: string; label: string; fallbackSource?: string; /** 줄이지 않고 원래 크기로 (옆으로 밀어 볼 때) */ actualSize?: boolean }) {
   const rawId = useId();
   const [state, setState] = useState<{ src: string | null; width?: number; error: string | null; loading: boolean }>({ src: null, error: null, loading: true });
 
@@ -29,7 +29,7 @@ export default function MermaidPreview({ source, label, fallbackSource, actualSi
     setState((s) => ({ ...s, loading: true }));
     const renderId = `aa-mmd-${rawId.replace(/[^A-Za-z0-9]/g, '')}-${Date.now()}`;
     loadMermaid()
-      .then((mermaid) => mermaid.render(renderId, source))
+      .then((mermaid) => mermaid.render(renderId, light ? `%%{init: {"theme": "default"}}%%\n${source}` : source))
       .then(({ svg }) => {
         if (!alive) return;
         setState({ src: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`, width: Number(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/.exec(svg)?.[1]) || undefined, error: null, loading: false });
@@ -40,7 +40,7 @@ export default function MermaidPreview({ source, label, fallbackSource, actualSi
         setState({ src: null, error: e instanceof Error ? e.message.split('\n')[0] : '렌더하지 못했습니다.', loading: false });
       });
     return () => { alive = false; };
-  }, [source, rawId]);
+  }, [source, rawId, light]);
 
   if (state.error) {
     return (
