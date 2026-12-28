@@ -7,7 +7,7 @@ import { layerCoverage } from '@/lib/aa/layer-links';
 import { useStudio } from '@/lib/aa/studio-store';
 import { RUN_LAYERS } from './LayerStrip';
 
-export default function LayerCoverageModal({ onClose }: { onClose: () => void }) {
+export default function LayerCoverageModal({ onClose, onDraft }: { onClose: () => void; onDraft: () => void }) {
   const model = useStudio((s) => s.model);
   const coverage = useMemo(() => (model ? layerCoverage(model, RUN_LAYERS) : null), [model]);
   useEffect(() => {
@@ -28,6 +28,7 @@ export default function LayerCoverageModal({ onClose }: { onClose: () => void })
           <b style={{ fontSize: 16 }}>연결 현황</b>
           <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>실행 위치가 연결된 컴포넌트 {placed}/{total} · 외부 시스템 제외</span>
           <span style={{ flex: 1 }} />
+          {placed < total && <Button variant="secondary" onClick={onDraft} data-testid="aa-coverage-draft">초안 만들기</Button>}
           <Button variant="ghost" onClick={onClose} autoFocus>닫기</Button>
         </div>
         <div style={{ overflow: 'auto', padding: '0 20px 16px' }}>
