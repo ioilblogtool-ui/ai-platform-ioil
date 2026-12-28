@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { localDateString } from '@/lib/date';
 import { budgetCsvFileName, budgetToCsv } from '@/lib/my-ai/budget-csv';
 import { signedWon } from '@/lib/my-ai/budget-plan';
+import { categoryColor } from '@/lib/my-ai/category-color';
 import { changeTone, donutArc, isReportOf, reportMonth } from '@/lib/my-ai/budget-view';
 import {
   getBudget, getBudgetYearly, getBudgetCompare, getBudgetFixed, getBudgetOverview,
@@ -14,6 +15,7 @@ import {
 } from '@/lib/api';
 import Icon from '@/components/Icon';
 import ReportBasis from '@/components/my-ai/ReportBasis';
+import CategoryDot from '@/components/my-ai/budget/CategoryDot';
 import { TrendCard } from '@/components/my-ai/budget/Charts';
 import { CategoryBudgets, MonthGoal } from '@/components/my-ai/budget/MonthOverview';
 import PlanTab from '@/components/my-ai/budget/PlanTab';
@@ -26,8 +28,6 @@ import { clickable } from '@/lib/clickable';
 
 const INCOME_CATS = ['월급', '부업·프리랜서', '투자수익', '이자', '기타'];
 const MONTH_LABELS = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
-// 항목 구분은 무채색 농도로 한다. 옆 범례에 이름과 금액이 함께 나온다
-const PALETTE = [100, 78, 60, 46, 35, 27, 21, 16, 12, 9].map(p => `color-mix(in srgb, var(--text) ${p}%, var(--surface))`);
 
 type TabId = 'monthly' | 'yearly' | 'fixed' | 'plan' | 'report';
 const TABS: [TabId, string][] = [['monthly', '월별'], ['yearly', '연간 요약'], ['plan', '예산·저축 목표'], ['fixed', '정기 수입·지출'], ['report', 'AI 리포트']];
@@ -93,11 +93,11 @@ function DonutChart({ groups, total }: { groups: { cat: string; sum: number }[];
     return <div style={{ height: 180, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', fontSize: 13 }}>지출 없음</div>;
 
   let angle = -Math.PI / 2;
-  const slices = groups.slice(0, 8).map((g, i) => {
+  const slices = groups.map((g) => {
     const pct   = g.sum / total;
     const start = angle;
     angle += pct * 2 * Math.PI;
-    return { ...g, pct, start, end: angle, color: PALETTE[i % PALETTE.length] };
+    return { ...g, pct, start, end: angle, color: categoryColor(g.cat) };
   });
 
   const hovered = hov !== null ? slices[hov] : null;
@@ -109,7 +109,9 @@ function DonutChart({ groups, total }: { groups: { cat: string; sum: number }[];
           key={i}
           d={donutArc(CX, CY, hov === i ? R + 4 : R, IR, sl.start, sl.end)}
           fill={sl.color}
-          opacity={hov === null || hov === i ? 0.9 : 0.45}
+          stroke="var(--surface)"
+          strokeWidth={slices.length > 1 ? 2 : 0}
+          opacity={hov === null || hov === i ? 1 : 0.45}
           style={{ cursor: 'pointer', transition: 'opacity 0.15s' }}
           onMouseEnter={() => setHov(i)}
           onMouseLeave={() => setHov(null)}
@@ -598,7 +600,7 @@ export default function BudgetPage() {
           {/* 카테고리별 지출 + 예산 */}
           <div className="ui-cols-2" style={s.twoCol}>
             {/* 도넛 차트 + 범례 */}
-            <div style={s.card}>
+            <section style={s.card} aria-label="카테고리별 지출">
               <div style={s.cardTitle}>카테고리별 지출</div>
               {catGroups.length === 0 ? (
                 <div style={s.empty}>이번 달 지출 내역이 없습니다.</div>
@@ -608,19 +610,18 @@ export default function BudgetPage() {
                     <DonutChart groups={catGroups} total={summary.expense} />
                   </div>
                   <div>
-                    {catGroups.slice(0, 8).map((g, i) => {
+                    {catGroups.map((g) => {
                       const pct = summary.expense > 0 ? (g.sum / summary.expense * 100) : 0;
                       return (
                         <div key={g.cat} style={{ marginBottom: 8 }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 3 }}>
-                            <span style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, color: 'var(--text-secondary)' }}>
-                              <span style={{ width: 8, height: 8, borderRadius: '50%', background: PALETTE[i % PALETTE.length], flexShrink: 0, display: 'inline-block' }} />
-                              {g.cat}
+                            <span style={{ display: 'flex', alignItems: 'center', fontSize: 12, color: 'var(--text-secondary)' }}>
+                              <CategoryDot category={g.cat} />{g.cat}
                             </span>
                             <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{pct.toFixed(1)}% · {fmt(g.sum)}</span>
                           </div>
                           <div style={{ height: 4, background: 'var(--surface-raised)', borderRadius: 2, overflow: 'hidden' }}>
-                            <div style={{ height: '100%', width: `${pct}%`, background: PALETTE[i % PALETTE.length], borderRadius: 2 }} />
+                            <div style={{ height: '100%', width: `${pct}%`, background: categoryColor(g.cat), borderRadius: 2 }} />
                           </div>
                         </div>
                       );
@@ -628,7 +629,7 @@ export default function BudgetPage() {
                   </div>
                 </div>
               )}
-            </div>
+            </section>
 
             {shownOverview?.data && <CategoryBudgets categories={shownOverview.data.categories} onSetBudget={() => openPlan(year)} />}
           </div>
@@ -663,7 +664,7 @@ export default function BudgetPage() {
                   </div>
                   <div style={s.recInfo}>
                     <div style={s.recTitle}>{rec.memo || (rec as any).category || '—'}</div>
-                    <div style={s.recMeta}>{(rec as any).category && `${(rec as any).category} · `}{rec.recorded_at}</div>
+                    <div style={s.recMeta}>{rec.record_type === 'expense' && <CategoryDot category={rec.category} />}{(rec as any).category && `${(rec as any).category} · `}{rec.recorded_at}</div>
                   </div>
                   <div style={{ ...s.recAmount, color: rec.record_type === 'income' ? 'var(--success)' : 'var(--danger)' }}>
                     {rec.record_type === 'income' ? '+' : '-'}{fmtFull(Number(rec.amount))}
@@ -859,7 +860,7 @@ export default function BudgetPage() {
           ) : Object.entries(fixedByCategory).map(([cat, items]) => (
             <div key={cat} style={{ ...s.card, marginBottom: 10 }}>
               <div style={s.cardTitle}>
-                {cat}
+                <span>{items.some(i => i.record_type === 'expense') && <CategoryDot category={cat} />}{cat}</span>
                 <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 }}>
                   {fmtFull(items.filter(i => i.is_active && i.record_type === 'expense').reduce((s, i) => s + Number(i.amount), 0))}
                 </span>

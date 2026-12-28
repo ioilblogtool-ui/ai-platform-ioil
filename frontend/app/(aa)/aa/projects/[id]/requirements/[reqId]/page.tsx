@@ -12,7 +12,7 @@ import { AaApiError, getAaProject, getDraft, getRequirement, listDecisions, upda
 import type { ArchitectureModel, Decision, Requirement } from '@/lib/aa/architecture-types';
 import { DECISION_STATUS, decisionsFor } from '@/lib/aa/decision-format';
 import { StatusText } from '@/components/StatusBadge';
-import { computeTrace, gapTodo, MEASUREMENT_FIELDS } from '@/lib/aa/trace';
+import { alertSummary, computeTrace, gapTodo, MEASUREMENT_FIELDS } from '@/lib/aa/trace';
 import Icon from '@/components/Icon';
 
 const muted: CSSProperties = { color: 'var(--text-muted)', fontSize: 13 };
@@ -111,7 +111,16 @@ function Trace({ id, reqId }: { id: string; reqId: string }) {
               <Card><div style={col}>
                 <b style={{ fontSize: 13 }}>컴포넌트 · 관계</b>
                 {trace.components.map((c) => (
-                  <button key={c.id} style={item} onClick={() => studio(`focus=${encodeURIComponent(c.id)}`)} data-testid="aa-trace-component"><Icon name="component" /> {c.name} <span style={muted}>{c.type}</span></button>
+                  <button key={c.id} style={item} onClick={() => studio(`focus=${encodeURIComponent(c.id)}`)} data-testid="aa-trace-component">
+                    <Icon name="component" /> {c.name} <span style={muted}>{c.type}</span>
+                    {c.alert && (
+                      <div style={{ ...muted, display: 'grid', gap: 2, marginTop: 4 }} data-testid="aa-trace-alert">
+                        {c.alert.expr && <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, overflowWrap: 'anywhere' }}>{c.alert.expr}</span>}
+                        {alertSummary(c.alert) && <span>{alertSummary(c.alert)}</span>}
+                        {!c.alert.expr && !c.alert.threshold && <span style={{ color: 'var(--warning)' }}><Icon name="alert" /> 판단 식과 임계값이 비어 있습니다</span>}
+                      </div>
+                    )}
+                  </button>
                 ))}
                 {trace.relations.map((r) => (
                   <div key={r.id} style={{ ...item, cursor: 'default' }}>{r.from} <Icon name="arrow-right" /> {r.to} {r.label && <span style={muted}>{r.label}</span>}</div>

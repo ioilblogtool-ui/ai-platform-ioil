@@ -30,10 +30,11 @@ test('규격 이름에서 vCPU·메모리를 계산하고, 모르는 규격은 �
   for (const unknown of ['t3.large', 'c5n.large', 'm4.large', 'm5.metal', 'p5.48xlarge', 'db.r6i.large', '', undefined, 3]) assert.equal(instanceSpec(unknown), null, String(unknown));
 });
 
-test('노드 사양은 직접 적은 값이 먼저고, 대수가 없으면 1대로 본다', () => {
+test('노드 사양은 직접 적은 값이 먼저고, 규격만 있으면 1대로 보고, 아무것도 없으면 비운다', () => {
   assert.deepEqual(specLines({ type: 'aws.nodegroup', properties: { instanceType: 'm6i.2xlarge', count: 3 } }), ['m6i.2xlarge × 3', '24 vCPU · 96 GiB']);
   assert.deepEqual(specLines({ type: 'aws.ec2', properties: { instanceType: 't3.large', cpu: 2, memoryGb: 8, os: 'Windows' } }), ['t3.large × 1', '2 vCPU · 8 GiB', 'Windows']);
-  assert.deepEqual(specLines({ type: 'aws.ec2', properties: {} }), ['1대']);
+  assert.deepEqual(specLines({ type: 'aws.ec2', properties: {} }), []);
+  assert.deepEqual(specLines({ type: 'aws.nodegroup', properties: { count: 1 } }), ['1대']);
   assert.deepEqual(specLines({ type: 'aws.rds', properties: { engine: 'PostgreSQL', role: 'standby', multiAz: true } }), ['PostgreSQL', '대기 DB · Multi-AZ']);
   assert.deepEqual(specLines({ type: 'service', properties: {} }), []);
 });

@@ -174,7 +174,7 @@ ALTER TABLE generation_jobs ADD CONSTRAINT generation_jobs_status_check
 - 색 토큰 뒤에 투명도를 붙이지 않는다 (`${color}30` 불가). `color-mix()`를 쓴다
 - 누를 수 있는 `div`·`tr`에는 `lib/clickable.ts`의 `clickable()`·`clickableRow()`를 펼쳐 넣는다 (키보드로도 동작). 가능하면 `button`을 쓴다
 - 상태 표시는 `StatusBadge.tsx`의 `StatusText`(점 + 글자). 메뉴와 버튼은 한국어, 고유명사와 기술 용어는 영어
-- 차트에서 항목 구분은 무채색 농도 + 이름, 자산 증감은 `--gain`(빨강)·`--loss`(파랑)와 부호
+- 차트에서 항목 구분은 무채색 농도 + 이름(예외: 가계부 지출 카테고리는 `lib/my-ai/category-color.ts`의 정해진 색 `--cat-*` + 이름), 자산 증감은 `--gain`(빨강)·`--loss`(파랑)와 부호
 - 예외: AA 캔버스의 분류 색(`--aa-*`)은 아이콘에만 쓴다. Mermaid·README로 내보내는 글 안의 기호는 바꾸지 않는다
 - 데스크톱이 기본이다. 720px 이하는 공통 틀만 맞춘다: 메뉴 서랍(`Sidebar.tsx`), 제목 줄 줄바꿈, 44px 버튼, 16px 입력 글자. 규칙은 `globals.css`의 "좁은 화면" 한 곳에 두고, 폭 기준을 바꾸면 `hooks/useDrawer.ts`와 `hooks/usePhoneDetail.ts`의 `matchMedia`도 고친다. AA Studio 편집은 데스크톱 전용이고, 휴대폰에서는 보기 화면이 열린다
   - 새 화면의 틀은 `ui-shell`·`PageHeader`·`ui-page-actions`, 두 칸 카드는 `ui-split`을 쓴다. 나만의 AI의 칸 나누기는 `ui-cols-*`, 입력창은 `ui-dialog`, 목록과 상세는 `ui-pair`와 `hooks/usePhoneDetail.ts`(좁으면 하나씩 보이고 뒤로 가기로 목록에 돌아온다)를 쓴다. 칸 비율을 화면이 정할 때는 `ui-grid`와 `--cols`, 표는 `ui-stack-table`(제목 칸에 `ui-cell-main`, 값만 보고 알 수 없는 칸에 `data-label`), 칸으로 만든 목록은 `ui-list`·`ui-list-row`를 쓴다. 메뉴 서랍의 동작은 `hooks/useDrawer.ts`에 있다. 좁아져도 버튼이 화면 밖으로 나가지 않게 하고, 넓은 표는 `overflow: auto` 안에 둔다 (`frontend/e2e/mobile.spec.ts`)
@@ -255,6 +255,8 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - AWS·VM·K8s 노드의 사양·수량 글자와 상자(계정·VPC·AZ·환경·구역)의 합계는 `lib/aa/aws-capacity.ts`가 속성에서 계산하고 저장하지 않는다. 규격에서 vCPU·메모리를 계산하는 것은 비율이 일정한 c·m·r 5세대 이상뿐이고, 나머지는 직접 적는다
 - 자동 정렬은 `lib/aa/auto-layout.ts`(ELK 입력·AZ 줄 맞춤·검사)와 `layout-engine.ts`(Web Worker, 처음 누를 때 불러옴). store의 `alignView`가 되돌리기 한 번으로 넣고, 실패하거나 그사이 모델이 바뀌면 결과를 버린다. 선 경로는 `edge-routes.ts`가 상자 위치에서 계산하고 저장하지 않는다
 - 표현 수준(개요·상세·기술)은 `detail-level.ts`. 브라우저에만 저장하고 모델에 넣지 않는다. 정렬은 가장 큰 기술 수준 크기로 계산한다
+- 배치 초안(배치안 줄의 [초안 만들기], `lib/aa/draft-views.ts`)은 Logical을 정해진 규칙으로 Deployment(VM·PaaS)·AWS(EKS·EC2)·K8s에 옮긴다. AI를 쓰지 않는다. 기본값과 이유는 `suggest()`, 고를 수 있는 곳은 `choicesFor()`에 둔다. Logical에 없는 사양·대수·CIDR은 지어내지 않고 비워 두며, timeout·인증은 Logical 관계에만 둔다. 저장은 store의 `applyImport`
+  - 있던 배치안에는 빠진 것만 오른쪽에 더하고 있던 노드는 옮기지 않는다. AWS는 빈 배치안에만 넣는다. 외부 시스템은 AWS에만 `aws.system`으로 그린다(일반 배치안은 Logical 참조 노드를 받지 않는다). Logical 타입을 더하면 `draft-views.test.mjs`가 모든 타입을 넣어 본다
 - 서버 표 넣기(Deployment 탭)는 붙여넣은 표를 브라우저에서만 읽어 새 배치안 하나로 만든다(`server-table.ts`, 저장은 store의 `applyImport`). 시스템·환경·역할·OS·미들웨어·DB·사양이 같은 서버를 VM 하나로 묶고 `count`를 더한다. 읽지 못한 줄은 이유와 함께 보이고, 서버 이름·IP는 고른 경우에만 설명에 적는다. 연결은 추측하지 않는다
 - Excel 목록 내보내기(Studio의 Excel)는 브라우저에서만 만든다. 시트 4개의 내용은 `inventory.ts`, 파일은 `xlsx.ts`(+`zip.ts`)다. 글자 칸은 모두 `inlineStr`로 넣어 수식이 되지 않게 한다. `xlsx.ts`를 고치면 실제 Excel에서 복구 경고 없이 열리는지 확인한다
 - 이미지·PPTX 내보내기(Studio의 이미지·PPT)는 브라우저에서만 만든다. `diagram-scene.ts`가 `toFlow` 결과를 도형 목록으로 바꾸고 `diagram-export.ts`(SVG·PNG)와 `pptx.ts`(+`zip.ts`)가 같은 목록을 그린다. 캔버스 노드의 모양을 바꾸면 `diagram-scene.ts`도 같이 고친다. 상자 색은 `palette-meta.ts`의 `containerLook()`, 선은 `edge-look.ts`를 캔버스와 함께 쓴다. PPTX의 관계는 상자에 붙은 연결선이고, 꺾임이 0·2·4번이 아니면 자유형이다. PPTX 구조를 고치면 실제 PowerPoint에서 복구 경고 없이 열리는지 확인한다

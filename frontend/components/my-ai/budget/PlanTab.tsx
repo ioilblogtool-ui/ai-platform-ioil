@@ -6,6 +6,7 @@ import { LoadError } from '@/components/Card';
 import { useLatest } from '@/hooks/useLatest';
 import { deleteSavingsGoal, getBudgetOverview, getSavingsGoal, saveCategoryBudgets, saveSavingsGoal, type BudgetOverview, type SavingsGoal } from '@/lib/api';
 import { compactWon, readGoalDraft, readManwon, signedWon, toManwon } from '@/lib/my-ai/budget-plan';
+import CategoryDot from './CategoryDot';
 import { st } from './style';
 
 const QUICK = [3000, 4000, 5000, 6000, 7000]; // 만원
@@ -112,7 +113,7 @@ function BudgetForm({ overview, onSaved }: { overview: BudgetOverview; onSaved: 
       <div className="ui-cols-3" style={{ gap: 10 }}>
         {rows.map((c) => (
           <label key={c.category}>
-            <span style={st.label}>{c.category} · 이번 달 {compactWon(c.spent)}</span>
+            <span style={st.label}><CategoryDot category={c.category} />{c.category} · 이번 달 {compactWon(c.spent)}</span>
             <input className="ui-input" inputMode="decimal" style={{ width: '100%' }} value={edits[c.category] ?? saved(c)}
               placeholder={c.source === 'fixed' ? `${toManwon(c.budget ?? 0)} (고정비)` : '예산 없음'}
               onChange={(e) => setEdits((all) => ({ ...all, [c.category]: e.target.value }))} />

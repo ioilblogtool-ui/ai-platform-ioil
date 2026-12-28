@@ -45,6 +45,18 @@ test('자산 기록: 개수를 주지 않으면 전체를 최신순으로, 주�
   assert.deepEqual(await dates('?to=2019-12-31&limit=2'), all.slice(0, 2));
 });
 
+test('건강·학습 기록: 개수를 주지 않으면 전체를 최신순으로, 주면 그만큼만 (남의 것은 빼고)', async () => {
+  many('user_module_records', i => ({ module_key: 'learning', record_type: i % 2 ? '영어' : '수학', recorded_at: new Date(Date.UTC(2010, 0, 1 + i)).toISOString().slice(0, 10), data: {} }));
+  supabase.seed('user_module_records', [{ id: 'other', user_id: USERS.B.id, module_key: 'learning', recorded_at: '2030-01-01', data: {} }]);
+  const list = async (query) => (await asA('get', `/api/my-ai/records?module_key=learning${query}`)).body.data;
+  const all = await list('');
+  assert.equal(all.length, N);
+  const dates = all.map(r => r.recorded_at);
+  assert.deepEqual(dates, [...dates].sort().reverse());
+  assert.deepEqual((await list('&limit=3')).map(r => r.id), all.slice(0, 3).map(r => r.id));
+  assert.equal((await list(`&record_type=${encodeURIComponent('영어')}`)).length, Math.floor(N / 2));
+});
+
 test('콘텐츠 상태별 개수와 Casebook 소요 시간', async () => {
   many('content_items', () => ({ title: 't', status: 'archived' }));
   assert.equal((await asA('get', '/api/contents/stats')).body.archived, N);
