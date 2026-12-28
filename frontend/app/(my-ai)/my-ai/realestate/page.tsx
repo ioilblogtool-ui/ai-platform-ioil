@@ -8,6 +8,7 @@ import {
 } from '@/lib/api';
 import Icon from '@/components/Icon';
 import ReportBasis from '@/components/my-ai/ReportBasis';
+import WatchSection from '@/components/my-ai/apartments/WatchSection';
 import { clickable } from '@/lib/clickable';
 
 function formatPrice(n: number | null) {
@@ -141,8 +142,8 @@ export default function RealEstatePage() {
       <div className="ui-head" style={s.pageHeader}>
         <div>
           <div style={s.breadcrumb}>나만의 AI › 부동산</div>
-          <div style={s.title}><Icon name="home" /> 부동산 관심 매물</div>
-          <div style={s.sub}>매물 {items.length}개 등록 · 분석할 때마다 웹을 최대 5번 검색합니다 (검색 요금 최대 약 $0.05 별도)</div>
+          <div style={s.title}><Icon name="home" /> 부동산</div>
+          <div style={s.sub}>관심 매물 {items.length}개 · AI 분석은 만들 때마다 웹을 최대 5번 검색합니다 (검색 요금 최대 약 $0.05 별도)</div>
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <button style={s.btnSecondary} onClick={openAdd}>+ 매물 추가</button>
@@ -151,6 +152,8 @@ export default function RealEstatePage() {
           </button>
         </div>
       </div>
+
+      <WatchSection />
 
       <div className="ui-cols-2" style={s.twoCol}>
         {/* 관심 매물 목록 */}

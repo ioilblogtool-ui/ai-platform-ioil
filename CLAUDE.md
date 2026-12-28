@@ -313,6 +313,16 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 회사 정보(본사·임직원·매출·영업이익·복지)는 `frontend/lib/my-ai/companies.json`에 손으로 정리한다. 수집하지 않는다. `name`은 공고의 `company`와 같아야 하고, 값마다 직접 열어 본 출처와 기준 시점을 적는다. 출처끼리 크게 다르거나 확인하지 못한 값은 `null`로 두고 `note`에 이유를 적는다. 고치면 `checkedAt`도 바꾼다. 표시 규칙은 `lib/my-ai/company.ts`
 - DB `recruit_*`는 API 전용. 수집할 때 `mark`(관심·지원·숨김)는 쓰지 않는다 (화면에서 바꾼 값을 덮지 않게)
 
+### 나만의 AI 관심 단지 (`/my-ai/realestate`)
+단지와 전용면적을 등록하면 국토교통부 실거래가를 모아 추이를 보여 준다. AI를 쓰지 않는다. 같은 화면의 "관심 매물"(`realestate_watchlist`)은 직접 적는 별개 기능이다.
+- `backend/lib/realestate/`: `molit.js`(API 호출·해석), `complexes.js`(단지 구분), `collect.js`(수집·저장), `summary.js`(숫자 계산), `schedule.js`(매일 08:30 KST). API는 `routes/my-ai/apartments.js`, 화면은 `components/my-ai/apartments/`, 표시와 그래프 좌표는 `frontend/lib/my-ai/apartments.ts`
+- `MOLIT_API_KEY`가 없으면 수집과 단지 찾기를 끈다. 키가 요청 주소에 들어가므로 주소와 원래 오류 문구를 로그에 남기지 않는다. 하루 한도는 API마다 10,000회다
+- 전월세 자료에는 단지 일련번호가 없어 법정동·지번·이름으로 잇는다 (`belongsTo()`)
+- 처음 등록하면 36개월, 이후 매일 최근 4개월(일요일 12개월)을 다시 받아 해제·정정을 반영한다. 한 달 자료를 끝까지 읽지 못하면 저장된 거래를 지우지 않는다. `first_seen_at`이 비어 있으면 처음 받은 과거 자료이고 "새 거래"로 세지 않는다
+- 시세 계산에서 해제된 거래와 갱신 전세 계약은 뺀다. 거래가 부족하면 숫자를 만들지 않고 "거래 부족"으로 둔다
+- 시·군·구 코드 `districts.json`은 `node scripts/realestate-districts.mjs`로 만든다. 행정구역이 바뀌면 다시 실행한다
+- 매물 사이트(네이버 부동산 등)는 수집하지 않는다. 등록한 단지와 목표가는 DB에만 두고 코드·테스트에는 가상의 단지만 쓴다
+
 ### Casebook (`/casebook`)
 반복 업무 1건을 케이스로 기록하고(단계 이벤트·소요 분·회고 3줄), 회고에서 나온 개선 항목과 대상별 버전 이력을 관리한다. 전체 요약(스텝별 평균 시간·월별 건수)은 `/casebook/summary`. 대시보드(P3)·점수 업로드(P2)는 아직 없다.
 - 화면 `frontend/app/(casebook)/casebook/` (`/casebook` → `/casebook/cases`), 공통 UI `components/casebook/ui.tsx`, 표시 규칙 `lib/casebook/format.ts`
@@ -385,7 +395,7 @@ node scripts/dev-local.js   # 백엔드 4200 · 프론트 3200, 로그인 e2e-a@
 
 ### 환경변수
 - `frontend/.env.local`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `backend/.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ANTHROPIC_API_KEY`, `SCHEDULER_USER_ID`, `RECRUIT_USER_ID`(선택, 채용 공고를 수집할 계정), `DB_KEEP_WARM_MINUTES`(선택, 1~60. 넣으면 그 간격으로 DB를 가볍게 조회해 첫 요청 지연을 줄인다. `lib/dbKeepWarm.js`), `ERROR_ALERT_WEBHOOK_URL`(선택. 넣으면 서버 오류를 Slack·Discord로 알린다)
+- `backend/.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ANTHROPIC_API_KEY`, `SCHEDULER_USER_ID`, `RECRUIT_USER_ID`(선택, 채용 공고를 수집할 계정), `MOLIT_API_KEY`(선택, 아파트 실거래가 API 인증키), `DB_KEEP_WARM_MINUTES`(선택, 1~60. 넣으면 그 간격으로 DB를 가볍게 조회해 첫 요청 지연을 줄인다. `lib/dbKeepWarm.js`), `ERROR_ALERT_WEBHOOK_URL`(선택. 넣으면 서버 오류를 Slack·Discord로 알린다)
 - 나머지 선택 값은 `backend/.env.example`과 README의 환경변수 표를 본다
 
 ### 기능 지도 (`docs/feature-map.html`)

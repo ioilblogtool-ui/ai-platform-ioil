@@ -2,6 +2,7 @@ import type { ChatModelKey } from './chat-models';
 import type { AiUsage } from './ai-usage';
 import type { HomeServices } from './portal';
 import type { Mark, RecruitCriteria, RecruitData, RecruitStatus } from './my-ai/recruit';
+import type { AptCandidate, AptDetail, AptDistrict, AptWatchFields, AptWatchItem } from './my-ai/apartments';
 import type { CbCase, CbEvent, CbImprovement, CbRetro, CbSummary, CbVersion, CodeLists } from './casebook/format';
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
@@ -845,6 +846,42 @@ export async function updateRealestateItem(id: string, params: Partial<{ name: s
 
 export async function deleteRealestateItem(id: string) {
   return apiFetch(`/api/my-ai/realestate/${id}`, { method: 'DELETE' });
+}
+
+// =============================================
+// 나만의 AI — 관심 단지 (아파트 실거래)
+// =============================================
+
+export async function getApartments(): Promise<{ data: { enabled: boolean; watches: AptWatchItem[] } }> {
+  return apiFetch('/api/my-ai/apartments');
+}
+
+export async function getApartment(id: string): Promise<{ data: AptDetail }> {
+  return apiFetch(`/api/my-ai/apartments/${encodeURIComponent(id)}`);
+}
+
+export async function getAptDistricts(): Promise<{ data: AptDistrict[] }> {
+  return apiFetch('/api/my-ai/apartments/districts');
+}
+
+export async function searchAptComplexes(lawdCd: string): Promise<{ data: AptCandidate[] }> {
+  return apiFetch(`/api/my-ai/apartments/complexes${buildQuery({ lawd_cd: lawdCd })}`);
+}
+
+export async function createApartment(params: AptWatchFields & { lawd_cd: string; umd: string; jibun: string; key: string; area_group: number }) {
+  return apiFetch('/api/my-ai/apartments', { method: 'POST', body: JSON.stringify(params) });
+}
+
+export async function updateApartment(id: string, params: Partial<AptWatchFields>) {
+  return apiFetch(`/api/my-ai/apartments/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(params) });
+}
+
+export async function deleteApartment(id: string) {
+  return apiFetch(`/api/my-ai/apartments/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export async function collectApartments() {
+  return apiFetch('/api/my-ai/apartments/collect', { method: 'POST' });
 }
 
 // =============================================
