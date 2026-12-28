@@ -9,6 +9,7 @@ import Icon from '@/components/Icon';
 import { useLatest } from '@/hooks/useLatest';
 import { usePhoneDetail } from '@/hooks/usePhoneDetail';
 import { clickable } from '@/lib/clickable';
+import { localDateString } from '@/lib/date';
 
 type AIModel = 'claude' | 'gpt' | 'gemini' | 'codex';
 
@@ -82,10 +83,18 @@ export default function PromptLibraryPage() {
     } catch (e: any) { alert(e.message); }
   }
 
-  async function handleCopy(content: string) {
-    await navigator.clipboard.writeText(content);
+  async function handleCopy(prompt: any) {
+    try { await navigator.clipboard.writeText(prompt.content); }
+    catch { alert('복사하지 못했습니다. 내용을 직접 선택해 복사하세요.'); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
+    // 쓴 시각을 남긴다. 순서는 다음에 불러올 때 바뀐다 (보고 있던 목록이 갑자기 움직이지 않게)
+    const last_used_at = new Date().toISOString();
+    try {
+      await updatePrompt(prompt.id, { last_used_at });
+      setPrompts(prev => prev.map(p => (p.id === prompt.id ? { ...p, last_used_at } : p)));
+      setSelected((cur: any) => (cur?.id === prompt.id ? { ...cur, last_used_at } : cur));
+    } catch (e) { console.warn('프롬프트 사용 시각을 남기지 못했습니다:', e); } // 복사는 끝났으므로 창을 띄우지 않는다
   }
 
   function startEdit(prompt: any) {
@@ -248,10 +257,11 @@ export default function PromptLibraryPage() {
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
                   {MODEL_META[selected.target_model as AIModel]?.label || selected.target_model} · {USAGE_LABEL[selected.usage_type] ?? selected.usage_type}
                   {selected.category && ` · ${selected.category}`}
+                  {` · ${selected.last_used_at ? `마지막 사용 ${localDateString(new Date(selected.last_used_at))}` : '사용 기록 없음'}`}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
-                <Button variant="secondary" size="sm" onClick={() => handleCopy(selected.content)}>
+                <Button variant="secondary" size="sm" onClick={() => handleCopy(selected)}>
                   {copied ? <><Icon name="check" /> 복사됨</> : <><Icon name="copy" /> 복사</>}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => startEdit(selected)}>수정</Button>
