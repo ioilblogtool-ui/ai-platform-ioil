@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { supabase, USERS, resetDb, auth, http, claudeCalls, setClaudeReply } = require('../helpers/testApp');
 const { IDS, seedUser } = require('../helpers/fixtures');
 const { AI_FEATURES } = require('../../lib/aiUsage');
-const { CHAT_MODELS, DEFAULT_MODEL, INTAKE_MODEL, ASSIST_MODEL } = require('../../lib/claudeModels');
+const { CHAT_MODELS, DEFAULT_MODEL, INTAKE_MODEL, ASSIST_MODEL, ENTRY_MODEL } = require('../../lib/claudeModels');
 const { kstDate } = require('../../lib/kst');
 const { runAutoGenerate } = require('../../lib/scheduler');
 const { extractItems, composeDraft } = require('../../lib/aa/intake-ai');
@@ -49,6 +49,10 @@ const CASES = [
     supabase.seed('user_module_records', [{ id: 'today', user_id: USERS.A.id, module_key: 'health', recorded_at: kstDate(), data: {} }]);
     return post('/api/my-ai/reports/generate', { module_key: 'health' });
   }, 1],
+  ['quick_entry', () => {
+    supabase.seed('user_modules', [{ id: 'on', user_id: USERS.A.id, module_key: 'learning', is_active: true }]);
+    return post('/api/my-ai/quick-entry/parse', { text: 'CKA 40분' });
+  }, 1, ENTRY_MODEL],
   ['aa_intake', async () => {
     await extractItems('자료', { userId: USERS.A.id });
     await composeDraft({}, { userId: USERS.A.id });

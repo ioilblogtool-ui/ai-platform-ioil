@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
 import { getMyAiModules, getAssets, getSnapshots, getBudget, getMyAiReports, generateMyAiReport, AiReport, ModuleKey } from '@/lib/api';
 import Icon from '@/components/Icon';
+import QuickEntry from '@/components/my-ai/QuickEntry';
 import { currentNetWorth, NetWorth } from '@/lib/my-ai/net-worth';
 
 const MODULE_META: Record<string, { icon: string; name: string; desc: string; cycle: string; group: '자산' | '생활' }> = {
@@ -98,6 +99,15 @@ export default function MyAiHomePage() {
     init();
   }, []);
 
+  // 기록을 저장하면 이번 달 지출만 다시 읽는다. 실패하면 보이던 값을 둔다
+  async function refreshExpense() {
+    const now = new Date();
+    try {
+      const res = await getBudget({ year: now.getFullYear(), month: now.getMonth() + 1 });
+      setMonthExpense(res?.summary?.expense ?? null);
+    } catch { /* 다음에 열 때 다시 읽는다 */ }
+  }
+
   // 채용은 리포트를 만들지 않는다
   const reportModule = activeModules.find(k => k !== 'recruit');
 
@@ -134,6 +144,8 @@ export default function MyAiHomePage() {
           <Icon name={generating ? 'refresh' : 'plus'} /> {generating ? '만드는 중' : '리포트 만들기'}
         </button>
       </div>
+
+      <QuickEntry activeModules={activeModules} onSaved={refreshExpense} />
 
       {/* 순자산을 가장 크게 */}
       <div className="ui-cols-lead" style={{ gap: 12, marginBottom: 32 }}>
