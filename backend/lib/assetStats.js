@@ -1,4 +1,6 @@
 // 자산 기록(스냅샷)의 증감률 계산. 자산 화면(/snapshots/stats)과 AI 자산 리포트가 같은 숫자를 쓰도록 한 곳에 둔다.
+// 부채 유형. 금액은 양수로 저장하고 순자산에서 뺀다. frontend/lib/my-ai/net-worth.ts와 같아야 한다
+const DEBT_TYPES = ['loan_mortgage', 'loan_credit', 'loan_minus', 'debt'];
 const YEAR_MS = 365.25 * 24 * 60 * 60 * 1000;
 
 /** 순자산 증감률(%). 기준 금액이 0 이하이면 비율에 뜻이 없어 null */
@@ -34,4 +36,4 @@ function assetStats(snapshots) {
   };
 }
 
-module.exports = { assetStats, growthRate };
+module.exports = { DEBT_TYPES, assetStats, growthRate };

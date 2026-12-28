@@ -3,11 +3,11 @@ const express = require('express');
 const supabase = require('../../lib/supabase');
 const { requireAuth } = require('../../middleware/auth');
 const { kstDate } = require('../../lib/kst');
-const { readAll } = require('../../lib/readAll');
 const { MolitError, isEnabled } = require('../../lib/realestate/molit');
 const { HISTORY_MONTHS, collectInBackground, loadListing, hasListing, isRunning } = require('../../lib/realestate/collect');
 const { areaGroup } = require('../../lib/realestate/complexes');
-const { monthsBefore, mergeRents, summarize, monthly } = require('../../lib/realestate/summary');
+const { monthsBefore, summarize, monthly } = require('../../lib/realestate/summary');
+const { loadComplexes, loadTrades, loadWatches } = require('../../lib/realestate/watches');
 const DISTRICTS = require('../../lib/realestate/districts.json');
 
 const router = express.Router();
@@ -16,7 +16,6 @@ const MAX_WATCHES = 30;
 const COOLDOWN_MS = 10 * 60 * 1000;
 const SEARCH_WINDOW_MS = 60 * 60 * 1000;
 const MAX_SEARCHES = 20;          // 한 시간에 새로 읽는 지역 수 (지역 하나에 API를 12번 이상 부른다)
-const LIST_MONTHS = 12;           // 목록의 숫자는 최근 1년 거래로 계산한다
 const MAX_PRICE = 1e12;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const districtOf = new Map(DISTRICTS.map((d) => [d.code, d]));
@@ -61,29 +60,16 @@ const complexView = (c) => {
 };
 const watchView = (w) => ({ id: w.id, role: w.role, area_group: w.area_group, target_kind: w.target_kind, target_price: w.target_price, note: w.note });
 
-async function loadComplexes(ids) {
-  return ids.length ? check(await supabase.from('apt_complexes').select('*').in('id', ids)) : [];
-}
 async function findWatch(req) {
   if (!UUID_RE.test(req.params.id)) return null;
   return check(await supabase.from('apt_watches').select('*').eq('id', req.params.id).eq('user_id', req.user.id).maybeSingle());
 }
-const TRADE_COLUMNS = 'id, complex_id, kind, deal_date, area, floor, price, monthly_rent, ordinal, canceled, contract, renewal_right, dealing, first_seen_at';
-const loadTrades = async (complexIds, from) => mergeRents(await readAll(() => supabase.from('apt_trades').select(TRADE_COLUMNS).in('complex_id', complexIds).gte('deal_date', from)));
-
 // GET /api/my-ai/apartments → 관심 단지와 요약
 router.get('/', requireAuth, async (req, res) => {
-  const watches = check(await supabase.from('apt_watches').select('*').eq('user_id', req.user.id).order('created_at'));
-  const ids = [...new Set(watches.map((w) => w.complex_id))];
-  const today = kstDate();
-  const [complexes, trades] = await Promise.all([loadComplexes(ids), ids.length ? loadTrades(ids, monthsBefore(today, LIST_MONTHS)) : []]);
-  const byId = new Map(complexes.map((c) => [c.id, c]));
-  const groups = Map.groupBy(trades, (t) => `${t.complex_id}|${areaGroup(t.area)}`);
+  const watches = await loadWatches(req.user.id, kstDate());
   res.json({ data: {
     enabled: isEnabled(),
-    watches: watches.map((w) => ({
-      ...watchView(w), complex: complexView(byId.get(w.complex_id)), summary: summarize(groups.get(`${w.complex_id}|${w.area_group}`) ?? [], today),
-    })),
+    watches: watches.map(({ watch, complex, summary }) => ({ ...watchView(watch), complex: complexView(complex), summary })),
   } });
 });
 

@@ -6,7 +6,7 @@ const { kstDate } = require('../../lib/kst');
 const { aiRateLimit } = require('../../middleware/aiRateLimit');
 const { askClaude, askClaudeWithSearch } = require('../../lib/claude');
 const { readAll } = require('../../lib/readAll');
-const { assetStats, growthRate } = require('../../lib/assetStats');
+const { DEBT_TYPES, assetStats, growthRate } = require('../../lib/assetStats');
 const { goalAchievedAt } = require('../../lib/assetGoals');
 const { forReport } = require('../../lib/careerLog');
 const { recentRange, isProvisional, isStale, cannotReport, reportTitle, portfolioSummary } = require('../../lib/reportBasis');
@@ -222,7 +222,6 @@ router.post('/generate', requireAuth, aiRateLimit, async (req, res) => {
         gold: '금·귀금속', crypto: '암호화폐', other: '기타자산',
         loan_mortgage: '담보대출', loan_credit: '신용대출', loan_minus: '마이너스통장', debt: '기타부채',
       };
-      const DEBT_TYPES = ['loan_mortgage', 'loan_credit', 'loan_minus', 'debt'];
       const assetsText = (userAssets && userAssets.length > 0)
         ? userAssets.map(a => {
             const m = a.metadata ?? {};

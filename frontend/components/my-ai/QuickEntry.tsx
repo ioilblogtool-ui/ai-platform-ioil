@@ -97,20 +97,20 @@ export default function QuickEntry({ activeModules, onSaved }: { activeModules: 
   return (
     <section aria-label="통합 입력" style={{ marginBottom: 24, padding: 20, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12 }}>
       <label htmlFor="quick-entry" style={{ display: 'block', marginBottom: 8, fontSize: 16, lineHeight: '24px', fontWeight: 600 }}>무엇을 기록할까요?</label>
-      <textarea
-        id="quick-entry" className="ui-input" rows={2} maxLength={MAX_TEXT} value={text} disabled={busy !== null}
-        placeholder="예: 점심 12,000원, 어제 CKA 공부 40분, 저녁에 30분 걷기"
-        style={{ height: 'auto', minHeight: 64, padding: '10px 12px', resize: 'vertical' }}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); void parse(); } }}
-      />
-      <div className="ui-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 8 }}>
-        <span className="ui-wide" style={{ fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)' }}>
-          {modules.map((m) => ENTRY_MODULES[m].label).join('·')} 기록으로 나눕니다. 적은 글은 AI(Claude)로 보내며, 확인하기 전에는 저장하지 않습니다.
-        </span>
-        <button type="button" className={`ui-btn ${drafts.length ? '' : 'ui-btn-primary'}`} onClick={parse} disabled={busy !== null || !text.trim()} aria-busy={busy === 'parse'}>
+      <div className="ui-wrap" style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+        <textarea
+          id="quick-entry" className="ui-input ui-wide" rows={1} maxLength={MAX_TEXT} value={text} disabled={busy !== null}
+          placeholder="예: 점심 12,000원, 어제 CKA 공부 40분"
+          style={{ flex: 1, height: 'auto', minHeight: 44, padding: '10px 12px', resize: 'vertical' }}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); void parse(); } }}
+        />
+        <button type="button" className={`ui-btn ${drafts.length ? '' : 'ui-btn-primary'}`} style={{ height: 44 }} onClick={parse} disabled={busy !== null || !text.trim()} aria-busy={busy === 'parse'}>
           {busy === 'parse' ? '나누는 중' : drafts.length ? '다시 나누기' : '기록 나누기'}
         </button>
+      </div>
+      <div style={{ marginTop: 8, fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)' }}>
+        {modules.map((m) => ENTRY_MODULES[m].label).join('·')} 기록으로 나눕니다. 적은 글은 AI(Claude)로 보내며, 확인하기 전에는 저장하지 않습니다.
       </div>
 
       {error && <div role="alert" style={{ marginTop: 12, fontSize: 13, color: 'var(--danger)' }}>{error}</div>}
