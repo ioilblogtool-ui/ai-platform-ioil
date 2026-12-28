@@ -317,7 +317,8 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 단지와 전용면적을 등록하면 국토교통부 실거래가를 모아 추이를 보여 준다. AI를 쓰지 않는다. 같은 화면의 "관심 매물"(`realestate_watchlist`)은 직접 적는 별개 기능이다.
 - `backend/lib/realestate/`: `molit.js`(API 호출·해석), `complexes.js`(단지 구분), `collect.js`(수집·저장), `summary.js`(숫자 계산), `schedule.js`(매일 08:30 KST). API는 `routes/my-ai/apartments.js`, 화면은 `components/my-ai/apartments/`, 표시와 그래프 좌표는 `frontend/lib/my-ai/apartments.ts`
 - `MOLIT_API_KEY`가 없으면 수집과 단지 찾기를 끈다. 키가 요청 주소에 들어가므로 주소와 원래 오류 문구를 로그에 남기지 않는다. 하루 한도는 API마다 10,000회다
-- 전월세 자료에는 단지 일련번호가 없어 법정동·지번·이름으로 잇는다 (`belongsTo()`)
+- 매매와 전월세를 단지 일련번호로 잇는다. 전월세의 번호는 공개 명세에 없는 항목이라, 빠져 오면 법정동·지번·이름으로 잇는다 (`belongsTo()`)
+- 계약일·층·면적·금액이 모두 같은 전월세는 한 계약이 두 번 신고된 것으로 보고 한 건으로 센다 (`summary.js`의 `mergeRents()`). DB에는 받은 그대로 두고 읽을 때 합친다
 - 처음 등록하면 36개월, 이후 매일 최근 4개월(일요일 12개월)을 다시 받아 해제·정정을 반영한다. 한 달 자료를 끝까지 읽지 못하면 저장된 거래를 지우지 않는다. `first_seen_at`이 비어 있으면 처음 받은 과거 자료이고 "새 거래"로 세지 않는다
 - 시세 계산에서 해제된 거래와 갱신 전세 계약은 뺀다. 거래가 부족하면 숫자를 만들지 않고 "거래 부족"으로 둔다
 - 시·군·구 코드 `districts.json`은 `node scripts/realestate-districts.mjs`로 만든다. 행정구역이 바뀌면 다시 실행한다

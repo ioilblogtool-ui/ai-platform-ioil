@@ -7,7 +7,7 @@ const { readAll } = require('../../lib/readAll');
 const { MolitError, isEnabled } = require('../../lib/realestate/molit');
 const { HISTORY_MONTHS, collectInBackground, loadListing, hasListing, isRunning } = require('../../lib/realestate/collect');
 const { areaGroup } = require('../../lib/realestate/complexes');
-const { monthsBefore, summarize, monthly } = require('../../lib/realestate/summary');
+const { monthsBefore, mergeRents, summarize, monthly } = require('../../lib/realestate/summary');
 const DISTRICTS = require('../../lib/realestate/districts.json');
 
 const router = express.Router();
@@ -68,8 +68,8 @@ async function findWatch(req) {
   if (!UUID_RE.test(req.params.id)) return null;
   return check(await supabase.from('apt_watches').select('*').eq('id', req.params.id).eq('user_id', req.user.id).maybeSingle());
 }
-const TRADE_COLUMNS = 'id, complex_id, kind, deal_date, area, floor, price, monthly_rent, canceled, contract, renewal_right, dealing, first_seen_at';
-const loadTrades = (complexIds, from) => readAll(() => supabase.from('apt_trades').select(TRADE_COLUMNS).in('complex_id', complexIds).gte('deal_date', from));
+const TRADE_COLUMNS = 'id, complex_id, kind, deal_date, area, floor, price, monthly_rent, ordinal, canceled, contract, renewal_right, dealing, first_seen_at';
+const loadTrades = async (complexIds, from) => mergeRents(await readAll(() => supabase.from('apt_trades').select(TRADE_COLUMNS).in('complex_id', complexIds).gte('deal_date', from)));
 
 // GET /api/my-ai/apartments → 관심 단지와 요약
 router.get('/', requireAuth, async (req, res) => {

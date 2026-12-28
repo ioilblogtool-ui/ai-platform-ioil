@@ -22,6 +22,33 @@ function monthsBefore(date, n) {
 const isPriceSample = (t) => t.kind === 'sale' || (t.kind === 'jeonse' && t.contract !== '갱신');
 const pickLast = (t) => (t ? { price: t.price, date: t.deal_date, floor: t.floor } : null);
 
+/**
+ * 같은 단지에서 계약일·층·면적·금액이 모두 같은 전월세를 한 건으로 합친다. 한 계약이 두 번 신고되어 오는 일이 많다.
+ * 갱신 표시는 한쪽에만 있을 때가 있어 있는 쪽을 남기고, 처음 본 시각은 먼저 본 것을 쓴다. 매매는 그대로 둔다
+ * (매매가 겹치는 것은 대부분 해제 뒤 다시 신고한 거래라 해제 표시로 구분된다).
+ */
+function mergeRents(trades) {
+  const seen = new Map();
+  const out = [];
+  for (const t of [...trades].sort((a, b) => (a.ordinal ?? 0) - (b.ordinal ?? 0))) {
+    if (t.kind === 'sale') { out.push(t); continue; }
+    const key = [t.complex_id, t.kind, t.deal_date, Number(t.area), t.floor, Number(t.price), Number(t.monthly_rent)].join('|');
+    const kept = seen.get(key);
+    if (!kept) {
+      const copy = { ...t };
+      seen.set(key, copy);
+      out.push(copy);
+      continue;
+    }
+    kept.contract = [kept.contract, t.contract].includes('갱신') ? '갱신' : kept.contract || t.contract;
+    kept.renewal_right ||= t.renewal_right;
+    // 비어 있으면 처음 받은 과거 자료이므로 가장 이르다
+    if (!kept.first_seen_at || !t.first_seen_at) kept.first_seen_at = null;
+    else if (new Date(t.first_seen_at) < new Date(kept.first_seen_at)) kept.first_seen_at = t.first_seen_at;
+  }
+  return out;
+}
+
 /** trades: 한 단지·한 면적의 apt_trades 행. today: 한국 날짜 */
 function summarize(trades, today, now = new Date()) {
   const valid = trades.filter((t) => !t.canceled);
@@ -63,4 +90,4 @@ function monthly(trades, today, months) {
   return out.map((m) => ({ ...m, sale: median(m.sale), jeonse: median(m.jeonse) }));
 }
 
-module.exports = { median, monthsBefore, summarize, monthly };
+module.exports = { median, monthsBefore, mergeRents, summarize, monthly };
