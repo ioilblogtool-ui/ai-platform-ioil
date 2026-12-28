@@ -62,7 +62,7 @@ export function viewLimitError(model: ArchitectureModel, kind: View['kind'], add
 }
 
 /** 이미 있는 이름이면 뒤에 번호를 붙인다 */
-function freeVariant(model: ArchitectureModel, kind: View['kind'], name: string) {
+export function freeVariant(model: ArchitectureModel, kind: View['kind'], name: string) {
   const used = new Set(model.views.filter((v) => v.kind === kind).map((v) => (v.variant ?? '').trim()));
   for (let i = 1; ; i++) {
     const next = i === 1 ? name : `${name.slice(0, VARIANT_MAX - 4)} ${i}`;

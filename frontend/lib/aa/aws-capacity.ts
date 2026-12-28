@@ -46,7 +46,8 @@ export function specLines(c: Pick<Component, 'type' | 'properties'>): string[] {
   if (machine) {
     const kind = text(p.instanceType);
     const total = size(machine.cpu === null ? null : machine.cpu * machine.count, machine.memoryGb === null ? null : machine.memoryGb * machine.count);
-    return [kind ? `${kind} × ${machine.count}` : `${machine.count}대`, total, text(p.os) ?? ''].filter(Boolean);
+    // 규격도 대수도 적지 않았으면 '1대'라고 단정하지 않는다
+    return [kind ? `${kind} × ${machine.count}` : isNumber(p.count) ? `${machine.count}대` : '', total, text(p.os) ?? ''].filter(Boolean);
   }
   switch (c.type) {
     case 'dep.process': return isNumber(p.instances) ? [`${p.instances}개 실행`] : [];
