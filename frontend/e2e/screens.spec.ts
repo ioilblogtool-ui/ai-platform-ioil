@@ -440,3 +440,78 @@ test('뉴스: 자료 기간과 출처를 보이고, 만들지 못한 이유를 �
   await page.getByRole('button', { name: 'AI 브리핑 생성' }).click();
   expect(await said).toContain('출처가 있는 소식을 찾지 못해');
 });
+
+test('통합 입력: 나눈 결과를 고쳐 저장하고, 실패한 줄만 남긴다', async ({ page }) => {
+  let failLearning = true;
+  const calls = await mockApi(page, {
+    'GET /api/my-ai/modules': () => ({ data: ['budget', 'learning', 'career'].map((module_key) => ({ module_key, is_active: true })) }),
+    'GET /api/my-ai/budget': () => ({ data: [], summary: { income: 0, expense: calls.some((c) => c.method === 'POST' && c.path === '/api/my-ai/budget') ? 12_000 : 0, balance: 0 } }),
+    'POST /api/my-ai/quick-entry/parse': () => ({ data: {
+      entries: [
+        { module: 'budget', date: '2026-12-28', source: '점심 먹음', type: 'expense', category: '식비', amount: 0, memo: '점심' },
+        { module: 'learning', date: '2026-12-27', source: '어제 CKA 40분', subject: 'CKA', study_min: 40, progress: '', memo: '' },
+      ],
+      skipped: [{ text: '설계 발표 끝', reason: '종류를 알 수 없음' }], more: 0,
+      categories: { expense: ['식비'], income: ['월급'] }, subjects: ['CKA'], children: [],
+    } }),
+    'POST /api/my-ai/budget': () => ({ data: {} }),
+    'POST /api/my-ai/records': ({ body }) => {
+      if (failLearning && (body as { module_key: string }).module_key === 'learning') throw new Error('실패');
+      return { data: {} };
+    },
+  });
+  const posts = (path: string) => calls.filter((c) => c.method === 'POST' && c.path === path).map((c) => c.body);
+  await page.goto('/my-ai');
+  const box = page.getByRole('region', { name: '통합 입력' });
+  await box.getByLabel('무엇을 기록할까요?').fill('점심 먹음, 어제 CKA 40분, 설계 발표 끝');
+  await box.getByRole('button', { name: '기록 나누기' }).click();
+  const row = (n: number) => box.getByRole('group', { name: `기록 ${n}`, exact: true });
+  await expect(row(2).getByLabel('시간(분)')).toHaveValue('40');
+
+  // 모르는 금액은 비어 있고, 채우기 전에는 아무것도 저장하지 않는다
+  await box.getByRole('button', { name: '2건 저장' }).click();
+  await expect(row(1)).toContainText('금액을 적으세요.');
+  expect(posts('/api/my-ai/records')).toEqual([]);
+  await row(1).getByLabel('금액(원)').fill('12000');
+
+  // 나누지 못한 글도 종류를 골라 넣는다
+  await box.getByRole('button', { name: '직접 넣기' }).click();
+  await row(3).getByLabel('종류').selectOption('career');
+  await expect(row(3).getByLabel('제목')).toHaveValue('설계 발표 끝');
+  await page.screenshot({ path: test.info().outputPath('quick-entry.png'), fullPage: true });
+
+  await box.getByRole('button', { name: '3건 저장' }).click();
+  await expect(box.getByText('2건을 저장했습니다.')).toBeVisible();
+  await expect(row(1)).toContainText('어제 CKA 40분');
+  await expect(row(1)).toContainText('저장하지 못했습니다.');
+  await expect(row(2)).toHaveCount(0);
+  await expect(page.getByText('1만원', { exact: true }).or(page.getByText('1만 원', { exact: true }))).toBeVisible();   // 이번 달 지출을 다시 읽는다
+
+  // 다시 누르면 남은 줄만 보낸다
+  failLearning = false;
+  await box.getByRole('button', { name: '1건 저장' }).click();
+  await expect(box.getByRole('link', { name: '학습 보기' })).toBeVisible();
+  expect(posts('/api/my-ai/budget')).toEqual([{ record_type: 'expense', category: '식비', amount: 12000, memo: '점심', recorded_at: '2026-12-28' }]);
+  expect(posts('/api/my-ai/records')).toHaveLength(3);
+  await expect(box.getByLabel('무엇을 기록할까요?')).toHaveValue('');
+});
+
+test('통합 입력: 휴대폰 폭에서도 칸이 화면 밖으로 나가지 않는다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockApi(page, {
+    'GET /api/my-ai/modules': () => ({ data: ['budget', 'health'].map((module_key) => ({ module_key, is_active: true })) }),
+    'POST /api/my-ai/quick-entry/parse': () => ({ data: {
+      entries: [
+        { module: 'budget', date: '2026-12-28', source: '점심 12,000원', type: 'expense', category: '식비', amount: 12000, memo: '점심' },
+        { module: 'health', date: '2026-12-28', source: '저녁에 30분 걷기', weight: 0, sleep: 0, exercise_type: '걷기', exercise_min: 30, memo: '' },
+      ],
+      skipped: [], more: 0, categories: { expense: [], income: [] }, subjects: [], children: [],
+    } }),
+  });
+  await page.goto('/my-ai');
+  await page.getByLabel('무엇을 기록할까요?').fill('점심 12,000원, 저녁에 30분 걷기');
+  await page.getByRole('button', { name: '기록 나누기' }).click();
+  await expect(page.getByLabel('운동 시간(분)')).toHaveValue('30');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath('quick-entry-phone.png'), fullPage: true });
+});

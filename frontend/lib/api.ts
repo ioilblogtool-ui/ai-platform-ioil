@@ -1,4 +1,5 @@
 import type { ChatModelKey } from './chat-models';
+import type { QuickEntryResult } from './my-ai/quick-entry';
 import type { AiUsage } from './ai-usage';
 import type { HomeServices } from './portal';
 import type { Mark, RecruitCriteria, RecruitData, RecruitStatus } from './my-ai/recruit';
@@ -971,6 +972,11 @@ export async function createModuleRecord(params: { module_key: string; record_ty
 
 export async function deleteModuleRecord(id: string) {
   return apiFetch(`/api/my-ai/records/${id}`, { method: 'DELETE' });
+}
+
+// 통합 입력: 적은 글을 기록 후보로 나눈다 (저장하지 않는다)
+export async function parseQuickEntry(text: string): Promise<{ data: QuickEntryResult }> {
+  return apiFetch('/api/my-ai/quick-entry/parse', { method: 'POST', body: JSON.stringify({ text }) });
 }
 
 // =============================================

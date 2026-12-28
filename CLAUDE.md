@@ -294,6 +294,11 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 연간 실적은 이번 달까지 중 내역이 있는 마지막 달까지만 센다 (앞날 내역 제외)
 - DB `budget_savings_goals`(`month_amounts`에는 따로 정한 달만)·`budget_category_budgets`는 API 전용. 화면은 `components/my-ai/budget/`, 입력·표시 규칙은 `lib/my-ai/budget-plan.ts`
 
+### 나만의 AI 통합 입력 (홈, `POST /api/my-ai/quick-entry/parse`)
+- 한 칸에 적은 글을 Claude(`ENTRY_MODEL`, 저렴한 모델)가 가계부·학습·건강·커리어·육아 기록 후보로 나눈다. 켜 둔 모듈만 쓴다. 서버는 저장하지 않고, 화면에서 확인하고 고친 것만 모듈마다 있던 API로 저장한다. 새 기록만 만들고 수정·삭제는 하지 않는다
+- 모듈의 칸·고를 수 있는 값·지시문·응답 거르기는 `backend/lib/quickEntry.js`(순수 함수), 확인 화면의 규칙은 `frontend/lib/my-ai/quick-entry.ts`다. 칸을 바꾸면 둘 다 고친다 (`frontend/test/my-ai/quick-entry.test.mjs`가 견준다). 저장하는 모양은 그 모듈의 입력창과 같아야 한다
+- 쓰던 카테고리·과목은 같은 이름으로 기록되게 함께 보낸다. 아이 이름은 보내지 않고 서버가 맞춘다. 적은 글과 응답은 저장하거나 로그에 남기지 않는다. 보내는 것을 늘리면 `docs/SECURITY.md`도 고친다
+
 ### 나만의 AI 리포트 (`routes/my-ai/reports.js`)
 - 리포트마다 자료의 기간·잠정 여부·주의할 점·출처를 `metadata.basis`에 남기고 화면은 `components/my-ai/ReportBasis.tsx`로 보인다. 기간 규칙은 `backend/lib/reportBasis.js`
 - 자산은 오늘이 아니라 마지막 스냅샷의 달로 만들고 가계부도 같은 달을 쓴다. 건강·학습·육아는 최근 7일, 커리어는 최근 30일. 자료가 없으면 422로 알리고 AI를 부르지 않는다

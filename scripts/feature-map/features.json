@@ -55,7 +55,7 @@
         {
           "name": "공통",
           "items": [
-            { "route": "/my-ai", "name": "홈", "desc": "순자산, 이번 달 가계부, 최근 리포트를 모아 본다.", "status": "done" },
+            { "route": "/my-ai", "name": "홈", "desc": "한 칸에 적은 글을 AI가 가계부·학습·건강·커리어·육아 기록으로 나누고 확인한 것만 저장한다. 순자산, 이번 달 가계부, 최근 리포트를 모아 본다.", "status": "done" },
             { "route": "/my-ai/reports", "name": "리포트", "desc": "AI가 만든 리포트를 자료 기간·잠정 여부·출처와 함께 모아 본다.", "status": "done" },
             { "route": "/my-ai/setup", "name": "모듈 설정", "desc": "처음 들어왔을 때 쓸 모듈을 고른다.", "status": "done" }
           ]
