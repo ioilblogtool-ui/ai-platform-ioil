@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { useWidth } from '@/hooks/useWidth';
 import { AptMonth, AptTrade, formatWon, linePath, priceChart } from '@/lib/my-ai/apartments';
 
 const HEIGHT = 280;
@@ -8,19 +9,6 @@ const PAD = { left: 64, right: 44, top: 16, bottom: 28 };
 const ymLabel = (ym: string) => ym.slice(2).replace('-', '.');
 /** 겹치지 않을 만큼만 적는 가로축 달 */
 const labelStep = (months: number, width: number) => Math.max(1, Math.ceil(months / Math.max(2, Math.floor(width / 64))));
-
-/** 글자 크기가 줄지 않게 실제 폭으로 그린다 */
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    if (!ref.current) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.floor(entry.contentRect.width)));
-    observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, []);
-  return { ref, width };
-}
 
 /** 점은 거래 하나, 선은 월별 중간값. 매매는 진한 실선, 전세는 연한 점선 */
 export function PriceChart({ monthly, trades }: { monthly: AptMonth[]; trades: AptTrade[] }) {

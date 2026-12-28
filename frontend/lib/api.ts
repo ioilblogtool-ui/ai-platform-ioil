@@ -2,6 +2,7 @@ import type { ChatModelKey } from './chat-models';
 import type { QuickEntryResult } from './my-ai/quick-entry';
 import type { AiUsage } from './ai-usage';
 import type { HomeServices } from './portal';
+import type { MyHome } from './my-ai/home';
 import type { Career, CareerProfile } from './my-ai/career';
 import type { Mark, RecruitCriteria, RecruitData, RecruitStatus } from './my-ai/recruit';
 import type { AptCandidate, AptDetail, AptDistrict, AptWatchFields, AptWatchItem } from './my-ai/apartments';
@@ -196,6 +197,11 @@ export async function getContents(params?: {
 /** 통합 홈: 오늘 확인할 것과 서비스별 개수 */
 export async function getHome(): Promise<{ data: { services: HomeServices } }> {
   return apiFetch('/api/home');
+}
+
+/** 나만의 AI 홈: 확인할 일과 숫자 */
+export async function getMyHome(): Promise<{ data: MyHome }> {
+  return apiFetch('/api/my-ai/home');
 }
 
 export async function getContentStats() {

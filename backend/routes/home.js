@@ -5,11 +5,11 @@ const { requireAuth } = require('../middleware/auth');
 const { readAll } = require('../lib/readAll');
 const { alertError, errorKind } = require('../lib/errorAlert');
 const { expireStaleJobs } = require('../lib/generationJobs');
-const { failedJobs, pendingDocuments, deadlineJobs, newRecommended, approvedImprovements, isOpen, kstDayStart } = require('../lib/home');
+const { failedJobs, pendingDocuments, approvedImprovements } = require('../lib/home');
+const { loadRecruitToday } = require('../lib/recruit/today');
 
 const router = express.Router();
 
-const check = ({ data, error }) => { if (error) throw error; return data; };
 /** 이 사용자의 행 개수. 행은 받지 않는다 */
 async function count(table, userId, filter) {
   const { count: n, error } = await filter(supabase.from(table).select('id', { count: 'exact', head: true }).eq('user_id', userId));
@@ -29,27 +29,6 @@ async function loadOps(userId) {
   return { count: active, groups: [failedJobs(jobs), pendingDocuments(documents)] };
 }
 
-async function loadNewJobs(userId, now) {
-  const [last] = check(await supabase.from('recruit_sources').select('last_success_at').eq('user_id', userId)
-    .not('last_success_at', 'is', null).order('last_success_at', { ascending: false }).limit(1));
-  if (!last) return newRecommended([], null, new Set(), now);
-  const dayStart = kstDayStart(last.last_success_at);
-  const jobs = await readAll(() => supabase.from('recruit_jobs')
-    .select('id, source_key, mark, deadline, closed_at, judgement').eq('user_id', userId).gte('first_seen_at', dayStart));
-  const sources = [...new Set(jobs.map((j) => j.source_key))];
-  const seenBefore = await Promise.all(sources.map(async (key) => check(await supabase.from('recruit_jobs').select('id')
-    .eq('user_id', userId).eq('source_key', key).lt('first_seen_at', dayStart).limit(1)).length > 0));
-  return newRecommended(jobs, last.last_success_at, new Set(sources.filter((_, i) => !seenBefore[i])), now);
-}
-
-async function loadMy(userId, now) {
-  const [interested, fresh] = await Promise.all([
-    readAll(() => supabase.from('recruit_jobs').select('id, company, title, deadline, closed_at').eq('user_id', userId).eq('mark', 'interest')),
-    loadNewJobs(userId, now),
-  ]);
-  return { count: interested.filter((j) => isOpen(j, now)).length, groups: [deadlineJobs(interested, now), fresh] };
-}
-
 async function loadAa(userId) {
   return { count: await count('aa_projects', userId, (q) => q.eq('status', 'active')), groups: [] };
 }
@@ -62,7 +41,7 @@ async function loadCasebook(userId) {
   return { count: left, groups: [approvedImprovements(approved)] };
 }
 
-const SERVICES = { ops: loadOps, my: loadMy, aa: loadAa, casebook: loadCasebook };
+const SERVICES = { ops: loadOps, my: loadRecruitToday, aa: loadAa, casebook: loadCasebook };
 
 // GET /api/home → { data: { services: { ops: { count, groups } | null, … } } }
 // 한 서비스를 못 불러와도 나머지는 보낸다. 실패한 서비스는 null
