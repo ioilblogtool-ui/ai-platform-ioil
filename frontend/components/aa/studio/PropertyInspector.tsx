@@ -10,6 +10,7 @@ import type { ArchitectureModel, Component, PropertyDef, Relation } from '@/lib/
 import { OPS_RELATION_LABEL, OPS_RELATION_TYPES, isOpsRelationType, type OpsRelationType } from '@/lib/aa/ops-relations';
 import { PURPOSE_LABEL, purposeReader, RELATION_PURPOSES } from '@/lib/aa/relation-purpose';
 import { isAiSuggested } from '@/lib/aa/ai-suggestion';
+import BulkEditor from './BulkEditor';
 import StrategyForm from './StrategyForm';
 import { OPS_UI_ENABLED } from './palette-meta';
 import {
@@ -45,10 +46,7 @@ export default function PropertyInspector({ edits, onAssist }: { edits: Inspecto
     : undefined;
   let body: React.ReactNode;
   if (total > 1) {
-    body = <>
-      <strong data-testid="aa-inspector-multi">{total}개 선택됨</strong>
-      <div style={muted}>노드 {s.selectedNodeIds.length} · 연결 {s.selectedEdgeIds.length}</div>
-    </>;
+    body = <BulkEditor key={[...s.selectedNodeIds, ...s.selectedEdgeIds].join()} edits={edits} />;
   } else if (component && node) {
     const definition = s.registry?.types[component.type];
     body = <>
