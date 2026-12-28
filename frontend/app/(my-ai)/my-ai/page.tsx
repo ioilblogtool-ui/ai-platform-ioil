@@ -1,25 +1,29 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
-import { getMyAiModules, getAssets, getSnapshots, getBudget, getMyAiReports, generateMyAiReport, AiReport, ModuleKey } from '@/lib/api';
+import { getMyAiModules, getMyHome, getMyAiReports, generateMyAiReport, AiReport, ModuleKey } from '@/lib/api';
+import { LoadError } from '@/components/Card';
 import Icon from '@/components/Icon';
 import QuickEntry from '@/components/my-ai/QuickEntry';
-import { currentNetWorth, NetWorth } from '@/lib/my-ai/net-worth';
+import TodoList from '@/components/my-ai/TodoList';
+import { AssetTrend, BudgetTrend } from '@/components/my-ai/HomeCharts';
+import { useLatest } from '@/hooks/useLatest';
+import { hasWidget, modulePath, shortWon, widgetView, type MyHome } from '@/lib/my-ai/home';
 
-const MODULE_META: Record<string, { icon: string; name: string; desc: string; cycle: string; group: '자산' | '생활' }> = {
-  assets:     { icon: 'wallet',    name: '자산 관리',   desc: '부동산, 주식, 현금',  cycle: '월간 리포트', group: '자산' },
-  budget:     { icon: 'chart',     name: '가계부',      desc: '수입과 지출, 예산',   cycle: '월간 리포트', group: '자산' },
-  realestate: { icon: 'home',      name: '부동산',      desc: '관심 매물 시세',      cycle: '주간 리포트', group: '자산' },
-  portfolio:  { icon: 'trend-up',  name: '투자',        desc: '주식·ETF 포트폴리오', cycle: '주간 분석',   group: '자산' },
-  news:       { icon: 'news',      name: '뉴스 브리핑', desc: '관심 키워드 요약',    cycle: '일간 리포트', group: '생활' },
-  parenting:  { icon: 'baby',      name: '육아',        desc: '성장 기록과 발달',    cycle: '주간 리포트', group: '생활' },
-  health:     { icon: 'dumbbell',  name: '건강',        desc: '체중, 수면, 운동',    cycle: '주간 리포트', group: '생활' },
-  career:     { icon: 'briefcase', name: '커리어',      desc: '목표, 스킬, 성과',    cycle: '월간 리포트', group: '생활' },
-  recruit:    { icon: 'search',    name: '채용',        desc: '관심 조건에 맞는 공고', cycle: '매일 수집',   group: '생활' },
-  learning:   { icon: 'book',      name: '학습',        desc: '과목별 학습 시간',    cycle: '주간 리포트', group: '생활' },
+const MODULE_META: Record<string, { icon: string; name: string }> = {
+  assets:     { icon: 'wallet',    name: '자산 관리' },
+  budget:     { icon: 'chart',     name: '가계부' },
+  realestate: { icon: 'home',      name: '부동산' },
+  portfolio:  { icon: 'trend-up',  name: '투자' },
+  news:       { icon: 'news',      name: '뉴스 브리핑' },
+  parenting:  { icon: 'baby',      name: '육아' },
+  health:     { icon: 'dumbbell',  name: '건강' },
+  career:     { icon: 'briefcase', name: '커리어' },
+  recruit:    { icon: 'search',    name: '채용' },
+  learning:   { icon: 'book',      name: '학습' },
 };
 const CYCLE: Record<string, string> = { daily: '매일', weekly: '주간', monthly: '월간' };
 
@@ -33,159 +37,154 @@ function timeAgo(dateStr: string) {
   return `${Math.floor(h / 24)}일 전`;
 }
 
-function formatAmount(n: number) {
-  const abs = Math.abs(n);
-  const sign = n < 0 ? '−' : '';
-  if (abs >= 100000000) return `${sign}${(abs / 100000000).toFixed(1)}억 원`;
-  if (abs >= 10000) return `${sign}${Math.round(abs / 10000).toLocaleString()}만 원`;
-  return `${sign}${abs.toLocaleString()}원`;
+const shortDate = (date: string) => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
+
+/** 홈의 숫자 칸. 켠 모듈의 것만 만들고, 못 불러온 값은 0이 아니라 '–'로 둔다 */
+function statsOf(home: MyHome | null, activeModules: string[]) {
+  const { netWorth, goal, month } = home?.numbers ?? { netWorth: null, goal: null, month: null };
+  const missing = home ? '불러오지 못했습니다' : '불러오는 중';
+  const stats: StatProps[] = [];
+  if (activeModules.includes('assets')) {
+    const change = netWorth?.mom == null ? '' : ` · 직전 기록보다 ${netWorth.mom < 0 ? '−' : '+'}${Math.abs(netWorth.mom).toFixed(1)}%`;
+    stats.push({ label: '총 순자산', href: '/my-ai/assets', value: netWorth ? shortWon(netWorth.value) : '–',
+      note: !netWorth ? missing : netWorth.date ? `${shortDate(netWorth.date)} 스냅샷 기준${change}` : '자산에서 부채를 뺀 금액' });
+    stats.push({ label: '올해 자산 목표', href: '/my-ai/assets', value: goal ? `${goal.rate.toFixed(1)}%` : '–',
+      note: !netWorth ? missing : goal ? `목표 ${shortWon(goal.target)}${goal.achieved ? ' · 달성' : ''}` : '정한 목표가 없습니다' });
+  }
+  if (activeModules.includes('budget')) {
+    stats.push({ label: '이번 달 지출', href: '/my-ai/budget', value: month ? shortWon(month.expense) : '–',
+      note: !month ? missing : month.budget ? `예산 ${shortWon(month.budget.total)} 중 ${Math.round((month.budget.spent / month.budget.total) * 100)}% 사용` : '정한 예산이 없습니다' });
+    stats.push({ label: '이번 달 저축 가능액', href: '/my-ai/budget', value: month ? shortWon(month.saving) : '–',
+      note: !month ? missing : month.target ? `목표 ${shortWon(month.target)}의 ${Math.max(0, Math.round((month.saving / month.target) * 100))}%` : '수입에서 지출을 뺀 금액' });
+  }
+  return stats;
 }
 
 export default function MyAiHomePage() {
   const router = useRouter();
-  const supabase = createClient();
+  const begin = useLatest();
 
   const [userName, setUserName] = useState('');
-  const [activeModules, setActiveModules] = useState<string[]>([]);
-  const [reports, setReports] = useState<AiReport[]>([]);
-  const [reportTotal, setReportTotal] = useState(0);
-  const [netWorth, setNetWorth] = useState<NetWorth | null>(null);
-  const [monthExpense, setMonthExpense] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [activeModules, setActiveModules] = useState<string[] | null>(null);
+  const [home, setHome] = useState<MyHome | null>(null);
+  const [reports, setReports] = useState<AiReport[] | null>(null);
+  const [errors, setErrors] = useState<{ modules?: boolean; home?: boolean; reports?: boolean }>({});
   const [generating, setGenerating] = useState(false);
 
-  useEffect(() => {
-    async function init() {
-      const { data: userData } = await supabase.auth.getUser();
-      if (!userData.user) { router.push('/auth'); return; }
-      setUserName(userData.user.user_metadata?.name || userData.user.email?.split('@')[0] || '');
-
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = now.getMonth() + 1;
-
-      const [modRes, rptRes, assetRes, budgetRes, snapRes] = await Promise.allSettled([
-        getMyAiModules(),
-        getMyAiReports({ limit: 5 }),
-        getAssets(),
-        getBudget({ year, month }),
-        getSnapshots({ limit: 1 }),
-      ]);
-
-      if (modRes.status === 'fulfilled') {
-        const mods: any[] = modRes.value?.data ?? [];
-        setActiveModules(mods.filter((m: any) => m.is_active).map((m: any) => m.module_key));
-      }
-
-      if (rptRes.status === 'fulfilled') {
-        setReports(rptRes.value?.data ?? []);
-        setReportTotal(rptRes.value?.total ?? 0);
-      }
-
-      // 스냅샷을 못 불러오면 자산 화면과 다른 금액이 나오지 않게 비워 둔다
-      if (snapRes.status === 'fulfilled') {
-        const snapshots: any[] = snapRes.value?.data ?? [];
-        if (snapshots.length > 0 || assetRes.status === 'fulfilled') {
-          setNetWorth(currentNetWorth(snapshots, assetRes.status === 'fulfilled' ? assetRes.value?.data ?? [] : []));
-        }
-      }
-
-      if (budgetRes.status === 'fulfilled') {
-        setMonthExpense(budgetRes.value?.summary?.expense ?? null);
-      }
-
-      setLoading(false);
-    }
-    init();
+  const read = useCallback(async <T,>(key: 'modules' | 'home' | 'reports', request: Promise<T>, apply: (value: T) => void) => {
+    let failed = false;
+    try { apply(await request); }
+    catch (err) { console.error(`나만의 AI 홈 불러오기 실패: ${key}`, err); failed = true; }
+    setErrors((all) => ({ ...all, [key]: failed }));
   }, []);
+  const loadModules = useCallback(() => read('modules', getMyAiModules(), (res) =>
+    setActiveModules((res?.data ?? []).filter((m: { is_active: boolean }) => m.is_active).map((m: { module_key: string }) => m.module_key))), [read]);
+  // 다시 읽다가 실패하면 보이던 값을 둔다
+  const loadHome = useCallback(() => {
+    const isLatest = begin();
+    return read('home', getMyHome(), (res) => { if (isLatest()) setHome(res.data); });
+  }, [read, begin]);
+  const loadReports = useCallback(() => read('reports', getMyAiReports({ limit: 5 }), (res) => setReports(res?.data ?? [])), [read]);
 
-  // 기록을 저장하면 이번 달 지출만 다시 읽는다. 실패하면 보이던 값을 둔다
-  async function refreshExpense() {
-    const now = new Date();
-    try {
-      const res = await getBudget({ year: now.getFullYear(), month: now.getMonth() + 1 });
-      setMonthExpense(res?.summary?.expense ?? null);
-    } catch { /* 다음에 열 때 다시 읽는다 */ }
-  }
+  useEffect(() => {
+    createClient().auth.getUser().then(({ data }) => {
+      if (!data.user) { router.push('/auth'); return; }
+      setUserName(data.user.user_metadata?.name || data.user.email?.split('@')[0] || '');
+      loadModules(); loadHome(); loadReports();
+    });
+  }, [router, loadModules, loadHome, loadReports]);
 
   // 채용은 리포트를 만들지 않는다
-  const reportModule = activeModules.find(k => k !== 'recruit');
+  const modules = (activeModules ?? []).filter((k) => MODULE_META[k]);
+  const reportModule = modules.find((k) => k !== 'recruit');
 
   async function handleGenerate() {
     if (!reportModule) return;
     setGenerating(true);
     try {
       await generateMyAiReport(reportModule as ModuleKey);
-      const res = await getMyAiReports({ limit: 5 });
-      setReports(res?.data ?? []);
-      setReportTotal(res?.total ?? 0);
-    } catch (e: any) {
-      alert(`리포트를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.\n(${e.message})`);
+      await loadReports();
+    } catch (e) {
+      alert(`리포트를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.\n(${e instanceof Error ? e.message : '알 수 없는 오류'})`);
     } finally {
       setGenerating(false);
     }
   }
 
-  const moduleCards = activeModules.filter(k => MODULE_META[k]);
-  const groups = (['자산', '생활'] as const)
-    .map(name => ({ name, keys: moduleCards.filter(k => MODULE_META[k].group === name) }))
-    .filter(g => g.keys.length > 0);
+  const stats = statsOf(home, modules);
 
   return (
     <div>
       <div className="ui-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, marginBottom: 24 }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 20, lineHeight: '28px', fontWeight: 600 }}>{userName ? `${userName}님의 기록` : '내 기록'}</h1>
-          <div style={{ marginTop: 4, color: 'var(--text-muted)' }}>
-            {loading ? '불러오는 중' : reports.length > 0 ? `최근 리포트: ${timeAgo(reports[0].generated_at)}` : '아직 만든 리포트가 없습니다'}
-          </div>
+          {reports && (
+            <div style={{ marginTop: 4, color: 'var(--text-muted)' }}>
+              {reports.length > 0 ? `최근 리포트: ${timeAgo(reports[0].generated_at)}` : '아직 만든 리포트가 없습니다'}
+            </div>
+          )}
         </div>
         <button type="button" className="ui-btn ui-btn-primary" onClick={handleGenerate} disabled={!reportModule || generating} aria-busy={generating}>
           <Icon name={generating ? 'refresh' : 'plus'} /> {generating ? '만드는 중' : '리포트 만들기'}
         </button>
       </div>
 
-      <QuickEntry activeModules={activeModules} onSaved={refreshExpense} />
-
-      {/* 순자산을 가장 크게 */}
-      <div className="ui-cols-lead" style={{ gap: 12, marginBottom: 32 }}>
-        <Stat label="총 순자산" note={netWorth?.date ? `${netWorth.date} 스냅샷 기준` : '자산에서 부채를 뺀 금액'} value={netWorth === null ? '–' : formatAmount(netWorth.value)} large />
-        <Stat label="이번 달 지출" note="가계부 기준" value={monthExpense === null ? '–' : formatAmount(monthExpense)} />
-        <Stat label="리포트" note="누계" value={loading ? '–' : `${reportTotal}개`} />
-      </div>
-
-      <SectionHeader title="사용 중인 모듈" href="/my-ai/setup" link="모두 관리" />
-      {groups.map(g => (
-        <section key={g.name} aria-label={g.name} style={{ marginBottom: 16 }}>
-          <div style={{ marginBottom: 8, fontSize: 13, lineHeight: '20px', color: 'var(--text-muted)' }}>{g.name}</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
-            {g.keys.map(key => {
-              const mod = MODULE_META[key];
-              return (
-                <Link key={key} href={`/my-ai/${key}`} className="ui-card-link" style={{ padding: 20 }}>
-                  <Icon name={mod.icon} size={20} style={{ display: 'block', color: 'var(--text-secondary)' }} />
-                  <div style={{ marginTop: 12, fontWeight: 600 }}>{mod.name}</div>
-                  <div style={{ fontSize: 13, lineHeight: '20px', color: 'var(--text-secondary)' }}>{mod.desc}</div>
-                  <div style={{ marginTop: 8, fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)' }}>{mod.cycle}</div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-      {moduleCards.length === 0 && !loading && (
-        <div style={{ ...panel, padding: 24, color: 'var(--text-muted)' }}>사용 중인 모듈이 없습니다. 모두 관리에서 모듈을 켜 주세요.</div>
+      {errors.modules && !activeModules && <LoadError what="사용 중인 모듈을" onRetry={loadModules} />}
+      {activeModules && modules.length === 0 && (
+        <div style={{ ...panel, padding: 24, marginBottom: 24, color: 'var(--text-muted)' }}>사용 중인 모듈이 없습니다. <Link href="/my-ai/setup" className="ui-link">모듈 고르기</Link></div>
       )}
 
-      <div style={{ height: 16 }} />
+      {errors.home && !home
+        ? <LoadError what="확인할 일을" onRetry={loadHome} />
+        : <TodoList home={home} failed={(home?.failed ?? []).map((k) => MODULE_META[k]?.name ?? k)} onRetry={loadHome} />}
+
+      {stats.length > 0 && !(errors.home && !home) && (
+        <div className={stats.length === 4 ? 'ui-cols-4' : 'ui-cols-2'} style={{ gap: 12, marginBottom: 24 }}>
+          {stats.map((s) => <Stat key={s.label} {...s} />)}
+        </div>
+      )}
+
+      <QuickEntry activeModules={modules} onSaved={loadHome} />
+
+      {home && (modules.includes('assets') || modules.includes('budget')) && (
+        <div className={modules.includes('assets') && modules.includes('budget') ? 'ui-cols-2' : undefined} style={{ gap: 12, marginBottom: 32 }}>
+          {modules.includes('assets') && !home.failed.includes('assets') && <AssetTrend rows={home.trends.assets} />}
+          {modules.includes('budget') && !home.failed.includes('budget') && <BudgetTrend rows={home.trends.budget} />}
+        </div>
+      )}
+
+      {modules.some(hasWidget) && (
+        <section aria-label="나의 생활 현황" style={{ marginBottom: 32 }}>
+          <SectionHeader title="나의 생활 현황" href="/my-ai/setup" link="모듈 관리" />
+          {!(errors.home && !home) && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(240px, 100%), 1fr))', gap: 12 }}>
+              {modules.filter(hasWidget).map((key) => {
+                const { label, value, note, tone } = widgetView(key, home);
+                return (
+                  <Link key={key} href={modulePath(key)} className="ui-card-link" style={{ padding: '16px 20px', minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, lineHeight: '20px' }}>
+                      <Icon name={MODULE_META[key].icon} color="var(--text-secondary)" /> <span style={{ flex: 1, fontWeight: 600 }}>{MODULE_META[key].name}</span>
+                      <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{label}</span>
+                    </div>
+                    <div style={{ margin: '6px 0 2px', fontSize: 20, lineHeight: '28px', fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: tone && `var(--${tone})` }}>{value}</div>
+                    <div style={{ fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note}</div>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
       <SectionHeader title="최근 리포트" href="/my-ai/reports" link="전체 보기" />
       <div style={{ ...panel, overflow: 'hidden' }}>
-        {(loading || reports.length === 0) && (
+        {errors.reports && !reports && <LoadError what="최근 리포트를" onRetry={loadReports} />}
+        {!errors.reports && !reports?.length && (
           <div style={{ padding: 24, color: 'var(--text-muted)' }}>
-            {loading ? '불러오는 중' : '아직 만든 리포트가 없습니다. 리포트 만들기를 누르면 첫 리포트가 여기에 나옵니다.'}
+            {reports ? '아직 만든 리포트가 없습니다. 리포트 만들기를 누르면 첫 리포트가 여기에 나옵니다.' : '불러오는 중'}
           </div>
         )}
-        {reports.map((r, i) => (
+        {reports?.map((r, i) => (
           <Link key={r.id} href="/my-ai/reports" className="ui-row ui-wrap" style={{
             display: 'flex', alignItems: 'center', columnGap: 16, rowGap: 4, padding: '14px 20px', color: 'inherit', textDecoration: 'none',
             borderTop: i ? '1px solid var(--border)' : 0,
@@ -203,13 +202,15 @@ export default function MyAiHomePage() {
 
 const panel: React.CSSProperties = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12 };
 
-function Stat({ label, value, note, large }: { label: string; value: string; note: string; large?: boolean }) {
+interface StatProps { label: string; value: string; note: string; href: string }
+
+function Stat({ label, value, note, href }: StatProps) {
   return (
-    <div style={{ ...panel, padding: 20 }}>
+    <Link href={href} className="ui-card-link" style={{ padding: 20 }}>
       <div style={{ fontSize: 13, lineHeight: '20px', color: 'var(--text-secondary)' }}>{label}</div>
-      <div style={{ margin: '4px 0', fontSize: large ? 32 : 24, lineHeight: '40px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
+      <div style={{ margin: '4px 0', fontSize: 24, lineHeight: '36px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
       <div style={{ fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)' }}>{note}</div>
-    </div>
+    </Link>
   );
 }
 

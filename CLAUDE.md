@@ -290,6 +290,13 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
   - 컴포넌트 연결의 원본은 모델의 `components[].decisionIds`다. 없는 결정은 저장할 때 `requirement-refs.js`가 뺀다. 결정은 버전에 묶이지 않는다
 - 배포 플래그: `NEXT_PUBLIC_AA_OPS_STRATEGY=false`면 운영 설계 팔레트·구조화 전략 폼을 숨긴다
 
+### 나만의 AI 홈 (`/my-ai`, `GET /api/my-ai/home`)
+- 확인할 일, 핵심 숫자(순자산·올해 자산 목표·이번 달 지출·저축 가능액), 추이 차트(순자산 12달, 가계부 6달), 모듈 위젯을 한 번에 받아 보인다. 모두 AI 없이 볼 때마다 계산하고 저장하지 않는다. 무엇을 언제 알릴지는 `backend/lib/myHome.js`(순수 함수), 조회는 `routes/my-ai/home.js`의 `LOADERS`, 순서·문구·이동할 주소는 `frontend/lib/my-ai/home.ts`의 `KINDS`
+- 켜 둔 모듈만 모듈마다 따로 불러오고, 실패한 모듈은 `failed`에 넣어 화면에 알린다. 못 읽은 것을 '확인할 일 없음'이나 0으로 보이지 않는다
+- 빠진 기록은 마지막 기록에서 7일(커리어 30일)이 지나면 알리고, 60일(커리어 180일)이 넘으면 그만 쓰는 것으로 보고 알리지 않는다. 자산 스냅샷은 월말 닷새 동안 그달 것이, 그 밖에는 지난달 것이 없을 때 알린다. 한 번도 기록하지 않은 모듈은 알리지 않는다
+- 위젯은 모듈마다 대표 숫자 하나와 설명 한 줄이다. 숫자는 `myHome.js`의 `*Widget()`, 문구는 `home.ts`의 `WIDGETS`. 기록이 없는 모듈은 `null`, 못 불러온 모듈은 아예 없는 것으로 구분한다. 자산·가계부는 숫자와 차트로 보이므로 위젯이 없다. 차트는 `components/my-ai/HomeCharts.tsx`
+- 공고와 관심 단지 조회는 `lib/recruit/today.js`(통합 홈과 함께)·`lib/realestate/watches.js`(부동산 화면과 함께)를 쓴다
+
 ### 나만의 AI 가계부의 목표와 예산 (`/my-ai/budget`)
 - 계산은 `backend/lib/budgetPlan.js` 한 곳(월별 목표 나누기, 누적 실적, 고정비·변동비 구성, 예산 대비, 핵심 분석)이고, 화면은 `GET /api/my-ai/budget/overview`(월별)와 `/yearly`의 `progress`(연간)를 보이기만 한다. 핵심 분석은 AI를 부르지 않는다
 - '저축'은 모두 수입−지출인 저축 가능액이다. 실제로 적립한 금액이 아니므로 화면에도 그렇게 적는다

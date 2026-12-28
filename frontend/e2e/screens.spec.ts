@@ -476,7 +476,7 @@ test('통합 입력: 나눈 결과를 고쳐 저장하고, 실패한 줄만 남�
   let failLearning = true;
   const calls = await mockApi(page, {
     'GET /api/my-ai/modules': () => ({ data: ['budget', 'learning', 'career'].map((module_key) => ({ module_key, is_active: true })) }),
-    'GET /api/my-ai/budget': () => ({ data: [], summary: { income: 0, expense: calls.some((c) => c.method === 'POST' && c.path === '/api/my-ai/budget') ? 12_000 : 0, balance: 0 } }),
+    'GET /api/my-ai/home': () => ({ data: { groups: [], failed: [], trends: { assets: [], budget: [] }, widgets: {}, numbers: { netWorth: null, goal: null, month: { income: 0, expense: calls.some((c) => c.method === 'POST' && c.path === '/api/my-ai/budget') ? 12_000 : 0, saving: 0, target: null, budget: null } } } }),
     'POST /api/my-ai/quick-entry/parse': () => ({ data: {
       entries: [
         { module: 'budget', date: '2026-12-28', source: '점심 먹음', type: 'expense', category: '식비', amount: 0, memo: '점심' },
@@ -516,7 +516,7 @@ test('통합 입력: 나눈 결과를 고쳐 저장하고, 실패한 줄만 남�
   await expect(row(1)).toContainText('어제 CKA 40분');
   await expect(row(1)).toContainText('저장하지 못했습니다.');
   await expect(row(2)).toHaveCount(0);
-  await expect(page.getByText('1만원', { exact: true }).or(page.getByText('1만 원', { exact: true }))).toBeVisible();   // 이번 달 지출을 다시 읽는다
+  await expect(page.getByRole('link', { name: /이번 달 지출 1만 원/ })).toBeVisible();   // 이번 달 지출을 다시 읽는다
 
   // 다시 누르면 남은 줄만 보낸다
   failLearning = false;
@@ -545,4 +545,61 @@ test('통합 입력: 휴대폰 폭에서도 칸이 화면 밖으로 나가지 �
   await expect(page.getByLabel('운동 시간(분)')).toHaveValue('30');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('quick-entry-phone.png'), fullPage: true });
+});
+
+test('나만의 AI 홈: 확인할 일을 맨 위에 급한 순서로 보이고, 못 불러온 모듈을 알린다', async ({ page }, info) => {
+  let state: 'down' | 'partial' | 'clear' = 'down';
+  const numbers = {
+    netWorth: { value: 523_000_000, date: '2026-11-30', mom: 1.24 }, goal: { name: '올해', target: 580_000_000, rate: 90.17, achieved: false },
+    month: { income: 6_000_000, expense: 2_940_000, saving: 3_060_000, target: 3_500_000, budget: { total: 3_200_000, spent: 2_600_000 } },
+  };
+  const trends = {
+    assets: [470, 474, null, 481, 490, 488, 497, 505, 512, 517, 523].map((v, i) => ({ month: `2026-${String(i + 1).padStart(2, '0')}`, value: v && v * 1_000_000 })),
+    budget: [[560, 410], [560, 330], [0, 0], [580, 640], [600, 350], [600, 294]].map(([a, b], i) => ({ month: `2026-${String(i + 7).padStart(2, '0')}`, income: a * 10_000, expense: b * 10_000, balance: (a - b) * 10_000 })),
+  };
+  const widgets = {
+    learning: { minutes: 0, days: 0, before: 160 }, recruit: { interested: 7, fresh: 0 }, career: { year: 9, last: { date: '2026-12-20', title: '아주 긴 발표 제목이 한 줄을 넘으면 잘려서 보인다' } },
+    health: { exerciseDays: 2, sleep: 6.8, weight: 70.5 }, news: null, portfolio: { count: 3, value: 12_000_000, profit: 380_000, rate: 3.27 },
+  };
+  const groups = [
+    { kind: 'snapshot_due', total: 1, items: [{ month: '2026-12', last: '2026-11-30', closing: true }] },
+    { kind: 'budget_over', total: 1, items: [{ category: '식비', over: 84_000, count: 2 }] },
+    { kind: 'record_gap', total: 1, items: [{ module: 'learning', last: '2026-12-18', days: 10 }] },
+    { kind: 'recruit_deadline', total: 4, items: [{ id: 'j1', title: '예시회사: 이름이 아주 긴 클라우드 플랫폼 아키텍트 경력 채용 공고', deadline: '2026-12-30', daysLeft: 2 }] },
+  ];
+  await mockApi(page, {
+    'GET /api/my-ai/modules': () => ({ data: ['assets', 'budget', 'learning', 'recruit', 'career', 'health', 'realestate', 'news', 'portfolio'].map((module_key) => ({ module_key, is_active: true })) }),
+    'GET /api/my-ai/reports': () => ({ data: [{ id: 'r1', module_key: 'assets', report_type: 'monthly', title: '2026년 11월 자산 리포트', generated_at: '2026-12-01T00:00:00Z' }], total: 1 }),
+    'GET /api/my-ai/home': () => {
+      if (state === 'down') throw new Error('실패');
+      return { data: state === 'clear' ? { groups: [], numbers, trends, widgets, failed: [] } : { groups, numbers, trends, widgets, failed: ['realestate'] } };
+    },
+  });
+  await page.goto('/my-ai');
+  // 실패를 '확인할 일이 없다'고 하지 않는다
+  await expect(page.getByText('확인할 일을 불러오지 못했습니다')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('지금 확인할 일이 없습니다.')).toHaveCount(0);
+  state = 'partial';
+  await page.getByRole('button', { name: '다시 시도' }).click();
+
+  const todo = page.getByRole('region', { name: '확인할 일' });
+  await expect(todo.getByRole('link')).toHaveText([/마감 2일 전/, /외 3건/, /예산 초과.*식비 8만 원 초과/, /자산 정산/, /학습 기록이 10일째 없습니다/]);
+  await expect(todo.getByRole('link', { name: /학습 기록/ })).toHaveAttribute('href', '/my-ai/learning');
+  await expect(todo.getByRole('alert')).toContainText('불러오지 못한 모듈: 부동산');
+  await expect(page.getByRole('link', { name: /올해 자산 목표 90.2%/ })).toBeVisible();
+  const life = page.getByRole('region', { name: '나의 생활 현황' });
+  await expect(life.getByRole('link', { name: /투자.*\+3.3%/ })).toHaveAttribute('href', '/my-ai/portfolio');
+  await expect(life.getByRole('link', { name: /부동산.*불러오지 못했습니다/ })).toBeVisible();
+  await expect(life.getByRole('link', { name: /뉴스 브리핑.*아직 만든 브리핑이 없습니다/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /순자산 추이.*2026년 11월 5.2억 원/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /수입·지출·저축 추이/ })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('my-home-desktop.png'), fullPage: true });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: info.outputPath('my-home-phone.png'), fullPage: true });
+
+  state = 'clear';
+  await todo.getByRole('button', { name: '다시 시도' }).click();
+  await expect(todo.getByText('지금 확인할 일이 없습니다.')).toBeVisible();
 });
