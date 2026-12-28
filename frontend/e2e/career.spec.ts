@@ -36,7 +36,12 @@ async function clean(page: Page) {
   }
 }
 
-test.beforeEach(async ({ page }) => { await clean(page); await page.reload(); });
+test.beforeEach(async ({ page }) => {
+  // 고른 모듈이 없는 새 DB(CI)에서는 설정 화면으로 옮겨 간다
+  await page.route('**/api/my-ai/modules', (route) => route.fulfill({ json: { data: [{ module_key: 'career', is_active: true }] } }));
+  await clean(page);
+  await page.reload();
+});
 test.afterEach(async ({ page }) => { page.on('dialog', (d) => d.accept()); await clean(page); });
 
 const shot = (page: Page, name: string) => page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
