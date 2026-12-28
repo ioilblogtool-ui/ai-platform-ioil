@@ -38,6 +38,21 @@ test('프롬프트: DB가 받지 않는 용도·모델은 저장·수정 모두 
   assert.equal(row('prompt_library', IDS.A.prompt).usage_type, 'plan');
 });
 
+test('프롬프트: 최근에 쓴 것이 먼저, 쓴 적이 없는 것은 뒤에 최근에 만든 순서로 나온다', async () => {
+  supabase.seed('prompt_library', [
+    { id: 'old', created_at: '2026-01-01T00:00:00Z' },
+    { id: 'new', created_at: '2026-03-01T00:00:00Z' },
+    { id: 'middle', created_at: '2026-02-01T00:00:00Z' },
+  ].map(p => ({ user_id: USERS.A.id, title: p.id, target_model: 'codex', usage_type: 'plan', content: 'c', last_used_at: null, ...p })));
+  const order = async () => (await asA('get', '/api/prompts?target_model=codex')).body.map(p => p.id);
+  assert.deepEqual(await order(), ['new', 'middle', 'old']);
+
+  const use = (id, last_used_at) => asA('patch', `/api/prompts/${id}`).send({ last_used_at });
+  assert.equal((await use('old', '2026-04-01T00:00:00.000Z')).status, 200);
+  assert.equal((await use('middle', '2026-04-02T00:00:00.000Z')).status, 200);
+  assert.deepEqual(await order(), ['middle', 'old', 'new']);
+});
+
 test('프롬프트 화면이 고르게 하는 용도는 모두 저장된다', async () => {
   const page = fs.readFileSync(path.join(__dirname, '../../../frontend/app/(ops)/prompt-library/page.tsx'), 'utf8');
   const shown = [...page.match(/const USAGE_TYPES = \[(.*?)\]/)[1].matchAll(/'(\w+)'/g)].map(m => m[1]);

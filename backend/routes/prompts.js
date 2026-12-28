@@ -18,7 +18,7 @@ function invalidValue(body) {
   return null;
 }
 
-// GET /api/prompts?usage_type=&target_model=
+// GET /api/prompts?usage_type=&target_model= — 최근에 쓴(복사한) 순서, 쓴 적이 없으면 뒤에 최근에 만든 순서
 router.get('/', requireAuth, async (req, res) => {
   const { usage_type, target_model, category } = req.query;
 
@@ -26,7 +26,8 @@ router.get('/', requireAuth, async (req, res) => {
     .from('prompt_library')
     .select('*')
     .eq('user_id', req.user.id)
-    .order('last_used_at', { ascending: false, nullsFirst: false });
+    .order('last_used_at', { ascending: false, nullsFirst: false })
+    .order('created_at', { ascending: false });
 
   if (usage_type)   query = query.eq('usage_type', usage_type);
   if (target_model) query = query.eq('target_model', target_model);
