@@ -146,3 +146,10 @@ test('목표: 다른 해 기록으로 이루지 않고, 목표를 올리거나 �
   assert.equal(goalRow().is_achieved, false);
   assert.deepEqual(keys(), []);
 });
+
+test('커리어 기록에 적은 연봉은 AI에 보내지 않는다', async () => {
+  supabase.seed('user_module_records', [{ id: 'c1', user_id, module_key: 'career', record_type: '성과', recorded_at: daysAgo(1), data: { title: '가상 성과', salary: 76543210 } }]);
+  assert.equal((await generate('career')).status, 201);
+  assert.match(prompt(), /가상 성과/);
+  assert.doesNotMatch(prompt(), /76543210|salary/);
+});
