@@ -34,6 +34,7 @@ async function clean(page: Page) {
   for (const e of data.employments.filter((x: { company: string }) => x.company.startsWith('[aa-test]'))) {
     await page.request.delete(`${API_URL}/api/my-ai/career/employments/${e.id}`, { headers });
   }
+  await page.request.put(`${API_URL}/api/my-ai/career/skills/application`, { headers, data: { level: null, target: null, note: '' } });
   await page.request.put(`${API_URL}/api/my-ai/career/profile`, { headers, data: { stages: [], stage: '' } });
   for (const g of data.goals.filter((x: { title: string }) => x.title.startsWith('[aa-test]'))) {
     await page.request.delete(`${API_URL}/api/my-ai/career/goals/${g.id}`, { headers });
@@ -159,7 +160,10 @@ test('업무를 적어 AI로 정리하고, 확인한 문장만 이력에 넣는�
 
   await dialog.getByRole('textbox', { name: '처리 대상은 몇 건이었나요?' }).fill('1,200건');
   await dialog.getByLabel('경력기술서 문장').fill('배치 작업 분리로 처리 시간 30분 → 10분 단축');
-  await dialog.getByLabel('프로젝트').selectOption({ label: '[aa-test] 정산' });
+  await expect(dialog.getByLabel('프로젝트')).toHaveValue(/.+/);
+  await expect(dialog.getByRole('note')).toContainText('AI가 고른 프로젝트');
+  await expect(dialog.getByRole('checkbox', { name: 'Application Architecture' })).toBeChecked();
+  await expect(dialog.getByRole('region', { name: '의사결정' }).getByLabel('선택')).toHaveValue('작업 단위로 나눔');
   await dialog.getByRole('button', { name: '저장' }).click();
   const log = page.getByRole('article', { name: '배치 처리 시간 단축' });
   await expect(log).toContainText('확인할 것 1개: 검토한 다른 방법이 있었나요?');
@@ -170,9 +174,35 @@ test('업무를 적어 AI로 정리하고, 확인한 문장만 이력에 넣는�
   await shot(page, 'apply');
   await dialog.getByRole('button', { name: '넣기' }).click();
   await expect(log).toContainText('이력에 넣음: [aa-test] 정산 · 성과');
+  await log.getByRole('button', { name: /이력에 넣기/ }).click();
+  await dialog.getByLabel('넣을 곳').selectOption('decisions');
+  await expect(dialog.getByRole('radio', { name: /배치 분리/ })).toBeChecked();
+  await dialog.getByRole('button', { name: '넣기' }).click();
+  await expect(log).toContainText('이력에 넣음: [aa-test] 정산 · 의사결정');
+
+  // 역량: 추천은 저장되지 않고, 확인하고 저장한 것만 남는다
+  await page.getByRole('button', { name: '역량', exact: true }).click();
+  const area = page.getByRole('region', { name: 'Application Architecture' });
+  await expect(area).toContainText('관련 업무 기록 1건');
+  await page.getByRole('button', { name: 'AI 추천 받기' }).click();
+  await expect(area).toContainText('AI 추천: L3 프로젝트 적용');
+  await expect(area.getByRole('list', { name: '근거' }).getByRole('listitem')).toHaveCount(1);
+  await expect(area).toContainText('지금 수준을 정하지 않음');
+  await area.getByRole('button', { name: /확인하고 저장/ }).click();
+  await expect(dialog.getByLabel('지금 수준')).toHaveValue('3');
+  await dialog.getByLabel('목표 수준').selectOption('5');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(area).toContainText('지금 L3 프로젝트 적용 · 목표 L5 (2단계 남음)');
+  await shot(page, 'skills');
+  await page.getByRole('button', { name: '대시보드' }).click();
+  await expect(page.getByRole('region', { name: '역량' })).toContainText('Application Architecture');
+  await page.goBack();
+  await expect(area).toContainText('목표 L5');
 
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await shot(page, 'skills-phone');
+  await page.getByRole('button', { name: '업무 기록', exact: true }).click();
   await log.getByRole('button', { name: /고치기/ }).click();
   await expect(dialog.getByLabel('한 일')).toHaveValue(/처리 대상은 몇 건이었나요\? 1,200건$/);
   await shot(page, 'log-phone');
@@ -205,9 +235,14 @@ test('대시보드에서 빈 것을 찾아 의사결정을 적고, 목표를 관
   await dialog.getByRole('button', { name: '저장' }).click();
   await expect(goals).toContainText('2020.03까지 · 예정 · 기한 지남');
   await goals.getByRole('button', { name: '[aa-test] 자격증 취득 고치기' }).click();
+  await dialog.getByLabel('학습 과목').fill('[aa-test] 시험');
+  await dialog.getByLabel('목표 공부 시간').fill('60');
+  await dialog.getByLabel('키울 역량').selectOption('infra');
   await dialog.getByLabel('상태').selectOption('done');
   await dialog.getByRole('button', { name: '저장' }).click();
   await expect(goals).toContainText('2020.03까지 · 달성');
+  await expect(goals).toContainText('0시간 / 60시간 (공부 시간 기준 0%) · 아직 학습 기록이 없습니다');
+  await expect(goals).toContainText('키울 역량: Infrastructure');
   await expect(goals).not.toContainText('기한 지남');
   await shot(page, 'dashboard');
 

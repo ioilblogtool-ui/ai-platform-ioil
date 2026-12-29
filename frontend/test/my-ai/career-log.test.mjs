@@ -5,7 +5,8 @@ import { LOG_TYPES, fillForm, sentencesOf, takeAnswers, toBody, toForm } from '.
 import { ENTRY_MODULES } from '../../lib/my-ai/quick-entry.ts';
 
 const server = createRequire(import.meta.url)('../../../backend/lib/careerLog.js');
-const suggestion = { type: '성과', title: '배치 개선', role: '설계', sentence: '배치 분리로 처리 시간 단축', outcomes: ['30분 → 10분', '재실행 가능'], skills: ['성능 개선'], techs: ['Java 21', 'Kafka'], questions: ['대상 건수는?', '대안은?'], unsupported: [] };
+const suggestion = { type: '성과', title: '배치 개선', role: '설계', sentence: '배치 분리로 처리 시간 단축', outcomes: ['30분 → 10분', '재실행 가능'], skills: ['성능 개선'], techs: ['Java 21', 'Kafka'], questions: ['대상 건수는?', '대안은?'], unsupported: [],
+  project_id: 'p2', areas: ['data'], decisions: [{ title: '배치 분리', options: '', choice: '나눔', reason: '재실행', result: '' }] };
 
 test('유형 목록이 서버와 통합 입력까지 같다', () => {
   assert.deepEqual(LOG_TYPES, server.LOG_TYPES);
@@ -18,7 +19,9 @@ test('정리한 결과를 채워도 적은 글·날짜·프로젝트·연봉은 
   assert.deepEqual(body, {
     type: '성과', recorded_at: '2026-12-28', detail: '배치를 나눴다', title: '배치 개선', role: '설계', sentence: '배치 분리로 처리 시간 단축',
     outcomes: ['30분 → 10분', '재실행 가능'], skills: ['성능 개선'], techs: ['Java 21', 'Kafka'], questions: ['대상 건수는?', '대안은?'], project_id: 'p1', salary: 100,
+    areas: suggestion.areas, decisions: suggestion.decisions,
   });
+  assert.equal(fillForm({ ...form, project_id: '' }, suggestion).project_id, 'p2');   // 고르지 않았을 때만 채운다
   const { record_type, recorded_at, data } = server.readLog(body);   // 서버도 그대로 받는다
   assert.deepEqual(toBody(toForm({ record_type, recorded_at, data: { ...data, project_id: 'p1' } }, 'x')), body);
 });

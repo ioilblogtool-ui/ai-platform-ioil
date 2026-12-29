@@ -1,8 +1,9 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { saveCareerItem, saveCareerProfile, deleteCareerItem, type CareerSection } from '@/lib/api';
+import { saveCareerItem, saveCareerProfile, saveCareerSkill, deleteCareerItem, type CareerSection } from '@/lib/api';
 import { BASIS_LABEL, GOAL_LABEL, KIND_LABEL, KINDS, linesOf, techsOf, type Career, type Credential, type Employment, type Goal, type Project } from '@/lib/my-ai/career';
+import { AREAS, LEVELS, areaName } from '@/lib/my-ai/career-skills';
 import Dialog from '../apartments/Dialog';
 import ItemsEditor, { type Item, type Part } from './ItemsEditor';
 
@@ -14,21 +15,25 @@ export type Editing =
   | { type: 'projects'; item?: Project; employmentId?: string }
   | { type: 'projects'; item: Project; part: ProjectPart }
   | { type: 'goals'; item?: Goal }
+  | { type: 'skills'; area: string; values: { level: string; target: string; note: string } }
   | { type: 'credentials'; item?: Credential };
 
 type Value = string | Item[];
 type Form = Record<string, Value>;
-interface Field { key: string; label: string; hint?: string; required?: boolean; kind?: 'month' | 'area' | 'select' | 'items'; rows?: number; options?: [string, string][] | ((form: Form) => [string, string][]); parts?: Part[]; wide?: boolean }
+interface Field { key: string; label: string; hint?: string; required?: boolean; kind?: 'month' | 'number' | 'area' | 'select' | 'items'; list?: string[]; rows?: number; options?: [string, string][] | ((form: Form) => [string, string][]); parts?: Part[]; wide?: boolean }
 
 const BASIS: Field = { key: 'basis', label: '확인 상태', kind: 'select', options: Object.entries(BASIS_LABEL) };
-const TITLES = { profile: '프로필', employments: '회사', projects: '프로젝트', credentials: '학력·자격증', goals: '목표' };
+const TITLES = { profile: '프로필', employments: '회사', projects: '프로젝트', credentials: '학력·자격증', goals: '목표', skills: '역량' };
 const PART_TITLES: Record<ProjectPart, string> = { decisions: '기술적 의사결정', problems: '문제 해결', review: '근거와 회고', interview: '면접 준비' };
 const CARE = '회사 기밀, 내부 주소, 고객 정보는 적지 않습니다.';
 
+const LEVEL_OPTIONS: [string, string][] = [['', '정하지 않음'], ...LEVELS.map((name, i) => [String(i + 1), `L${i + 1} ${name}`] as [string, string])];
+
+export const DECISION_PARTS: Part[] = [
+  { key: 'title', label: '정한 것' }, { key: 'options', label: '검토한 대안', rows: 2 }, { key: 'choice', label: '선택' }, { key: 'reason', label: '이유', rows: 3 }, { key: 'result', label: '결과', rows: 2 },
+];
 const PART_FIELDS: Record<ProjectPart, Field[]> = {
-  decisions: [{ key: 'decisions', label: '의사결정', kind: 'items', wide: true, hint: `내보내는 글에 들어갑니다. ${CARE}`, parts: [
-    { key: 'title', label: '정한 것' }, { key: 'options', label: '검토한 대안', rows: 2 }, { key: 'choice', label: '선택' }, { key: 'reason', label: '이유', rows: 3 }, { key: 'result', label: '결과', rows: 2 },
-  ] }],
+  decisions: [{ key: 'decisions', label: '의사결정', kind: 'items', wide: true, hint: `내보내는 글에 들어갑니다. ${CARE}`, parts: DECISION_PARTS }],
   problems: [{ key: 'problems', label: '문제', kind: 'items', wide: true, hint: `내보내는 글에 들어갑니다. ${CARE}`, parts: [
     { key: 'title', label: '문제' }, { key: 'action', label: '내가 한 조치', rows: 3 }, { key: 'result', label: '결과', rows: 2 },
   ] }],
@@ -44,9 +49,16 @@ const PART_FIELDS: Record<ProjectPart, Field[]> = {
 function fieldsOf(editing: Editing, career: Career): Field[] {
   const { type } = editing;
   if ('part' in editing) return PART_FIELDS[editing.part];
+  if (type === 'skills') return [
+    { key: 'level', label: '지금 수준', kind: 'select', options: LEVEL_OPTIONS }, { key: 'target', label: '목표 수준', kind: 'select', options: LEVEL_OPTIONS },
+    { key: 'note', label: '이렇게 정한 이유', kind: 'area', rows: 4, wide: true, hint: `어떤 경험을 보고 정했는지 적어 두면 다음에 견주기 쉽습니다. 나만 봅니다. ${CARE}` },
+  ];
   if (type === 'goals') return [
     { key: 'title', label: '목표', required: true, wide: true },
     { key: 'due_month', label: '기한', kind: 'month', hint: '1분기까지면 3월을 고르세요. 비워 두면 중장기 목표입니다.' }, { key: 'status', label: '상태', kind: 'select', options: Object.entries(GOAL_LABEL) },
+    { key: 'subject', label: '학습 과목', list: career.study.map((s) => s.subject), hint: '학습 기록의 과목 이름과 같게 적으면 공부한 시간을 모아 보여 드립니다.' },
+    { key: 'study_hours', label: '목표 공부 시간', kind: 'number', hint: '적으면 몇 %까지 공부했는지 보입니다.' },
+    { key: 'area', label: '키울 역량', kind: 'select', wide: true, options: [['', '고르지 않음'], ...AREAS.map(([key, name]) => [key, name] as [string, string])] },
     { key: 'note', label: '메모', kind: 'area', rows: 2, wide: true },
   ];
   if (type === 'profile') return [
@@ -83,15 +95,16 @@ function fieldsOf(editing: Editing, career: Career): Field[] {
 
 function toForm(editing: Editing, career: Career, fields: Field[]): Form {
   const defaults: Form = { basis: 'self', kind: 'certificate', status: 'planned', employment_id: 'employmentId' in editing ? editing.employmentId ?? '' : '' };
-  const source = (editing.type === 'profile' ? career.profile : editing.item ?? {}) as Record<string, unknown>;
+  const source = (editing.type === 'profile' ? career.profile : editing.type === 'skills' ? editing.values : editing.item ?? {}) as Record<string, unknown>;
   return Object.fromEntries(fields.map(({ key, kind }) => {
     const v = source[key];
     if (kind === 'items') return [key, (v as Item[]) ?? []];
-    return [key, Array.isArray(v) ? v.join(key === 'techs' || key === 'own_techs' ? ', ' : '\n') : (v as string) || defaults[key] || ''];
+    return [key, Array.isArray(v) ? v.join(key === 'techs' || key === 'own_techs' ? ', ' : '\n') : v ? String(v) : defaults[key] || ''];
   }));
 }
+const numberOf = (v: string) => (v ? Number(v) : null);
 function toBody(form: Form) {
-  const convert: Record<string, (v: string) => unknown> = { duties: linesOf, outcomes: linesOf, techs: techsOf, own_techs: techsOf, evidence: linesOf, stages: linesOf, start_month: (v) => v || null, end_month: (v) => v || null, due_month: (v) => v || null };
+  const convert: Record<string, (v: string) => unknown> = { duties: linesOf, outcomes: linesOf, techs: techsOf, own_techs: techsOf, evidence: linesOf, stages: linesOf, start_month: (v) => v || null, end_month: (v) => v || null, due_month: (v) => v || null, study_hours: numberOf, level: numberOf, target: numberOf };
   const body = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, typeof v === 'string' && convert[k] ? convert[k](v) : v]));
   // 경로에서 지운 단계는 지금 단계로 남기지 않는다
   if (Array.isArray(body.stages) && !body.stages.includes(body.stage)) body.stage = '';
@@ -116,15 +129,18 @@ export default function EditDialog({ editing, career, onClose, onSaved }: { edit
     setBusy(true); setError('');
     try { await action(); onSaved(); } catch (e) { setError((e as Error).message); setBusy(false); }
   }
-  const save = () => run(() => (editing.type === 'profile' ? saveCareerProfile(toBody(form)) : saveCareerItem(editing.type, id, toBody(form))));
+  const save = () => run(() => {
+    if (editing.type === 'profile') return saveCareerProfile(toBody(form));
+    return editing.type === 'skills' ? saveCareerSkill(editing.area, toBody(form)) : saveCareerItem(editing.type, id, toBody(form));
+  });
   function remove() {
-    if (!id || editing.type === 'profile') return;
+    if (!id || editing.type === 'profile' || editing.type === 'skills') return;
     const count = editing.type === 'employments' ? career.projects.filter((p) => p.employment_id === id).length : 0;
     if (confirm(count ? `이 회사와 프로젝트 ${count}개를 함께 지웁니다. 되돌릴 수 없습니다. 지울까요?` : '지우면 되돌릴 수 없습니다. 지울까요?')) run(() => deleteCareerItem(editing.type as CareerSection, id));
   }
 
   return (
-    <Dialog title={'part' in editing ? PART_TITLES[editing.part] : `${TITLES[editing.type]}${editing.type === 'profile' || id ? ' 고치기' : ' 추가'}`} width={640} onClose={close} footer={<>
+    <Dialog title={'part' in editing ? PART_TITLES[editing.part] : editing.type === 'skills' ? areaName(editing.area) : `${TITLES[editing.type]}${editing.type === 'profile' || id ? ' 고치기' : ' 추가'}`} width={640} onClose={close} footer={<>
       {id && !('part' in editing) && <button type="button" className="ui-btn ui-btn-danger" style={{ marginRight: 'auto' }} disabled={busy} onClick={remove}>지우기</button>}
       <button type="button" className="ui-btn" disabled={busy} onClick={close}>취소</button>
       <button type="button" className="ui-btn ui-btn-primary" disabled={busy || missing.length > 0} aria-busy={busy} onClick={save}>{busy ? '저장 중' : '저장'}</button>
@@ -147,9 +163,10 @@ export default function EditDialog({ editing, career, onClose, onSaved }: { edit
               <label>
                 <span style={{ display: 'block', marginBottom: 4, fontSize: 12, lineHeight: '16px', color: 'var(--text-secondary)' }}>{f.label}{f.required && ' (필수)'}</span>
                 {f.kind === 'area' ? <textarea {...props} rows={f.rows} style={{ height: 'auto', padding: '8px 12px', lineHeight: '20px', resize: 'vertical' }} />
-                  : f.kind === 'select' ? <select {...props}>{!form[f.key] && <option value="">고르기</option>}{options!.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-                    : <input {...props} type={f.kind === 'month' ? 'month' : 'text'} placeholder={f.kind === 'month' ? '2026-01' : undefined} />}
+                  : f.kind === 'select' ? <select {...props}>{!form[f.key] && !options!.some(([v]) => !v) && <option value="">고르기</option>}{options!.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+                    : <input {...props} type={f.kind === 'month' || f.kind === 'number' ? f.kind : 'text'} min={f.kind === 'number' ? 1 : undefined} list={f.list?.length ? `${hintId}-${f.key}-list` : undefined} placeholder={f.kind === 'month' ? '2026-01' : undefined} />}
               </label>
+              {!!f.list?.length && <datalist id={`${hintId}-${f.key}-list`}>{f.list.map((v) => <option key={v} value={v} />)}</datalist>}
               {f.hint && <div id={`${hintId}-${f.key}`} style={{ marginTop: 4, fontSize: 12, lineHeight: '16px', color: 'var(--text-muted)' }}>{f.hint}</div>}
             </div>
           );

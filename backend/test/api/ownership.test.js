@@ -132,6 +132,7 @@ const NOT_FOUND_CASES = [
   ['delete', `/api/my-ai/career/credentials/${B.careerCredential}`],
   ['patch',  `/api/my-ai/career/goals/${B.careerGoal}`, { title: '탈취' }],
   ['delete', `/api/my-ai/career/goals/${B.careerGoal}`],
+  ['post',   `/api/my-ai/career/logs/${B.careerLog}/apply`, { section: 'decisions', index: 0, project_id: IDS.A.careerProject }],
   ['post',   '/api/my-ai/career/projects', { employment_id: B.careerEmployment, name: '끼워 넣기', start_month: '2020-01' }],
   ['patch',  `/api/my-ai/career/projects/${IDS.A.careerProject}`, { employment_id: B.careerEmployment }],
   ['patch',  `/api/my-ai/career/logs/${B.careerLog}`, { type: '업무', title: '탈취', recorded_at: '2026-01-01' }],

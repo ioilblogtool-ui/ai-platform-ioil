@@ -320,17 +320,19 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 목표 달성은 `lib/assetGoals.js`가 기록에서 계산한다(연간 목표는 그 해 기록만). 스냅샷·목표가 바뀌면 `syncAssetGoals()`가 달성 표시와 마일스톤을 맞춘다
 
 ### 나만의 AI 커리어 (`/my-ai/career`)
-탭은 대시보드(기본), 이력(`?tab=history`, 회사·학력·자격증), 프로젝트(`projects`, 목록과 상세), 업무 기록(`records`, 월간 AI 리포트 포함)이다. 업무 기록 말고는 AI를 쓰지 않는다. 고른 프로젝트와 거른 조건은 주소(`project`·`company`·`missing`)에 둔다.
+탭은 대시보드(기본), 이력(`?tab=history`, 회사·학력·자격증), 프로젝트(`projects`, 목록과 상세), 업무 기록(`records`, 월간 AI 리포트 포함), 역량(`skills`)이다. AI는 업무 기록 정리·역량 추천·월간 리포트에만 쓰고, 정리와 추천은 사람이 확인해 저장한 것만 남는다. 고른 프로젝트와 거른 조건은 주소(`project`·`company`·`missing`)에 둔다.
 - 이력은 DB `career_*`(API 전용)에, 날짜별 기록은 전처럼 `user_module_records`에 있다. 기간은 'YYYY-MM' 글자이고 `end_month`가 비면 재직·진행 중이다
 - 입력 규칙은 `backend/lib/careerRules.js`(DB 제약과 같은 한도), API는 `routes/my-ai/career.js`, 화면은 `components/my-ai/career/`, 기간·빈 항목·목표 순서 계산은 `frontend/lib/my-ai/career.ts`
 - 이력서 가져오기와 내보내기는 `career-markdown.ts`가 브라우저에서만 한다. 읽지 못한 줄은 이유와 함께 보이고, 인용문·연락처·연봉은 넣지 않는다. 본래 이름으로 내보낸 글은 다시 읽을 수 있어야 한다 (테스트가 왕복을 견준다)
 - 프로젝트 상세(의사결정·문제 해결·근거와 회고·면접 준비)는 구역마다 따로 고친다(`ProjectPart`). 나중에 더한 칸과 목표에는 주소·이메일·전화번호·IP·비밀값을 적을 수 없다(`careerRules.js`의 `safe()`). 칸을 더하면 `career-markdown.ts`의 내보내기와 읽기도 함께 고친다
 - 확인 상태는 증빙 확인·직접 적음·추정·확인 필요 넷이다. 전체 경력은 달 단위 합산이라 대외 증빙용이 아니다
 - 고객사가 드러나는 프로젝트는 `public_name`(공개용 이름)을 적고, 내보내기는 공개용이 기본이다. 근거·회고·면접 준비는 공개용에 넣지 않는다
-- 업무 기록: 적은 글 → `POST /api/my-ai/career/logs/draft`(AI로 정리, 저장 안 함) → 화면에서 확인하고 저장 → [이력에 넣기]로 고른 문장 한 줄만 프로젝트의 성과나 한 일에 더한다. AI 결과를 이력에 바로 넣지 않는다
+- 업무 기록: 적은 글 → `POST /api/my-ai/career/logs/draft`(AI로 정리, 저장 안 함) → 화면에서 확인하고 저장 → [이력에 넣기]로 고른 문장 한 줄이나 의사결정 하나만 프로젝트에 더한다. 정리할 때 연결할 프로젝트(그날 하고 있었거나 끝난 지 세 달이 안 된 것 중)·의사결정·역량 영역도 후보로 받는다. AI 결과를 이력에 바로 넣지 않는다
   - 지시문·응답 거르기·저장 규칙은 `backend/lib/careerLog.js`(순수 함수), 화면 규칙은 `frontend/lib/my-ai/career-log.ts`. 유형 목록은 두 곳과 `quick-entry.ts`에 있고 테스트가 견준다
   - 새 테이블 없이 `user_module_records`(`career`)의 `data`에 칸을 더했다. 예전 기록과 통합 입력으로 넣은 기록에는 `title`·`detail`·`salary`만 있다. 목록과 삭제는 `/api/my-ai/records`를 쓴다
   - 주소·이메일·전화번호·IP·비밀값이 보이면 보내지도 저장하지도 않는다. 글에 없는 기술은 버리고, 글에 없는 숫자는 `unsupported`로 알린다
+- 역량: 영역 8개와 수준 L1~L5의 정의는 `backend/lib/careerSkills.js`, 화면용 사본은 `frontend/lib/my-ai/career-skills.ts`(테스트가 견준다). `career_skills`에는 본인이 확정한 값만 저장하고, 추천(`POST /skills/suggest`)은 저장하지 않는다. 없는 자료를 근거로 든 추천은 버리고, 프로젝트나 업무 기록 근거가 없으면 L2를 넘지 않는다. 영역의 키는 저장된 기록이 쓰므로 바꾸지 않는다
+- 목표에 학습 과목(`subject`)을 이으면 학습 기록에서 공부 시간을 모아 보인다(`studyBySubject()`, 저장하지 않는다). %는 공부 시간 기준이고 합격 가능성이 아니다. 과목 이름은 띄어쓰기와 대소문자만 빼고 같아야 한다
 - 기록에 적은 연봉은 AI에 보내지 않는다(`forReport()`). 실제 이력은 DB에만 두고 코드·테스트·문서에는 가상의 회사만 쓴다
 
 ### 나만의 AI 채용 (`/my-ai/recruit`)

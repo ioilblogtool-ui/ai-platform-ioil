@@ -6,7 +6,7 @@ export interface CareerProfile { headline: string; goal: string; stages: string[
 export interface Decision { title: string; options: string; choice: string; reason: string; result: string }
 export interface Problem { title: string; action: string; result: string }
 export interface Interview { question: string; answer: string }
-export interface GoalFields { title: string; due_month: string | null; status: GoalStatus; note: string }
+export interface GoalFields { title: string; due_month: string | null; status: GoalStatus; note: string; area: string; subject: string; study_hours: number | null }
 export interface EmploymentFields { company: string; department: string; position: string; job: string; start_month: string; end_month: string | null; summary: string; basis: Basis }
 export interface ProjectFields {
   name: string; public_name: string; role: string; start_month: string; end_month: string | null; overview: string; duties: string[]; outcomes: string[]; techs: string[]; basis: Basis;
@@ -17,7 +17,10 @@ export interface Employment extends EmploymentFields { id: string }
 export interface Project extends ProjectFields { id: string; employment_id: string }
 export interface Credential extends CredentialFields { id: string }
 export interface Goal extends GoalFields { id: string }
-export interface Career { profile: CareerProfile; employments: Employment[]; projects: Project[]; credentials: Credential[]; goals: Goal[] }
+export interface Skill { area: string; level: number | null; target: number | null; note: string; updated_at: string }
+/** 학습 기록에서 모은 과목별 공부 시간 */
+export interface Study { subject: string; minutes: number; last: string }
+export interface Career { profile: CareerProfile; employments: Employment[]; projects: Project[]; credentials: Credential[]; goals: Goal[]; skills: Skill[]; study: Study[] }
 
 export const BASIS_LABEL: Record<Basis, string> = { proof: '증빙 확인', self: '직접 적음', guess: '추정', check: '확인 필요' };
 export const KIND_LABEL: Record<CredentialKind, string> = { education: '학력', certificate: '자격증', training: '교육', award: '수상' };
@@ -84,6 +87,16 @@ export function mainTechs(projects: Project[], limit = 5) {
 export const sortGoals = (goals: Goal[]) => [...goals].sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done')
   || (a.due_month ?? '9999').localeCompare(b.due_month ?? '9999') || a.title.localeCompare(b.title));
 export const isLate = (g: Goal, today: string) => g.status !== 'done' && !!g.due_month && g.due_month < today.slice(0, 7);
+
+const flat = (text: string) => text.replace(/\s/g, '').toLowerCase();
+/** 목표에 이은 과목의 공부 시간. 과목을 잇지 않았으면 null */
+export function studyOf(goal: Goal, study: Study[]) {
+  if (!goal.subject) return null;
+  const found = study.find((s) => flat(s.subject) === flat(goal.subject));
+  const minutes = found?.minutes ?? 0;
+  return { minutes, last: found?.last ?? null, percent: goal.study_hours ? Math.min(100, Math.floor((minutes / (goal.study_hours * 60)) * 100)) : null };
+}
+export const showHours = (minutes: number) => `${Math.floor(minutes / 6) / 10}시간`;
 
 /** 이력에서 확인할 것 */
 export function gaps(career: Career) {
