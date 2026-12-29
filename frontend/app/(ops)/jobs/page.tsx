@@ -18,6 +18,8 @@ const STATUSES: JobStatus[] = ['queued', 'running', 'done', 'failed', 'skipped']
 // 머리글과 행이 같은 열 너비를 쓴다. 창이 이보다 좁으면 표만 가로로 스크롤한다
 const COLUMNS = '88px minmax(0, 1fr) 112px 72px 136px 152px';
 
+const PAGE = 50; // 처음에 받는 작업 수, '더 보기'로 늘어나는 수
+
 export default function JobsPage() {
   return <Suspense fallback={null}><LinkedJobs /></Suspense>;
 }
@@ -33,6 +35,9 @@ function Jobs({ initialFilter }: { initialFilter: JobStatus | 'all' }) {
   const [jobs, setJobs] = useState<any[]>([]);
   // 상태별 전체 개수. 아직 모르거나 불러오지 못했으면 null (카드에 –)
   const [stats, setStats] = useState<Record<JobStatus, number> | null>(null);
+  const [total, setTotal] = useState(0); // 지금 필터에 맞는 전체 개수
+  const [limit, setLimit] = useState(PAGE);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [filter, setFilter] = useState<JobStatus | 'all'>(initialFilter);
@@ -40,25 +45,35 @@ function Jobs({ initialFilter }: { initialFilter: JobStatus | 'all' }) {
   const [skipping, setSkipping] = useState<string | null>(null);
   const [autoRefresh, setAutoRefresh] = useState(true);
 
-  const shownFilter = useRef(filter);
+  // 지금 화면이 보여 줄 목록. 필터나 개수를 바꾼 뒤 늦게 온 예전 응답을 버리는 데 쓴다
+  const query = `${filter}:${limit}`;
+  const shownQuery = useRef(query);
 
   const loadJobs = useCallback(async () => {
-    // 목록은 필터와 50건 한도로 잘리므로 카드의 개수는 따로 센다
+    // 목록은 필터와 한도로 잘리므로 카드의 개수는 따로 센다
     getJobStats().then(setStats, () => setStats(null));
     try {
-      const params = filter !== 'all' ? { status: filter as JobStatus, limit: 50 } : { limit: 50 };
-      const res = await getJobs(params);
-      if (shownFilter.current !== filter) return; // 그사이 필터를 바꿨으면 버린다
-      setJobs(Array.isArray(res) ? res : (res?.data ?? []));
+      const res = await getJobs({ status: filter === 'all' ? undefined : filter, limit });
+      if (shownQuery.current !== query) return;
+      const rows = res?.data ?? [];
+      setJobs(rows);
+      setTotal(res?.total ?? rows.length);
       setLoadError('');
     } catch (e: any) {
-      if (shownFilter.current !== filter) return;
+      if (shownQuery.current !== query) return;
       setLoadError(e.message || '잠시 후 다시 시도하세요');
     }
     setLoading(false);
-  }, [filter]);
+    setLoadingMore(false);
+  }, [filter, limit, query]);
 
-  useEffect(() => { shownFilter.current = filter; loadJobs(); }, [filter, loadJobs]);
+  useEffect(() => { shownQuery.current = query; loadJobs(); }, [query, loadJobs]);
+
+  function changeFilter(next: JobStatus | 'all') {
+    setFilter(next);
+    setLimit(PAGE);
+    setLoadingMore(false);
+  }
 
   // Auto-refresh when there are running/queued jobs
   useEffect(() => {
@@ -99,7 +114,7 @@ function Jobs({ initialFilter }: { initialFilter: JobStatus | 'all' }) {
           {STATUSES.map(s => {
             const m = JOB_STATUS[s];
             return (
-              <div key={s} {...clickable(() => setFilter(filter === s ? 'all' : s))} style={{
+              <div key={s} {...clickable(() => changeFilter(filter === s ? 'all' : s))} style={{
                 padding: '14px 18px', borderRadius: 12, cursor: 'pointer',
                 background: filter === s ? `color-mix(in srgb, ${m.color} 10%, transparent)` : 'var(--surface)',
                 border: filter === s ? `1px solid color-mix(in srgb, ${m.color} 19%, transparent)` : '1px solid var(--border)',
@@ -116,7 +131,7 @@ function Jobs({ initialFilter }: { initialFilter: JobStatus | 'all' }) {
         <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div className="ui-wrap" style={{ display: 'flex', gap: 6 }}>
             {(['all', 'queued', 'running', 'done', 'failed', 'skipped'] as const).map(f => (
-              <button key={f} onClick={() => setFilter(f)} style={{
+              <button key={f} onClick={() => changeFilter(f)} style={{
                 padding: '5px 12px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
                 background: filter === f ? 'var(--surface-raised)' : 'var(--surface)',
                 border: filter === f ? '1px solid var(--border-strong)' : '1px solid var(--border)',
@@ -182,6 +197,13 @@ function Jobs({ initialFilter }: { initialFilter: JobStatus | 'all' }) {
               </div>
             ))}
           </div></Card>
+        )}
+
+        {!loading && !loadError && total > jobs.length && (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 10, fontSize: 12, color: 'var(--text-muted)' }}>
+            <span>{total.toLocaleString()}개 중 최근 {jobs.length.toLocaleString()}개</span>
+            <Button variant="ghost" size="sm" disabled={loadingMore} onClick={() => { setLoadingMore(true); setLimit(limit + PAGE); }}>{loadingMore ? '불러오는 중' : '이전 작업 더 보기'}</Button>
+          </div>
         )}
 
         {/* Error details for failed jobs (skipped 제외) */}
