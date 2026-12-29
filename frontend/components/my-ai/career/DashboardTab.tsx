@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getModuleRecords, type ModuleRecord } from '@/lib/api';
 import { localDateString } from '@/lib/date';
-import { GOAL_LABEL, countMonths, coverage, gaps, isLate, mainTechs, showMonth, showMonths, showPeriod, sortGoals, timeline } from '@/lib/my-ai/career';
+import { GOAL_LABEL, countMonths, coverage, gaps, isLate, mainTechs, showHours, showMonth, showMonths, showPeriod, sortGoals, studyOf, timeline } from '@/lib/my-ai/career';
+import { areaName, behind, matrix, showLevel } from '@/lib/my-ai/career-skills';
 import type { LogData } from '@/lib/my-ai/career-log';
 import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
@@ -32,6 +33,8 @@ export default function DashboardTab() {
   const checks = coverage(projects);
   const outcomes = checks.find((c) => c.key === 'outcomes')!.done;
   const notes = gaps(career);
+  const short = behind(career.skills);
+  const rated = matrix(career.skills).filter((r) => r.level).length;
   const stats: [string, string, string][] = [
     ['전체 경력', items.length ? showMonths(countMonths(career.employments, today)) : '—', '달 단위로 셈 (참고용)'],
     ['지금', current?.company ?? '—', current ? [current.department, current.position, current.job].filter(Boolean).join(' · ') : '재직 중인 회사가 없습니다'],
@@ -87,15 +90,21 @@ export default function DashboardTab() {
           <section aria-label="목표">
             <CardHeader><CardTitle>목표</CardTitle><Button size="sm" onClick={() => edit({ type: 'goals' })}>목표 추가</Button></CardHeader>
             {!goals.length && <EmptyState icon="target" text="자격증, 맡고 싶은 역할처럼 이루고 싶은 것을 기한과 함께 적어 두세요." />}
-            {goals.map((g) => (
+            {goals.map((g) => { const s = studyOf(g, career.study); return (
               <div key={g.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderTop: '1px solid var(--border)' }}>
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 13, lineHeight: '20px', overflowWrap: 'anywhere' }}>{g.title}</div>
                   <div style={sub}>{[g.due_month ? `${showMonth(g.due_month)}까지` : '중장기', GOAL_LABEL[g.status], g.note].filter(Boolean).join(' · ')}{isLate(g, today) && <span style={{ color: 'var(--warning)' }}> · 기한 지남</span>}</div>
+                  {g.area && <div style={sub}>키울 역량: {areaName(g.area)}</div>}
+                  {s && (
+                    <div style={sub}>
+                      <Link href="/my-ai/learning" className="ui-link">{g.subject} 학습</Link> {showHours(s.minutes)}{g.study_hours && ` / ${g.study_hours}시간 (공부 시간 기준 ${s.percent}%)`}{s.last ? ` · 마지막 ${s.last}` : ' · 아직 학습 기록이 없습니다'}
+                    </div>
+                  )}
                 </div>
                 <Button size="sm" aria-label={`${g.title} 고치기`} onClick={() => edit({ type: 'goals', item: g })}>고치기</Button>
               </div>
-            ))}
+            ); })}
           </section>
         </Card>
       </div>
@@ -132,6 +141,20 @@ export default function DashboardTab() {
           </section>
         </Card>
       </div>
+      <Card>
+        <section aria-label="역량">
+          <CardHeader><CardTitle>역량</CardTitle><Link href={careerUrl({ tab: 'skills' })} className="ui-link" style={{ fontSize: 12 }}>역량 보기</Link></CardHeader>
+          {!rated && <div style={sub}>역량 탭에서 여덟 영역의 지금 수준과 목표를 정하면, 목표보다 낮은 영역을 여기에 보여 드립니다.</div>}
+          {rated > 0 && !short.length && <div style={sub}>{rated}개 영역의 수준을 정했습니다. 목표보다 낮은 영역이 없습니다.</div>}
+          {short.slice(0, 3).map((r) => (
+            <div key={r.area} style={{ padding: '8px 0', borderTop: '1px solid var(--border)' }}>
+              <div style={{ fontSize: 13, lineHeight: '20px' }}>{r.name}</div>
+              <div style={sub}>지금 {showLevel(r.level)} · 목표 {showLevel(r.target)}</div>
+            </div>
+          ))}
+          {short.length > 3 && <div style={sub}>목표보다 낮은 영역이 {short.length - 3}개 더 있습니다.</div>}
+        </section>
+      </Card>
       {dialog}
     </div>
   );

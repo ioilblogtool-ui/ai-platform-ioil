@@ -1,4 +1,4 @@
-// 나만의 AI 커리어: 프로필, 회사, 프로젝트, 학력·자격증, 목표, 업무 기록. AI는 업무 기록을 정리할 때만 부른다
+// 나만의 AI 커리어: 프로필, 회사, 프로젝트, 학력·자격증, 목표, 역량, 업무 기록. AI는 업무 기록을 정리하거나 역량 수준을 추천할 때만 부르고, 그 결과는 저장하지 않는다
 const express = require('express');
 const { randomUUID } = require('crypto');
 const supabase = require('../../lib/supabase');
@@ -7,8 +7,10 @@ const { readAll } = require('../../lib/readAll');
 const { aiRateLimit } = require('../../middleware/aiRateLimit');
 const { answerForm } = require('../../lib/answerForm');
 const { CAREER_MODEL } = require('../../lib/claudeModels');
-const { SCHEMA, SYSTEM, readText, cleanSuggestion, readLog, readApply } = require('../../lib/careerLog');
-const { CareerError, readFields, checkPeriod, readImport } = require('../../lib/careerRules');
+const { kstDate } = require('../../lib/kst');
+const careerLog = require('../../lib/careerLog');
+const careerSkills = require('../../lib/careerSkills');
+const { CareerError, isSafe, readFields, checkPeriod, readImport } = require('../../lib/careerRules');
 
 const router = express.Router();
 
@@ -17,8 +19,9 @@ const COLUMNS = {
   employment: 'id, company, department, position, job, start_month, end_month, summary, basis',
   project: 'id, employment_id, name, public_name, role, start_month, end_month, overview, duties, outcomes, techs, basis, category, scope, own_techs, decisions, problems, evidence, retro, interview',
   credential: 'id, kind, name, issuer, start_month, end_month, note',
-  goal: 'id, title, due_month, status, note',
+  goal: 'id, title, due_month, status, note, area, subject, study_hours',
 };
+const SKILL = 'area, level, target, note, updated_at';
 const PROFILE = 'headline, goal, stages, stage';
 const TYPES = {
   employments: { type: 'employment', table: 'career_employments', label: '회사' },
@@ -45,14 +48,20 @@ const find = async (table, columns, id, userId) => (typeof id === 'string' && UU
   ? check(await supabase.from(table).select(columns).eq('id', id).eq('user_id', userId).maybeSingle())
   : null);
 
-// GET /api/my-ai/career → 이력 전체
+const mine = (type, table, userId) => readAll(() => supabase.from(table).select(COLUMNS[type]).eq('user_id', userId));
+const recordsOf = (module, columns, userId) => readAll(() => supabase.from('user_module_records').select(columns)
+  .eq('user_id', userId).eq('module_key', module).order('recorded_at', { ascending: false }));
+const studyOf = async (userId) => careerSkills.studyBySubject(await recordsOf('learning', 'id, data, recorded_at', userId));
+
+// GET /api/my-ai/career → 이력 전체. study는 학습 기록에서 계산한 과목별 공부 시간이다
 router.get('/', requireAuth, async (req, res) => {
-  const mine = (type, table) => readAll(() => supabase.from(table).select(COLUMNS[type]).eq('user_id', req.user.id));
-  const [profile, employments, projects, credentials, goals] = await Promise.all([
+  const [profile, skills, study, employments, projects, credentials, goals] = await Promise.all([
     supabase.from('career_profiles').select(PROFILE).eq('user_id', req.user.id).maybeSingle().then(check),
-    ...Object.values(TYPES).map(({ type, table }) => mine(type, table)),
+    supabase.from('career_skills').select(SKILL).eq('user_id', req.user.id).then(check),
+    studyOf(req.user.id),
+    ...Object.values(TYPES).map(({ type, table }) => mine(type, table, req.user.id)),
   ]);
-  res.json({ data: { profile: profile ?? { headline: '', goal: '', stages: [], stage: '' }, employments, projects, credentials, goals } });
+  res.json({ data: { profile: profile ?? { headline: '', goal: '', stages: [], stage: '' }, employments, projects, credentials, goals, skills, study } });
 });
 
 // PUT /api/my-ai/career/profile
@@ -61,6 +70,33 @@ router.put('/profile', requireAuth, handle(async (req, res) => {
   const data = check(await supabase.from('career_profiles')
     .upsert({ user_id: req.user.id, ...fields, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
     .select(PROFILE).single());
+  res.json({ data });
+}));
+
+// POST /api/my-ai/career/skills/suggest → 영역마다 추천 수준과 이유, 근거. 저장하지 않는다
+router.post('/skills/suggest', requireAuth, aiRateLimit, async (req, res) => {
+  const userId = req.user.id;
+  const [projects, credentials, logs, study] = await Promise.all([
+    mine('project', 'career_projects', userId), mine('credential', 'career_credentials', userId),
+    recordsOf('career', 'id, record_type, data, recorded_at', userId), studyOf(userId),
+  ]);
+  const newest = [...projects].sort((a, b) => b.start_month.localeCompare(a.start_month));
+  const input = careerSkills.buildPrompt({ projects: newest, credentials, logs, study }, isSafe);
+  if (!input.refs.size) return res.status(422).json({ error: '프로젝트나 업무 기록을 먼저 적어 주세요.' });
+  await answerForm(res, {
+    where: '커리어 역량 추천',
+    ask: { userId, feature: 'career_skills', model: CAREER_MODEL, effort: 'low', maxTokens: 8000, system: careerSkills.SYSTEM, prompt: input.prompt, schema: careerSkills.SCHEMA },
+    toData: (raw) => careerSkills.cleanSkills(raw, input),
+  });
+});
+
+// PUT /api/my-ai/career/skills/:area { level, target, note } → 본인이 확정한 수준
+router.put('/skills/:area', requireAuth, handle(async (req, res) => {
+  if (!careerSkills.AREA_KEYS.includes(req.params.area)) return notFound(res, '역량');
+  const fields = readFields('skill', req.body, { partial: true });
+  const data = check(await supabase.from('career_skills')
+    .upsert({ user_id: req.user.id, area: req.params.area, ...fields, updated_at: new Date().toISOString() }, { onConflict: 'user_id,area' })
+    .select(SKILL).single());
   res.json({ data });
 }));
 
@@ -145,13 +181,15 @@ const findLog = async (id, userId) => {
 const saveLog = async (id, userId, values) => check(await supabase.from('user_module_records').update(values)
   .eq('id', id).eq('user_id', userId).select(LOG_COLUMNS).maybeSingle());
 
-// POST /api/my-ai/career/logs/draft { text } → 정리한 후보. 저장하지 않는다
+// POST /api/my-ai/career/logs/draft { text, recorded_at } → 정리한 후보. 저장하지 않는다
 router.post('/logs/draft', requireAuth, aiRateLimit, handle(async (req, res) => {
-  const text = readText(req.body);
+  const text = careerLog.readText(req.body);
+  const date = careerLog.isDate(req.body.recorded_at) ? req.body.recorded_at : kstDate();
+  const candidates = careerLog.candidatesFor(await mine('project', 'career_projects', req.user.id), date);
   await answerForm(res, {
     where: '커리어 업무 기록 정리',
-    ask: { userId: req.user.id, feature: 'career_log', model: CAREER_MODEL, effort: 'low', maxTokens: 6000, system: SYSTEM, prompt: text, schema: SCHEMA },
-    toData: (raw) => cleanSuggestion(raw, text),
+    ask: { userId: req.user.id, feature: 'career_log', model: CAREER_MODEL, effort: 'low', maxTokens: 6000, system: careerLog.SYSTEM, prompt: careerLog.buildPrompt(text, candidates), schema: careerLog.SCHEMA },
+    toData: (raw) => careerLog.cleanSuggestion(raw, text, candidates),
   });
 }));
 
@@ -159,7 +197,7 @@ router.post('/logs/draft', requireAuth, aiRateLimit, handle(async (req, res) => 
 const projectOf = async (req) => (req.body?.project_id ? (await find('career_projects', 'id', req.body.project_id, req.user.id))?.id : null);
 
 router.post('/logs', requireAuth, handle(async (req, res) => {
-  const log = readLog(req.body);
+  const log = careerLog.readLog(req.body);
   const project_id = await projectOf(req);
   if (project_id === undefined) return notFound(res, '프로젝트');
   const data = check(await supabase.from('user_module_records')
@@ -170,7 +208,7 @@ router.post('/logs', requireAuth, handle(async (req, res) => {
 router.patch('/logs/:id', requireAuth, handle(async (req, res) => {
   const old = await findLog(req.params.id, req.user.id);
   if (!old) return notFound(res, '기록');
-  const log = readLog(req.body);
+  const log = careerLog.readLog(req.body);
   const project_id = await projectOf(req);
   if (project_id === undefined) return notFound(res, '프로젝트');
   const data = await saveLog(old.id, req.user.id, { ...log, data: { ...old.data, ...log.data, project_id } });
@@ -178,17 +216,23 @@ router.patch('/logs/:id', requireAuth, handle(async (req, res) => {
   res.json({ data });
 }));
 
-// POST /api/my-ai/career/logs/:id/apply { project_id, section, text } → 확인한 문장을 프로젝트의 성과나 한 일에 한 줄 더한다
+// POST /api/my-ai/career/logs/:id/apply { project_id, section, text | index } → 확인한 문장이나 의사결정 하나를 프로젝트에 더한다
 router.post('/logs/:id/apply', requireAuth, handle(async (req, res) => {
-  const { section, text } = readApply(req.body);
+  const { section, index, text: sentence } = careerLog.readApply(req.body);
   const log = await findLog(req.params.id, req.user.id);
   if (!log) return notFound(res, '기록');
   const project = await find('career_projects', `${COLUMNS.project}, updated_at`, req.body.project_id, req.user.id);
   if (!project) return notFound(res, '프로젝트');
 
+  const decision = section === 'decisions' ? log.data?.decisions?.[index] : null;
+  if (section === 'decisions' && !decision) return notFound(res, '의사결정');
+  const text = decision ? decision.title : sentence;
+  const old = project[section] ?? [];
+  const has = decision ? old.some((d) => Object.keys(decision).every((k) => d[k] === decision[k])) : old.includes(text);
+
   // 이미 있는 문장이면 다시 넣지 않는다 (기록 표시만 실패했을 때 다시 눌러도 된다)
-  if (!project[section].includes(text)) {
-    const fields = readFields('project', { [section]: [...project[section], text] }, { partial: true });
+  if (!has) {
+    const fields = readFields('project', { [section]: [...old, decision ?? text] }, { partial: true });
     const saved = check(await supabase.from('career_projects').update({ ...fields, updated_at: new Date().toISOString() })
       .eq('id', project.id).eq('user_id', req.user.id).eq('updated_at', project.updated_at).select('id').maybeSingle());
     if (!saved) return res.status(409).json({ error: '그사이 프로젝트가 바뀌었습니다. 다시 시도해 주세요.' });

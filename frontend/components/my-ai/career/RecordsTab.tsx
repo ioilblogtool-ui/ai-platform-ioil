@@ -5,6 +5,7 @@ import { deleteModuleRecord, generateMyAiReport, getCareer, getModuleRecords, ge
 import { useLatest } from '@/hooks/useLatest';
 import { byRecent, type Project } from '@/lib/my-ai/career';
 import { LOG_TYPES, SECTION_LABEL, type LogData } from '@/lib/my-ai/career-log';
+import { areaName } from '@/lib/my-ai/career-skills';
 import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import ReportBasis from '@/components/my-ai/ReportBasis';
@@ -102,6 +103,8 @@ export default function RecordsTab() {
                 {(d.sentence || d.detail) && <p style={{ margin: '4px 0 0', ...body }}>{d.sentence || d.detail}</p>}
                 {!!d.outcomes?.length && <ul style={{ margin: '4px 0 0', paddingLeft: 18, ...body }}>{d.outcomes.map((o) => <li key={o}>{o}</li>)}</ul>}
                 {(!!d.techs?.length || !!d.skills?.length) && <div style={{ marginTop: 4, ...sub }}>{[...(d.techs ?? []), ...(d.skills ?? [])].join(', ')}</div>}
+                {!!d.decisions?.length && <div style={{ marginTop: 4, ...sub }}>의사결정: {d.decisions.map((x) => x.title).join(', ')}</div>}
+                {!!d.areas?.length && <div style={{ marginTop: 4, ...sub }}>역량: {d.areas.map(areaName).join(', ')}</div>}
                 {isOpen(r) && <div style={{ marginTop: 4, fontSize: 12, lineHeight: '18px', color: 'var(--warning)' }}>확인할 것 {d.questions!.length}개: {d.questions![0]}</div>}
                 {d.applied && <div style={{ marginTop: 4, ...sub }}>이력에 넣음: {nameOf(d.applied.project_id) ?? '지운 프로젝트'} · {SECTION_LABEL[d.applied.section]}</div>}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>

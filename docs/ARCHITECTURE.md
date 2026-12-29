@@ -223,7 +223,7 @@ users                       로그인 사용자 프로필
   user_modules, ai_reports                                                     모듈 설정, AI 리포트
   apt_complexes, apt_watches, apt_trades                                       관심 단지와 실거래 (API 전용)
   recruit_settings, recruit_sources, recruit_jobs                              채용 (API 전용)
-  career_profiles, career_employments, career_projects, career_credentials, career_goals     커리어 이력 (API 전용)
+  career_profiles, career_employments, career_projects, career_credentials, career_goals, career_skills     커리어 이력 (API 전용)
   my_ai_scheduler_logs                                                         아직 쓰지 않음 (리포트 자동 생성용 자리)
 
 aa_tech_lifecycles                      제품·버전별 지원 종료일 확인 기록 (사용자별, 설계와는 제품·버전 글자로 이어짐)

@@ -10,6 +10,7 @@ describe('커리어 이력 on local DB', { skip: dbSkipReason }, () => {
   const clean = async () => {
     await db.from('career_employments').delete().in('user_id', [USER_A, USER_B]).like('company', '[aa-test]%');
     await db.from('career_goals').delete().eq('user_id', USER_A).like('title', '[aa-test]%');
+    await db.from('career_skills').delete().eq('user_id', USER_B);
     await db.from('career_credentials').delete().eq('user_id', USER_A).like('name', '[aa-test]%');
   };
   before(async () => {
@@ -45,6 +46,16 @@ describe('커리어 이력 on local DB', { skip: dbSkipReason }, () => {
     const { data: e } = await db.from('career_employments').insert({ user_id: USER_A, company: NAME, start_month: '2020-01' }).select('id').single();
     const bad = await db.from('career_projects').insert({ user_id: USER_A, employment_id: e.id, name: '하나', start_month: '2020-01', decisions: {} });
     assert.equal(bad.error?.code, '23514');
+  });
+
+  it('역량은 영역마다 하나이고, DB도 1~5가 아닌 수준을 막는다', async () => {
+    const B = require('../helpers/aa-api').api((await getTokens()).B);
+    for (const level of [2, 3]) assert.equal((await B.put('/api/my-ai/career/skills/infra', { level, target: 5 })).status, 200);
+    const { data } = await db.from('career_skills').select('area, level, target').eq('user_id', USER_B);
+    assert.deepEqual(data, [{ area: 'infra', level: 3, target: 5 }]);
+    assert.equal((await db.from('career_skills').update({ level: 6 }).eq('user_id', USER_B)).error?.code, '23514');
+    const goal = await A.post('/api/my-ai/career/goals', { title: '[aa-test] 공부', subject: 'CKA', study_hours: 60, area: 'infra' });
+    assert.deepEqual([goal.status, goal.body.data.study_hours, goal.body.data.area], [201, 60, 'infra'], JSON.stringify(goal.body));
   });
 
   it('DB도 잘못된 달과 다른 사용자의 회사에 붙는 프로젝트를 막는다', async () => {

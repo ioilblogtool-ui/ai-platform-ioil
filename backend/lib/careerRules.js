@@ -1,4 +1,6 @@
 // 커리어 이력의 입력 규칙 (순수 함수). DB 제약(supabase/migrations/*_my_ai_career*.sql)과 같은 한도를 쓴다
+const { AREA_KEYS } = require('./careerSkills');
+
 class CareerError extends Error {}
 const fail = (message) => { throw new CareerError(message); };
 
@@ -18,9 +20,10 @@ const SECRETS = [
   ['서버 IP', /(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])/],
   ['비밀번호나 키', /(?:비밀번호|패스워드|password|passwd|secret|api[ _-]?key)\s*[:=]\s*\S+|\b(?:sk-|ghp_|AKIA|eyJ)[\w-]{12,}/i],
 ];
+const secretsIn = (text) => SECRETS.filter(([, re]) => re.test(text)).map(([label]) => label);
+const isSafe = (text) => !secretsIn(text).length;
 function refuseSecrets(values) {
-  const joined = values.join('\n');
-  const found = SECRETS.filter(([, re]) => re.test(joined)).map(([label]) => label);
+  const found = secretsIn(values.join('\n'));
   if (found.length) fail(`${found.join(', ')}(으)로 보이는 내용이 있습니다. 지우고 다시 해 주세요.`);
 }
 
@@ -37,6 +40,10 @@ const month = (label, required = false) => (value) => {
   return value;
 };
 const oneOf = (label, list) => (value) => (list.includes(value) ? value : fail(`${label}: 고를 수 없는 값입니다.`));
+const number = (label, max) => (value) => {
+  if (value === null) return null;
+  return Number.isInteger(value) && value >= 1 && value <= max ? value : fail(`${label}: 1부터 ${max.toLocaleString()} 사이의 정수로 적어 주세요.`);
+};
 const lines = (label, max) => (value) => {
   if (!Array.isArray(value)) fail(`${label}: 목록이어야 합니다.`);
   const out = value.map(text(label, max)).filter(Boolean);
@@ -83,9 +90,13 @@ const FIELDS = {
     kind: oneOf('종류', CREDENTIAL_KINDS), name: text('이름', 200, true), issuer: text('기관', 100),
     start_month: month('시작 월'), end_month: month('종료 월'), note: text('메모', 500),
   },
-  goal: { title: safe(text('목표', 200, true)), due_month: month('기한'), status: oneOf('상태', GOAL_STATUSES), note: safe(text('메모', 500)) },
+  goal: {
+    title: safe(text('목표', 200, true)), due_month: month('기한'), status: oneOf('상태', GOAL_STATUSES), note: safe(text('메모', 500)),
+    area: oneOf('역량', ['', ...AREA_KEYS]), subject: safe(text('학습 과목', 100)), study_hours: number('목표 공부 시간', 5000),
+  },
+  skill: { level: number('지금 수준', 5), target: number('목표 수준', 5), note: safe(text('메모', 1000)) },
 };
-const REQUIRED = { profile: [], employment: ['company', 'start_month'], project: ['name', 'start_month'], credential: ['kind', 'name'], goal: ['title'] };
+const REQUIRED = { profile: [], employment: ['company', 'start_month'], project: ['name', 'start_month'], credential: ['kind', 'name'], goal: ['title'], skill: [] };
 
 /** 정해진 칸만 골라 검사한다. partial이면 보낸 칸만 본다 (수정) */
 function readFields(type, body, { partial = false, allowEmpty = false } = {}) {
@@ -128,4 +139,4 @@ function readImport(body) {
   return { employments, credentials };
 }
 
-module.exports = { CareerError, FIELDS, BASES, CREDENTIAL_KINDS, GOAL_STATUSES, refuseSecrets, MAX_IMPORT, readFields, checkPeriod, readImport };
+module.exports = { CareerError, FIELDS, BASES, CREDENTIAL_KINDS, GOAL_STATUSES, refuseSecrets, isSafe, MAX_IMPORT, readFields, checkPeriod, readImport };

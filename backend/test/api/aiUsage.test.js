@@ -54,6 +54,7 @@ const CASES = [
     return post('/api/my-ai/quick-entry/parse', { text: 'CKA 40분' });
   }, 1, ENTRY_MODEL],
   ['career_log', () => post('/api/my-ai/career/logs/draft', { text: '배포 절차를 정리했다' }), 1],
+  ['career_skills', () => post('/api/my-ai/career/skills/suggest'), 1],
   ['aa_intake', async () => {
     await extractItems('자료', { userId: USERS.A.id });
     await composeDraft({}, { userId: USERS.A.id });
