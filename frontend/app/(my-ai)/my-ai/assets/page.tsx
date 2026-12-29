@@ -461,7 +461,8 @@ export default function AssetsPage() {
 
   async function handleSnapDelete(id: string) {
     if (!confirm('이 스냅샷을 삭제하시겠습니까?')) return;
-    await deleteSnapshot(id);
+    try { await deleteSnapshot(id); }
+    catch (e: any) { alert('삭제하지 못했습니다: ' + e.message); return; }
     load();
   }
 
@@ -520,7 +521,8 @@ export default function AssetsPage() {
 
   async function handleGoalDelete(id: string) {
     if (!confirm('목표를 삭제하시겠습니까?')) return;
-    await deleteGoal(id);
+    try { await deleteGoal(id); }
+    catch (e: any) { alert('삭제하지 못했습니다: ' + e.message); return; }
     load();
   }
 
@@ -580,7 +582,8 @@ export default function AssetsPage() {
 
   async function handleAssetDelete(id: string) {
     if (!confirm('삭제하시겠습니까?')) return;
-    await deleteAsset(id);
+    try { await deleteAsset(id); }
+    catch (e: any) { alert('삭제하지 못했습니다: ' + e.message); return; }
     load();
   }
 
