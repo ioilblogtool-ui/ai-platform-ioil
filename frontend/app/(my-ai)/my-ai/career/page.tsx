@@ -4,13 +4,14 @@ import { Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import DashboardTab from '@/components/my-ai/career/DashboardTab';
+import GapTab from '@/components/my-ai/career/GapTab';
 import HistoryTab from '@/components/my-ai/career/HistoryTab';
 import ProjectsTab from '@/components/my-ai/career/ProjectsTab';
 import RecordsTab from '@/components/my-ai/career/RecordsTab';
 import SkillsTab from '@/components/my-ai/career/SkillsTab';
 import { careerUrl } from '@/components/my-ai/career/shared';
 
-const TABS = [['', '대시보드', DashboardTab], ['history', '이력', HistoryTab], ['projects', '프로젝트', ProjectsTab], ['records', '업무 기록', RecordsTab], ['skills', '역량', SkillsTab]] as const;
+const TABS = [['', '대시보드', DashboardTab], ['history', '이력', HistoryTab], ['projects', '프로젝트', ProjectsTab], ['records', '업무 기록', RecordsTab], ['skills', '역량', SkillsTab], ['gap', '공고 비교', GapTab]] as const;
 
 function Career() {
   const router = useRouter();
