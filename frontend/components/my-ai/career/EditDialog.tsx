@@ -14,7 +14,7 @@ export type Editing =
   | { type: 'employments'; item?: Employment }
   | { type: 'projects'; item?: Project; employmentId?: string }
   | { type: 'projects'; item: Project; part: ProjectPart }
-  | { type: 'goals'; item?: Goal }
+  | { type: 'goals'; item?: Goal; values?: Partial<Goal> }   // values: 새 목표에 미리 채울 값
   | { type: 'skills'; area: string; values: { level: string; target: string; note: string } }
   | { type: 'credentials'; item?: Credential };
 
@@ -95,7 +95,7 @@ function fieldsOf(editing: Editing, career: Career): Field[] {
 
 function toForm(editing: Editing, career: Career, fields: Field[]): Form {
   const defaults: Form = { basis: 'self', kind: 'certificate', status: 'planned', employment_id: 'employmentId' in editing ? editing.employmentId ?? '' : '' };
-  const source = (editing.type === 'profile' ? career.profile : editing.type === 'skills' ? editing.values : editing.item ?? {}) as Record<string, unknown>;
+  const source = (editing.type === 'profile' ? career.profile : editing.type === 'skills' ? editing.values : editing.item ?? ('values' in editing ? editing.values : null) ?? {}) as Record<string, unknown>;
   return Object.fromEntries(fields.map(({ key, kind }) => {
     const v = source[key];
     if (kind === 'items') return [key, (v as Item[]) ?? []];

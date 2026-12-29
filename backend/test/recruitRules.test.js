@@ -50,7 +50,8 @@ describe('판단', () => {
     assert.equal(v.verdict, '추천');
     assert.equal(v.score, 100);
     assert.deepEqual(v.years, { min: 5, max: null });
-    assert.deepEqual(v.techs, ['칼질']);
+    assert.deepEqual([v.techs, v.needs], [['칼질'], []]);
+    assert.deepEqual(judge(job(), [...BODY, '- Kafka 경험'], c).needs, [{ area: 'integration', must: true, words: ['Kafka'], quote: 'Kafka 경험' }]);
     assert.equal(v.items.find((i) => i.name === '경력').quote, '- 경력 5년 이상');
   });
   it('관심 직군이 아니면 제외', () => assert.equal(judge(job({ title: '운전 기사' }), null, c).verdict, '제외'));
@@ -58,7 +59,7 @@ describe('판단', () => {
   it('신입 공고는 제외', () => assert.equal(judge(job({ career: 'entry' }), BODY, c).verdict, '제외'));
   it('상세를 못 읽으면 점수 없이 확인 필요', () => {
     const v = judge(job(), null, c);
-    assert.deepEqual([v.verdict, v.score], ['확인 필요', null]);
+    assert.deepEqual([v.verdict, v.score, v.needs], ['확인 필요', null, undefined]);
   });
   it('요구 연차가 내 경력보다 높으면 추천하지 않는다', () => {
     const v = judge(job(), BODY.map((l) => l.replace('5년', '12년')), c);

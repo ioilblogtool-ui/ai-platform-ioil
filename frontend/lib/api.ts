@@ -5,6 +5,7 @@ import type { HomeServices } from './portal';
 import type { MyHome } from './my-ai/home';
 import type { Career, CareerProfile, Skill } from './my-ai/career';
 import type { Section, Suggestion } from './my-ai/career-log';
+import type { CareerGap } from './my-ai/career-gap';
 import type { SkillSuggestion } from './my-ai/career-skills';
 import type { Mark, RecruitCriteria, RecruitData, RecruitStatus } from './my-ai/recruit';
 import type { AptCandidate, AptDetail, AptDistrict, AptWatchFields, AptWatchItem } from './my-ai/apartments';
@@ -997,6 +998,10 @@ export async function saveCareerItem(section: CareerSection, id: string | null, 
 }
 export async function deleteCareerItem(section: CareerSection, id: string) {
   return apiFetch(`/api/my-ai/career/${section}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+/** 모아 둔 채용 공고의 요구와 내 역량·이력 비교 */
+export async function getCareerGap(scope?: string): Promise<{ data: CareerGap }> {
+  return apiFetch(`/api/my-ai/career/gap${buildQuery({ scope })}`);
 }
 export async function saveCareerSkill(area: string, params: object): Promise<{ data: Skill }> {
   return apiFetch(`/api/my-ai/career/skills/${encodeURIComponent(area)}`, { method: 'PUT', body: JSON.stringify(params) });

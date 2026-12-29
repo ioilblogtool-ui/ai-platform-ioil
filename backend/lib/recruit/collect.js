@@ -7,7 +7,7 @@ const { SOURCES, sleep } = require('./sources');
 const { compileCriteria } = require('./criteria');
 const { judge, inField, careerOf } = require('./judge');
 
-const RULES_VERSION = 1;               // judge.js의 규칙을 바꾸면 올린다 → 다음 수집에서 전체를 다시 판단
+const RULES_VERSION = 2;               // judge.js와 needs.js의 규칙을 바꾸면 올린다 → 다음 수집에서 전체를 다시 판단
 const DETAIL_DELAY_MS = 700;
 const DETAIL_MAX_AGE_MS = 3 * 864e5;   // 바뀐 것이 없어도 3일에 한 번은 상세를 다시 읽는다
 const MAX_HTTP_FAILURES = 5;           // 상세 요청이 연달아 거부되면 그 출처는 그만 부른다
