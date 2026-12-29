@@ -4,6 +4,7 @@
 import { useId, useMemo, useState } from 'react';
 import type { PropertyDef } from '@/lib/aa/architecture-types';
 import { bulkErrors, bulkTarget, propertyValue, RELATION_FIELDS, relationValue, sharedProperties, sharedValue, type BulkChanges } from '@/lib/aa/bulk-edit';
+import { BASES } from '@/lib/aa/basis';
 import { componentPlacements, type RequirementTarget } from '@/lib/aa/model-ops';
 import { useStudio } from '@/lib/aa/studio-store';
 import { fieldStyle, type InspectorEdits } from './SchemaForm';
@@ -27,7 +28,7 @@ export default function BulkEditor({ edits }: { edits: InspectorEdits }) {
 
   const changes: BulkChanges = { properties: {}, relation: {} };
   for (const [key, raw] of Object.entries(draft)) {
-    if (key === 'technology') changes.technology = raw;
+    if (key === 'technology' || key === 'basis' || key === 'relationBasis') changes[key] = raw;
     else if (key.startsWith('property:')) changes.properties![key.slice(9)] = raw;
     else (changes.relation as Record<string, string>)[key.slice(9)] = raw;
   }
@@ -48,6 +49,7 @@ export default function BulkEditor({ edits }: { edits: InspectorEdits }) {
   const field = (key: string, label: string, values: string[], more: { options?: { value: string; label: string }[]; multiline?: boolean; list?: string[]; hint?: string } = {}) => (
     <BulkField key={key} name={key} label={label} values={values} draft={draft[key]} error={errors[key]} onChange={(raw) => set(key, raw)} {...more} />
   );
+  const bases = { options: BASES.map((b) => ({ value: b.key, label: b.label })) };
   const forDefinition = (def: PropertyDef) => field(`property:${def.key}`, def.label, components.map((c) => propertyValue(c.properties?.[def.key])), {
     options: (def.type === 'enum' ? def.options ?? [] : def.type === 'boolean' ? ['true', 'false'] : undefined)?.map((value) => ({ value, label: value })),
     multiline: def.type === 'text' || def.type === 'list',
@@ -65,6 +67,7 @@ export default function BulkEditor({ edits }: { edits: InspectorEdits }) {
         <strong>컴포넌트 {components.length}개</strong>
         {elsewhere > 0 && <div style={muted}>{elsewhere}개는 다른 화면에도 있어 그곳에서도 함께 바뀝니다.</div>}
         {field('technology', '기술', components.map((c) => c.technology ?? ''), { list: suggestions })}
+        {field('basis', '근거', components.map((c) => c.basis ?? ''), bases)}
         {definitions.map(forDefinition)}
         {!definitions.length && <div style={muted}>고른 유형이 함께 가진 속성이 없습니다.</div>}
       </section>}
@@ -72,6 +75,7 @@ export default function BulkEditor({ edits }: { edits: InspectorEdits }) {
       {relations.length > 0 && <section aria-label="연결 한꺼번에 고치기" style={{ display: 'grid', gap: 10 }}>
         <strong>호출 연결 {relations.length}개</strong>
         {RELATION_FIELDS.map((f) => field(`relation:${f.key}`, f.label, relations.map((r) => relationValue(r, f.key)), { options: f.options, hint: f.hint }))}
+        {field('relationBasis', '근거', relations.map((r) => r.basis ?? ''), bases)}
       </section>}
       {otherEdges > 0 && <div style={muted}>호출이 아닌 연결 {otherEdges}개는 여기서 바꾸지 않습니다.</div>}
 

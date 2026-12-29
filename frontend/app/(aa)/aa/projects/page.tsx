@@ -10,7 +10,9 @@ import DeleteProjectModal from '@/components/aa/DeleteProjectModal';
 import NewProjectModal from '@/components/aa/NewProjectModal';
 import OpenIntakes from '@/components/aa/intake/OpenIntakes';
 import ReadmeExportModal from '@/components/aa/ReadmeExportModal';
-import { listAaProjects, AaApiError } from '@/lib/aa/architecture-api';
+import { getProjectFile, listAaProjects, AaApiError } from '@/lib/aa/architecture-api';
+import { download } from '@/lib/aa/download';
+import { ruleLabel } from '@/lib/aa/export-flow';
 import type { AaProjectSummary } from '@/lib/aa/architecture-types';
 import Icon from '@/components/Icon';
 import { clickableRow } from '@/lib/clickable';
@@ -35,6 +37,18 @@ export default function AaProjectsPage() {
   const [exporting, setExporting] = useState<AaProjectSummary | null>(null);
   const [deleting, setDeleting] = useState<AaProjectSummary | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+
+  async function saveFile(p: AaProjectSummary) {
+    setNotice(null);
+    try {
+      const { filename, file, sensitive } = await getProjectFile(p.id);
+      download(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }), filename);
+      const found = [...new Set(sensitive.map((w) => ruleLabel(w.rule)))].join(', ');
+      setNotice(`"${p.name}" 프로젝트 파일을 내려받았습니다. 요구사항과 결정 기록도 들어 있습니다.${found ? ` 다른 사람에게 보내기 전에 확인하세요: ${found}` : ''}`);
+    } catch (e) {
+      setNotice(`"${p.name}" 프로젝트 파일을 만들지 못했습니다. ${e instanceof AaApiError ? e.message : ''}`);
+    }
+  }
 
   // 행 메뉴 바깥을 누르면 닫는다
   useEffect(() => {
@@ -103,6 +117,10 @@ export default function AaProjectsPage() {
                           <button role="menuitem" data-testid="aa-menu-readme" onClick={() => { setMenuFor(null); setExporting(p); }}
                             style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: 8, background: 'none', border: 'none', color: 'var(--text)', cursor: 'pointer', fontSize: 13 }}>
                             README.md 내보내기
+                          </button>
+                          <button role="menuitem" data-testid="aa-menu-file" onClick={() => { setMenuFor(null); void saveFile(p); }}
+                            style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: 8, background: 'none', border: 'none', color: 'var(--text)', cursor: 'pointer', fontSize: 13 }}>
+                            프로젝트 파일 내보내기
                           </button>
                           <button role="menuitem" onClick={() => { setMenuFor(null); setNotice(null); setDeleting(p); }}
                             style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: 8, background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: 13 }}>

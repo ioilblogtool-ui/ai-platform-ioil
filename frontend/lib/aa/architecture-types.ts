@@ -32,6 +32,8 @@ export interface Component {
   requirementIds: string[];
   decisionIds: string[];
   tags?: string[];
+  /** 무엇을 보고 그렸는지. 비우면 표시하지 않는다 (V21, basis.ts) */
+  basis?: Basis;
 }
 
 /** 컴포넌트 간 관계 ('rel_…') */
@@ -51,6 +53,7 @@ export interface Relation {
   dataClass?: DataClass;
   /** 용도. 비어 있으면 양 끝에서 어림한다 (relation-purpose.ts) */
   purpose?: RelationPurpose;
+  basis?: Basis;
   requirementIds: string[];
 }
 /** API Flow (Sprint 8 · 03 ApiFlow · D-25). 본문 participant id = componentId */
@@ -73,6 +76,8 @@ export type OnFailure = 'propagate' | 'fallback' | 'queue_retry' | 'ignore';
 export type Credential = 'none' | 'session-cookie' | 'jwt-bearer' | 'api-key' | 'service-role' | 'mtls';
 export type DataClass = 'public' | 'internal' | 'personal' | 'sensitive';
 export type RelationPurpose = 'business' | 'data' | 'auth';
+export type Basis = 'fact' | 'guess' | 'check';
+export type ViewStage = 'asis' | 'tobe' | 'proposal';
 
 /** View — 표현 계층 ('view_…') */
 export interface View {
@@ -83,6 +88,7 @@ export interface View {
   edges: ViewEdge[];
   viewport?: { x: number; y: number; zoom: number };
   variant?: string;             // deployment 배치안 이름 (Sprint 7: 필수 1~60자)
+  stage?: ViewStage;            // 배치안(deployment·aws·kubernetes)이 당시 구성인지 제안인지 (V21)
   clusterRef?: string;
   ownerComponentId?: string;    // 내부 구성 View(kind 'logical')의 주인 Logical 컴포넌트 (V20)
   strategyMd?: string;          // deployment 배포 전략 Markdown (Sprint 7, 64KB)
@@ -132,9 +138,27 @@ export interface AaProject {
   description: string | null;
   status: ProjectStatus;
   readmeMd: string;
+  careerProjectId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
+
+/** 이어 둔 커리어 프로젝트 (읽기만 한다) */
+export interface AaCareer {
+  id: string; name: string; company: string; role: string; startMonth: string; endMonth: string | null;
+  overview: string; outcomes: string[]; basis: 'proof' | 'self' | 'guess' | 'check';
+}
+
+// ── 프로젝트 파일 ──
+export type FileIssue = { path: string; message: string };
+export interface ProjectFilePreview {
+  name: string; description: string | null;
+  counts: { components: number; relations: number; views: number; flows: number; requirements: number; decisions: number };
+  warnings: ValidationIssue[];
+  /** 밖으로 보내기 전에 볼 곳 (IP·내부 도메인·이메일) */
+  sensitive: { rule: string; path: string; sample: string }[];
+}
+export type ProjectFileExport = { filename: string; file: unknown; sensitive: ProjectFilePreview['sensitive'] };
 
 export interface AaProjectSummary extends AaProject {
   latestVersion: null | { id: string; label: string; createdAt: string };
@@ -144,6 +168,7 @@ export interface AaProjectSummary extends AaProject {
 }
 
 export interface AaProjectDetail extends AaProject {
+  career?: AaCareer | null;
   counts: {
     fr: number; nfr: number; versions: number; openFindings: number;
     validations: { total: number; passed: number }; decisions: number;
@@ -228,6 +253,7 @@ export type CompareChange =
   | { kind: 'relation.requirements'; relationId: string; relationType: string; from: string; to: string; fromId: string; toId: string; added: string[]; removed: string[] }
   | { kind: 'view.added' | 'view.removed'; viewId: string; viewKind: string; variant: string }
   | { kind: 'view.renamed'; viewId: string; viewKind: string; before: string; after: string }
+  | { kind: 'view.stage'; viewId: string; before: ViewStage | null; after: ViewStage | null }
   | { kind: 'view.cluster'; viewId: string; before: string | null; after: string | null }
   | { kind: 'view.strategy'; viewId: string; variant: string; change: 'added' | 'modified' | 'removed';
       /** Sprint 11: 바뀐 하위 항목 */ parts?: StrategyPart[]; /** Sprint 11 (C2): 'fallback-unset' */ warnings?: string[] }

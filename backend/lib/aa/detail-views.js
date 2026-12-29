@@ -1,5 +1,7 @@
 // 내부 구성 View (Drill-down): Logical 컴포넌트 하나의 안쪽을 그린 kind 'logical' View. ownerComponentId가 그 컴포넌트다.
 // 최상위 Logical은 view_logical 하나뿐이고, 내부 구성은 한 단계만 있다 (V20). React·DB import 없음.
+const { withStage } = require('./basis');
+
 const ROOT_VIEW = 'view_logical';
 
 const isDetailView = (view) => view?.kind === 'logical' && view.id !== ROOT_VIEW;
@@ -7,7 +9,7 @@ const detailViews = (model) => (model?.views ?? []).filter((v) => isDetailView(v
 
 /** 화면·문서에 쓰는 View 이름. 내부 구성은 주인 이름에서 만들어, 주인 이름을 바꿔도 어긋나지 않는다 */
 function viewTitle(model, view) {
-  if (!isDetailView(view)) return view?.variant ?? view?.name;
+  if (!isDetailView(view)) return withStage(view?.variant ?? view?.name, view);
   const owner = model?.components?.[view.ownerComponentId]?.name;
   return owner ? `${owner} 내부 구성` : view.name;
 }

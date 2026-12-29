@@ -2,6 +2,7 @@
 // 모양이 틀린 모델은 backend/lib/aa/architecture-validator.js가 막는다. 여기서는 모양은 맞지만 확인할 것만 찾는다.
 // 위험(risk)은 적힌 값이 문제인 것, 미기재(blank)는 값이 없어 판단하지 못한 것. 둘을 섞지 않는다.
 import type { ArchitectureModel, Component, Relation, Requirement, ValidationIssue, View, ViewNode } from './architecture-types';
+import { STAGE_VIEW_KINDS } from './basis.ts';
 import { edgeMarks } from './boundary.ts';
 import { componentPath, ROOT_VIEW } from './detail-views.ts';
 import { layerCoverage, type RunLayer } from './layer-links.ts';
@@ -13,6 +14,7 @@ export const CHECK_RULES = [
   { key: 'timeout', label: 'Timeout', hint: '응답을 기다리는 동기 호출만 봅니다. 화면에서 시작하는 호출은 뺍니다.' },
   { key: 'model', label: 'AI 모델 대체 경로', hint: '모델이 멈추거나 한도를 넘었을 때의 동작입니다.' },
   { key: 'placement', label: '배치 누락', hint: 'Logical 컴포넌트가 어디에서 도는지 이어져 있는지 봅니다.' },
+  { key: 'basis', label: '근거', hint: '당시 구성으로 적은 배치안이 있는데 ‘확인 필요’로 남아 있는 것입니다. 제안에만 그린 것은 보지 않습니다.' },
   { key: 'requirement', label: '요구사항 미대응', hint: '컴포넌트·관계·API Flow·배포 기준 어디에도 연결하지 않은 요구사항입니다.' },
 ] as const;
 export type CheckRule = (typeof CHECK_RULES)[number]['key'];
@@ -202,6 +204,20 @@ function placement(model: ArchitectureModel, layers: readonly RunLayer[], warnin
   return out;
 }
 
+/** 당시 구성(이전·이후)에 확인하지 못한 것이 남았는가. 배치안에 그린 것은 그 배치안의 단계로, Logical에만 있는 것은 당시 배치안이 있으면 본다 */
+function unchecked(model: ArchitectureModel): CheckItem[] {
+  const past = (v: View) => v.stage === 'asis' || v.stage === 'tobe';
+  if (!model.views.some(past)) return [];
+  const counts = (has: (v: View) => boolean) => { const placed = model.views.filter((v) => STAGE_VIEW_KINDS.includes(v.kind) && has(v)); return !placed.length || placed.some(past); };
+  const item = (id: string, title: string, target?: CheckTarget): CheckItem => ({ id: `basis:${id}`, rule: 'basis', level: 'blank', title, message: '당시 구성인데 ‘확인 필요’로 남아 있습니다.', target });
+  const drawn = new Set(model.views.flatMap((v) => v.edges.map((e) => e.relationId)));
+  return [
+    ...Object.values(model.components).filter((c) => c.basis === 'check' && counts((v) => v.nodes.some((n) => n.componentId === c.id))).map((c) => item(c.id, componentPath(model, c.id), nodeTarget(model, c.id))),
+    ...Object.values(model.relations).filter((r) => r.basis === 'check' && counts((v) => v.edges.some((e) => e.relationId === r.id)))
+      .map((r) => item(r.id, `${model.components[r.from]?.name ?? '?'} → ${model.components[r.to]?.name ?? '?'}`, drawn.has(r.id) ? { kind: 'relation', relationId: r.id } : undefined)),
+  ];
+}
+
 function unmetRequirements(model: ArchitectureModel, requirements: NonNullable<Options['requirements']>): CheckItem[] {
   const linked = new Set<string>();
   const add = (ids: string[] | undefined) => ids?.forEach((id) => linked.add(id.toLowerCase()));
@@ -219,7 +235,7 @@ function unmetRequirements(model: ArchitectureModel, requirements: NonNullable<O
 export function designChecks(model: ArchitectureModel, { layers = ['deployment', 'aws', 'kubernetes'], baseViewId = null, requirements = null, placementWarnings = [] }: Options = {}): CheckItem[] {
   const order = new Map<string, number>(CHECK_RULES.map((r, i) => [r.key, i]));
   // 내부 구성의 컴포넌트는 주인과 함께 배포되므로 layerCoverage가 이미 뺐다
-  const items = [...singlePoints(model, layers), ...calls(model, baseViewId), ...placement(model, layers, placementWarnings), ...(requirements ? unmetRequirements(model, requirements) : [])];
+  const items = [...singlePoints(model, layers), ...calls(model, baseViewId), ...placement(model, layers, placementWarnings), ...unchecked(model), ...(requirements ? unmetRequirements(model, requirements) : [])];
   return items.map((item, i) => ({ item, i })).sort((a, b) => order.get(a.item.rule)! - order.get(b.item.rule)! || Number(b.item.level === 'risk') - Number(a.item.level === 'risk') || a.i - b.i).map((x) => x.item);
 }
 

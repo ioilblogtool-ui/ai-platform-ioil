@@ -1,7 +1,8 @@
 // 구성도 한 장을 도형 목록으로 바꾼다 (순수 계산). SVG·PNG·PPTX가 모두 이 목록을 그린다.
 // 위치·선 경로·글자는 캔버스와 같은 계산(graph-mapper)을 쓰고, 고른 표시·경고·노트 개수 같은 화면용 표시는 넣지 않는다.
 import { CATEGORY_COLOR, containerKind, containerLook, typeMeta } from '../../components/aa/studio/palette-meta.ts';
-import type { ArchitectureModel, TypeRegistry } from './architecture-types';
+import type { ArchitectureModel, Basis, TypeRegistry } from './architecture-types';
+import { BASES, BASIS_LABEL, STAGE_LABEL, unsure } from './basis.ts';
 import { DATA_CLASS_COLOR, type EdgeMark } from './boundary.ts';
 import type { DetailLevel } from './detail-level';
 import { LABEL_BOX, NODE_LINE, NODE_WIDTH, componentSize, nameLines, subLines, textWidth, wrapText, type Rect } from './diagram-geometry.ts';
@@ -69,7 +70,14 @@ export function buildScene(model: ArchitectureModel, viewId: string, { palette, 
   const at = new Map<string, Point>();
   const boxes: SceneBox[] = [];
   const types = new Map<string, { label: string; count: number; icon: Pick<SceneIcon, 'name' | 'color'> }>();
-  const seen = { sync: false, async: false, plain: false, crossed: false, possible: false, inferred: false, data: new Set<string>(), layers: new Set<RelationLayer>() };
+  const seen = { sync: false, async: false, plain: false, crossed: false, possible: false, inferred: false, data: new Set<string>(), layers: new Set<RelationLayer>(), basis: new Set<Basis>() };
+  /** 위 테두리에 걸친 추정·확인 필요 표시 (BasisChip과 같은 자리) */
+  const basisTag = (basis: Basis | undefined, x: number, y: number): SceneTag[] => {
+    if (!basis) return [];
+    seen.basis.add(basis);
+    const text = BASIS_LABEL[basis];
+    return [{ x: x + 11, y: y - 10, w: Math.ceil(textWidth(text, 12)) + 18, h: 20, text, align: 'center', color: color(basis === 'check' ? '--warning' : '--text-secondary'), fill: color('--surface'), stroke: color('--border-strong') }];
+  };
 
   for (const n of flow.nodes) {
     const parent = n.parentId ? at.get(n.parentId) : undefined;
@@ -96,7 +104,7 @@ export function buildScene(model: ArchitectureModel, viewId: string, { palette, 
       boxes.push({
         id: n.id, role: 'component', x, y, w: NODE_WIDTH, h: height, fill: { color: color('--surface'), alpha: 1 }, stroke: color('--border-strong'), strokeWidth: 1, dash: d.outside ? '4 3' : undefined,
         icons: [{ name: icon.icon, color: color(CATEGORY_COLOR[icon.category] ?? '--text-muted'), x: x + 13, y: y + 12, size: 16 }], texts, paragraphs, pad: { x: 13, y: 11 },
-        tags: d.outside ? [{ x: x + 10, y: y + height - 5, w: 40, h: 20, text: '바깥', align: 'center', color: color('--text-secondary'), fill: color('--surface'), stroke: color('--border-strong') }] : [],
+        tags: [...basisTag(d.basis, x, y), ...(d.outside ? [{ x: x + 10, y: y + height - 5, w: 40, h: 20, text: '바깥', align: 'center' as const, color: color('--text-secondary'), fill: color('--surface'), stroke: color('--border-strong') }] : [])],
       });
     } else if (n.type === 'container') {
       const d = n.data as ContainerNodeData, w = n.width ?? 0, h = n.height ?? 0;
@@ -110,7 +118,7 @@ export function buildScene(model: ArchitectureModel, viewId: string, { palette, 
       const line = y + 6 + baseline(18, 12);
       const texts: SceneText[] = [{ text: name, x: x + 32, y: line, size: 12, bold: true, color: color('--text') }];
       if (kindText) texts.push({ text: kindText, x: x + 32 + textWidth(name, 12) + 6, y: line, size: 12, color: color('--text-muted') });
-      const tags: SceneTag[] = [];
+      const tags: SceneTag[] = basisTag(d.basis, x, y);
       if (summary) {
         const text = clip(summary, w - 20, 12), width = Math.min(w - 20, textWidth(text, 12) + 8);
         tags.push(onTop ? { x: x + w - 10 - width, y: y + 6, w: width, h: 18, text, align: 'right', color: color('--text-secondary') }
@@ -154,6 +162,8 @@ export function buildScene(model: ArchitectureModel, viewId: string, { palette, 
     }
     if (mark?.boundary === 'possible') seen.possible = true; else if (mark?.boundary) seen.crossed = true;
     if (look.dataColor) seen.data.add(mark!.dataClass!);
+    const basis = unsure(e.data?.relation?.basis);
+    if (basis && e.data?.text) seen.basis.add(basis);
     const text = e.data?.text ?? '', cls = look.dataColor ? mark?.dataClass ?? '' : '';
     const line: SceneLine = { id: e.id, source: e.source, target: e.target, points, color: stroke, width: look.width, dash: look.dash };
     if (!text && !cls && !mark?.boundary) return [line];
@@ -183,7 +193,10 @@ export function buildScene(model: ArchitectureModel, viewId: string, { palette, 
 
   const plain = { color: color('--text-muted'), width: 1.25 }, shield = { name: 'shield', color: color('--text-secondary') };
   const byCount = [...types.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  const stage = model.views.find((v) => v.id === viewId)?.stage;
   const legend: LegendItem[] = [
+    ...(stage ? [{ label: `이 구성: ${STAGE_LABEL[stage]}` }] : []),
+    ...BASES.filter((b) => seen.basis.has(b.key)).map((b) => ({ label: `${b.label}: ${b.hint}` })),
     // 의존 관계는 동기 호출과 같은 모양이라 한 칸에 적는다
     ...(seen.sync || seen.plain ? [{ label: [seen.sync && '동기 호출', seen.plain && '의존·연결'].filter(Boolean).join(', '), line: plain }] : []),
     ...(seen.async ? [{ label: '비동기 호출', line: { ...plain, dash: '6 4' } }] : []),

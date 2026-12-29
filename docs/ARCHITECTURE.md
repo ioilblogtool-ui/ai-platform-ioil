@@ -84,7 +84,7 @@ ai-platform-ioil/
 │   │   ├── portal.ts                ← 통합 홈 항목의 순서·문구·이동할 주소
 │   │   ├── content-status.ts, chat-models.ts ← 백엔드 규칙의 화면용 사본 (다르면 테스트 실패)
 │   │   ├── my-ai/, casebook/        ← 서비스별 계산·표시 규칙
-│   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수), pattern-ops(패턴 넣기), detail-suggest(AI 제안 넣기), quick-find(Ctrl+K 찾기), bulk-edit(여러 개 한꺼번에 고치기), present(발표 모드 순서), auto-layout·edge-routes(자동 정렬·선 경로), diagram-scene·diagram-export·slides·diagram-split·pptx(이미지·PPTX 내보내기, 범례·표지·장 나누기), relation-purpose(연결선 용도), design-check(설계 점검), failure-impact(장애 영향), inventory·xlsx(Excel 목록), server-table(서버 표 → 배치안), draft-views(Logical → 배치 초안), transition(AS-IS/TO-BE 대응표), layer-links, aws-capacity 등
+│   │   └── aa/                      ← AA API 클라이언트, studio-store(Zustand), model-ops(모델 변경 순수 함수), pattern-ops(패턴 넣기), detail-suggest(AI 제안 넣기), quick-find(Ctrl+K 찾기), bulk-edit(여러 개 한꺼번에 고치기), present(발표 모드 순서), auto-layout·edge-routes(자동 정렬·선 경로), diagram-scene·diagram-export·slides·diagram-split·pptx(이미지·PPTX 내보내기, 범례·표지·장 나누기), relation-purpose(연결선 용도), design-check(설계 점검), failure-impact(장애 영향), inventory·xlsx(Excel 목록), server-table(서버 표 → 배치안), draft-views(Logical → 배치 초안), transition(AS-IS/TO-BE 대응표), basis(배치안 단계·근거), project-file(프로젝트 파일 가져오기), layer-links, aws-capacity 등
 │   │
 │   ├── test/                        ← 단위 테스트 (node:test, *.test.mjs). aa/, casebook/, my-ai/와 공통
 │   ├── e2e/                         ← 화면 테스트 (Playwright, 로컬 Supabase)
@@ -228,6 +228,7 @@ users                       로그인 사용자 프로필
 
 aa_tech_lifecycles                      제품·버전별 지원 종료일 확인 기록 (사용자별, 설계와는 제품·버전 글자로 이어짐)
 aa_projects (1)                         AA Workbench (API 전용 — 아래 SECURITY.md 참고)
+  │    career_project_id → career_projects  이어 둔 경력 (선택, 경력을 지우면 연결만 풀림)
   ├──1 aa_architecture_drafts           현재 Draft (revision으로 낙관적 잠금)
   ├──< aa_architecture_versions         발행된 버전 (불변)
   ├──< aa_requirements                  요구사항

@@ -48,6 +48,7 @@ function diffViews(prevViews, nextViews) {
     if (o.kind !== v.kind || o.name !== v.name || (o.variant ?? null) !== (v.variant ?? null)) viewChanges++;
     if (o.clusterRef !== v.clusterRef) viewChanges++;
     if (o.ownerComponentId !== v.ownerComponentId) viewChanges++;
+    if (o.stage !== v.stage) viewChanges++;
     const oldNodes = new Map(o.nodes.map((n) => [n.id, n]));
     const newIds = new Set();
     for (const n of v.nodes) {
@@ -126,8 +127,8 @@ function hasSemanticChanges(summary) {
 
 // ── 상세 변경 목록 (Sprint 7 Step 4 · 05 §4 compare · 03 §4) ─────────────────────
 const SNAP_FIELDS = ['code', 'kind', 'category', 'title', 'target', 'metric', 'priority'];
-const COMPONENT_FIELDS = ['name', 'type', 'technology', 'description'];
-const RELATION_FIELDS = ['type', 'from', 'to', 'protocol', 'mode', 'label', 'timeoutMs', 'retry', 'onFailure', 'credential', 'dataClass', 'purpose'];
+const COMPONENT_FIELDS = ['name', 'type', 'technology', 'description', 'basis'];
+const RELATION_FIELDS = ['type', 'from', 'to', 'protocol', 'mode', 'label', 'timeoutMs', 'retry', 'onFailure', 'credential', 'dataClass', 'purpose', 'basis'];
 const SECURITY_FIELDS = new Set(['credential', 'dataClass']);   // Sprint 8: relation.security → relation.modified.security
 
 /** 두 값의 경로별 차이 (객체는 한 단계 펼침: properties.port, custom.key) */
@@ -203,6 +204,7 @@ function diffModels(prev, next, opts = {}) {
     if ((o.variant ?? null) !== (v.variant ?? null) || o.name !== v.name || o.ownerComponentId !== v.ownerComponentId) {
       changes.push({ kind: 'view.renamed', viewId: id, viewKind: v.kind, before: viewTitle(A, o), after: viewTitle(B, v) });
     }
+    if ((o.stage ?? null) !== (v.stage ?? null)) changes.push({ kind: 'view.stage', viewId: id, before: o.stage ?? null, after: v.stage ?? null });
     if (strategyKey(o) !== strategyKey(v)) {
       const change = { kind: 'view.strategy', viewId: id, variant: v.variant ?? v.name, change: !hasStrategy(o) ? 'added' : !hasStrategy(v) ? 'removed' : 'modified', parts: strategyParts(o, v) };
       // Sprint 11 (C2): 복귀 정책이 있는데 대상이 비어 있으면 Compare에 경고

@@ -1,6 +1,7 @@
 // 설계에서 뽑는 목록 다섯 장: 기술, 서버 사양, 인터페이스, 요구사항 추적, 결정 기록. 적힌 값만 쓰고 저장하지 않는다.
 import type { ArchitectureModel, Component, Decision, Requirement, TypeRegistry, View } from './architecture-types';
 import { machineOf } from './aws-capacity.ts';
+import { BASIS_LABEL } from './basis.ts';
 import { DECISION_STATUS, decisionsFor, EFFORT_LABEL, linkedComponents } from './decision-format.ts';
 import { componentPath, innerOwners, viewTitle } from './detail-views.ts';
 import { realizesTargets } from './model-ops.ts';
@@ -27,7 +28,7 @@ const BACKOFF = { none: '', fixed: ' (고정 간격)', exponential: ' (간격 �
 const viewLabel = (model: ArchitectureModel, v: View) => {
   const kind = LAYER_LABEL[v.kind] ?? v.kind;
   if (v.kind === 'logical') return v.ownerComponentId ? viewTitle(model, v) : kind;
-  return v.variant ? `${kind} · ${v.variant}` : kind;
+  return v.variant ? `${kind} · ${viewTitle(model, v)}` : kind;
 };
 
 /** 서버 사양에 넣는 타입 */
@@ -138,6 +139,7 @@ export function inventorySheets(model: ArchitectureModel, requirements: Requirem
       { title: '그려진 곳', width: 30, value: (c) => viewsOf((v) => v.nodes.some((n) => n.componentId === c.id)) },
       { title: '구현 대상', width: 24, value: (c) => lines(realizesTargets(model, c.id).map(name)) },
       { title: '요구사항', width: 14, value: (c) => codeList(c.requirementIds) },
+      { title: '근거', width: 11, value: (c) => c.basis && BASIS_LABEL[c.basis] },
       { title: '설명', width: 50, value: (c) => c.description },
     ]),
     servers(model, label),
@@ -156,6 +158,7 @@ export function inventorySheets(model: ArchitectureModel, requirements: Requirem
       { title: '데이터 등급', width: 12, value: (r) => r.dataClass && DATA_CLASS[r.dataClass] },
       { title: '그려진 곳', width: 26, value: (r) => viewsOf((v) => v.edges.some((e) => e.relationId === r.id)) },
       { title: '요구사항', width: 14, value: (r) => codeList(r.requirementIds) },
+      { title: '근거', width: 11, value: (r) => r.basis && BASIS_LABEL[r.basis] },
     ]),
     sheet('요구사항 추적', requirements.map((r) => ({ r, t: computeTrace(r, model) })), [
       { title: '코드', width: 11, value: ({ r }) => r.code },

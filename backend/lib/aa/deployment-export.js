@@ -2,6 +2,7 @@
 // 배치안(deployment View)마다 Mermaid 구성도 + 구현 대상 표, 그리고 배포 전략 Markdown.
 // 노드 ID는 이 출력 안에서만 쓰는 순번(d1…, z1…)이라 내부 ID가 드러나지 않는다. 노트는 넣지 않는다(D-31).
 const REGISTRY = require('./type-registry.json');
+const { basisLabel, withStage } = require('./basis');
 
 const label = (text) => String(text ?? '').replace(/\r?\n/g, ' ').replace(/"/g, '#quot;').replace(/[<>]/g, (ch) => (ch === '<' ? '#lt;' : '#gt;')).trim() || ' ';
 const cell = (value) => String(value ?? '').replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim() || '—';
@@ -54,14 +55,16 @@ function deploymentMermaid(model, view) {
   return `${lines.join('\n')}\n`;
 }
 
-/** 배치안의 구현체 → 위치(가장 가까운 컨테이너 이름들) → 구현 대상(Logical 이름) */
-function implementerRows(model, view) {
+/** 구현체·위치·구현 대상(Logical 이름) 표. 근거를 적은 구현체가 있을 때만 근거 열을 더한다 */
+function implementerTable(model, view) {
   const comps = model.components ?? {};
   const byId = new Map(view.nodes.map((n) => [n.id, n]));
   const rows = [];
-  for (const n of view.nodes) {
+  const found = view.nodes.filter((n) => REGISTRY.types[comps[n.componentId]?.type]?.realizes);
+  if (!found.length) return [];
+  const withBasis = found.some((n) => basisLabel(comps[n.componentId]));
+  for (const n of found) {
     const c = comps[n.componentId];
-    if (!c || !REGISTRY.types[c.type]?.realizes) continue;
     const targets = Object.values(model.relations ?? {}).filter((r) => r.type === 'realizes' && r.from === c.id).map((r) => comps[r.to]?.name).filter(Boolean);
     const chain = [];
     let p = n.parentId ? byId.get(n.parentId) : undefined;
@@ -72,9 +75,9 @@ function implementerRows(model, view) {
       p = p.parentId ? byId.get(p.parentId) : undefined;
     }
     const instances = typeof c.properties?.instances === 'number' ? ` ×${c.properties.instances}` : '';
-    rows.push(`| ${cell(c.name + instances)} | ${cell(chain.filter(Boolean).join(' / '))} | ${cell(targets.join(', '))} |`);
+    rows.push(`| ${cell(c.name + instances)} | ${cell(chain.filter(Boolean).join(' / '))} | ${cell(targets.join(', '))} |${withBasis ? ` ${cell(basisLabel(c))} |` : ''}`);
   }
-  return rows;
+  return [`| 구현체 | 위치 | 구현 대상 |${withBasis ? ' 근거 |' : ''}`, `|---|---|---|${withBasis ? '---|' : ''}`, ...rows];
 }
 
 /** "## 배포 구성 (배치안)" 구역 줄들. 배치안이 없으면 빈 배열 */
@@ -83,10 +86,10 @@ function deploymentSectionLines(model) {
   if (!views.length) return [];
   const out = ['## 배포 구성 (배치안)', '', '같은 Logical 설계를 배치안마다 어디서 실행하는지 보여준다. 표의 "구현 대상"은 Logical 컴포넌트다.', ''];
   for (const v of views) {
-    out.push(`### ${cell(v.variant)}`, '');
+    out.push(`### ${cell(withStage(v.variant, v))}`, '');
     out.push('```mermaid', deploymentMermaid(model, v).trimEnd(), '```', '');
-    const rows = implementerRows(model, v);
-    if (rows.length) out.push('| 구현체 | 위치 | 구현 대상 |', '|---|---|---|', ...rows, '');
+    const table = implementerTable(model, v);
+    if (table.length) out.push(...table, '');
     else out.push('_이 배치안에는 Logical 컴포넌트를 구현하는 실행 단위가 없습니다._', '');
   }
   return out;
@@ -98,7 +101,7 @@ function strategySectionLines(model) {
   if (!views.length) return [];
   const out = ['## 배포 전략', ''];
   for (const v of views) {
-    out.push(`### ${cell(v.variant)}`, '');
+    out.push(`### ${cell(withStage(v.variant, v))}`, '');
     const md = String(v.strategyMd ?? '').trim();
     out.push(md ? md.replace(/^(#{1,4}) /gm, '##$1 ') : '_배포 전략이 비어 있습니다._', '');
   }

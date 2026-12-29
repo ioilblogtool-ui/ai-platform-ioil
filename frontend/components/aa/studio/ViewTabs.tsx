@@ -4,6 +4,7 @@
 // 배치안 = deployment View. 추가(빈 배치안 / 지금 배치안 복제)·이름 바꾸기·삭제(확인 창).
 import { useState, type CSSProperties } from 'react';
 import { eksPlacements, deploymentViewSummary, MAX_DEPLOYMENT_VIEWS, VARIANT_MAX, fallbackReferrers, detailSummary } from '@/lib/aa/model-ops';
+import { STAGES } from '@/lib/aa/basis';
 import { isDetailView, viewTitle } from '@/lib/aa/detail-views';
 import { useStudio } from '@/lib/aa/studio-store';
 import type { InspectorEdits } from './SchemaForm';
@@ -88,9 +89,14 @@ export default function ViewTabs({ edits, right, onServerTable, onDraft, onCompa
           <label style={hint}>
             {menuLabel}{' '}
             <select aria-label={menuLabel} value={current.id} style={item} onChange={(event) => showView(event.target.value)}>
-              {deps.map((v) => <option key={v.id} value={v.id}>{v.variant ?? v.name}</option>)}
+              {deps.map((v) => <option key={v.id} value={v.id}>{viewTitle(model, v)}</option>)}
             </select>
           </label>
+          <select aria-label="이 배치안의 단계" title={STAGES.find((x) => x.key === current.stage)?.hint ?? '실제로 있던 구성인지, 제안인지 표시합니다'} value={current.stage ?? ''} disabled={locked} style={item} data-testid="aa-view-stage"
+            onChange={(event) => { edits.flush(); s.setStage(event.target.value); }}>
+            <option value="">단계 없음</option>
+            {STAGES.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+          </select>
           <button style={item} disabled={locked || deps.length >= limit} onClick={() => open('new')} data-testid="aa-view-add">+ 새 {menuLabel}</button>
           {onDraft && <button style={item} disabled={locked} title="Logical 구성에서 정해진 규칙으로 초안 만들기"
             onClick={() => { edits.flush(); close(); onDraft(activeKind); }} data-testid="aa-draft-open">초안 만들기</button>}
