@@ -1,4 +1,6 @@
 // 공고 하나를 관심 조건으로 판단한다. AI를 쓰지 않고 단어로 비교하며, 점수마다 공고 문장을 짧게 근거로 붙인다.
+const { findNeeds } = require('./needs');
+
 const cut = (s, n = 90) => (s.length > n ? s.slice(0, n) + '…' : s);
 const findLine = (lines, re) => lines.find((l) => re.test(l));
 
@@ -59,7 +61,7 @@ const inField = (p, c) => c.fields.test(`${p.title} | ${p.category || ''}`);
  * @param p     목록 항목 (career 포함)
  * @param lines 본문 줄. 못 읽었으면 null
  * @param c     compileCriteria() 결과
- * @returns {{ verdict: '추천'|'검토'|'확인 필요'|'낮음'|'제외', score, known, items, concerns, unknown, reason, techs, years }}
+ * @returns {{ verdict: '추천'|'검토'|'확인 필요'|'낮음'|'제외', score, known, items, concerns, unknown, reason, techs, years, needs }}  needs: 공고가 요구하는 역량. 본문을 읽지 못했으면 없다
  */
 function judge(p, lines, c, { listOnly = false } = {}) {
   const W = c.weights;
@@ -85,6 +87,7 @@ function judge(p, lines, c, { listOnly = false } = {}) {
 
   const s = sections(lines);
   const duty = s.duty.length ? s.duty : s.intro;
+  v.needs = findNeeds({ ...s, duty });
   const core = [...duty, ...s.require];
   const body = [...core, ...s.prefer].join('\n');
   const add = (name, max, got, quote, note) => v.items.push({ name, max, got, quote: quote ? cut(quote) : '', note });

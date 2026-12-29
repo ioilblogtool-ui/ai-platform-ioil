@@ -58,6 +58,13 @@ export default function HealthPage() {
     finally { setSaving(false); }
   }
 
+  async function handleDelete(id: string) {
+    if (!confirm('삭제?')) return;
+    try { await deleteModuleRecord(id); }
+    catch (e: any) { alert('삭제하지 못했습니다: ' + e.message); return; }
+    load();
+  }
+
   async function handleGenerate() {
     setGenerating(true);
     try { const res = await generateMyAiReport('health'); setReport(res.data); setReportContent(res.data.content ?? ''); }
@@ -114,7 +121,7 @@ export default function HealthPage() {
                   </div>
                   {d.memo && <div style={s.rowMemo}>{d.memo}</div>}
                 </div>
-                <span style={s.delBtn} {...clickable(() => { if(confirm('삭제?')) deleteModuleRecord(rec.id).then(load); })}>×</span>
+                <span style={s.delBtn} {...clickable(() => handleDelete(rec.id))}>×</span>
               </div>
             );
           })}

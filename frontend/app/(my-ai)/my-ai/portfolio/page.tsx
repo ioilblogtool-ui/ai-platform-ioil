@@ -61,6 +61,13 @@ export default function PortfolioPage() {
     finally { setSaving(false); }
   }
 
+  async function handleDelete(id: string) {
+    if (!confirm('삭제?')) return;
+    try { await deleteModuleRecord(id); }
+    catch (e: any) { alert('삭제하지 못했습니다: ' + e.message); return; }
+    load();
+  }
+
   async function handleGenerate() {
     setGenerating(true);
     try { const res = await generateMyAiReport('portfolio'); setReport(res.data); setReportContent(res.data.content ?? ''); }
@@ -116,7 +123,7 @@ export default function PortfolioPage() {
                 </div>
                 <div style={{ textAlign: 'right' as const }}>
                   {p && <div style={{ fontSize: 12, fontWeight: 600, color: p.color }}>{p.label}</div>}
-                  <div style={s.rowActions}><span style={s.delBtn} {...clickable(() => { if(confirm('삭제?')) deleteModuleRecord(rec.id).then(load); })}>×</span></div>
+                  <div style={s.rowActions}><span style={s.delBtn} {...clickable(() => handleDelete(rec.id))}>×</span></div>
                 </div>
               </div>
             );

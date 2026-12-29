@@ -326,7 +326,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 목표 달성은 `lib/assetGoals.js`가 기록에서 계산한다(연간 목표는 그 해 기록만). 스냅샷·목표가 바뀌면 `syncAssetGoals()`가 달성 표시와 마일스톤을 맞춘다
 
 ### 나만의 AI 커리어 (`/my-ai/career`)
-탭은 대시보드(기본), 이력(`?tab=history`, 회사·학력·자격증), 프로젝트(`projects`, 목록과 상세), 업무 기록(`records`, 월간 AI 리포트 포함), 역량(`skills`)이다. AI는 업무 기록 정리·역량 추천·월간 리포트에만 쓰고, 정리와 추천은 사람이 확인해 저장한 것만 남는다. 고른 프로젝트와 거른 조건은 주소(`project`·`company`·`missing`)에 둔다.
+탭은 대시보드(기본), 이력(`?tab=history`, 회사·학력·자격증), 프로젝트(`projects`, 목록과 상세), 업무 기록(`records`, 월간 AI 리포트 포함), 역량(`skills`), 공고 비교(`gap`)이다. AI는 업무 기록 정리·역량 추천·월간 리포트에만 쓰고, 정리와 추천은 사람이 확인해 저장한 것만 남는다. 고른 프로젝트와 거른 조건은 주소(`project`·`company`·`missing`)에 둔다.
 - 이력은 DB `career_*`(API 전용)에, 날짜별 기록은 전처럼 `user_module_records`에 있다. 기간은 'YYYY-MM' 글자이고 `end_month`가 비면 재직·진행 중이다
 - 입력 규칙은 `backend/lib/careerRules.js`(DB 제약과 같은 한도), API는 `routes/my-ai/career.js`, 화면은 `components/my-ai/career/`, 기간·빈 항목·목표 순서 계산은 `frontend/lib/my-ai/career.ts`
 - 이력서 가져오기와 내보내기는 `career-markdown.ts`가 브라우저에서만 한다. 읽지 못한 줄은 이유와 함께 보이고, 인용문·연락처·연봉은 넣지 않는다. 본래 이름으로 내보낸 글은 다시 읽을 수 있어야 한다 (테스트가 왕복을 견준다)
@@ -339,6 +339,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
   - 주소·이메일·전화번호·IP·비밀값이 보이면 보내지도 저장하지도 않는다. 글에 없는 기술은 버리고, 글에 없는 숫자는 `unsupported`로 알린다
 - 역량: 영역 8개와 수준 L1~L5의 정의는 `backend/lib/careerSkills.js`, 화면용 사본은 `frontend/lib/my-ai/career-skills.ts`(테스트가 견준다). `career_skills`에는 본인이 확정한 값만 저장하고, 추천(`POST /skills/suggest`)은 저장하지 않는다. 없는 자료를 근거로 든 추천은 버리고, 프로젝트나 업무 기록 근거가 없으면 L2를 넘지 않는다. 영역의 키는 저장된 기록이 쓰므로 바꾸지 않는다
 - 목표에 학습 과목(`subject`)을 이으면 학습 기록에서 공부 시간을 모아 보인다(`studyBySubject()`, 저장하지 않는다). %는 공부 시간 기준이고 합격 가능성이 아니다. 과목 이름은 띄어쓰기와 대소문자만 빼고 같아야 한다
+- 공고 비교(`GET /api/my-ai/career/gap`): 모아 둔 공고의 요구를 내 수준·이력과 견준다. AI를 쓰지 않고 저장하지 않는다. 공고에서 찾을 말은 `backend/lib/recruit/needs.js`의 `NEEDS` 한 곳(이력을 찾을 때도 같은 말을 쓴다), 비교는 `backend/lib/careerGap.js`, 표시는 `frontend/lib/my-ai/career-gap.ts`. 요구는 수집할 때 뽑아 `recruit_jobs.judgement.needs`에 짧은 근거 문장과 함께 두므로, `NEEDS`를 바꾸면 `collect.js`의 `RULES_VERSION`을 올린다. 자격요건과 담당업무는 L3 이상을 바란다고 본다
 - 기록에 적은 연봉은 AI에 보내지 않는다(`forReport()`). 실제 이력은 DB에만 두고 코드·테스트·문서에는 가상의 회사만 쓴다
 
 ### 나만의 AI 채용 (`/my-ai/recruit`)

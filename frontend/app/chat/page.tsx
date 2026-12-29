@@ -195,11 +195,18 @@ export default function Dashboard() {
       setProjects(prev => [proj, ...prev]);
       setNewProjectName('');
       setShowNewProject(false);
-    } catch {}
+    } catch (err: any) {
+      alert(`프로젝트를 만들지 못했습니다: ${err.message}`);
+    }
   }
 
   async function handleDeleteConv(id: string) {
-    await deleteConversation(id);
+    try {
+      await deleteConversation(id);
+    } catch (err: any) {
+      alert(`대화를 삭제하지 못했습니다: ${err.message}`);
+      return;
+    }
     setConversations(prev => prev.filter(c => c.id !== id));
     if (convRef.current === id) switchView(null);
   }
@@ -230,7 +237,9 @@ export default function Dashboard() {
       setTasks(prev => [...prev, t]);
       setNewTaskTitle('');
       setAddingCol(null);
-    } catch {}
+    } catch (err: any) {
+      alert(`할 일을 추가하지 못했습니다: ${err.message}`);
+    }
   }
 
   async function handleMoveTask(task: Task) {
@@ -238,7 +247,9 @@ export default function Dashboard() {
     try {
       const updated = await updateTask(task.id, { status: next });
       setTasks(prev => prev.map(t => t.id === task.id ? updated : t));
-    } catch {}
+    } catch (err: any) {
+      alert(`할 일을 옮기지 못했습니다: ${err.message}`);
+    }
   }
 
   async function handlePriorityTask(task: Task) {
@@ -246,11 +257,18 @@ export default function Dashboard() {
     try {
       const updated = await updateTask(task.id, { priority: next });
       setTasks(prev => prev.map(t => t.id === task.id ? updated : t));
-    } catch {}
+    } catch (err: any) {
+      alert(`우선순위를 바꾸지 못했습니다: ${err.message}`);
+    }
   }
 
   async function handleDeleteTask(id: string) {
-    await deleteTask(id);
+    try {
+      await deleteTask(id);
+    } catch (err: any) {
+      alert(`할 일을 삭제하지 못했습니다: ${err.message}`);
+      return;
+    }
     setTasks(prev => prev.filter(t => t.id !== id));
   }
 

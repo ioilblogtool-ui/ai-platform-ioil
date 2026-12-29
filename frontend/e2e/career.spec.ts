@@ -287,3 +287,40 @@ test('대시보드에서 빈 것을 찾아 의사결정을 적고, 목표를 관
     await shot(page, `${name}-phone`);
   }
 });
+
+test('공고가 바라는 것과 견주고, 없는 것을 목표로 더한다', async ({ page }) => {
+  const kafka = { name: 'Kafka', count: 3, have: null };
+  const gap = (scope: string) => ({
+    scope, counts: { marked: 3, good: 12 }, total: 3, unread: 1, more: 0,
+    areas: [
+      { area: 'integration', must: 2, prefer: 1, level: 2, target: 4, status: 'short', words: [kafka, { name: '메시징', count: 1, have: { kind: 'study', count: 1, names: ['가상 강의'] } }] },
+      { area: 'application', must: 2, prefer: 0, level: 4, target: null, status: 'ok', words: [{ name: 'Java', count: 2, have: { kind: 'project', count: 5, names: ['정산', '주문', '통계'] } }] },
+      { area: 'ai', must: 0, prefer: 0, level: null, target: null, status: 'none', words: [] },
+    ],
+    jobs: [{ id: 'j1', company: '예시회사', title: '플랫폼 아키텍트', url: 'https://example.test/1', mark: 'interest', deadline: '2027-01-15', closed: false, score: 80, need: [{ area: 'integration', words: ['Kafka'], quote: '- Kafka 기반 이벤트 처리 경험' }], prefer: [] }],
+  });
+  await page.route('**/api/my-ai/career/gap*', (route) => route.fulfill({ json: { data: gap(new globalThis.URL(route.request().url()).searchParams.get('scope') ?? 'marked') } }));
+  await page.goto('/my-ai/career?tab=gap');
+  const area = page.getByRole('region', { name: 'Integration' });
+  await expect(area).toContainText('내 수준 L2 실습 및 학습 경험 · 실무 수준에 못 미침 · 기록에 없는 것 1개');
+  await expect(area).toContainText('메시징 1곳 — 학습·자격증만: 가상 강의');
+  await expect(page.getByRole('region', { name: 'AI Architecture' })).toHaveCount(0);
+  await expect(page.getByText('3곳 중 1곳은 본문의 요구를 읽지 못해 뺐습니다.')).toBeVisible();
+  await expect(page.getByRole('article', { name: '플랫폼 아키텍트' })).toContainText('- Kafka 기반 이벤트 처리 경험');
+  await shot(page, 'gap');
+
+  await area.getByRole('button', { name: 'Integration 목표 추가' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('목표 (필수)')).toHaveValue('Integration: Kafka 경험 쌓기');
+  await expect(dialog.getByLabel('키울 역량')).toHaveValue('integration');
+  await dialog.getByLabel('목표 (필수)').fill('[aa-test] Kafka 경험');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(area).toContainText('목표: [aa-test] Kafka 경험');
+
+  await page.getByRole('button', { name: '추천·검토 공고 12' }).click();
+  await expect(page).toHaveURL(/scope=good/);
+  await expect(page.getByRole('button', { name: '추천·검토 공고 12' })).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await shot(page, 'gap-phone');
+});

@@ -148,3 +148,19 @@ test('확정한 역량은 영역마다 하나이고, 목표에 이은 과목의 
   assert.deepEqual(data.study, [{ subject: 'CKA', minutes: 90, last: '2026-12-01' }]);
   assert.deepEqual(data.skills.map((s) => [s.area, s.level]), [['infra', 3]]);
 });
+
+test('공고 비교는 내 공고와 이력만 쓰고, AI를 부르거나 저장하지 않는다', async () => {
+  const needs = [{ area: 'integration', must: true, words: ['Kafka'], quote: '- Kafka 경험' }];
+  const job = (id, user, over) => ({ id, user_id: user.id, source_key: 's', external_id: id, company: '예시회사', title: id, url: 'https://example.test', mark: 'interest', deadline: null, closed_at: null, first_seen_at: '2026-12-01', changes: [], judgement: { verdict: '추천', score: 70, needs }, ...over });
+  supabase.seed('recruit_jobs', [job('mine', USERS.A), job('theirs', USERS.B)]);
+  await send('put', '/skills/integration', { level: 2 });
+  const get = async (q = '') => (await http('get', `${URL}/gap${q}`).set(auth(USERS.A))).body.data;
+  const before = await get();
+  assert.deepEqual([before.total, before.jobs.map((j) => j.title), before.areas[0].status, before.areas[0].words[0].have], [1, ['mine'], 'short', null]);
+  const e = (await send('post', '/employments', company())).body.data;
+  await send('post', '/projects', { employment_id: e.id, name: '정산', start_month: '2020-01', techs: ['Kafka'] });
+  assert.deepEqual((await get('?scope=good')).areas[0].words[0].have, { kind: 'project', count: 1, names: ['정산'] });
+  assert.equal(claudeCalls.length, 0);
+  const list = (await http('get', '/api/my-ai/recruit').set(auth(USERS.A))).body.data.jobs;
+  assert.deepEqual([list[0].judgement.verdict, 'needs' in list[0].judgement], ['추천', false]);   // 채용 목록에는 싣지 않는다
+});

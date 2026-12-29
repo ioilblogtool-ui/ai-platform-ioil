@@ -9,6 +9,7 @@ const { answerForm } = require('../../lib/answerForm');
 const { CAREER_MODEL } = require('../../lib/claudeModels');
 const { kstDate } = require('../../lib/kst');
 const careerLog = require('../../lib/careerLog');
+const { careerGap } = require('../../lib/careerGap');
 const careerSkills = require('../../lib/careerSkills');
 const { CareerError, isSafe, readFields, checkPeriod, readImport } = require('../../lib/careerRules');
 
@@ -49,6 +50,7 @@ const find = async (table, columns, id, userId) => (typeof id === 'string' && UU
   : null);
 
 const mine = (type, table, userId) => readAll(() => supabase.from(table).select(COLUMNS[type]).eq('user_id', userId));
+const skillsOf = async (userId) => check(await supabase.from('career_skills').select(SKILL).eq('user_id', userId));
 const recordsOf = (module, columns, userId) => readAll(() => supabase.from('user_module_records').select(columns)
   .eq('user_id', userId).eq('module_key', module).order('recorded_at', { ascending: false }));
 const studyOf = async (userId) => careerSkills.studyBySubject(await recordsOf('learning', 'id, data, recorded_at', userId));
@@ -57,12 +59,24 @@ const studyOf = async (userId) => careerSkills.studyBySubject(await recordsOf('l
 router.get('/', requireAuth, async (req, res) => {
   const [profile, skills, study, designs, employments, projects, credentials, goals] = await Promise.all([
     supabase.from('career_profiles').select(PROFILE).eq('user_id', req.user.id).maybeSingle().then(check),
-    supabase.from('career_skills').select(SKILL).eq('user_id', req.user.id).then(check),
+    skillsOf(req.user.id),
     studyOf(req.user.id),
     readAll(() => supabase.from('aa_projects').select('id, name, career_project_id').eq('user_id', req.user.id).not('career_project_id', 'is', null)),
     ...Object.values(TYPES).map(({ type, table }) => mine(type, table, req.user.id)),
   ]);
   res.json({ data: { profile: profile ?? { headline: '', goal: '', stages: [], stage: '' }, employments, projects, credentials, goals, skills, study, designs: designs.map(({ id, name, career_project_id }) => ({ id, name, career_project_id })) } });
+});
+
+// GET /api/my-ai/career/gap?scope=marked|good → 모아 둔 채용 공고의 요구와 내 역량·이력 비교. 저장하지 않고 AI도 쓰지 않는다
+router.get('/gap', requireAuth, async (req, res) => {
+  const userId = req.user.id;
+  const [jobs, skills, projects, credentials, logs, study] = await Promise.all([
+    readAll(() => supabase.from('recruit_jobs').select('id, company, title, url, mark, deadline, closed_at, judgement').eq('user_id', userId)),
+    skillsOf(userId),
+    mine('project', 'career_projects', userId), mine('credential', 'career_credentials', userId),
+    recordsOf('career', 'id, data, recorded_at', userId), studyOf(userId),
+  ]);
+  res.json({ data: careerGap({ jobs, skills, projects, credentials, logs, study, today: kstDate(), scope: req.query.scope }) });
 });
 
 // PUT /api/my-ai/career/profile

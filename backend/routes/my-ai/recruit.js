@@ -12,7 +12,12 @@ const MARKS = ['interest', 'applied', 'hidden'];
 const COOLDOWN_MS = 10 * 60 * 1000; // 채용 사이트를 자주 부르지 않게
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const JOB_COLUMNS = 'id, source_key, company, title, category, location, employment, career, min_years, max_years, deadline, url, mark, judgement, changes, first_seen_at, last_seen_at, closed_at';
-const pick = (row) => Object.fromEntries(JOB_COLUMNS.split(', ').map((c) => [c, row[c] ?? null]));
+const pick = (row) => {
+  const job = Object.fromEntries(JOB_COLUMNS.split(', ').map((c) => [c, row[c] ?? null]));
+  // 요구 역량은 커리어의 공고 비교만 쓴다. 공고 전체를 보내는 이 응답에는 넣지 않는다
+  if (job.judgement) job.judgement = { ...job.judgement, needs: undefined };
+  return job;
+};
 
 // Express 4는 async 핸들러의 예외를 넘기지 않으므로 직접 잡는다
 const wrap = (handler) => async (req, res) => {
