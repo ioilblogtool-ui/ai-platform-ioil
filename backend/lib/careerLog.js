@@ -1,6 +1,6 @@
 // 커리어 업무 기록: 자유롭게 적은 글을 정리할 지시문과 응답 거르기, 저장 규칙 (DB와 Claude를 부르지 않는 순수 로직).
 // 기록은 user_module_records(module_key 'career')의 data에 둔다. 종류 목록의 화면용 사본은 frontend/lib/my-ai/career-log.ts다
-const { CareerError } = require('./careerRules');
+const { CareerError, refuseSecrets } = require('./careerRules');
 
 const LOG_TYPES = ['업무', '성과', '아키텍처 결정', '제안', '기술 리딩', '장애 해결', '산출물', '피드백', '목표', '스킬 습득', '교육·자격증', '네트워킹', '기타'];
 const MAX_TEXT = 2000;
@@ -35,20 +35,6 @@ const SYSTEM = `사용자가 회사에서 한 일을 편하게 적은 글을 경
 - 글에 없는 사실, 숫자, 기술, 결과를 만들지 않는다. 모르면 비우고 questions로 묻는다
 - 참여한 일을 주도했다고 쓰지 않는다. 맡은 범위가 분명하지 않으면 questions로 묻는다
 - 회사, 고객사, 내부 시스템의 고유한 이름은 title과 sentence에서 업종이나 종류로 바꾼다 (예: "금융권 고객사", "주문 시스템")`;
-
-// 밖에 보내거나 남기면 안 되는 것. 회사와 고객 이름은 여기서 알 수 없어 화면에서 안내한다
-const SECRETS = [
-  ['인터넷 주소', /https?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:internal|local|corp|intra)\b/i],
-  ['이메일 주소', /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/],
-  ['전화번호', /(?<!\d)0\d{1,2}[-. ]?\d{3,4}[-. ]?\d{4}(?!\d)/],
-  ['서버 IP', /(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])/],
-  ['비밀번호나 키', /(?:비밀번호|패스워드|password|passwd|secret|api[ _-]?key)\s*[:=]\s*\S+|\b(?:sk-|ghp_|AKIA|eyJ)[\w-]{12,}/i],
-];
-function refuseSecrets(values) {
-  const joined = values.join('\n');
-  const found = SECRETS.filter(([, re]) => re.test(joined)).map(([label]) => label);
-  if (found.length) throw new CareerError(`${found.join(', ')}(으)로 보이는 내용이 있습니다. 지우고 다시 해 주세요.`);
-}
 
 const clean = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const unique = (list) => [...new Set(list)];

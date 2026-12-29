@@ -30,6 +30,30 @@ describe('칸 검사', () => {
   });
 });
 
+describe('프로젝트 상세와 목표', () => {
+  const one = (key, value) => readFields('project', { [key]: value }, { partial: true })[key];
+  it('항목의 칸을 채워 넣고, 모두 빈 항목과 모르는 칸은 버린다', () => {
+    assert.deepEqual(one('decisions', [{ title: ' 큐 ', reason: '순서', extra: 1 }, { title: ' ' }]), [{ title: '큐', options: '', choice: '', reason: '순서', result: '' }]);
+    assert.deepEqual(one('interview', [{ question: '왜?', answer: '' }]), [{ question: '왜?', answer: '' }]);
+  });
+  it('첫 칸이 빈 항목, 너무 많은 항목, 잘못된 모양은 거절한다', () => {
+    rejects(() => one('decisions', [{ reason: '순서' }]), /'정한 것' 칸/);
+    rejects(() => one('problems', Array(21).fill({ title: '장애' })), /20개/);
+    for (const bad of [{}, [null], ['글'], [{ title: 1 }]]) assert.throws(() => one('problems', bad), CareerError);
+  });
+  it('새로 더한 칸에는 주소와 비밀값을 적을 수 없다', () => {
+    for (const [key, value] of [['scope', '담당 a@example.com'], ['evidence', ['wiki.corp 문서']], ['retro', '서버 10.0.0.1'], ['problems', [{ title: '장애', action: 'password: abc' }]]]) {
+      rejects(() => one(key, value), /보이는 내용/);
+    }
+    rejects(() => readFields('goal', { title: 'https://example.com' }), /인터넷 주소/);
+  });
+  it('목표는 제목이 꼭 있고 상태는 정해진 값만 받는다', () => {
+    assert.deepEqual(readFields('goal', { title: '자격증', due_month: '', status: 'doing' }), { title: '자격증', due_month: null, status: 'doing' });
+    rejects(() => readFields('goal', {}), /목표/);
+    rejects(() => readFields('goal', { title: '자격증', status: 'x' }), /상태/);
+  });
+});
+
 describe('일괄 등록', () => {
   it('새 회사와 있던 회사를 나눈다', () => {
     const { employments, credentials } = readImport({

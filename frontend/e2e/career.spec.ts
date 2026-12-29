@@ -1,4 +1,4 @@
-// 커리어 이력: 이력서 가져오기 → 고치기 → 내보내기를 실제 백엔드와 로컬 DB로 확인한다.
+// 커리어: 이력서 가져오기 → 고치기 → 내보내기, 대시보드와 프로젝트 상세를 실제 백엔드와 로컬 DB로 확인한다.
 // 회사 이름은 [aa-test]로 시작하는 가상의 이름만 쓰고 끝나면 지운다.
 import { test, expect, type Page } from '@playwright/test';
 import { API_URL, skipReason } from './env';
@@ -28,11 +28,15 @@ const RESUME = `## 상세 경력
 /** 로그인한 화면의 토큰으로 이 테스트가 만든 회사와 업무 기록만 지운다 */
 async function clean(page: Page) {
   const seen = page.waitForRequest((r) => r.url() === `${API_URL}/api/my-ai/career` && r.method() === 'GET');
-  await page.goto('/my-ai/career');
+  await page.goto('/my-ai/career?tab=history');
   const headers = { authorization: (await seen).headers().authorization };
   const { data } = await (await page.request.get(`${API_URL}/api/my-ai/career`, { headers })).json();
   for (const e of data.employments.filter((x: { company: string }) => x.company.startsWith('[aa-test]'))) {
     await page.request.delete(`${API_URL}/api/my-ai/career/employments/${e.id}`, { headers });
+  }
+  await page.request.put(`${API_URL}/api/my-ai/career/profile`, { headers, data: { stages: [], stage: '' } });
+  for (const g of data.goals.filter((x: { title: string }) => x.title.startsWith('[aa-test]'))) {
+    await page.request.delete(`${API_URL}/api/my-ai/career/goals/${g.id}`, { headers });
   }
   const records = await (await page.request.get(`${API_URL}/api/my-ai/records?module_key=career`, { headers })).json();
   for (const r of records.data.filter((x: { data: { detail?: string } }) => x.data.detail?.startsWith('[aa-test]'))) {
@@ -63,8 +67,6 @@ test('이력서를 가져와 고치고, 공개용 이름으로 내보낸다', as
   const shop = page.getByRole('region', { name: SHOP });
   await expect(shop).toContainText('상품개발팀 · 과장');
   await expect(page.getByRole('main').or(page.locator('body')).first()).not.toContainText('1,234');
-  await shop.getByText('가상유통 주문 개편').click();
-  await expect(shop.getByText('응답 3초 → 1초')).toBeVisible();
   await shot(page, 'timeline');
 
   // 다시 가져오면 있던 것은 고를 수 없고 빠진 것만 들어간다
@@ -74,7 +76,10 @@ test('이력서를 가져와 고치고, 공개용 이름으로 내보낸다', as
   await dialog.getByRole('button', { name: '1개 등록' }).click();
   await expect(shop.getByText('통계 화면')).toBeVisible();
 
-  await shop.getByRole('button', { name: '가상유통 주문 개편 고치기' }).click();
+  await shop.getByRole('link', { name: '가상유통 주문 개편' }).click();
+  const project = page.getByRole('article', { name: '가상유통 주문 개편' });
+  await expect(project).toContainText('응답 3초 → 1초');
+  await project.getByRole('button', { name: '가상유통 주문 개편 고치기' }).click();
   await dialog.getByLabel('공개용 이름').fill('유통사 주문 개편');
   await dialog.getByLabel('종료 월').fill('2023-01');
   await dialog.getByRole('button', { name: '저장' }).click();
@@ -83,6 +88,8 @@ test('이력서를 가져와 고치고, 공개용 이름으로 내보낸다', as
   await shot(page, 'edit');
   await dialog.getByRole('button', { name: '저장' }).click();
   await expect(dialog).toHaveCount(0);
+  await expect(project).toContainText('유통사 주문 개편');
+  await page.goBack();
 
   await page.getByRole('button', { name: '내보내기' }).click();
   const text = dialog.getByLabel('내보낼 글');
@@ -137,7 +144,7 @@ test('업무를 적어 AI로 정리하고, 확인한 문장만 이력에 넣는�
   await dialog.getByRole('button', { name: '저장' }).click();
   await expect(shop.getByText('[aa-test] 정산')).toBeVisible();
 
-  await page.getByRole('button', { name: '업무 기록과 AI 리포트' }).click();
+  await page.getByRole('button', { name: '업무 기록', exact: true }).click();
   await page.getByRole('button', { name: '업무 기록하기' }).click();
   const work = dialog.getByLabel('한 일');
   await work.fill('[aa-test] 서버 10.20.30.40의 배치를 나눴다');
@@ -171,6 +178,77 @@ test('업무를 적어 AI로 정리하고, 확인한 문장만 이력에 넣는�
   await shot(page, 'log-phone');
   await dialog.getByRole('button', { name: '취소' }).click();
   await page.getByRole('button', { name: '이력', exact: true }).click();
-  await shop.getByText('[aa-test] 정산').click();
-  await expect(shop.getByText('배치 작업 분리로 처리 시간 30분 → 10분 단축')).toBeVisible();
+  await shop.getByRole('link', { name: '[aa-test] 정산' }).click();
+  const project = page.getByRole('article', { name: '[aa-test] 정산' });
+  await expect(project.getByText('배치 작업 분리로 처리 시간 30분 → 10분 단축')).toBeVisible();
+  await expect(project.getByRole('region', { name: '연결된 업무 기록' })).toContainText('배치 처리 시간 단축');
+});
+
+test('대시보드에서 빈 것을 찾아 의사결정을 적고, 목표를 관리한다', async ({ page }) => {
+  await page.getByRole('button', { name: '이력서에서 가져오기' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('또는 붙여넣기').fill(RESUME);
+  await dialog.getByRole('button', { name: '5개 등록' }).click();
+  await expect(page.getByText('등록했습니다: 회사 2곳, 프로젝트 3개')).toBeVisible();
+
+  await page.getByRole('button', { name: '대시보드' }).click();
+  await expect(page.getByRole('region', { name: '성장 과정' })).toContainText(SHOP);
+  await page.getByRole('button', { name: '프로필 고치기' }).click();
+  await dialog.getByLabel('커리어 경로').fill('백엔드 개발자\n아키텍트');
+  await dialog.getByLabel('지금 단계').selectOption('아키텍트');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(page.getByRole('list', { name: '커리어 경로' }).locator('[aria-current=step]')).toHaveText('아키텍트 (지금)');
+  const goals = page.getByRole('region', { name: '목표' });
+  await goals.getByRole('button', { name: '목표 추가' }).click();
+  await dialog.getByLabel('목표 (필수)').fill('[aa-test] 자격증 취득');
+  await dialog.getByLabel('기한').fill('2020-03');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(goals).toContainText('2020.03까지 · 예정 · 기한 지남');
+  await goals.getByRole('button', { name: '[aa-test] 자격증 취득 고치기' }).click();
+  await dialog.getByLabel('상태').selectOption('done');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(goals).toContainText('2020.03까지 · 달성');
+  await expect(goals).not.toContainText('기한 지남');
+  await shot(page, 'dashboard');
+
+  await page.getByRole('link', { name: /^의사결정 빈 프로젝트/ }).click();
+  await expect(page.getByLabel('비어 있는 것')).toHaveValue('decisions');
+  await page.getByLabel(/^회사/).selectOption({ label: SHOP });
+  await expect(page.getByText('프로젝트 2개')).toBeVisible();
+  await shot(page, 'projects');
+  await page.getByRole('link', { name: '가상유통 주문 개편' }).click();
+  const project = page.getByRole('article', { name: '가상유통 주문 개편' });
+
+  await project.getByRole('button', { name: '기술적 의사결정 고치기' }).click();
+  await dialog.getByLabel('이유').fill('순서를 지켜야 했다');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(dialog.getByRole('alert')).toContainText("'정한 것' 칸이 비어 있는");
+  await dialog.getByLabel('정한 것 (필수)').fill('주문 이벤트 전달 방식');
+  await dialog.getByLabel('검토한 대안').fill('DB 폴링, 메시지 큐');
+  await dialog.getByRole('button', { name: '의사결정 더하기' }).click();
+  await shot(page, 'decision-dialog');
+  await dialog.getByRole('button', { name: '의사결정 2 빼기' }).click();
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(project.getByRole('region', { name: '기술적 의사결정' })).toContainText('순서를 지켜야 했다');
+
+  await project.getByRole('button', { name: '근거와 회고 고치기' }).click();
+  await dialog.getByLabel('근거').fill('https://wiki.example.com/1');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('인터넷 주소');
+  await dialog.getByLabel('근거').fill('성능 시험 결과표');
+  await dialog.getByRole('button', { name: '저장' }).click();
+  await expect(project).toContainText('성능 시험 결과표');
+  await shot(page, 'project');
+
+  // 의사결정을 적었으니 거른 목록에서 빠진다
+  await page.getByRole('link', { name: '프로젝트 목록' }).click();
+  await expect(page.getByText('프로젝트 1개')).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [name, path] of [['dashboard', ''], ['projects', '?tab=projects']]) {
+    await page.goto(`/my-ai/career${path}`);
+    await expect(page.getByText('프로젝트 2개').or(page.getByRole('link', { name: '가상유통 주문 개편' })).first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await shot(page, `${name}-phone`);
+  }
 });

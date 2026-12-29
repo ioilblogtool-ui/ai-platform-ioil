@@ -35,7 +35,20 @@ function splitInline(text: string) {
   return out.map((t) => t.trim()).filter(Boolean);
 }
 
-type Slot = 'overview' | 'duties' | 'outcomes' | 'techs' | 'role' | 'public_name' | 'job';
+type ListSlot = 'decisions' | 'problems' | 'interview';
+type Slot = 'overview' | 'duties' | 'outcomes' | 'techs' | 'role' | 'public_name' | 'job' | DetailSlot;
+type DetailSlot = 'category' | 'scope' | 'own_techs' | 'evidence' | 'retro' | ListSlot;
+/** 여러 칸으로 된 항목. 첫 칸이 나오면 새 항목이다 */
+const PARTS: Record<ListSlot, [string, string][]> = {
+  decisions: [['title', '정한 것'], ['options', '대안'], ['choice', '선택'], ['reason', '이유'], ['result', '결과']],
+  problems: [['title', '문제'], ['action', '조치'], ['result', '결과']],
+  interview: [['question', '질문'], ['answer', '답변']],
+};
+// 굵게 쓴 이름만 받는다. 흔한 말이라 "문제 해결: …"처럼 풀어 쓴 줄은 앞 칸에 둔다
+const DETAILS: [DetailSlot, string][] = [
+  ['category', '사업 유형'], ['scope', '담당 범위'], ['own_techs', '직접 설계한 기술'], ['decisions', '기술적 의사결정'],
+  ['problems', '문제 해결'], ['evidence', '근거'], ['retro', '회고'], ['interview', '면접 준비'],
+];
 const SLOTS: [Slot, RegExp][] = [
   ['overview', /^(프로젝트\s*)?(개요|설명|내용)$/], ['duties', /^(담당\s*업무|주요\s*업무|주요\s*역할|한\s*일|수행\s*업무)$/],
   ['outcomes', /^(주요\s*|핵심\s*)?성과$/], ['techs', /^((사용\s*|보유\s*)?기술(\s*스택)?|개발\s*환경)$/],
@@ -47,6 +60,7 @@ const POSITION = /(?:^|\s)((?:사원|주임|대리|과장|차장|부장|선임|�
 
 const newProject = (name: string, p: { start_month: string; end_month: string | null }): ProjectFields => ({
   name, public_name: '', role: '', start_month: p.start_month, end_month: p.end_month, overview: '', duties: [], outcomes: [], techs: [], basis: 'self',
+  category: '', scope: '', own_techs: [], decisions: [], problems: [], evidence: [], retro: '', interview: [],
 });
 function newEmployment(company: string, p: { start_month: string; end_month: string | null }, where: string): ParsedEmployment {
   const text = where.replace(/^[\s—–·|-]+/, '').trim();
@@ -56,6 +70,14 @@ function newEmployment(company: string, p: { start_month: string; end_month: str
 /** "2-1. 이름", "① 이름", "4.1 이름"의 번호를 뺀다 */
 const withoutNumber = (text: string) => text.replace(/^\s*(?:[①-⑳]|\d+(?:[.-]\d+)*[.)]?(?=\s))\s*/, '').trim();
 const appendText = (a: string, b: string) => (a ? `${a} ${b}` : b);
+
+function putPart(project: ProjectFields, slot: ListSlot, value: string) {
+  const list = project[slot] as unknown as Record<string, string>[];
+  const m = /^([가-힣 ]{2,4}):\s*(.*)$/.exec(value);
+  const at = PARTS[slot].findIndex(([, label]) => label === m?.[1]);
+  if (at > 0 && list.length) list[list.length - 1][PARTS[slot][at][0]] = m![2];
+  else list.push({ ...Object.fromEntries(PARTS[slot].map(([key]) => [key, ''])), [PARTS[slot][0][0]]: at === 0 ? m![2] : value });
+}
 
 /** "이름 (2016.05, 기관)" 또는 "학교 졸업 (2010.03~2016.02)" */
 function readCredential(kind: CredentialFields['kind'], text: string): CredentialFields | null {
@@ -90,10 +112,12 @@ export function parseCareer(markdown: string): ParsedCareer {
       else employment.summary = appendText(employment.summary, value);
       return;
     }
-    if (target === 'techs') project.techs = techsOf([...project.techs, value].join(', '));
+    if (target === 'techs' || target === 'own_techs') project[target] = techsOf([...project[target], value].join(', '));
+    else if (target === 'decisions' || target === 'problems' || target === 'interview') putPart(project, target, value);
+    else if (target === 'evidence') project.evidence.push(value);
     else if (target === 'duties' || target === 'outcomes') project[target].push(...(isBullet ? [value] : splitInline(value)));
-    else if (target === 'overview') project.overview = appendText(project.overview, value);
-    else if (target === 'role' || target === 'public_name') project[target] = value;
+    else if (target === 'overview' || target === 'retro') project[target] = appendText(project[target], value);
+    else if (target !== 'job') project[target] = value;
   };
   const row = (line: string, at: number) => {
     const values = cells(line);
@@ -167,10 +191,10 @@ export function parseCareer(markdown: string): ParsedCareer {
     }
 
     const label = LABEL.exec(line);
-    const named = label && slotOf(label[1] ?? label[2]);
+    const named = label && (slotOf(label[1] ?? label[2]) ?? DETAILS.find(([, name]) => name === label[1]?.trim())?.[0]);
     if (label && named) {
       put(named, label[3], false);
-      slot = ['role', 'public_name', 'job'].includes(named) ? null : named;   // 한 줄짜리 칸은 다음 줄을 받지 않는다
+      slot = ['role', 'public_name', 'job', 'category', 'scope'].includes(named) ? null : named;   // 한 줄짜리 칸은 다음 줄을 받지 않는다
       return;
     }
     if (label?.[1] && employment) slot = null;     // 모르는 항목은 앞 칸에 섞지 않는다
@@ -205,7 +229,10 @@ export function compareImport(parsed: ParsedCareer, career: Career) {
 }
 
 const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' ').trim();
-/** 이력 전체를 Markdown으로. 다시 읽어 들일 수 있는 형식이다. 공개용이면 공개용 이름을 쓰고 본래 이름은 싣지 않는다 */
+const partLines = (slot: ListSlot, list: object[]) => list.flatMap((item) => PARTS[slot]
+  .filter(([key], i) => !i || (item as Record<string, string>)[key]).map(([key, label], i) => `${i ? '  ' : ''}- ${label}: ${oneLine((item as Record<string, string>)[key])}`));
+
+/** 이력 전체를 Markdown으로. 다시 읽어 들일 수 있는 형식이다. 공개용이면 공개용 이름을 쓰고, 본래 이름과 근거·회고·면접 준비는 싣지 않는다 */
 export function careerMarkdown(career: Career, { open = true }: { open?: boolean } = {}) {
   const out = ['# 경력기술서', ''];
   if (career.profile.headline) out.push(oneLine(career.profile.headline), '');
@@ -218,11 +245,20 @@ export function careerMarkdown(career: Career, { open = true }: { open?: boolean
     for (const p of projects) {
       out.push(`#### ${open && p.public_name ? p.public_name : p.name} (${showPeriod(p.start_month, p.end_month, '진행 중')})`, '');
       if (!open && p.public_name) out.push(`**공개용 이름**: ${p.public_name}`, '');
+      if (p.category) out.push(`**사업 유형**: ${p.category}`, '');
       if (p.role) out.push(`**역할**: ${p.role}`, '');
+      if (p.scope) out.push(`**담당 범위**: ${oneLine(p.scope)}`, '');
       if (p.overview) out.push(`**개요**: ${oneLine(p.overview)}`, '');
       if (p.duties.length) out.push('**담당 업무**', ...p.duties.map((d) => `- ${oneLine(d)}`), '');
       if (p.outcomes.length) out.push('**주요 성과**', ...p.outcomes.map((d) => `- ${oneLine(d)}`), '');
+      if (p.decisions.length) out.push('**기술적 의사결정**', ...partLines('decisions', p.decisions), '');
+      if (p.problems.length) out.push('**문제 해결**', ...partLines('problems', p.problems), '');
       if (p.techs.length) out.push(`**기술**: ${p.techs.join(', ')}`, '');
+      if (p.own_techs.length) out.push(`**직접 설계한 기술**: ${p.own_techs.join(', ')}`, '');
+      if (open) continue;
+      if (p.evidence.length) out.push('**근거**', ...p.evidence.map((d) => `- ${oneLine(d)}`), '');
+      if (p.retro) out.push(`**회고**: ${oneLine(p.retro)}`, '');
+      if (p.interview.length) out.push('**면접 준비**', ...partLines('interview', p.interview), '');
     }
   }
   if (career.credentials.length) {

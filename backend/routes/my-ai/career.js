@@ -1,4 +1,4 @@
-// 나만의 AI 커리어: 프로필, 회사, 프로젝트, 학력·자격증, 업무 기록. AI는 업무 기록을 정리할 때만 부른다
+// 나만의 AI 커리어: 프로필, 회사, 프로젝트, 학력·자격증, 목표, 업무 기록. AI는 업무 기록을 정리할 때만 부른다
 const express = require('express');
 const { randomUUID } = require('crypto');
 const supabase = require('../../lib/supabase');
@@ -15,13 +15,16 @@ const router = express.Router();
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const COLUMNS = {
   employment: 'id, company, department, position, job, start_month, end_month, summary, basis',
-  project: 'id, employment_id, name, public_name, role, start_month, end_month, overview, duties, outcomes, techs, basis',
+  project: 'id, employment_id, name, public_name, role, start_month, end_month, overview, duties, outcomes, techs, basis, category, scope, own_techs, decisions, problems, evidence, retro, interview',
   credential: 'id, kind, name, issuer, start_month, end_month, note',
+  goal: 'id, title, due_month, status, note',
 };
+const PROFILE = 'headline, goal, stages, stage';
 const TYPES = {
   employments: { type: 'employment', table: 'career_employments', label: '회사' },
   projects: { type: 'project', table: 'career_projects', label: '프로젝트' },
   credentials: { type: 'credential', table: 'career_credentials', label: '학력·자격증' },
+  goals: { type: 'goal', table: 'career_goals', label: '목표' },
 };
 
 function check({ data, error }) {
@@ -45,11 +48,11 @@ const find = async (table, columns, id, userId) => (typeof id === 'string' && UU
 // GET /api/my-ai/career → 이력 전체
 router.get('/', requireAuth, async (req, res) => {
   const mine = (type, table) => readAll(() => supabase.from(table).select(COLUMNS[type]).eq('user_id', req.user.id));
-  const [profile, employments, projects, credentials] = await Promise.all([
-    supabase.from('career_profiles').select('headline, goal').eq('user_id', req.user.id).maybeSingle().then(check),
+  const [profile, employments, projects, credentials, goals] = await Promise.all([
+    supabase.from('career_profiles').select(PROFILE).eq('user_id', req.user.id).maybeSingle().then(check),
     ...Object.values(TYPES).map(({ type, table }) => mine(type, table)),
   ]);
-  res.json({ data: { profile: profile ?? { headline: '', goal: '' }, employments, projects, credentials } });
+  res.json({ data: { profile: profile ?? { headline: '', goal: '', stages: [], stage: '' }, employments, projects, credentials, goals } });
 });
 
 // PUT /api/my-ai/career/profile
@@ -57,7 +60,7 @@ router.put('/profile', requireAuth, handle(async (req, res) => {
   const fields = readFields('profile', req.body, { partial: true });
   const data = check(await supabase.from('career_profiles')
     .upsert({ user_id: req.user.id, ...fields, updated_at: new Date().toISOString() }, { onConflict: 'user_id' })
-    .select('headline, goal').single());
+    .select(PROFILE).single());
   res.json({ data });
 }));
 
@@ -112,7 +115,7 @@ for (const [path, { type, table, label }] of Object.entries(TYPES)) {
   }));
 
   router.patch(`/${path}/:id`, requireAuth, handle(async (req, res) => {
-    const old = await find(table, 'id, start_month, end_month', req.params.id, req.user.id);
+    const old = await find(table, type === 'goal' ? 'id' : 'id, start_month, end_month', req.params.id, req.user.id);
     if (!old) return notFound(res, label);
     const employmentId = await employmentOf(req);
     if (employmentId === null) return notFound(res, '회사');

@@ -983,11 +983,11 @@ export async function deleteModuleRecord(id: string) {
 }
 
 // 커리어 이력
-export type CareerSection = 'employments' | 'projects' | 'credentials';
+export type CareerSection = 'employments' | 'projects' | 'credentials' | 'goals';
 export async function getCareer(): Promise<{ data: Career }> {
   return apiFetch('/api/my-ai/career');
 }
-export async function saveCareerProfile(params: CareerProfile) {
+export async function saveCareerProfile(params: Partial<CareerProfile>) {
   return apiFetch('/api/my-ai/career/profile', { method: 'PUT', body: JSON.stringify(params) });
 }
 /** id가 없으면 새로 만든다 */

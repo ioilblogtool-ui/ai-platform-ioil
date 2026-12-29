@@ -28,7 +28,7 @@ export default function ApplyDialog({ record, projects, onClose, onSaved }: { re
       <button type="button" className="ui-btn" disabled={busy} onClick={onClose}>취소</button>
       <button type="button" className="ui-btn ui-btn-primary" disabled={busy || !project || !text.trim()} onClick={save}>{busy ? '넣는 중' : '넣기'}</button>
     </>}>
-      {!projects.length && <div style={{ fontSize: 13, lineHeight: '20px' }}>이력에 프로젝트가 없습니다. 이력 탭에서 프로젝트를 먼저 추가해 주세요.</div>}
+      {!projects.length && <div style={{ fontSize: 13, lineHeight: '20px' }}>이력에 프로젝트가 없습니다. 프로젝트 탭에서 프로젝트를 먼저 추가해 주세요.</div>}
       {data.applied && <div style={{ fontSize: 13, lineHeight: '20px', color: 'var(--text-secondary)' }}>이미 넣은 문장: {data.applied.text}</div>}
       <div className="ui-cols-2" style={{ gap: 12 }}>
         <label><span style={label}>프로젝트</span>

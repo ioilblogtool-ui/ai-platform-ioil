@@ -320,11 +320,13 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 목표 달성은 `lib/assetGoals.js`가 기록에서 계산한다(연간 목표는 그 해 기록만). 스냅샷·목표가 바뀌면 `syncAssetGoals()`가 달성 표시와 마일스톤을 맞춘다
 
 ### 나만의 AI 커리어 (`/my-ai/career`)
-이력 탭은 회사 → 프로젝트와 학력·자격증, 기록 탭(`?tab=records`)은 날짜별 업무 기록과 월간 AI 리포트다. 이력 탭은 AI를 쓰지 않는다.
+탭은 대시보드(기본), 이력(`?tab=history`, 회사·학력·자격증), 프로젝트(`projects`, 목록과 상세), 업무 기록(`records`, 월간 AI 리포트 포함)이다. 업무 기록 말고는 AI를 쓰지 않는다. 고른 프로젝트와 거른 조건은 주소(`project`·`company`·`missing`)에 둔다.
 - 이력은 DB `career_*`(API 전용)에, 날짜별 기록은 전처럼 `user_module_records`에 있다. 기간은 'YYYY-MM' 글자이고 `end_month`가 비면 재직·진행 중이다
-- 입력 규칙은 `backend/lib/careerRules.js`(DB 제약과 같은 한도), API는 `routes/my-ai/career.js`, 화면은 `components/my-ai/career/`, 기간 계산은 `frontend/lib/my-ai/career.ts`
+- 입력 규칙은 `backend/lib/careerRules.js`(DB 제약과 같은 한도), API는 `routes/my-ai/career.js`, 화면은 `components/my-ai/career/`, 기간·빈 항목·목표 순서 계산은 `frontend/lib/my-ai/career.ts`
 - 이력서 가져오기와 내보내기는 `career-markdown.ts`가 브라우저에서만 한다. 읽지 못한 줄은 이유와 함께 보이고, 인용문·연락처·연봉은 넣지 않는다. 본래 이름으로 내보낸 글은 다시 읽을 수 있어야 한다 (테스트가 왕복을 견준다)
-- 고객사가 드러나는 프로젝트는 `public_name`(공개용 이름)을 적고, 내보내기는 공개용이 기본이다
+- 프로젝트 상세(의사결정·문제 해결·근거와 회고·면접 준비)는 구역마다 따로 고친다(`ProjectPart`). 나중에 더한 칸과 목표에는 주소·이메일·전화번호·IP·비밀값을 적을 수 없다(`careerRules.js`의 `safe()`). 칸을 더하면 `career-markdown.ts`의 내보내기와 읽기도 함께 고친다
+- 확인 상태는 증빙 확인·직접 적음·추정·확인 필요 넷이다. 전체 경력은 달 단위 합산이라 대외 증빙용이 아니다
+- 고객사가 드러나는 프로젝트는 `public_name`(공개용 이름)을 적고, 내보내기는 공개용이 기본이다. 근거·회고·면접 준비는 공개용에 넣지 않는다
 - 업무 기록: 적은 글 → `POST /api/my-ai/career/logs/draft`(AI로 정리, 저장 안 함) → 화면에서 확인하고 저장 → [이력에 넣기]로 고른 문장 한 줄만 프로젝트의 성과나 한 일에 더한다. AI 결과를 이력에 바로 넣지 않는다
   - 지시문·응답 거르기·저장 규칙은 `backend/lib/careerLog.js`(순수 함수), 화면 규칙은 `frontend/lib/my-ai/career-log.ts`. 유형 목록은 두 곳과 `quick-entry.ts`에 있고 테스트가 견준다
   - 새 테이블 없이 `user_module_records`(`career`)의 `data`에 칸을 더했다. 예전 기록과 통합 입력으로 넣은 기록에는 `title`·`detail`·`salary`만 있다. 목록과 삭제는 `/api/my-ai/records`를 쓴다

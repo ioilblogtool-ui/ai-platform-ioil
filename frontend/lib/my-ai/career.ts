@@ -1,17 +1,27 @@
 // 커리어 이력의 표시 규칙과 기간 계산 (순수 함수). 달은 'YYYY-MM' 글자다
-export type Basis = 'proof' | 'self' | 'check';
+export type Basis = 'proof' | 'self' | 'guess' | 'check';
 export type CredentialKind = 'education' | 'certificate' | 'training' | 'award';
-export interface CareerProfile { headline: string; goal: string }
+export type GoalStatus = 'planned' | 'doing' | 'done';
+export interface CareerProfile { headline: string; goal: string; stages: string[]; stage: string }
+export interface Decision { title: string; options: string; choice: string; reason: string; result: string }
+export interface Problem { title: string; action: string; result: string }
+export interface Interview { question: string; answer: string }
+export interface GoalFields { title: string; due_month: string | null; status: GoalStatus; note: string }
 export interface EmploymentFields { company: string; department: string; position: string; job: string; start_month: string; end_month: string | null; summary: string; basis: Basis }
-export interface ProjectFields { name: string; public_name: string; role: string; start_month: string; end_month: string | null; overview: string; duties: string[]; outcomes: string[]; techs: string[]; basis: Basis }
+export interface ProjectFields {
+  name: string; public_name: string; role: string; start_month: string; end_month: string | null; overview: string; duties: string[]; outcomes: string[]; techs: string[]; basis: Basis;
+  category: string; scope: string; own_techs: string[]; decisions: Decision[]; problems: Problem[]; evidence: string[]; retro: string; interview: Interview[];
+}
 export interface CredentialFields { kind: CredentialKind; name: string; issuer: string; start_month: string | null; end_month: string | null; note: string }
 export interface Employment extends EmploymentFields { id: string }
 export interface Project extends ProjectFields { id: string; employment_id: string }
 export interface Credential extends CredentialFields { id: string }
-export interface Career { profile: CareerProfile; employments: Employment[]; projects: Project[]; credentials: Credential[] }
+export interface Goal extends GoalFields { id: string }
+export interface Career { profile: CareerProfile; employments: Employment[]; projects: Project[]; credentials: Credential[]; goals: Goal[] }
 
-export const BASIS_LABEL: Record<Basis, string> = { proof: '증빙 확인', self: '직접 적음', check: '확인 필요' };
+export const BASIS_LABEL: Record<Basis, string> = { proof: '증빙 확인', self: '직접 적음', guess: '추정', check: '확인 필요' };
 export const KIND_LABEL: Record<CredentialKind, string> = { education: '학력', certificate: '자격증', training: '교육', award: '수상' };
+export const GOAL_LABEL: Record<GoalStatus, string> = { planned: '예정', doing: '진행 중', done: '달성' };
 export const KINDS = Object.keys(KIND_LABEL) as CredentialKind[];
 
 const index = (month: string) => Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
@@ -47,17 +57,43 @@ export function timeline(career: Career) {
   }));
 }
 
-/** 이력서로 쓰기 전에 채울 것 */
+/** 프로젝트마다 적어 두면 좋은 것 */
+const CHECKS: [string, string, (p: Project) => boolean][] = [
+  ['role', '역할', (p) => !!p.role],
+  ['outcomes', '성과', (p) => p.outcomes.length > 0],
+  ['numbers', '성과의 숫자', (p) => p.outcomes.some((o) => /\d/.test(o))],
+  ['techs', '기술', (p) => p.techs.length > 0],
+  ['decisions', '의사결정', (p) => p.decisions.length > 0],
+  ['problems', '문제 해결', (p) => p.problems.length > 0],
+  ['evidence', '근거', (p) => p.evidence.length > 0],
+];
+export const missingOf = (p: Project) => CHECKS.filter(([, , ok]) => !ok(p)).map(([key, label]) => ({ key, label }));
+/** 항목마다 몇 개 프로젝트에 적었는지 */
+export const coverage = (projects: Project[]) => CHECKS.map(([key, label, ok]) => ({ key, label, done: projects.filter(ok).length, total: projects.length }));
+
+/** 여러 프로젝트에 자주 나온 기술부터. 직접 설계한 기술을 앞에 둔다 */
+export function mainTechs(projects: Project[], limit = 5) {
+  const score = new Map<string, number>();
+  for (const p of projects) {
+    for (const t of new Set([...p.own_techs, ...p.techs])) score.set(t, (score.get(t) ?? 0) + (p.own_techs.includes(t) ? 100 : 1));
+  }
+  return [...score].sort((a, b) => b[1] - a[1]).slice(0, limit).map(([t]) => t);
+}
+
+/** 달성한 것은 뒤로, 기한이 가까운 것부터, 기한이 없으면 그다음 */
+export const sortGoals = (goals: Goal[]) => [...goals].sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done')
+  || (a.due_month ?? '9999').localeCompare(b.due_month ?? '9999') || a.title.localeCompare(b.title));
+export const isLate = (g: Goal, today: string) => g.status !== 'done' && !!g.due_month && g.due_month < today.slice(0, 7);
+
+/** 이력에서 확인할 것 */
 export function gaps(career: Career) {
   const out: string[] = [];
-  const unsure = [...career.employments, ...career.projects].filter((x) => x.basis === 'check').length;
-  if (unsure) out.push(`확인 필요로 표시한 항목 ${unsure}개`);
+  for (const basis of ['check', 'guess'] as const) {
+    const count = [...career.employments, ...career.projects].filter((x) => x.basis === basis).length;
+    if (count) out.push(`${basis === 'check' ? '확인 필요로' : '추정으로'} 표시한 항목 ${count}개`);
+  }
   const current = career.employments.filter((e) => !e.end_month);
   if (current.length > 1) out.push(`재직 중인 회사가 ${current.length}곳 — 퇴사 월을 확인하세요`);
-  const without = career.projects.filter((p) => !p.outcomes.length).length;
-  if (without) out.push(`성과를 적지 않은 프로젝트 ${without}개`);
-  const plain = career.projects.filter((p) => p.outcomes.length && !p.outcomes.some((o) => /\d/.test(o))).length;
-  if (plain) out.push(`성과에 숫자가 없는 프로젝트 ${plain}개`);
   return out;
 }
 
