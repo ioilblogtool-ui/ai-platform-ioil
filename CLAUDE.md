@@ -255,6 +255,10 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - AWS·VM·K8s 노드의 사양·수량 글자와 상자(계정·VPC·AZ·환경·구역)의 합계는 `lib/aa/aws-capacity.ts`가 속성에서 계산하고 저장하지 않는다. 규격에서 vCPU·메모리를 계산하는 것은 비율이 일정한 c·m·r 5세대 이상뿐이고, 나머지는 직접 적는다
 - VM·물리 서버의 대수를 비웠으면 `machineOf().counted`가 false다. 1대로 세거나 보이지 않고 '대수를 적지 않음'으로 둔다. 가상화 호스트(`isVirtualHost()`)의 CPU·메모리는 그 위의 VM과 겹치므로 합계에 넣지 않는다
 - 온프레미스 타입: 물리 서버 `dep.host`(VM이나 Process를 담는다), 직접 운영 DB `dep.database`, 스토리지 `dep.storage`, 방화벽 `dep.firewall`, 전용선 `dep.line`. 관리형 서비스로 세지 않는다. DB의 `role`에서 읽기·보관은 주 DB를 대신하는 것으로 보지 않는다. 방화벽·전용선은 장애 영향에서 지나가는 길이고, 로드밸런서처럼 나머지로 돌려보낸다고 보지 않는다
+- K8s 타입: Pod를 띄우는 것은 `aws-capacity.ts`의 `K8S_WORKLOADS`, 복제 수를 세는 것은 `K8S_REPLICATED`(Deployment·StatefulSet)다. CronJob·Job·DaemonSet은 '한 대뿐인 구성'으로 세지 않는다. `k8s.config`(ConfigMap·Secret)에는 종류만 적고 값을 적을 칸을 만들지 않는다
+  - 직접 운영하는 클러스터는 `clusterRef`가 없는 K8s View이고 노드를 `k8s.node`로 그린다. AWS 구성도에 `aws.nodegroup`이 있으면 이어진 K8s View의 노드는 합계에 넣지 않는다
+  - 장애 영향에서 Gateway는 돌려보내는 곳, Egress는 지나가는 길이다. HPA·PDB·NetworkPolicy·설정·볼륨·노드에서는 앞으로 번지지 않는다(`NOT_CALLERS`)
+- 관계 이름의 자리는 `graph-mapper.ts`가 `placeLabels()`로 정하고, 노드와 상자 제목줄(`titles`)을 피한다. `ContainerNode.tsx`의 제목줄이나 합계 자리를 바꾸면 같이 고친다
 - 자동 정렬은 `lib/aa/auto-layout.ts`(ELK 입력·AZ 줄 맞춤·검사)와 `layout-engine.ts`(Web Worker, 처음 누를 때 불러옴). store의 `alignView`가 되돌리기 한 번으로 넣고, 실패하거나 그사이 모델이 바뀌면 결과를 버린다. 선 경로는 `edge-routes.ts`가 상자 위치에서 계산하고 저장하지 않는다. 같은 두 상자를 잇는 선은 나란히 벌린다
 - 표현 수준(개요·상세·기술)은 `detail-level.ts`. 브라우저에만 저장하고 모델에 넣지 않는다. 정렬은 가장 큰 기술 수준 크기로 계산한다
 - 배치 초안(배치안 줄의 [초안 만들기], `lib/aa/draft-views.ts`)은 Logical을 정해진 규칙으로 Deployment(VM·PaaS)·AWS(EKS·EC2)·K8s에 옮긴다. AI를 쓰지 않는다. 기본값과 이유는 `suggest()`, 고를 수 있는 곳은 `choicesFor()`에 둔다. Logical에 없는 사양·대수·CIDR은 지어내지 않고 비워 두며, timeout·인증은 Logical 관계에만 둔다. 저장은 store의 `applyImport`

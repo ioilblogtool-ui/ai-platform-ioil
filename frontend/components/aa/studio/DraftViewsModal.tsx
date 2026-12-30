@@ -145,7 +145,7 @@ export default function DraftViewsModal({ kind, onClose, onInserted }: { kind: D
           <section style={{ display: 'grid', gap: 4 }}>
             <h3 style={title}>넣은 뒤 직접 채울 것</h3>
             <span style={muted}>사양{current.kind === 'aws' ? '·CIDR' : ''}과 대수는 Logical에 적힌 것만 옮기고 나머지는 비워 둡니다. 상자의 이름과 나눈 방식은 가정이니 실제와 맞는지 보세요.</span>
-            <span style={muted}>연결선은 Logical의 호출을 따라 긋습니다. timeout과 인증은 Logical의 관계에만 둡니다.{form === 'k8s' || form === 'eks' ? ' K8s의 Service와 Ingress는 넣지 않습니다.' : ''}</span>
+            <span style={muted}>연결선은 Logical의 호출을 따라 긋습니다. timeout과 인증은 Logical의 관계에만 둡니다.{form === 'k8s' || form === 'eks' ? ' K8s의 Service, Ingress, 노드, 볼륨은 넣지 않습니다.' : ''}</span>
           </section>
         </div>
 

@@ -1,6 +1,6 @@
 // 설계에서 뽑는 목록 다섯 장: 기술, 서버 사양, 인터페이스, 요구사항 추적, 결정 기록. 적힌 값만 쓰고 저장하지 않는다.
 import type { ArchitectureModel, Component, Decision, Requirement, TypeRegistry, View } from './architecture-types';
-import { DB_ROLE_LABEL, machineOf, REDUNDANCY_LABEL, REPLICATION_LABEL, STORAGE_LABEL } from './aws-capacity.ts';
+import { ACCESS_LABEL, DB_ROLE_LABEL, jobLine, K8S_WORKLOADS, machineOf, NODE_ROLE_LABEL, REDUNDANCY_LABEL, REPLICATION_LABEL, scheduleLine, STORAGE_LABEL } from './aws-capacity.ts';
 import { BASIS_LABEL } from './basis.ts';
 import { DECISION_STATUS, decisionsFor, EFFORT_LABEL, linkedComponents } from './decision-format.ts';
 import { componentPath, innerOwners, viewTitle } from './detail-views.ts';
@@ -32,7 +32,7 @@ const viewLabel = (model: ArchitectureModel, v: View) => {
 };
 
 /** 서버 사양에 넣는 타입. 직접 운영하는 장비도 함께 적는다 */
-export const SERVER_TYPES = new Set(['dep.host', 'dep.vm', 'dep.database', 'dep.storage', 'dep.firewall', 'dep.line', 'dep.managed_db', 'aws.ec2', 'aws.nodegroup', 'aws.rds', 'k8s.deployment']);
+export const SERVER_TYPES = new Set(['dep.host', 'dep.vm', 'dep.database', 'dep.storage', 'dep.firewall', 'dep.line', 'dep.managed_db', 'aws.ec2', 'aws.nodegroup', 'aws.rds', 'k8s.node', ...K8S_WORKLOADS, 'k8s.pvc']);
 
 type ServerRow = { view: View; component: Component; place: string; runs: string };
 function serverRows(model: ArchitectureModel): ServerRow[] {
@@ -70,8 +70,10 @@ function servers(model: ArchitectureModel, label: (type: string) => string): She
     type === 'dep.storage' && [STORAGE_LABEL[text(p.kind)], text(p.sharing)].filter(Boolean).join(' · '),
     type === 'dep.firewall' && [text(p.product), REDUNDANCY_LABEL[text(p.redundancy)]].filter(Boolean).join(' · '), type === 'dep.line' && text(p.counterpart),
     type === 'aws.rds' && (p.role === 'primary' ? '주 DB' : p.role === 'standby' && '대기 DB'), type === 'aws.rds' && p.multiAz === true && 'Multi-AZ',
-    type === 'k8s.deployment' && (text(p.cpuRequest) || text(p.memoryRequest)) && `요청 CPU ${text(p.cpuRequest) || '-'} / 메모리 ${text(p.memoryRequest) || '-'}`,
-    type === 'k8s.deployment' && (text(p.cpuLimit) || text(p.memoryLimit)) && `한도 CPU ${text(p.cpuLimit) || '-'} / 메모리 ${text(p.memoryLimit) || '-'}`,
+    type === 'k8s.node' && NODE_ROLE_LABEL[text(p.role)], (type === 'k8s.cronjob' || type === 'k8s.job') && [scheduleLine(p), jobLine(p)].filter(Boolean).join(' · '),
+    type === 'k8s.statefulset' && text(p.volumeSize) && `Pod마다 볼륨 ${text(p.volumeSize)}`, type === 'k8s.pvc' && [ACCESS_LABEL[text(p.accessMode)], text(p.storageClass)].filter(Boolean).join(' · '),
+    K8S_WORKLOADS.has(type) && (text(p.cpuRequest) || text(p.memoryRequest)) && `요청 CPU ${text(p.cpuRequest) || '-'} / 메모리 ${text(p.memoryRequest) || '-'}`,
+    K8S_WORKLOADS.has(type) && (text(p.cpuLimit) || text(p.memoryLimit)) && `한도 CPU ${text(p.cpuLimit) || '-'} / 메모리 ${text(p.memoryLimit) || '-'}`,
   ]);
   const columns: Column<ServerRow & { line: number }>[] = [
     { title: '배치안', width: 26, value: (r) => viewLabel(model, r.view) },

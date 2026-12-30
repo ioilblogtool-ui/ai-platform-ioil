@@ -19,13 +19,28 @@ const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.is
 const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 const round = (n: number) => Math.round(n * 100) / 100;
 
-const MACHINE_TYPES = new Set(['aws.nodegroup', 'aws.ec2', 'dep.vm', 'dep.host']);
+const MACHINE_TYPES = new Set(['aws.nodegroup', 'aws.ec2', 'dep.vm', 'dep.host', 'k8s.node']);
+/** Pod를 띄우는 K8s 타입. 복제 수를 적는 것은 앞의 둘뿐이다 */
+export const K8S_WORKLOADS = new Set(['k8s.deployment', 'k8s.statefulset', 'k8s.daemonset', 'k8s.cronjob', 'k8s.job']);
+export const K8S_REPLICATED = new Set(['k8s.deployment', 'k8s.statefulset']);
+export const NODE_ROLE_LABEL: Record<string, string> = { 'control-plane': '컨트롤 플레인 노드', worker: '워커 노드', all: '겸용 노드' };
+export const ACCESS_LABEL: Record<string, string> = { ReadWriteOnce: 'RWO', ReadWriteOncePod: 'RWOP', ReadOnlyMany: 'ROX', ReadWriteMany: 'RWX' };
+const CONCURRENCY_LABEL: Record<string, string> = { Allow: '겹쳐 실행', Forbid: '겹쳐 실행 안 함', Replace: '앞 작업을 멈추고 새로 실행' };
+const DIRECTION_LABEL: Record<string, string> = { ingress: '들어오는 방향', egress: '나가는 방향', both: '양방향' };
 export const REDUNDANCY_LABEL: Record<string, string> = { single: '이중화 없음', 'active-standby': 'Active-Standby', 'active-active': 'Active-Active' };
 export const DB_ROLE_LABEL: Record<string, string> = { primary: '주 DB', standby: '대기 DB', read: '읽기 DB', archive: '보관 DB' };
 export const REPLICATION_LABEL: Record<string, string> = { none: '복제 없음', sync: '동기 복제', async: '비동기 복제', 'shared-storage': '공유 스토리지' };
 export const PROCESS_ROLE_LABEL: Record<string, string> = { web: 'WEB', was: 'WAS', app: 'APP', batch: '배치', cache: '캐시', broker: '브로커', monitoring: '모니터링' };
 export const STORAGE_LABEL: Record<string, string> = { nas: 'NAS', san: 'SAN', local: '로컬 디스크' };
 const named = (labels: Record<string, string>, v: unknown) => (typeof v === 'string' ? labels[v] : undefined);
+
+/** 서버를 부르는 이름. K8s 노드는 역할에 따라 나눈다 */
+export const machineLabel = (c: Pick<Component, 'type' | 'properties'>): string => ({ 'dep.vm': 'VM', 'dep.host': '물리 서버', 'aws.ec2': 'EC2', 'aws.nodegroup': '워커 노드' })[c.type] ?? named(NODE_ROLE_LABEL, c.properties?.role) ?? 'K8s 노드';
+
+/** 배치와 정기 작업이 도는 방식 한 줄 */
+export const jobLine = (p: Record<string, unknown>): string =>
+  [named(CONCURRENCY_LABEL, p.concurrency), isNumber(p.parallelism) && `Pod ${p.parallelism}개`, isNumber(p.backoffLimit) && `재시도 ${p.backoffLimit}회`, isNumber(p.deadlineSeconds) && `한도 ${p.deadlineSeconds}초`].filter(Boolean).join(' · ');
+export const scheduleLine = (p: Record<string, unknown>): string => [text(p.schedule), text(p.timeZone)].filter(Boolean).join(' · ');
 
 /** 워커 노드·EC2·VM·물리 서버의 대수와 대당 사양. 직접 적은 값이 규격에서 계산한 값보다 우선한다 */
 export function machineOf(c: Pick<Component, 'type' | 'properties'>): Machine | null {
@@ -63,10 +78,10 @@ export function specLines(c: Pick<Component, 'type' | 'properties'>): string[] {
   const p = c.properties ?? {};
   const join = (...parts: (string | null | false | undefined)[]) => parts.filter(Boolean).join(' · ');
   const machine = machineOf(c);
-  if (machine && (c.type === 'dep.vm' || c.type === 'dep.host')) {
+  if (machine && (c.type === 'dep.vm' || c.type === 'dep.host' || c.type === 'k8s.node')) {
     // 서버 목록처럼 대당 사양 × 대수. 아무것도 적지 않은 서버에는 줄을 더하지 않는다
     const spec = size(machine.cpu, machine.memoryGb), each = c.type === 'dep.host' ? spec.replace('vCPU', '코어') : spec, count = isNumber(p.count) ? `${p.count}대` : '';
-    return [each && count ? `${each} × ${count}` : each || count, join(text(p.product), text(p.os))].filter(Boolean);
+    return [c.type === 'k8s.node' ? named(NODE_ROLE_LABEL, p.role) ?? '' : '', each && count ? `${each} × ${count}` : each || count, join(text(p.product), text(p.os))].filter(Boolean);
   }
   if (machine) {
     const kind = text(p.instanceType);
@@ -87,6 +102,15 @@ export function specLines(c: Pick<Component, 'type' | 'properties'>): string[] {
     case 'dep.managed_db': return [join(text(p.engine), text(p.plan))].filter(Boolean);
     // 복제 수와 Pod 하나가 요청하는 CPU·메모리
     case 'k8s.deployment': return [join(isNumber(p.replicas) && `복제 ${p.replicas}`, text(p.cpuRequest), text(p.memoryRequest))].filter(Boolean);
+    case 'k8s.statefulset': return [join(isNumber(p.replicas) && `복제 ${p.replicas}`, text(p.cpuRequest), text(p.memoryRequest)), join(text(p.volumeSize) && `볼륨 ${text(p.volumeSize)}`, text(p.storageClass))].filter(Boolean);
+    case 'k8s.daemonset': return [join('노드마다 하나', text(p.cpuRequest), text(p.memoryRequest))];
+    case 'k8s.cronjob': case 'k8s.job': return [scheduleLine(p), jobLine(p), join(text(p.cpuRequest), text(p.memoryRequest))].filter(Boolean);
+    case 'k8s.pvc': return [join(text(p.capacity), named(ACCESS_LABEL, p.accessMode), text(p.storageClass))].filter(Boolean);
+    case 'k8s.config': return [text(p.kind) ?? ''].filter(Boolean);
+    case 'k8s.gateway': return [join(text(p.className), text(p.listeners)), text(p.host) ?? ''].filter(Boolean);
+    case 'k8s.networkpolicy': return [join(named(DIRECTION_LABEL, p.direction), text(p.summary))].filter(Boolean);
+    case 'k8s.egress': return [join(p.fixedIp === true && '고정 IP', p.fixedIp === false && 'IP가 바뀔 수 있음', text(p.proxy))].filter(Boolean);
+    case 'k8s.pdb': return [join(text(p.minAvailable) && `최소 ${text(p.minAvailable)} 유지`, text(p.maxUnavailable) && `최대 ${text(p.maxUnavailable)} 중단`)].filter(Boolean);
     case 'k8s.hpa': return [join(isNumber(p.min) && isNumber(p.max) && `복제 ${p.min}~${p.max}`, isNumber(p.targetCPU) && `CPU ${p.targetCPU}%`)].filter(Boolean);
     case 'aws.eks': return [join(text(p.version) && `Kubernetes ${text(p.version)}`, p.privateApi === true && '비공개 API')].filter(Boolean);
     case 'aws.rds': return [

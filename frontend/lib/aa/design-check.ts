@@ -2,6 +2,7 @@
 // 모양이 틀린 모델은 backend/lib/aa/architecture-validator.js가 막는다. 여기서는 모양은 맞지만 확인할 것만 찾는다.
 // 위험(risk)은 적힌 값이 문제인 것, 미기재(blank)는 값이 없어 판단하지 못한 것. 둘을 섞지 않는다.
 import type { ArchitectureModel, Component, Relation, Requirement, ValidationIssue, View, ViewNode } from './architecture-types';
+import { K8S_REPLICATED } from './aws-capacity.ts';
 import { STAGE_VIEW_KINDS } from './basis.ts';
 import { edgeMarks } from './boundary.ts';
 import { componentPath, ROOT_VIEW } from './detail-views.ts';
@@ -58,7 +59,8 @@ const notProd = (c: Component) => (c.type === 'dep.environment' && NOT_PROD.has(
 function countOf(model: ArchitectureModel, c: Component): number | null | undefined {
   if (c.type === 'dep.process' || c.type === 'dep.database') return num(c.properties?.instances);
   if (c.type === 'aws.ec2') return num(c.properties?.count);
-  if (c.type !== 'k8s.deployment') return null;
+  // CronJob·Job은 한 번씩 도는 작업이고 DaemonSet은 노드 수를 따르므로 대수로 따지지 않는다
+  if (!K8S_REPLICATED.has(c.type)) return null;
   // HPA가 붙어 있으면 최소 개수가 실제로 유지되는 수다
   const hpa = Object.values(model.relations).flatMap((r) => (r.from === c.id ? [r.to] : r.to === c.id ? [r.from] : [])).map((id) => model.components[id]).find((x) => x?.type === 'k8s.hpa');
   return num(hpa?.properties?.min) ?? num(c.properties?.replicas);
@@ -126,6 +128,19 @@ function singlePoints(model: ArchitectureModel, layers: readonly RunLayer[]): Ch
       : c.type === 'dep.line' && c.properties?.count === 1 ? '회선이 하나입니다.' : null;
     if (!single || chain(model, view, node).some((x) => notProd(x.component))) continue;
     out.push({ id: `spof:${c.id}:${view.id}`, rule: 'spof', level: 'risk', title: c.name, message: `${view.variant ?? view.name}: ${single}`, target: { kind: 'node', viewId: view.id, nodeId: node.id } });
+  }
+
+  // 직접 운영하는 클러스터의 노드. EKS에 이어진 View의 노드는 AWS 구성도에서 본다
+  if (layers.includes('kubernetes')) for (const view of model.views) if (view.kind === 'kubernetes' && !view.clusterRef) {
+    const nodes = view.nodes.flatMap((node) => { const c = node.componentId ? model.components[node.componentId] : undefined; return c?.type === 'k8s.node' ? [{ node, c }] : []; });
+    for (const [role, message] of [['control-plane', '컨트롤 플레인 노드가 하나입니다.'], ['worker', '워커 노드가 하나입니다. 복제를 늘려도 이 노드가 멈추면 함께 멈춥니다.']] as const) {
+      const same = nodes.filter((n) => n.c.properties?.role === role || n.c.properties?.role === 'all');
+      if (same.length !== 1 || same[0].c.properties?.count !== 1 || (role === 'worker' && same[0].c.properties?.role === 'all')) continue;
+      // 역할을 적지 않은 노드가 있으면 하나뿐이라고 단정하지 않는다
+      if (nodes.some((n) => !n.c.properties?.role)) continue;
+      const { c, node } = same[0];
+      out.push({ id: `spof:${c.id}:${view.id}`, rule: 'spof', level: 'risk', title: c.name, message: `${view.variant ?? view.name}: ${nodes.length === 1 && c.properties?.role === 'all' ? '노드가 하나뿐인 클러스터입니다.' : message}`, target: { kind: 'node', viewId: view.id, nodeId: node.id } });
+    }
   }
 
   for (const c of Object.values(model.components)) {
