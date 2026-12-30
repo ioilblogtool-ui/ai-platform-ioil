@@ -1,15 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { deleteModuleRecord, generateMyAiReport, getCareer, getModuleRecords, getMyAiReport, getMyAiReports, type AiReport, type ModuleRecord } from '@/lib/api';
+import { deleteModuleRecord, getCareer, getModuleRecords, type ModuleRecord } from '@/lib/api';
 import { useLatest } from '@/hooks/useLatest';
 import { byRecent, type Project } from '@/lib/my-ai/career';
 import { LOG_TYPES, SECTION_LABEL, type LogData } from '@/lib/my-ai/career-log';
 import { areaName } from '@/lib/my-ai/career-skills';
 import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
-import ReportBasis from '@/components/my-ai/ReportBasis';
 import LogDialog from './LogDialog';
+import MonthlyReport from './MonthlyReport';
 import ApplyDialog from './ApplyDialog';
 
 const OPEN = '확인할 것 남음';
@@ -22,11 +22,9 @@ const put = (list: ModuleRecord[], saved: ModuleRecord) => [saved, ...list.filte
 /** 날짜별 업무 기록과 월간 AI 리포트 */
 export default function RecordsTab() {
   const [loaded, setLoaded] = useState<{ records: ModuleRecord[]; projects: Project[] } | null>(null);
-  const [report, setReport] = useState<AiReport | null>(null);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [filter, setFilter] = useState('');
-  const [generating, setGenerating] = useState(false);
   const [writing, setWriting] = useState<{ record: ModuleRecord | null } | null>(null);
   const [applying, setApplying] = useState<ModuleRecord | null>(null);
   const begin = useLatest();
@@ -35,10 +33,8 @@ export default function RecordsTab() {
     const isLatest = begin();
     setError('');
     try {
-      const [records, career, reports] = await Promise.all([getModuleRecords('career'), getCareer(), getMyAiReports({ module_key: 'career', limit: 1 })]);
-      const latest: AiReport | undefined = reports.data?.[0];
-      const full = latest ? (await getMyAiReport(latest.id)).data : null;
-      if (isLatest()) { setLoaded({ records: records.data ?? [], projects: [...career.data.projects].sort(byRecent) }); setReport(full); }
+      const [records, career] = await Promise.all([getModuleRecords('career'), getCareer()]);
+      if (isLatest()) setLoaded({ records: records.data ?? [], projects: [...career.data.projects].sort(byRecent) });
     } catch (e) {
       if (isLatest()) setError((e as Error).message);
     }
@@ -67,17 +63,11 @@ export default function RecordsTab() {
       setLoaded((old) => old && { ...old, records: old.records.filter((r) => r.id !== record.id) }); setMessage('지웠습니다.');
     } catch (e) { setMessage(`지우지 못했습니다: ${(e as Error).message}`); }
   }
-  async function generate() {
-    setGenerating(true); setMessage('');
-    try { setReport((await generateMyAiReport('career')).data); } catch (e) { setMessage(`리포트를 만들지 못했습니다: ${(e as Error).message}`); }
-    setGenerating(false);
-  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="ui-page-actions" style={{ flexWrap: 'wrap' }}>
         <Button variant="primary" onClick={() => setWriting({ record: null })}>업무 기록하기</Button>
-        <Button disabled={generating} onClick={generate}>{generating ? '만드는 중' : 'AI 리포트 만들기'}</Button>
         <span role="status" style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{message}</span>
       </div>
 
@@ -117,10 +107,7 @@ export default function RecordsTab() {
           })}
         </Card>
 
-        <Card>
-          <CardHeader><CardTitle>AI 월간 리포트</CardTitle>{report && <span style={sub}>{new Date(report.generated_at).toLocaleDateString('ko-KR')}</span>}</CardHeader>
-          {report?.content ? <><ReportBasis report={report} /><div style={body}>{report.content}</div></> : <EmptyState icon="file" text="최근 30일 기록이 있으면 리포트를 만들 수 있습니다." />}
-        </Card>
+        <MonthlyReport dates={records.map((r) => r.recorded_at)} />
       </div>
 
       {writing && <LogDialog record={writing.record} projects={projects} onClose={() => setWriting(null)} onSaved={saved('저장했습니다.')} />}

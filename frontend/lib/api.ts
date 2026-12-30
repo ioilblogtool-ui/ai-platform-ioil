@@ -6,6 +6,7 @@ import type { MyHome } from './my-ai/home';
 import type { Career, CareerProfile, Skill } from './my-ai/career';
 import type { Section, Suggestion } from './my-ai/career-log';
 import type { CareerGap } from './my-ai/career-gap';
+import type { ReportFacts } from './my-ai/career-report';
 import type { SkillSuggestion } from './my-ai/career-skills';
 import type { Mark, RecruitCriteria, RecruitData, RecruitStatus } from './my-ai/recruit';
 import type { AptCandidate, AptDetail, AptDistrict, AptWatchFields, AptWatchItem } from './my-ai/apartments';
@@ -605,7 +606,8 @@ export interface AiReport {
   report_type: 'daily' | 'weekly' | 'monthly';
   title: string;
   content?: string;
-  period?: string | null; // 가계부 리포트가 다루는 달 (YYYY-MM)
+  period?: string | null; // 가계부와 커리어 리포트가 다루는 달 (YYYY-MM)
+  metadata?: { facts?: ReportFacts } | null; // 한 건을 읽을 때만 온다. facts는 달마다 만드는 커리어 리포트에만 있다
   // 무엇을 바탕으로 만들었는지. 이 값을 기록하기 전에 만든 리포트는 null
   basis?: {
     key: string; from: string; to: string; provisional: boolean; notes: string[]; version: number;

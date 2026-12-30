@@ -8,7 +8,10 @@ const { askClaude, askClaudeWithSearch } = require('../../lib/claude');
 const { readAll } = require('../../lib/readAll');
 const { DEBT_TYPES, assetStats, growthRate } = require('../../lib/assetStats');
 const { goalAchievedAt } = require('../../lib/assetGoals');
-const { forReport } = require('../../lib/careerLog');
+const { careerGap } = require('../../lib/careerGap');
+const { isSafe } = require('../../lib/careerRules');
+const careerReport = require('../../lib/careerReport');
+const { studyBySubject } = require('../../lib/careerSkills');
 const { recentRange, isProvisional, isStale, cannotReport, reportTitle, portfolioSummary } = require('../../lib/reportBasis');
 
 const router = express.Router();
@@ -36,11 +39,11 @@ const basisText = ({ from, to, notes }) => `[자료 기준]\n기간: ${from} ~ $
 const pct = (rate) => (rate === null ? null : rate.toFixed(2));
 
 /**
- * 가계부 리포트가 다루는 달 (YYYY-MM). 만든 날짜와 다를 수 있다 (12월에 만든 11월 리포트).
+ * 가계부와 커리어 리포트가 다루는 달 (YYYY-MM). 만든 날짜와 다를 수 있다 (12월에 만든 11월 리포트).
  * 달을 따로 적기 전의 리포트는 함께 저장한 내역의 날짜로 안다. 내역도 없으면 null
  */
 function withPeriod({ period, first_record_at, ...report }) {
-  return { ...report, basis: report.basis ?? null, period: report.module_key === 'budget' ? period || first_record_at?.slice(0, 7) || null : null };
+  return { ...report, basis: report.basis ?? null, period: ['budget', 'career'].includes(report.module_key) ? period || first_record_at?.slice(0, 7) || null : null };
 }
 
 // GET /api/my-ai/reports?module_key=&report_type=&limit=&offset=
@@ -97,6 +100,7 @@ router.post('/generate', requireAuth, aiRateLimit, async (req, res) => {
   let systemPrompt  = GROUND_RULES;
   let search = false;
   let name;   // 제목 (잠정·몇 번째인지는 reportTitle이 붙인다)
+  let check = () => null; // 다 쓴 글을 보고 더할 주의할 점
   let basis;  // { key, from, to, provisional, notes } — 프롬프트와 화면이 같은 기준을 쓴다
 
   try {
@@ -537,10 +541,16 @@ ${JSON.stringify(watchlist, null, 2)}
 ${holdings.map((h) => `${h.name} | ${h.type} | ${won(h.cost)} | ${won(h.value)} | ${rate(h.value, h.cost)} | ${value > 0 ? ((h.value / value) * 100).toFixed(1) : '-'}% | ${h.recorded_at}`).join('\n')}
 
 위 계산값을 그대로 써서 보유 종목별 수익률 분석, 포트폴리오 구성 평가, 살펴볼 점을 포함한 주간 투자 리포트를 작성해주세요. 특정 종목을 사거나 팔라고 권하지 마십시오.`;
-    } else if (['health', 'career', 'learning'].includes(module_key)) {
+    } else if (module_key === 'career') {
+      systemPrompt = `${GROUND_RULES}\n\n${careerReport.SYSTEM}`;
+      ({ name, basis, contextData, promptContent } = await careerMonth(req.user.id, req.body));
+      check = (content) => {
+        const numbers = careerReport.unsupportedNumbers(content, promptContent);
+        return numbers.length > 0 && `글에 자료에서 찾지 못한 숫자가 있습니다. 맞는지 확인해 주세요: ${numbers.slice(0, 10).join(', ')}`;
+      };
+    } else if (['health', 'learning'].includes(module_key)) {
       const MODULES = {
         health:   { type: 'weekly',  days: 7,  label: '건강 주간 리포트', ask: '체중·운동·수면 추이 분석, 건강 개선 제언을 포함한 주간 건강 리포트를 작성해주세요. 진단은 하지 마십시오.' },
-        career:   { type: 'monthly', days: 30, label: '커리어 월간 리포트', ask: '목표 달성도, 스킬 성장, 다음 달 커리어 액션플랜을 포함한 월간 커리어 리포트를 작성해주세요.' },
         learning: { type: 'weekly',  days: 7,  label: '학습 주간 리포트', ask: '학습량 분석, 목표 달성률, 효율 개선 팁을 포함한 주간 학습 리포트를 작성해주세요.' },
       };
       const { type, ...options } = MODULES[module_key];
@@ -562,7 +572,8 @@ ${holdings.map((h) => `${h.name} | ${h.type} | ${won(h.cost)} | ${won(h.value)} 
 
     const version = await countSameBasis(req.user.id, module_key, basis.key) + 1;
     const title = reportTitle(name, { provisional: basis.provisional, version });
-    const metadata = { ...contextData, basis: { ...basis, version, sources } };
+    const notes = [...basis.notes, check(content)].filter(Boolean);
+    const metadata = { ...contextData, basis: { ...basis, notes, version, sources } };
 
     const { data: report, error: saveError } = await supabase
       .from('ai_reports')
@@ -580,6 +591,43 @@ ${holdings.map((h) => `${h.name} | ${h.type} | ${won(h.cost)} | ${won(h.value)} 
   }
 });
 
+/** 커리어의 한 달 리포트. 숫자는 기록에서 계산해 metadata.facts에 두고, 업무 기록 원본은 리포트에 복사하지 않는다 */
+async function careerMonth(userId, { year, month }) {
+  const today = kstDate();
+  const all = (table, columns) => readAll(() => supabase.from(table).select(columns).eq('user_id', userId));
+  const records = (key) => readAll(() => supabase.from('user_module_records').select('id, record_type, data, recorded_at').eq('user_id', userId).eq('module_key', key));
+  const logs = await records('career');
+  const chosen = careerReport.reportMonth({ year, month }, logs, today);
+  if (!chosen) throw cannotReport('리포트를 만들 달을 확인해 주세요. 앞날의 리포트는 만들 수 없습니다.');
+  const { from, to } = monthRange(chosen.year, chosen.month);
+  const label = `${chosen.year}년 ${chosen.month}월`;
+  if (!logs.some((l) => l.recorded_at >= from && l.recorded_at <= to)) throw cannotReport(`${label} 업무 기록이 없어 리포트를 만들지 않았습니다. 기록을 먼저 남겨 주세요.`);
+
+  const [learning, goals, skills, projects, employments, credentials, jobs] = await Promise.all([
+    records('learning'), all('career_goals', 'id, title, due_month, status, area, subject, study_hours'),
+    mustRead(supabase.from('career_skills').select('area, level, target').eq('user_id', userId)),
+    all('career_projects', 'id, name, public_name, role, scope, overview, duties, outcomes, techs, own_techs, decisions, problems'),
+    all('career_employments', 'id, company'), all('career_credentials', 'id, kind, name'),
+    all('recruit_jobs', 'id, company, title, url, mark, deadline, closed_at, judgement'),
+  ]);
+  const gap = careerGap({ jobs, skills, projects, credentials, logs, study: studyBySubject(learning), today });
+  const facts = careerReport.monthFacts({ ...chosen, logs, learning, goals, skills, projects, gap });
+  const provisional = isProvisional(to, today);
+  const basis = {
+    key: from.slice(0, 7), from, to, provisional,
+    notes: [
+      `${label} 업무 기록 ${facts.logs}건과 학습 기록으로 만들었습니다.`,
+      provisional && `${label}이 아직 끝나지 않아 잠정입니다.`,
+      `목표·역량 수준·공고 비교는 만든 날(${today})의 값입니다.`,
+      facts.logs > careerReport.MAX_LOGS && `업무 기록이 많아 글에는 최근 ${careerReport.MAX_LOGS}건만 썼습니다.`,
+    ].filter(Boolean),
+  };
+  return {
+    name: `${label} 커리어 월간 리포트`, basis, contextData: { period: basis.key, facts },
+    promptContent: `${basisText(basis)}${careerReport.buildReportPrompt({ ...chosen, facts, logs, projects, employments }, isSafe)}`,
+  };
+}
+
 /** 최근 days일의 기록으로 만드는 리포트. 그 기간에 기록이 없으면 만들지 않는다. 그 전 기록 10건은 비교용으로만 준다 */
 async function recentReport({ userId, table, columns, moduleKey, days, label, ask }) {
   const { from, to } = recentRange(kstDate(), days);
@@ -592,8 +640,7 @@ async function recentReport({ userId, table, columns, moduleKey, days, label, as
   const earlier = await mustRead(mine().lt('recorded_at', from).order('recorded_at', { ascending: false }).limit(10));
 
   const basis = { key: `${from}~${to}`, from, to, provisional: false, notes: [`최근 ${days}일 기록 ${records.length}건으로 만들었습니다.`] };
-  // 커리어 기록에 적은 연봉은 AI에 보내지 않는다 (forReport)
-  const text = (rows) => JSON.stringify(rows.map(({ id: _id, ...row }) => (moduleKey === 'career' ? { ...row, data: forReport(row.data) } : row)), null, 2);
+  const text = (rows) => JSON.stringify(rows.map(({ id: _id, ...row }) => row), null, 2);
   return {
     name: `${label} (${from} ~ ${to})`, basis, contextData: { records },
     promptContent: `${basisText(basis)}[이 기간의 기록]\n${text(records)}\n\n[그 전 기록 — 비교할 때만 쓰고 이 기간의 일로 쓰지 마십시오]\n${earlier.length ? text(earlier) : '(없음)'}\n\n${ask}`,

@@ -128,4 +128,4 @@ function studyBySubject(records) {
   return out.sort((a, b) => b.last.localeCompare(a.last));
 }
 
-module.exports = { AREAS, AREA_KEYS, areaOf, LEVELS, SCHEMA, SYSTEM, buildPrompt, cleanSkills, studyBySubject };
+module.exports = { AREAS, AREA_KEYS, areaOf, LEVELS, SCHEMA, SYSTEM, buildPrompt, cleanSkills, numbersIn, sameSubject, studyBySubject };
