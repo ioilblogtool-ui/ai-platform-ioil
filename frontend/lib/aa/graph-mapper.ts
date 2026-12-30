@@ -13,6 +13,7 @@ import { detailLines, nodeSize, type DetailLevel } from './detail-level.ts';
 import { labelSize, placeLabels, textWidth, type LabelSpot, type Rect } from './diagram-geometry.ts';
 import { cachedRoutes, pointOnPath, type Point } from './edge-routes.ts';
 import { isOpsRelationType, OPS_RELATION_LABEL, relationLayer, type RelationLayer } from './ops-relations.ts';
+import { containerKind } from '../../components/aa/studio/palette-meta.ts';
 import { isPurpose, purposeReader, type LineKey } from './relation-purpose.ts';
 
 export type ComponentNodeData = {
@@ -52,6 +53,7 @@ export type AaNoteFlowNode = Node<NoteNodeData, 'note'>;
 export type AaContainerFlowNode = Node<ContainerNodeData, 'container'>;
 export type AaFlowNode = AaComponentFlowNode | AaGroupFlowNode | AaNoteFlowNode | AaContainerFlowNode;
 
+const TITLE_ROW = 28;   // 상자 제목줄 높이
 /** 크기를 가진 노드 = 부모가 될 수 있는 노드 (group, 컨테이너 컴포넌트) */
 const isBox = (n: ViewNode) => n.kind === 'group' || (n.kind === 'component' && n.width !== undefined && n.height !== undefined);
 
@@ -160,6 +162,7 @@ export function toFlow(
   const nodes: AaFlowNode[] = [];
   const boxes = new Map<string, Rect>();   // 글자 자리를 잡는 데 쓰는 절대 좌표
   const solid = new Set<string>();
+  const titles: Rect[] = [];               // 상자 제목줄의 글자. 관계 이름이 가리지 않게 한다
   for (const n of sortParentsFirst(view.nodes)) {
     const base = {
       id: n.id,
@@ -179,7 +182,13 @@ export function toFlow(
       const dim = highlight && !highlight.componentIds.has(c.id) ? { dimmed: true } : highlight?.levels?.has(c.id) ? { impact: highlight.levels.get(c.id) } : {};
       const data = { componentId: c.id, name: c.name, type: c.type, technology: c.technology, ...brief, ...(specs.length ? { specs } : {}), ...(warnings.has(n.id) ? { warning: warnings.get(n.id) } : {}), ...(shared > 1 ? { sharedViews: shared } : {}), ...(innerCount.has(c.id) ? { innerCount: innerCount.get(c.id) } : {}), ...(detail && !inner.has(c.id) ? { outside: true } : {}), ...(isAiSuggested(c) ? { aiSuggested: true } : {}), ...(unsure(c.basis) ? { basis: c.basis } : {}), ...dim };
       if (isBox(n)) {
+        const { x, y } = box;
         const trust = typeof c.properties?.trust === 'string' ? (c.properties.trust as string) : undefined;
+        const kind = level === 'overview' ? '' : containerKind({ type: c.type, trust, technology: c.technology, tier: [c.properties?.tier, c.properties?.purpose].find((v): v is string => typeof v === 'string') });
+        const total = totals.get(n.id) ?? '', own = textWidth(`${c.name}${kind}`, 12) + 44, side = textWidth(total, 12) + 20;
+        titles.push({ x, y, w: Math.min(box.w, own), h: TITLE_ROW });
+        // 합계는 자리가 있으면 제목줄 오른쪽, 없으면 상자 아래쪽에 놓인다 (ContainerNode와 같은 기준)
+        if (total) titles.push(textWidth(`${c.name}${kind}${total}`, 12) + 70 <= box.w ? { x: x + box.w - side, y, w: side, h: TITLE_ROW } : { x, y: y + box.h - TITLE_ROW, w: Math.min(box.w, side), h: TITLE_ROW });
         nodes.push({
           ...base, type: 'container', data: { ...data, ...(trust ? { trust } : {}), tier: [c.properties?.tier, c.properties?.purpose].find((v): v is string => typeof v === 'string'), ...(totals.has(n.id) ? { summary: totals.get(n.id) } : {}) },
           width: n.width, height: n.height,
@@ -189,7 +198,9 @@ export function toFlow(
         nodes.push({ ...base, type: 'component', zIndex: LAYER_Z.node, data });
       }
     } else if (n.kind === 'group') {
-      boxes.set(n.id, { ...absoluteOf(view, n), w: n.width ?? 0, h: n.height ?? 0 });
+      const box = { ...absoluteOf(view, n), w: n.width ?? 0, h: n.height ?? 0 };
+      boxes.set(n.id, box);
+      titles.push({ x: box.x, y: box.y, w: Math.min(box.w, textWidth(n.label ?? '', 12) + 24), h: TITLE_ROW });
       nodes.push({
         ...base, type: 'group', data: { label: n.label ?? '' },
         width: n.width, height: n.height,
@@ -230,7 +241,7 @@ export function toFlow(
     const a = boxes.get(e.source)!, b = boxes.get(e.target)!;
     const path = paths.get(e.id);
     return { id: e.id, from: { x: a.x + a.w, y: a.y + a.h / 2 }, to: { x: b.x, y: b.y + b.h / 2 }, ...labelSize(e.data!.text!, besideWidth(e.data!.mark)), ...(path ? { at: (t: number) => pointOnPath(path, t) } : {}) };
-  }), [...solid].map((id) => boxes.get(id)!));
+  }), [...[...solid].map((id) => boxes.get(id)!), ...titles]);
   for (const e of edges) if (spots.has(e.id)) e.data!.spot = spots.get(e.id);
 
   return { nodes, edges };

@@ -107,7 +107,7 @@ describe('기본값', () => {
   it('적힌 기술로 AWS 서비스를 고르고, 모르면 비워 둔다', () => {
     assert.deepEqual([pick('cache', 'eks', {}, 'Redis')[1], pick('queue', 'eks', { engine: 'sqs' })[1], pick('data.broker', 'eks', {}, 'RabbitMQ')[1]], ['Amazon ElastiCache', 'Amazon SQS', 'Amazon MQ']);
     assert.deepEqual(pick('queue', 'eks'), ['service', '서비스 이름을 직접 적으세요']);
-    assert.deepEqual([pick('ai.vector_db', 'eks', {}, 'pgvector')[0], pick('ai.vector_db', 'eks', {}, 'Qdrant')[0], pick('storage', 'eks', { kind: 'file' })[0], pick('worker', 'eks', {}, 'AWS Lambda')[0]], ['rds', 'workload', 'efs', 'service']);
+    assert.deepEqual([pick('ai.vector_db', 'eks', {}, 'pgvector')[0], pick('ai.vector_db', 'eks', {}, 'Qdrant')[0], pick('storage', 'eks', { kind: 'file' })[0], pick('worker', 'eks', {}, 'AWS Lambda')[0]], ['rds', 'statefulset', 'efs', 'service']);
     assert.deepEqual([pick('gateway', 'eks')[0], pick('gateway', 'eks', {}, 'Kong')[0]], ['alb', 'workload']);
   });
   it('배포하지 않는 것은 빼고 이유를 남긴다', () => {

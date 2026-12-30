@@ -1,7 +1,7 @@
 // 배치안 비교: 대안마다 같은 항목을 설계에서 계산한다. 여기 값은 결정 기록에 글자로 저장되어, 설계를 고쳐도 판단 당시 그대로 남는다.
 // 전환 난이도·운영비·장단점은 설계로 알 수 없어 사람이 적는다.
 import type { ArchitectureModel, DecisionFact, DecisionOption, TypeRegistry, View } from './architecture-types';
-import { isVirtualHost, machineOf } from './aws-capacity.ts';
+import { isVirtualHost, K8S_REPLICATED, machineLabel, machineOf } from './aws-capacity.ts';
 import { designChecks, type CheckItem } from './design-check.ts';
 import { layerCoverage, type RunLayer } from './layer-links.ts';
 import { eksPlacements, isOpsDesignView } from './model-ops.ts';
@@ -14,10 +14,10 @@ const ALL_LAYERS: readonly RunLayer[] = ['deployment', 'aws', 'kubernetes'];
 // 서버를 직접 관리하지 않는 것
 const MANAGED = new Set(['dep.platform', 'dep.managed_db', 'dep.managed_auth', 'aws.rds', 'aws.s3', 'aws.efs', 'aws.eks', 'aws.alb', 'aws.ecr', 'aws.kms', 'aws.backup', 'aws.service']);
 
-/** 비교할 수 있는 배치안. 운영 설계만 그린 것은 뺀다 */
+/** 비교할 수 있는 배치안. EKS에 이어진 K8s View는 그 AWS 안에 들어간다. 운영 설계만 그린 것은 뺀다 */
 export function comparablePlans(model: ArchitectureModel, layers: readonly RunLayer[] = ALL_LAYERS): { viewId: string; kind: string; name: string }[] {
-  return model.views.filter((v) => (v.kind === 'deployment' || v.kind === 'aws') && layers.includes(v.kind) && !isOpsDesignView(model, v))
-    .map((v) => ({ viewId: v.id, kind: v.kind === 'aws' ? 'AWS' : 'Deployment', name: v.variant ?? v.name }));
+  return model.views.filter((v) => (v.kind === 'deployment' || v.kind === 'aws' || (v.kind === 'kubernetes' && !v.clusterRef)) && layers.includes(v.kind) && !isOpsDesignView(model, v))
+    .map((v) => ({ viewId: v.id, kind: v.kind === 'aws' ? 'AWS' : v.kind === 'kubernetes' ? 'K8s' : 'Deployment', name: v.variant ?? v.name }));
 }
 
 /** 처음 보여 줄 두 안: 지금 보던 것과, 같은 종류를 먼저 */
@@ -65,10 +65,12 @@ export function planFacts(model: ArchitectureModel, viewId: string, { registry =
   const count = new Map<string, { n: number; blank: number }>();
   const shared = new Set(views.flatMap((v) => v.nodes.filter((n) => isVirtualHost(model, v, n)).map((n) => n.componentId)));
   let cpu = 0, memoryGb = 0, unknown = 0, known = 0, blank = 0, blankSpec = false;
+  const grouped = components.some((c) => c.type === 'aws.nodegroup');
   for (const c of components) {
     const m = machineOf(c);
-    if (!m) continue;
-    const label = c.type === 'dep.vm' ? 'VM' : c.type === 'aws.ec2' ? 'EC2' : c.type === 'dep.host' ? '물리 서버' : '워커 노드';
+    // AWS 구성도에 워커 노드를 그렸으면 K8s View의 노드는 같은 것을 다시 그린 것이다
+    if (!m || (grouped && c.type === 'k8s.node')) continue;
+    const label = machineLabel(c);
     const sum = count.get(label) ?? { n: 0, blank: 0 };
     if (m.counted) sum.n += m.count; else sum.blank++;
     count.set(label, sum);
@@ -78,7 +80,7 @@ export function planFacts(model: ArchitectureModel, viewId: string, { registry =
     else { known += m.count; cpu += m.cpu * m.count; memoryGb += m.memoryGb * m.count; }
   }
   // 배치안에 그리지 않았을 뿐 서버가 필요 없다는 뜻은 아니다
-  const pods = components.reduce((sum, c) => sum + (c.type === 'k8s.deployment' && typeof c.properties?.replicas === 'number' ? c.properties.replicas : 0), 0);
+  const pods = components.reduce((sum, c) => sum + (K8S_REPLICATED.has(c.type) && typeof c.properties?.replicas === 'number' ? c.properties.replicas : 0), 0);
   const servers = [...[...count].map(([label, { n, blank: empty }]) => (n ? `${label} ${n}대${empty ? ` (대수를 적지 않은 ${empty}개 제외)` : ''}` : empty ? `${label} 대수 적지 않음` : `${label} 0대`)), pods && `Pod ${pods}개`, !count.size && '그린 서버 없음'].filter(Boolean).join(' · ');
   const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 

@@ -32,9 +32,11 @@ export type FailureImpact = {
 };
 
 /** 요청을 뒤로 나눠 보내는 것. 멈추면 뒤쪽에 요청이 닿지 않고, 뒤쪽 하나가 멈추면 나머지로 보낸다 */
-const ROUTERS = new Set(['dep.lb', 'aws.alb', 'k8s.service', 'k8s.ingress']);
+const ROUTERS = new Set(['dep.lb', 'aws.alb', 'k8s.service', 'k8s.ingress', 'k8s.gateway']);
 /** 지나가는 길. 멈추면 뒤쪽에 닿지 않는 것은 같지만, 뒤쪽이 멈춰도 다른 곳으로 돌려보내지 않는다 */
-const PATHS = new Set(['dep.firewall', 'dep.line']);
+const PATHS = new Set(['dep.firewall', 'dep.line', 'k8s.egress']);
+/** 설정·정책·저장 공간·노드. 선이 이어져 있어도 요청을 보내는 쪽이 아니라 앞으로 번지지 않는다 */
+const NOT_CALLERS = new Set(['k8s.hpa', 'k8s.pdb', 'k8s.networkpolicy', 'k8s.config', 'k8s.pvc', 'k8s.node']);
 const isRoute = (type: string) => ROUTERS.has(type) || PATHS.has(type);
 /** 받은 메시지를 넘겨주는 것. 멈추면 받는 쪽에 새 메시지가 오지 않는다 */
 const FEEDS = new Set(['queue', 'data.broker', 'data.cdc']);
@@ -136,6 +138,9 @@ export function failureImpact(model: ArchitectureModel, { viewId, nodeId }: Impa
     }
     const types = new Set([...downIds].map((id) => model.components[id]?.type));
     if (types.has('aws.nodegroup') && !types.has('aws.eks')) notes.push('K8s 워크로드가 어느 워커 노드에서 도는지는 그림에 없어 계산에 넣지 않았습니다.');
+    if (origin.type === 'k8s.node') notes.push(origin.properties?.role === 'control-plane'
+      ? '컨트롤 플레인이 멈춰도 이미 도는 Pod는 계속 답합니다. 새로 띄우거나 옮기지 못합니다.'
+      : '어느 Pod가 이 노드에서 도는지는 그림에 없어 계산에 넣지 않았습니다.');
     const count = origin.properties?.count ?? origin.properties?.instances ?? origin.properties?.replicas;
     if (typeof count === 'number' && count > 1) notes.push(`${count}${origin.type === 'dep.line' ? '회선이' : '대가'} 모두 멈춘 경우입니다.`);
     if (origin.type === 'aws.rds' && origin.properties?.multiAz === true) notes.push('Multi-AZ 전환까지 실패해 DB를 쓸 수 없는 경우입니다.');
@@ -155,7 +160,7 @@ export function failureImpact(model: ArchitectureModel, { viewId, nodeId }: Impa
 
     for (const r of incoming.get(id) ?? []) {
       const from = model.components[r.from];
-      if (from.type === 'k8s.hpa') continue;   // 대수를 조절할 뿐 요청을 보내지 않는다
+      if (NOT_CALLERS.has(from.type)) continue;
       relationIds.add(r.id);
       if (ROUTERS.has(from.type)) {
         const others = (outgoing.get(r.from) ?? []).filter((o) => o.to !== id && !['down', 'blocked', 'maybe'].includes(hits.get(o.to)?.level ?? ''));

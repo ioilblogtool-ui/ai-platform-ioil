@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "categories": [
     { "key": "application", "label": "Application" },
     { "key": "ai", "label": "AI" },
@@ -387,7 +387,10 @@
           "integer": true,
           "min": 1,
           "max": 65535
-        }
+        },
+        { "key": "maxSurge", "label": "배포 중 더 띄우는 수 (maxSurge)", "type": "string", "placeholder": "25%" },
+        { "key": "maxUnavailable", "label": "배포 중 빠져도 되는 수 (maxUnavailable)", "type": "string", "placeholder": "0" },
+        { "key": "terminationGraceSeconds", "label": "종료 대기 시간(초)", "type": "number", "integer": true, "min": 0 }
       ]
     },
     "k8s.service": {
@@ -453,6 +456,123 @@
           "label": "className",
           "type": "string"
         }
+      ]
+    },
+    "k8s.statefulset": {
+      "label": "StatefulSet", "category": "kubernetes", "layer": "kubernetes", "icon": "⬡", "iconName": "database", "nodeKind": "component", "views": ["kubernetes"],
+      "realizes": true, "aliases": ["stateful", "sts", "db", "스테이트풀셋"],
+      "properties": [
+        { "key": "replicas", "label": "복제 수", "type": "number", "integer": true, "min": 0 },
+        { "key": "image", "label": "이미지", "type": "string", "placeholder": "registry.example/app:1.0" },
+        { "key": "cpuRequest", "label": "CPU 요청", "type": "string", "placeholder": "500m" },
+        { "key": "memoryRequest", "label": "메모리 요청", "type": "string", "placeholder": "1Gi" },
+        { "key": "cpuLimit", "label": "CPU 한도", "type": "string", "placeholder": "1000m" },
+        { "key": "memoryLimit", "label": "메모리 한도", "type": "string", "placeholder": "2Gi" },
+        { "key": "volumeSize", "label": "Pod마다 볼륨 크기", "type": "string", "placeholder": "100Gi" },
+        { "key": "storageClass", "label": "스토리지 클래스", "type": "string" },
+        { "key": "terminationGraceSeconds", "label": "종료 대기 시간(초)", "type": "number", "integer": true, "min": 0 }
+      ]
+    },
+    "k8s.cronjob": {
+      "label": "CronJob", "category": "kubernetes", "layer": "kubernetes", "icon": "⬡", "iconName": "clock", "nodeKind": "component", "views": ["kubernetes"],
+      "realizes": true, "aliases": ["cron", "batch", "schedule", "배치", "정기 작업"],
+      "properties": [
+        { "key": "schedule", "label": "일정", "type": "string", "placeholder": "0 2 * * *" },
+        { "key": "timeZone", "label": "시간대", "type": "string", "placeholder": "Asia/Seoul" },
+        { "key": "concurrency", "label": "겹쳐 실행", "type": "enum", "options": ["Allow", "Forbid", "Replace"] },
+        { "key": "parallelism", "label": "동시에 도는 Pod 수", "type": "number", "integer": true, "min": 0 },
+        { "key": "backoffLimit", "label": "재시도 횟수", "type": "number", "integer": true, "min": 0 },
+        { "key": "deadlineSeconds", "label": "실행 한도(초)", "type": "number", "integer": true, "min": 1 },
+        { "key": "image", "label": "이미지", "type": "string", "placeholder": "registry.example/app:1.0" },
+        { "key": "cpuRequest", "label": "CPU 요청", "type": "string", "placeholder": "500m" },
+        { "key": "memoryRequest", "label": "메모리 요청", "type": "string", "placeholder": "1Gi" },
+        { "key": "cpuLimit", "label": "CPU 한도", "type": "string", "placeholder": "1000m" },
+        { "key": "memoryLimit", "label": "메모리 한도", "type": "string", "placeholder": "2Gi" }
+      ]
+    },
+    "k8s.job": {
+      "label": "Job", "category": "kubernetes", "layer": "kubernetes", "icon": "⬡", "iconName": "worker", "nodeKind": "component", "views": ["kubernetes"],
+      "realizes": true, "aliases": ["batch", "once", "일회성 작업", "배치"],
+      "properties": [
+        { "key": "parallelism", "label": "동시에 도는 Pod 수", "type": "number", "integer": true, "min": 0 },
+        { "key": "backoffLimit", "label": "재시도 횟수", "type": "number", "integer": true, "min": 0 },
+        { "key": "deadlineSeconds", "label": "실행 한도(초)", "type": "number", "integer": true, "min": 1 },
+        { "key": "image", "label": "이미지", "type": "string", "placeholder": "registry.example/app:1.0" },
+        { "key": "cpuRequest", "label": "CPU 요청", "type": "string", "placeholder": "500m" },
+        { "key": "memoryRequest", "label": "메모리 요청", "type": "string", "placeholder": "1Gi" },
+        { "key": "cpuLimit", "label": "CPU 한도", "type": "string", "placeholder": "1000m" },
+        { "key": "memoryLimit", "label": "메모리 한도", "type": "string", "placeholder": "2Gi" }
+      ]
+    },
+    "k8s.daemonset": {
+      "label": "DaemonSet", "category": "kubernetes", "layer": "kubernetes", "icon": "⬡", "iconName": "layers", "nodeKind": "component", "views": ["kubernetes"],
+      "realizes": true, "aliases": ["agent", "node agent", "데몬셋"],
+      "properties": [
+        { "key": "image", "label": "이미지", "type": "string", "placeholder": "registry.example/app:1.0" },
+        { "key": "cpuRequest", "label": "CPU 요청", "type": "string", "placeholder": "500m" },
+        { "key": "memoryRequest", "label": "메모리 요청", "type": "string", "placeholder": "1Gi" },
+        { "key": "cpuLimit", "label": "CPU 한도", "type": "string", "placeholder": "1000m" },
+        { "key": "memoryLimit", "label": "메모리 한도", "type": "string", "placeholder": "2Gi" }
+      ]
+    },
+    "k8s.gateway": {
+      "label": "Gateway (Gateway API)", "category": "kubernetes", "layer": "kubernetes", "icon": "⬡", "iconName": "network", "nodeKind": "component", "views": ["kubernetes"],
+      "aliases": ["gateway api", "httproute", "게이트웨이", "진입점"],
+      "properties": [
+        { "key": "className", "label": "클래스", "type": "string", "placeholder": "istio" },
+        { "key": "listeners", "label": "리스너", "type": "string", "placeholder": "HTTPS 443" },
+        { "key": "host", "label": "도메인", "type": "string", "placeholder": "app.example" }
+      ]
+    },
+    "k8s.egress": {
+      "label": "Egress", "category": "kubernetes", "layer": "kubernetes", "icon": "⬡", "iconName": "external", "nodeKind": "component", "views": ["kubernetes"],
+      "aliases": ["nat", "proxy", "outbound", "고정 IP", "나가는 길"],
+      "properties": [
+        { "key": "fixedIp", "label": "고정 IP로 나감", "type": "boolean" },
+        { "key": "proxy", "label": "프록시·게이트웨이", "type": "string", "placeholder": "Istio Egress Gateway" }
+      ]
+    },
+    "k8s.networkpolicy": {
+      "label": "NetworkPolicy", "category": "kubernetes", "layer": "kubernetes", "icon": "⬡", "iconName": "shield", "nodeKind": "component", "views": ["kubernetes"],
+      "aliases": ["network policy", "통신 제한", "네트워크 정책"],
+      "properties": [
+        { "key": "direction", "label": "방향", "type": "enum", "options": ["ingress", "egress", "both"] },
+        { "key": "summary", "label": "허용하는 것", "type": "string", "placeholder": "DB 방향만 허용" }
+      ]
+    },
+    "k8s.pvc": {
+      "label": "PVC (볼륨)", "category": "kubernetes", "layer": "kubernetes", "icon": "⬡", "iconName": "storage", "nodeKind": "component", "views": ["kubernetes"],
+      "realizes": true, "aliases": ["volume", "persistent volume", "pv", "볼륨"],
+      "properties": [
+        { "key": "capacity", "label": "용량", "type": "string", "placeholder": "100Gi" },
+        { "key": "accessMode", "label": "접근 방식", "type": "enum", "options": ["ReadWriteOnce", "ReadWriteOncePod", "ReadOnlyMany", "ReadWriteMany"] },
+        { "key": "storageClass", "label": "스토리지 클래스", "type": "string" }
+      ]
+    },
+    "k8s.config": {
+      "label": "ConfigMap·Secret", "category": "kubernetes", "layer": "kubernetes", "icon": "⬡", "iconName": "settings", "nodeKind": "component", "views": ["kubernetes"],
+      "aliases": ["configmap", "secret", "설정", "비밀값"],
+      "properties": [
+        { "key": "kind", "label": "종류", "type": "enum", "options": ["ConfigMap", "Secret"] }
+      ]
+    },
+    "k8s.pdb": {
+      "label": "PDB", "category": "kubernetes", "layer": "kubernetes", "icon": "⬡", "iconName": "scale", "nodeKind": "component", "views": ["kubernetes"],
+      "aliases": ["pod disruption budget", "중단 예산"],
+      "properties": [
+        { "key": "minAvailable", "label": "최소 유지", "type": "string", "placeholder": "3" },
+        { "key": "maxUnavailable", "label": "최대 중단", "type": "string", "placeholder": "1" }
+      ]
+    },
+    "k8s.node": {
+      "label": "Node", "category": "kubernetes", "layer": "kubernetes", "icon": "⬡", "iconName": "server", "nodeKind": "component", "views": ["kubernetes"],
+      "aliases": ["worker node", "control plane", "노드", "워커", "컨트롤 플레인"],
+      "properties": [
+        { "key": "role", "label": "역할", "type": "enum", "options": ["control-plane", "worker", "all"] },
+        { "key": "count", "label": "대수", "type": "number", "integer": true, "min": 0 },
+        { "key": "cpu", "label": "대당 vCPU", "type": "number", "min": 0 },
+        { "key": "memoryGb", "label": "대당 메모리 GiB", "type": "number", "min": 0 },
+        { "key": "os", "label": "OS", "type": "string", "placeholder": "RHEL 9" }
       ]
     },
     "k8s.hpa": {

@@ -1,7 +1,7 @@
 // AS-IS/TO-BE 대응표: 두 실행 구성을 Logical 컴포넌트를 기준으로 짝짓는다. 적힌 값에서만 계산하고 저장하지 않는다.
 // 한쪽 값이 비어 있으면 바뀌었다고 하지 않고 '적지 않음'으로 남긴다. TO-BE에 없는 것도 없앤다는 뜻으로 단정하지 않는다.
 import type { ArchitectureModel, Component, TypeRegistry, View } from './architecture-types';
-import { DB_ROLE_LABEL, machineOf, REPLICATION_LABEL, STORAGE_LABEL } from './aws-capacity.ts';
+import { DB_ROLE_LABEL, K8S_REPLICATED, K8S_WORKLOADS, machineOf, REPLICATION_LABEL, scheduleLine, STORAGE_LABEL } from './aws-capacity.ts';
 import { factRows, planFacts } from './compare-plans.ts';
 import { layerCoverage, type RunLayer, type RunPlan } from './layer-links.ts';
 import { realizesTargets } from './model-ops.ts';
@@ -95,7 +95,7 @@ function sideOf(spots: Spot[], label: (type: string) => string): TransitionSide 
     const inside = host?.component && host.component !== s.component ? MACHINE[host.component.type] : s.component.type === 'dep.process' ? s.ancestors.findLast((a) => a.component?.type === 'dep.platform') && '플랫폼' : '';
     return inside ? `${inside}의 ${label(s.component.type)}` : label(s.component.type);
   });
-  const runs = spots.map(({ component: { type, properties: p = {} } }) => (type === 'k8s.deployment' ? p.replicas : type === 'dep.process' || type === 'dep.database' ? p.instances : undefined));
+  const runs = spots.map(({ component: { type, properties: p = {} } }) => (K8S_REPLICATED.has(type) ? p.replicas : type === 'dep.process' || type === 'dep.database' ? p.instances : undefined));
   const sizes = [...machines.values()].map((c) => ({ label: MACHINE[c.type], ...machineOf(c)! }));
   const counted = sizes.length ? sizes.every((m) => m.counted) : null;
   const servers = !counted ? [] : joined(sizes.map((m) => m.label)).split(', ').filter(Boolean).map((name) => `${name} ${sizes.filter((m) => m.label === name).reduce((n, m) => n + m.count, 0)}대`);
@@ -103,8 +103,9 @@ function sideOf(spots: Spot[], label: (type: string) => string): TransitionSide 
   // 대수를 모르면 합계 대신 적힌 대당 사양만 보인다
   const each = sizes.map((m) => [m.cpu !== null && `${round(m.cpu)} vCPU`, m.memoryGb !== null && `${round(m.memoryGb)} GiB`].filter(Boolean).join(' · ')).filter(Boolean);
   const own = spots.map(({ component: { type, properties: p = {} } }) => {
-    if (type === 'k8s.deployment') { const each = [text(p.cpuRequest), text(p.memoryRequest)].filter(Boolean).join(' · '); return each && `Pod당 ${each}`; }
+    if (K8S_WORKLOADS.has(type)) { const each = [text(p.cpuRequest), text(p.memoryRequest)].filter(Boolean).join(' · '); return [scheduleLine(p), each && `Pod당 ${each}`, text(p.volumeSize) && `볼륨 ${text(p.volumeSize)}`].filter(Boolean).join(' · '); }
     if (type === 'dep.database') return [DB_ROLE_LABEL[text(p.role)], REPLICATION_LABEL[text(p.replication)]].filter(Boolean).join(' · ');
+    if (type === 'k8s.pvc') return text(p.capacity);
     if (type === 'dep.storage') return [STORAGE_LABEL[text(p.kind)], text(p.capacity)].filter(Boolean).join(' · ');
     return [text(p.instanceClass) || text(p.plan), p.multiAz === true && 'Multi-AZ'].filter(Boolean).join(' · ');
   });

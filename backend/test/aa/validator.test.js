@@ -94,13 +94,18 @@ describe('V6: 타입 레지스트리 검증', () => {
   const { REGISTRY } = require('../../lib/aa/architecture-validator');
   const v6 = (m) => validateModel(m).errors.filter((e) => e.rule === 'V6');
 
-  it('레지스트리는 Logical 20 + Deployment 13 + K8s 5 + AWS 21 + Ops 8 = 67개 타입이고 group·note만 컴포넌트가 아니다 (v9)', () => {
-    assert.equal(Object.keys(REGISTRY.types).length, 67);
-    assert.equal(REGISTRY.version, 9);
+  it('레지스트리는 Logical 20 + Deployment 13 + K8s 16 + AWS 21 + Ops 8 = 78개 타입이고 group·note만 컴포넌트가 아니다 (v10)', () => {
+    assert.equal(Object.keys(REGISTRY.types).length, 78);
+    assert.equal(REGISTRY.version, 10);
     const dep = Object.entries(REGISTRY.types).filter(([k]) => k.startsWith('dep.'));
     assert.deepEqual(dep.filter(([, d]) => d.container).map(([k]) => k).sort(), ['dep.environment', 'dep.host', 'dep.platform', 'dep.vm', 'dep.zone']);
     assert.deepEqual(dep.filter(([, d]) => d.realizes).map(([k]) => k).sort(), ['dep.database', 'dep.managed_auth', 'dep.managed_db', 'dep.process', 'dep.storage']);
     assert.ok(dep.every(([, d]) => d.layer === 'deployment' && d.views.length === 1 && d.views[0] === 'deployment'));
+    const k8s = Object.entries(REGISTRY.types).filter(([k]) => k.startsWith('k8s.'));
+    assert.deepEqual(k8s.filter(([, d]) => d.realizes).map(([k]) => k).sort(), ['k8s.cronjob', 'k8s.daemonset', 'k8s.deployment', 'k8s.job', 'k8s.pvc', 'k8s.statefulset']);
+    assert.ok(k8s.every(([, d]) => d.layer === 'kubernetes' && d.views.length === 1 && d.views[0] === 'kubernetes'));
+    // Secret은 종류만 적는다. 값을 적을 칸을 만들지 않는다
+    assert.deepEqual(REGISTRY.types['k8s.config'].properties.map((p) => p.key), ['kind']);
     const nonComponent = Object.entries(REGISTRY.types).filter(([, d]) => d.nodeKind !== 'component').map(([k]) => k).sort();
     assert.deepEqual(nonComponent, ['group', 'note']);
     for (const d of Object.values(REGISTRY.types)) for (const pd of d.properties) assert.ok(REGISTRY.propertyTypes.includes(pd.type), pd.key);

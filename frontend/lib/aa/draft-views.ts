@@ -19,12 +19,14 @@ export const DRAFT_FORMS: { key: DraftForm; kind: DraftKind; label: string; vari
 export const draftForm = (key: DraftForm) => DRAFT_FORMS.find((f) => f.key === key)!;
 
 /** 실행 요소의 종류. skip이면 넣지 않는다 */
-export type DraftPlace = 'process' | 'database' | 'storage' | 'managed_db' | 'managed_auth' | 'workload' | 'alb' | 'ec2' | 'rds' | 's3' | 'efs' | 'service' | 'system' | 'skip';
+export type DraftPlace = 'process' | 'database' | 'storage' | 'managed_db' | 'managed_auth' | 'workload' | 'statefulset' | 'cronjob' | 'alb' | 'ec2' | 'rds' | 's3' | 'efs' | 'service' | 'system' | 'skip';
 const PLACES: Record<Exclude<DraftPlace, 'skip'>, { type: string; label: string }> = {
   process: { type: 'dep.process', label: 'Process' }, database: { type: 'dep.database', label: '직접 운영 DB' }, storage: { type: 'dep.storage', label: '스토리지 (NAS·SAN)' }, managed_db: { type: 'dep.managed_db', label: 'Managed DB' }, managed_auth: { type: 'dep.managed_auth', label: 'Managed Auth' },
-  workload: { type: 'k8s.deployment', label: 'K8s Deployment' }, alb: { type: 'aws.alb', label: 'ALB' }, ec2: { type: 'aws.ec2', label: 'EC2' }, rds: { type: 'aws.rds', label: 'RDS' },
+  workload: { type: 'k8s.deployment', label: 'K8s Deployment' }, statefulset: { type: 'k8s.statefulset', label: 'K8s StatefulSet' }, cronjob: { type: 'k8s.cronjob', label: 'K8s CronJob' }, alb: { type: 'aws.alb', label: 'ALB' }, ec2: { type: 'aws.ec2', label: 'EC2' }, rds: { type: 'aws.rds', label: 'RDS' },
   s3: { type: 'aws.s3', label: 'S3' }, efs: { type: 'aws.efs', label: 'EFS' }, service: { type: 'aws.service', label: '기타 AWS 서비스' }, system: { type: 'aws.system', label: '사내·외부 시스템' },
 };
+/** K8s View에 그리는 것 */
+const inPods = (place: DraftPlace) => place === 'workload' || place === 'statefulset' || place === 'cronjob';
 export const placeLabel = (place: DraftPlace) => (place === 'skip' ? '넣지 않음' : PLACES[place].label);
 
 export type DraftRow = { id: string; name: string; type: string; external: boolean; place: DraftPlace; choices: DraftPlace[]; note: string };
@@ -74,7 +76,7 @@ function suggest(c: Component, form: DraftForm): Suggestion {
     if (form === 'paas') return ['managed_db', c.type === 'database' ? '' : '관리형 서비스로 봅니다'];
     if (c.type === 'storage') return p.kind === 'file' || /\bn?fs\b|\befs\b/i.test(tech) ? ['efs', ''] : p.kind === 'block' ? ['service', '블록 저장소입니다. 서비스 이름을 적으세요'] : ['s3', p.kind || /s3|minio|blob/i.test(tech) ? '' : '종류가 없어 객체 저장소로 봅니다'];
     if (/postgres|pgvector|mysql|mariadb|oracle|sql ?server|aurora/i.test(tech)) return ['rds', ''];
-    if (c.type === 'ai.vector_db' && /qdrant|milvus|weaviate/i.test(tech)) return [run, '직접 띄우는 것으로 봅니다. 저장 공간을 정하세요'];
+    if (c.type === 'ai.vector_db' && /qdrant|milvus|weaviate/i.test(tech)) return [run === 'workload' ? 'statefulset' : run, '직접 띄우는 것으로 봅니다. 저장 공간을 정하세요'];
     if (/pinecone/i.test(tech)) return ['system', '바깥 서비스입니다'];
     if (c.type === 'database' && !tech) return ['rds', 'DB 종류가 없어 RDS로 봅니다'];
     const service = awsService(c);
@@ -86,17 +88,18 @@ function suggest(c: Component, form: DraftForm): Suggestion {
     const service = /^(aws|amazon) /i.test((c.technology ?? '').trim()) ? awsService(c) : null;
     if (service) return ['service', service.name];
   }
-  if (run === 'workload' && c.properties?.trigger === 'schedule') return [run, 'CronJob 타입이 없어 Deployment로 그립니다'];
+  if (run === 'workload' && c.properties?.trigger === 'schedule') return ['cronjob', '정해진 시각에 도는 작업입니다'];
   return [run, ''];
 }
 
+const podChoices = (c: Component): DraftPlace[] => (STORES.has(c.type) ? ['workload', 'statefulset'] : c.type === 'worker' ? ['workload', 'cronjob'] : ['workload']);
 function choicesFor(c: Component, form: DraftForm): DraftPlace[] {
   const kind = draftForm(form).kind;
-  if (kind === 'kubernetes') return c.type === 'external' ? ['skip'] : ['workload', 'skip'];
+  if (kind === 'kubernetes') return c.type === 'external' ? ['skip'] : [...podChoices(c), 'skip'];
   if (kind === 'deployment') return c.type === 'external' ? ['managed_auth', 'skip'] : STORES.has(c.type) ? [...(form === 'vm' && c.type === 'database' ? ['database' as const] : []), 'process', ...(form === 'vm' && c.type === 'storage' ? ['storage' as const] : []), 'managed_db', 'skip'] : ['process', 'skip'];
   if (c.type === 'external') return ['system', 'skip'];
   return [
-    ...(form === 'eks' ? ['workload' as const] : []), 'ec2',
+    ...(form === 'eks' ? podChoices(c) : []), 'ec2',
     ...(c.type === 'gateway' ? ['alb' as const] : []), ...(c.type === 'database' || c.type === 'ai.vector_db' ? ['rds' as const] : []),
     ...(c.type === 'storage' || c.type === 'client' ? ['s3' as const] : []), ...(c.type === 'storage' ? ['efs' as const] : []), 'service', 'system', 'skip',
   ];
@@ -135,6 +138,8 @@ function propertiesFor(c: Component, place: DraftPlace): Record<string, unknown>
   const engine = product && version && !product.includes(version) ? `${product} ${version}` : product;
   if (place === 'process') { put('runtime', text(p.runtime) || engine); put('port', p.port); put('instances', p.replicas); }
   if (place === 'workload') { put('replicas', p.replicas); put('containerPort', p.port); }
+  if (place === 'statefulset') put('replicas', p.replicas);
+  if (place === 'cronjob') put('schedule', p.schedule);
   if (place === 'ec2') put('count', p.replicas);
   if (place === 'managed_db') put('engine', engine);
   if (place === 'database') { put('engine', product); if (!product.includes(version)) put('version', version); put('port', p.port); }
@@ -178,7 +183,7 @@ export function buildDraft(model: ArchitectureModel, form: DraftForm, rows: Pick
     next = made.model; mainId = made.viewId;
   } else if (!draftTargets(next, form).some((v) => v.id === mainId)) return { error: '고른 배치안에는 초안을 넣을 수 없습니다.' };
   let podViewId: string | null = kind === 'kubernetes' ? mainId : null;
-  if (kind === 'aws' && chosen.some((x) => x.place === 'workload')) {
+  if (kind === 'aws' && chosen.some((x) => inPods(x.place))) {
     const limit = viewLimitError(next, 'kubernetes');
     if (limit) return { error: `${limit} 하나를 지우거나 EC2로 만드세요.` };
     const name = next.views.find((v) => v.id === mainId)!.variant ?? options.variant.trim();
@@ -227,7 +232,7 @@ export function buildDraft(model: ArchitectureModel, form: DraftForm, rows: Pick
 
   if (pods) {
     const space = pods.nodes.length ? undefined : box('namespace', () => put(pods, 'k8s.namespace', 'app'));
-    for (const { c, place: to } of chosen) if (to === 'workload') place(pods, c, to, space);
+    for (const { c, place: to } of chosen) if (inPods(to)) place(pods, c, to, space);
   }
 
   if (kind === 'aws') {
@@ -237,7 +242,7 @@ export function buildDraft(model: ArchitectureModel, form: DraftForm, rows: Pick
     const vpc = () => box('vpc', () => put(main, 'aws.vpc', 'VPC', {}, region()));
     const TIERS = { public: '공개 서브넷', 'private-app': '앱 서브넷', 'private-data': '데이터 서브넷' } as const;
     const wanted = [
-      ...(has('alb') && options.entry === 'internet-facing' ? ['public' as const] : []), ...(has('workload', 'ec2') ? ['private-app' as const] : []),
+      ...(has('alb') && options.entry === 'internet-facing' ? ['public' as const] : []), ...(has('workload', 'statefulset', 'cronjob', 'ec2') ? ['private-app' as const] : []),
       ...(has('rds') || chosen.some((x) => x.place === 'service' && inVpc(x.c)) ? ['private-data' as const] : []),
     ];
     // 쓰이는 서브넷은 두 영역에 똑같이 만든다
@@ -249,10 +254,10 @@ export function buildDraft(model: ArchitectureModel, form: DraftForm, rows: Pick
       const eks = put(main, 'aws.eks', 'EKS', {}, vpc());
       pods.clusterRef = eks.id;
       for (const z of ['a', 'c']) put(main, 'aws.nodegroup', `워커 노드 ${z.toUpperCase()}`, {}, boxes.get(`private-app-${z}`));
-      for (const x of chosen) if (x.place === 'workload') ends.get(main.id)!.set(x.c.id, [eks.id]);
+      for (const x of chosen) if (inPods(x.place)) ends.get(main.id)!.set(x.c.id, [eks.id]);
     }
     for (const { c, place: to } of chosen) {
-      if (to === 'workload') continue;
+      if (inPods(to)) continue;
       const parent = to === 'system' ? undefined : to === 'ec2' ? boxes.get('private-app-a') : to === 'rds' || (to === 'service' && inVpc(c)) ? boxes.get('private-data-a')
         : to === 'alb' || to === 'efs' ? vpc() : region();
       place(main, c, to, parent, to === 'alb' && options.entry ? { scheme: options.entry } : {});
