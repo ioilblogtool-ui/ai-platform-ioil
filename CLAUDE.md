@@ -437,7 +437,7 @@ node scripts/dev-local.js   # 백엔드 4200 · 프론트 3200, 로그인 e2e-a@
 - `backend/app.js`가 Express 앱 구성(미들웨어·라우트), `backend/index.js`가 서버 실행과 스케줄러 시작을 맡는다
 - GitHub Actions(`.github/workflows/ci.yml`)가 PR과 main push마다 실행:
   - backend: 전체 `node --check`, `npm run lint`(ESLint, 경고도 실패), `npm test`, `npm audit --audit-level=high`
-  - frontend: `npm test`, `npm run lint -- --quiet`(ESLint 오류만 실패, 기존 경고는 로컬 `npm run lint`), `tsc --noEmit`, `next build` (공개 환경변수는 CI용 가짜 값)
+  - frontend: `npm test`, `npm run lint -- --quiet`(ESLint 오류만 실패, 기존 경고는 로컬 `npm run lint`), `tsc --noEmit`, `next build` (공개 환경변수는 CI용 가짜 값), `npm audit --omit=dev --audit-level=high`
   - db(`DB (migrations, AA DB tests, E2E)`): 러너 안에 로컬 Supabase를 띄워 마이그레이션 전체·시드 적용 → `node scripts/db-local-env.js` → 백엔드 `npm test`(AA DB 테스트 포함) → Playwright E2E. 운영 Supabase·비밀값을 쓰지 않는다. 실패하면 Playwright 보고서를 artifact로 올린다
   - Migration notice(PR만): `supabase/migrations`에 새 파일이 있으면 PR에 "운영 DB 반영 필요" 댓글을 하나 달고(이후 푸시 때 같은 댓글을 고침, 마이그레이션이 빠지면 ✅로 바꿈), 이미 main에 있는 마이그레이션을 고치거나 지우면 실패한다. `GITHUB_TOKEN`만 쓴다 (포크·Dependabot PR은 댓글 없이 검사만)
 

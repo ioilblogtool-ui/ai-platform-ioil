@@ -66,6 +66,8 @@ jobs:
         run: npx tsc --noEmit
       - name: Build
         run: npm run build
+      - name: Dependency audit (high 이상이면 실패)
+        run: npm audit --omit=dev --audit-level=high
 
   # 운영 DB는 자동으로 바꾸지 않는다 (CLAUDE.md "운영 반영 절차"). 마이그레이션이 바뀐 PR에 댓글로 알린다.
   # 이미 main에 있는(= 운영에 반영된) 마이그레이션을 고치거나 지우면 실패시킨다 — 새 파일로 고쳐야 한다.

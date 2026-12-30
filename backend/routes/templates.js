@@ -8,6 +8,22 @@ const router = express.Router();
 const VALID_CONTENT_TYPES = ['calculator', 'report'];
 const VALID_DOC_TYPES = ['plan', 'design', 'dev_request'];
 
+/** 허용하지 않는 유형이면 오류 문구, 괜찮으면 null (보내지 않은 칸은 보지 않는다) */
+function invalidType({ doc_type, content_type }) {
+  if (doc_type !== undefined && !VALID_DOC_TYPES.includes(doc_type)) return `doc_type은 ${VALID_DOC_TYPES.join('|')} 중 하나입니다.`;
+  if (content_type && !VALID_CONTENT_TYPES.includes(content_type)) return `content_type은 ${VALID_CONTENT_TYPES.join('|')} 중 하나입니다.`;
+  return null;
+}
+
+/** 문서 유형마다 기본은 하나: 방금 저장한 것 말고는 해제한다. 저장에 실패했을 때 기본이 사라지지 않도록 저장한 뒤에 부른다 */
+const clearOtherDefaults = (userId, { id, doc_type }) => supabase
+  .from('doc_templates')
+  .update({ is_default: false })
+  .eq('user_id', userId)
+  .eq('doc_type', doc_type)
+  .eq('is_default', true)
+  .neq('id', id);
+
 // GET /api/templates?doc_type=&content_type=
 router.get('/', requireAuth, async (req, res) => {
   const { doc_type, content_type } = req.query;
@@ -39,15 +55,8 @@ router.post('/', requireAuth, async (req, res) => {
     return res.status(400).json({ error: 'name, doc_type, content는 필수입니다.' });
   }
 
-  // is_default 설정 시 기존 default 해제
-  if (is_default) {
-    await supabase
-      .from('doc_templates')
-      .update({ is_default: false })
-      .eq('user_id', req.user.id)
-      .eq('doc_type', doc_type)
-      .eq('is_default', true);
-  }
+  const invalid = invalidType(req.body);
+  if (invalid) return res.status(400).json({ error: invalid });
 
   const { data, error } = await supabase
     .from('doc_templates')
@@ -56,6 +65,14 @@ router.post('/', requireAuth, async (req, res) => {
     .single();
 
   if (error) return res.status(500).json({ error: error.message });
+  if (data.is_default) {
+    const { error: clearError } = await clearOtherDefaults(req.user.id, data);
+    if (clearError) {
+      // 기본이 둘이 되지 않게 방금 만든 것을 지운다. 다시 저장해도 같은 템플릿이 두 개 생기지 않는다
+      await supabase.from('doc_templates').delete().eq('id', data.id);
+      return res.status(500).json({ error: clearError.message });
+    }
+  }
   res.status(201).json(data);
 });
 
@@ -63,7 +80,7 @@ router.post('/', requireAuth, async (req, res) => {
 router.patch('/:id', requireAuth, async (req, res) => {
   const { data: existing } = await supabase
     .from('doc_templates')
-    .select('id, doc_type, is_default')
+    .select('id')
     .eq('id', req.params.id)
     .eq('user_id', req.user.id)
     .single();
@@ -76,23 +93,8 @@ router.patch('/:id', requireAuth, async (req, res) => {
   }
   if (updates.content_type === '') updates.content_type = null; // 공통 (모든 타입)
 
-  if (updates.doc_type !== undefined && !VALID_DOC_TYPES.includes(updates.doc_type)) {
-    return res.status(400).json({ error: `doc_type은 ${VALID_DOC_TYPES.join('|')} 중 하나입니다.` });
-  }
-  if (updates.content_type && !VALID_CONTENT_TYPES.includes(updates.content_type)) {
-    return res.status(400).json({ error: `content_type은 ${VALID_CONTENT_TYPES.join('|')} 중 하나입니다.` });
-  }
-
-  // 기본 템플릿이 되거나 기본인 채로 문서 유형이 바뀌면, 그 유형의 이전 기본을 해제
-  if (updates.is_default ?? existing.is_default) {
-    await supabase
-      .from('doc_templates')
-      .update({ is_default: false })
-      .eq('user_id', req.user.id)
-      .eq('doc_type', updates.doc_type ?? existing.doc_type)
-      .eq('is_default', true)
-      .neq('id', req.params.id);
-  }
+  const invalid = invalidType(updates);
+  if (invalid) return res.status(400).json({ error: invalid });
 
   const { data, error } = await supabase
     .from('doc_templates')
@@ -102,6 +104,11 @@ router.patch('/:id', requireAuth, async (req, res) => {
     .single();
 
   if (error) return res.status(500).json({ error: error.message });
+  // 기본 템플릿이 되거나 기본인 채로 문서 유형이 바뀌면, 그 유형의 이전 기본을 해제
+  if (data.is_default) {
+    const { error: clearError } = await clearOtherDefaults(req.user.id, data);
+    if (clearError) return res.status(500).json({ error: clearError.message });
+  }
   res.json(data);
 });
 
