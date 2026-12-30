@@ -10,6 +10,7 @@ import type { ArchitectureModel, Component, PropertyDef, Relation } from '@/lib/
 import { OPS_RELATION_LABEL, OPS_RELATION_TYPES, isOpsRelationType, type OpsRelationType } from '@/lib/aa/ops-relations';
 import { PURPOSE_LABEL, purposeReader, RELATION_PURPOSES } from '@/lib/aa/relation-purpose';
 import { isAiSuggested } from '@/lib/aa/ai-suggestion';
+import { BASES } from '@/lib/aa/basis';
 import BulkEditor from './BulkEditor';
 import StrategyForm from './StrategyForm';
 import { OPS_UI_ENABLED } from './palette-meta';
@@ -101,6 +102,7 @@ export default function PropertyInspector({ edits, onAssist }: { edits: Inspecto
       <div style={muted}>관계 유형: {relation.type}</div>
       {relation.type === 'calls' && <RelationEditor key={`${s.projectId}:${relation.id}`} relation={relation} edits={edits} model={s.model!} />}
       {isOpsRelationType(relation.type) && <OpsRelationEditor key={`${s.projectId}:${relation.id}`} relation={relation} />}
+      {!isOpsRelationType(relation.type) && relation.type !== 'calls' && <div style={fields}><BasisField target="relations" id={relation.id} value={relation.basis} /></div>}
     </>;
   } else if (view?.kind === 'deployment') {
     body = <DeploymentSummary key={`${s.projectId}:${view.id}`} edits={edits} />;
@@ -159,6 +161,7 @@ function ComponentEditor({ component, definitions, edits }: { component: Compone
     <div style={fields}>
       {textField('name', '이름')}
       {textField('technology', '기술')}
+      <BasisField target="components" id={component.id} value={component.basis} />
       <div style={{ display: 'grid', gap: 6 }}>
         <div><button style={button} aria-pressed={preview} onClick={() => { edits.flush(); setPreview(!preview); }}>
           {preview ? 'Markdown 편집' : 'Markdown 미리보기'}
@@ -176,6 +179,20 @@ function ComponentEditor({ component, definitions, edits }: { component: Compone
       <RequirementLinks target="components" id={component.id} linked={component.requirementIds} />
       <DecisionLinks component={component} />
     </div>
+  );
+}
+
+/** 무엇을 보고 그렸는지. 추정과 확인 필요는 그림에도 표시된다 */
+function BasisField({ target, id, value }: { target: 'components' | 'relations'; id: string; value?: string }) {
+  const setBasis = useStudio((s) => s.setBasis);
+  return (
+    <label style={{ display: 'grid', gap: 4 }}>
+      근거
+      <select data-testid="aa-basis" value={value ?? ''} onChange={(e) => setBasis(target, id, e.target.value)} style={fieldStyle}>
+        <option value="">적지 않음</option>
+        {BASES.map((b) => <option key={b.key} value={b.key}>{b.label} - {b.hint}</option>)}
+      </select>
+    </label>
   );
 }
 
@@ -328,6 +345,7 @@ function OpsRelationEditor({ relation }: { relation: Relation }) {
           {OPS_RELATION_TYPES.map((t) => <option key={t} value={t}>{OPS_RELATION_LABEL[t]} ({t})</option>)}
         </select>
       </label>
+      <BasisField target="relations" id={relation.id} value={relation.basis} />
       <RequirementLinks target="relations" id={relation.id} linked={relation.requirementIds} />
     </div>
   );
@@ -355,6 +373,7 @@ function RelationEditor({ relation, edits, model }: { relation: Relation; edits:
           {RELATION_PURPOSES.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
         </select>
       </label>
+      <BasisField target="relations" id={relation.id} value={relation.basis} />
       <RelationAttrs relation={relation} edits={edits} />
       <RequirementLinks target="relations" id={relation.id} linked={relation.requirementIds} />
     </div>

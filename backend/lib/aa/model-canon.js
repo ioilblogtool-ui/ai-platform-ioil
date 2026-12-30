@@ -89,6 +89,8 @@ function canonModel(model) {
     if (v.strategy !== undefined && v.strategy !== null) out.strategy = canonStrategy(v.strategy);
     // 내부 구성 View의 주인은 있을 때만 넣는다 → 내부 구성이 없는 모델의 해시는 그대로다
     if (v.ownerComponentId !== undefined && v.ownerComponentId !== null) out.ownerComponentId = v.ownerComponentId;
+    // 단계도 있을 때만 넣는다 → 적지 않은 모델의 해시는 그대로다 (컴포넌트·관계의 basis는 entity가 모든 키를 담아 함께 들어간다)
+    if (v.stage !== undefined && v.stage !== null) out.stage = v.stage;
     const clusterRef = clusterRefFor(m, v);
     if (clusterRef !== null) out.clusterRef = clusterRef;
     out.nodes = (v.nodes ?? []).map(canonNode).sort(byId);

@@ -3,36 +3,12 @@ const db = require('../../lib/supabase');
 const { sendError, wrap, UUID_RE } = require('../../lib/aa/errors');
 const { scanForSecrets } = require('../../lib/aa/sensitive-scan');
 const { inUse, references } = require('../../lib/aa/requirement-refs');
+const { kinds, categories, statuses, parseRequirement: parse } = require('../../lib/aa/requirement-rules');
 
 const router = express.Router({ mergeParams: true });
-const kinds = new Set(['fr', 'nfr']);
-const categories = new Set(['availability', 'performance', 'scalability', 'security', 'operability', 'cost', 'other']);
-const priorities = new Set(['must', 'should', 'could']);
-const statuses = new Set(['active', 'deprecated']);
 const fields = 'id, code, kind, category, title, description, target, metric, priority, status, sort_order, measurement, source';
 const scope = (query, req) => query.eq('project_id', req.project.id).eq('user_id', req.user.id);
 const serialize = ({ sort_order: sortOrder, measurement, source, ...row }) => ({ ...row, sortOrder, measurement: measurement ?? {}, source: source ?? {} });
-
-// Sprint 8 (REQ-06): NFR 측정 기준. 각 문자열 1~200자, 빈 값은 그 키 없음, {}·null = 없음 (05 §3)
-const MEASUREMENT_KEYS = ['flowId', 'endpoint', 'environment', 'load', 'method'];
-const MEASUREMENT_MAX = 200;
-const FLOW_ID_RE = /^flw_[A-Za-z0-9]{10}$/;
-function parseMeasurement(value) {
-  if (value === null) return { value: {} };
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return { error: 'measurement' };
-  const out = {};
-  for (const [k, v] of Object.entries(value)) {
-    if (!MEASUREMENT_KEYS.includes(k)) return { error: `measurement.${k}` };
-    if (v === null || v === undefined) continue;
-    if (typeof v !== 'string') return { error: `measurement.${k}` };
-    const t = v.trim();
-    if (!t) continue;
-    if (t.length > MEASUREMENT_MAX) return { error: `measurement.${k}` };
-    if (k === 'flowId' && !FLOW_ID_RE.test(t)) return { error: 'measurement.flowId' };
-    out[k] = t;
-  }
-  return { value: out };
-}
 
 /** 측정 기준 확인: NFR만, 키·토큰 금지, flowId는 새로 지정·변경할 때만 지금 Draft에 있는지 */
 async function checkMeasurement(res, req, kind, measurement, previous) {
@@ -49,43 +25,6 @@ async function checkMeasurement(res, req, kind, measurement, previous) {
 }
 const invalid = (res, field) => sendError(res, 400, 'VALIDATION_FAILED', '요구사항 입력값을 확인해 주세요.', [{ field }]);
 const missing = (res) => sendError(res, 404, 'NOT_FOUND', '요구사항을 찾을 수 없습니다.');
-
-function parse(body, creating) {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return { field: 'body' };
-  if (body.code !== undefined) return { field: 'code' };
-  if (creating ? !kinds.has(body.kind) : body.kind !== undefined) return { field: 'kind' };
-  const row = {};
-  if (creating) row.kind = body.kind;
-  for (const [field, allowed] of [['category', categories], ['priority', priorities], ['status', statuses]]) {
-    if (body[field] === undefined) continue;
-    if (!(field === 'category' && body[field] === null) && !allowed.has(body[field])) return { field };
-    row[field] = body[field];
-  }
-  if (creating || body.title !== undefined) {
-    if (typeof body.title !== 'string' || !body.title.trim() || body.title.trim().length > 120) return { field: 'title' };
-    row.title = body.title.trim();
-  }
-  for (const [field, limit] of [['description', 5000], ['target', 500], ['metric', 500]]) {
-    const value = body[field];
-    if (value === undefined) continue;
-    if (value !== null && (typeof value !== 'string' || value.length > limit)) return { field };
-    row[field] = value;
-  }
-  if (body.measurement !== undefined) {
-    const m = parseMeasurement(body.measurement);
-    if (m.error) return { field: m.error };
-    row.measurement = m.value;
-  }
-  const order = body.sortOrder;
-  if (order !== undefined) {
-    if (!Number.isInteger(order) || order < -2147483648 || order > 2147483647) return { field: 'sortOrder' };
-    row.sort_order = order;
-  }
-  const { measurement: _m, ...plain } = row;   // eslint-disable-line no-unused-vars
-  const hit = scanForSecrets(plain)[0];
-  if (hit) return { field: hit.path };
-  return Object.keys(row).length ? { row } : { field: 'body' };
-}
 
 router.get('/', wrap(async (req, res) => {
   const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 200);

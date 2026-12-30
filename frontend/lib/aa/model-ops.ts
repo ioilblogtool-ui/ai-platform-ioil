@@ -3,6 +3,7 @@
 //
 // 좌표 기준: parentId가 있으면 position은 부모 그룹 좌상단 기준 상대 좌표, 없으면 캔버스 절대 좌표 (React Flow sub-flow와 같음).
 import type { ArchitectureModel, Component, DeploymentStrategy, PropertyDef, Relation, RelationType, RetryBackoff, TypeRegistry, View, ViewNode } from './architecture-types';
+import { BASIS_LABEL } from './basis.ts';
 import { canHaveDetail, detailViewOf, drawnOnlyIn, innerOwners, isDetailView, viewTitle } from './detail-views.ts';
 import { PURPOSE_LABEL } from './relation-purpose.ts';
 import { defaultRelationType, isOpsRelationType, pruneOrphanOpsRelations, repairOpsRelations, type OpsRelationType } from './ops-relations.ts';
@@ -182,7 +183,7 @@ export function updateRelationAttr(model: ArchitectureModel, id: string, attr: R
 /** 엣지 툴팁·요약: `HTTPS · sync · 3s · retry 1 fixed · jwt-bearer · personal` */
 export function relationSummary(r: Relation): string {
   const timeout = r.timeoutMs === undefined ? null : r.timeoutMs % 1000 === 0 ? `${r.timeoutMs / 1000}s` : `${r.timeoutMs}ms`;
-  return [r.protocol, r.mode, timeout, r.retry ? `retry ${r.retry.max} ${r.retry.backoff}` : null, r.onFailure ? `실패 시 ${r.onFailure}` : null, r.credential, r.dataClass, r.purpose && `용도 ${PURPOSE_LABEL[r.purpose]}`]
+  return [r.protocol, r.mode, timeout, r.retry ? `retry ${r.retry.max} ${r.retry.backoff}` : null, r.onFailure ? `실패 시 ${r.onFailure}` : null, r.credential, r.dataClass, r.purpose && `용도 ${PURPOSE_LABEL[r.purpose]}`, r.basis && BASIS_LABEL[r.basis]]
     .filter(Boolean).join(' · ');
 }
 

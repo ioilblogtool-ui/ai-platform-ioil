@@ -4,7 +4,7 @@
 // 기존 lib/api.ts의 apiFetch는 오류를 `error` 문자열로만 던지므로,
 // AA는 { status, code, details }를 보존하는 전용 래퍼를 쓴다 (409 충돌 처리에 currentRevision 필요).
 import type {
-  AaProject, AaProjectDetail, AaProjectSummary, ArchitectureModel, DetailAssistPreview, DetailSuggestion, DiffSummary, DraftResponse,
+  AaCareer, AaProject, AaProjectDetail, ProjectFileExport, ProjectFilePreview, AaProjectSummary, ArchitectureModel, DetailAssistPreview, DetailSuggestion, DiffSummary, DraftResponse,
   CompareResult, PublishPreview, PublishRequest, VersionDetail, VersionListItem,
   AskAiExportRequest, AskAiExportResult, ListProjectsParams, ListRequirementsParams, ProjectStatus, ReadmeExportRequest, ReadmeExportResult,
   Requirement, RequirementCreate, ReviewBundle, ReviewDetail, ReviewListItem,
@@ -98,11 +98,22 @@ export function createAaClient(deps: AaClientDeps) {
     async getProject(projectId: string) {
       return (await request<{ data: AaProjectDetail }>(p(projectId))).data;
     },
-    async updateProject(projectId: string, patch: Partial<{ name: string; description: string | null; status: ProjectStatus; readmeMd: string }>) {
-      return (await request<{ data: AaProject }>(p(projectId), json('PATCH', patch))).data;
+    async updateProject(projectId: string, patch: Partial<{ name: string; description: string | null; status: ProjectStatus; readmeMd: string; careerProjectId: string | null }>) {
+      return (await request<{ data: AaProject & { career?: AaCareer | null } }>(p(projectId), json('PATCH', patch))).data;
     },
     async deleteProject(projectId: string, confirmName: string) {
       await request<void>(`${p(projectId)}${deps.buildQuery({ confirm: confirmName })}`, { method: 'DELETE' });
+    },
+
+    // ── 프로젝트 파일 — 400 INVALID_FILE(details: FileIssue[]) ──
+    async getProjectFile(projectId: string) {
+      return (await request<{ data: ProjectFileExport }>(`${p(projectId)}/file`)).data;
+    },
+    async previewProjectFile(file: unknown) {
+      return (await request<{ data: ProjectFilePreview }>('/api/aa/projects/import/preview', json('POST', { file }))).data;
+    },
+    async importProjectFile(file: unknown, name: string) {
+      return (await request<{ data: AaProject }>('/api/aa/projects/import', json('POST', { file, name }))).data;
     },
 
     // ── 내보내기 (Sprint 4: readme-md) — 422는 AaApiError(details: SensitiveScanDetails) ──

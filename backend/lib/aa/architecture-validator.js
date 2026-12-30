@@ -1,5 +1,5 @@
 // 아키텍처 모델 저장 전 검증 (03 데이터 모델 §2.2)
-// V1~V6, V7(경고), V8, V11(경고), V12, V13. Sprint 10: V15, V16(경고). Sprint 11: V17(운영 설계 관계), V18(구조화 전략), V19(경고). V20(내부 구성 View). Sprint 8: calls 운영·보안 속성(V2), API Flow(V10·V14).
+// V1~V6, V7(경고), V8, V11(경고), V12, V13. Sprint 10: V15, V16(경고). Sprint 11: V17(운영 설계 관계), V18(구조화 전략), V19(경고). V20(내부 구성 View). V21(배치안 단계·근거). Sprint 8: calls 운영·보안 속성(V2), API Flow(V10·V14).
 // Sprint 7: realizes 규칙(V2), 컨테이너 컴포넌트 부모(V5), Deployment View 한도(V13).
 // V6: 타입 레지스트리(type-registry.json — /api/aa/meta/types와 같은 원본) 기준 컴포넌트 타입·속성 검증.
 //     모든 속성은 선택 항목이다. 있는 키만 검사하고, 기본값을 채우거나 값을 바꾸지 않는다 (Sprint 1 저장본 호환).
@@ -8,6 +8,7 @@ const { isUuid } = require('./requirement-refs');
 const { scanForSecrets } = require('./sensitive-scan');
 const REGISTRY = require('./type-registry.json');
 const { ROOT_VIEW, isDetailView } = require('./detail-views');
+const { STAGE_LABEL, BASIS_LABEL, STAGE_VIEW_KINDS } = require('./basis');
 
 const MODEL_MAX_BYTES = 1024 * 1024;   // V8: 모델 1MB
 const MODEL_MAX_COMPONENTS = 500;      // V8: 컴포넌트 500개
@@ -48,6 +49,11 @@ const ON_FAILURE = new Set(['propagate', 'fallback', 'queue_retry', 'ignore']);
 const CREDENTIALS = new Set(['none', 'session-cookie', 'jwt-bearer', 'api-key', 'service-role', 'mtls']);
 const DATA_CLASSES = new Set(['public', 'internal', 'personal', 'sensitive']);
 const PURPOSES = new Set(['business', 'data', 'auth']);   // 화면용 이름은 frontend/lib/aa/relation-purpose.ts
+
+/** V21: 근거는 정해진 값만. 컴포넌트와 모든 관계에 둘 수 있다 */
+function checkBasis(item, p, err) {
+  if (item.basis !== undefined && !Object.keys(BASIS_LABEL).includes(item.basis)) err('V21', `${p}.basis`, `근거는 ${Object.keys(BASIS_LABEL).join('/')} 중 하나여야 합니다.`);
+}
 
 function checkRelationAttrs(r, p, err) {
   const present = RELATION_ATTRS.filter((k) => r[k] !== undefined);
@@ -342,6 +348,7 @@ function validateModel(model) {
     if (typeof c.name !== 'string' || !c.name.trim() || c.name.length > 120) err('STRUCTURE', `${p}.name`, 'name은 1~120자 문자열이어야 합니다.');
     if (c.properties !== undefined && !isObj(c.properties)) err('STRUCTURE', `${p}.properties`, 'properties는 객체여야 합니다.');
     checkRequirementIds(c, p, err);
+    checkBasis(c, p, err);
     if (c.custom !== undefined && !(isObj(c.custom) && Object.values(c.custom).every((v) => typeof v === 'string' && v.length <= STRING_MAX))) {
       err('STRUCTURE', `${p}.custom`, `custom은 ${STRING_MAX}자 이하 문자열 값의 객체여야 합니다.`);
     }
@@ -397,6 +404,7 @@ function validateModel(model) {
     const p = `relations.${key}`;
     if (!isObj(r)) { err('STRUCTURE', p, '관계는 객체여야 합니다.'); continue; }
     checkRequirementIds(r, p, err);
+    checkBasis(r, p, err);
     if (r.id !== key) err('V1', `${p}.id`, 'relations의 키와 id가 같아야 합니다.');
     if (!ID_RE.relation.test(key)) err('V1', p, '관계 id는 rel_ 로 시작해야 합니다.');
     claim(key, p);
@@ -464,6 +472,10 @@ function validateModel(model) {
     if (!VIEW_KINDS.has(v.kind)) err('STRUCTURE', `${vp}.kind`, `지원하지 않는 view 종류입니다: ${v.kind}`);
     if (!Array.isArray(v.nodes) || !Array.isArray(v.edges)) { err('STRUCTURE', vp, 'nodes와 edges는 배열이어야 합니다.'); return; }
     const isDeployment = v.kind === 'deployment';
+    if (v.stage !== undefined) {
+      if (!STAGE_VIEW_KINDS.includes(v.kind)) err('V21', `${vp}.stage`, '단계는 배치안(Deployment·AWS·K8s)에만 둘 수 있습니다.');
+      else if (!Object.keys(STAGE_LABEL).includes(v.stage)) err('V21', `${vp}.stage`, `단계는 ${Object.keys(STAGE_LABEL).join('/')} 중 하나여야 합니다.`);
+    }
     if (isDeployment || v.kind === 'aws' || v.kind === 'kubernetes') {
       const name = typeof v.variant === 'string' ? v.variant.trim() : '';
       if (!name || name.length > VARIANT_MAX) err('V13', `${vp}.variant`, `배치안 이름은 1~${VARIANT_MAX}자여야 합니다.`);

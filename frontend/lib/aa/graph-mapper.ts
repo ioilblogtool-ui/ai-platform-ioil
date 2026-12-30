@@ -2,12 +2,13 @@
 // 진실의 원천은 도메인 모델이고, React Flow 상태는 표현 계층이다.
 // 런타임 import 없음 (type만) — Node 테스트에서 바로 불러온다.
 import type { Edge, MarkerType, Node } from '@xyflow/react';
-import type { ArchitectureModel, Component, Relation, TypeRegistry, View, ViewNode } from './architecture-types';
+import type { ArchitectureModel, Basis, Component, Relation, TypeRegistry, View, ViewNode } from './architecture-types';
 import type { EdgeMark } from './boundary';
 import type { ImpactLevel } from './failure-impact';
 import { innerOwners, isDetailView } from './detail-views.ts';
 import { isAiSuggested } from './ai-suggestion.ts';
 import { boxTotals } from './aws-capacity.ts';
+import { BASIS_LABEL, unsure } from './basis.ts';
 import { detailLines, nodeSize, type DetailLevel } from './detail-level.ts';
 import { labelSize, placeLabels, type LabelSpot, type Rect } from './diagram-geometry.ts';
 import { cachedRoutes, pointOnPath, type Point } from './edge-routes.ts';
@@ -33,6 +34,8 @@ export type ComponentNodeData = {
   outside?: boolean;
   /** 자료 분석에서 AI가 제안했고 아직 확인하지 않은 컴포넌트 */
   aiSuggested?: boolean;
+  /** 사실로 확인하지 않은 컴포넌트 (추정·확인 필요만) */
+  basis?: Basis;
   /** Sprint 8 (FLW-06): 흐름 강조 중 참여가 아닌 노드 */
   dimmed?: boolean;
   /** 장애 영향을 볼 때 이 노드가 받는 정도 */
@@ -73,15 +76,15 @@ export type AaFlowEdge = Edge<RelationEdgeData, 'relation'>;
 export const LAYER_Z = { edge: 1000, label: 1001, node: 1002 };
 
 /** 선 위에 쓰는 글자. 상세는 프로토콜·이름, 기술은 timeout·재시도·인증까지. 이름이 있으면 뜻이 없는 'Other'는 뺀다 */
-export function relationText(r: Pick<Relation, 'protocol' | 'label' | 'mode' | 'timeoutMs' | 'retry' | 'credential'> & { type?: string }, level: DetailLevel = 'detail'): string {
+export function relationText(r: Pick<Relation, 'protocol' | 'label' | 'mode' | 'timeoutMs' | 'retry' | 'credential' | 'basis'> & { type?: string }, level: DetailLevel = 'detail'): string {
   if (level === 'overview') return '';
   const technical = level === 'technical';
   const timeout = !technical || r.timeoutMs === undefined ? null : r.timeoutMs % 1000 === 0 ? `${r.timeoutMs / 1000}s` : `${r.timeoutMs}ms`;
   const parts = isOpsRelationType(r.type)
     ? [OPS_RELATION_LABEL[r.type as keyof typeof OPS_RELATION_LABEL], r.label]
     : [r.protocol === 'Other' && r.label ? null : r.protocol, r.label, timeout, technical && r.retry ? `재시도 ${r.retry.max}회` : null, technical && r.credential && r.credential !== 'none' ? r.credential : null];
-  const text = parts.filter(Boolean).join(' · ');
-  return text && r.mode === 'async' ? `${text} · async` : text;
+  const text = parts.filter(Boolean).join(' · '), basis = unsure(r.basis);
+  return [text && r.mode === 'async' ? `${text} · async` : text, basis && BASIS_LABEL[basis]].filter(Boolean).join(' · ');
 }
 
 export function getView(model: ArchitectureModel, viewId: string): View | undefined {
@@ -171,7 +174,7 @@ export function toFlow(
       if (!isBox(n)) solid.add(n.id);
       const shared = viewCount.get(c.id) ?? 0;
       const dim = highlight && !highlight.componentIds.has(c.id) ? { dimmed: true } : highlight?.levels?.has(c.id) ? { impact: highlight.levels.get(c.id) } : {};
-      const data = { componentId: c.id, name: c.name, type: c.type, technology: c.technology, ...brief, ...(specs.length ? { specs } : {}), ...(warnings.has(n.id) ? { warning: warnings.get(n.id) } : {}), ...(shared > 1 ? { sharedViews: shared } : {}), ...(innerCount.has(c.id) ? { innerCount: innerCount.get(c.id) } : {}), ...(detail && !inner.has(c.id) ? { outside: true } : {}), ...(isAiSuggested(c) ? { aiSuggested: true } : {}), ...dim };
+      const data = { componentId: c.id, name: c.name, type: c.type, technology: c.technology, ...brief, ...(specs.length ? { specs } : {}), ...(warnings.has(n.id) ? { warning: warnings.get(n.id) } : {}), ...(shared > 1 ? { sharedViews: shared } : {}), ...(innerCount.has(c.id) ? { innerCount: innerCount.get(c.id) } : {}), ...(detail && !inner.has(c.id) ? { outside: true } : {}), ...(isAiSuggested(c) ? { aiSuggested: true } : {}), ...(unsure(c.basis) ? { basis: c.basis } : {}), ...dim };
       if (isBox(n)) {
         const trust = typeof c.properties?.trust === 'string' ? (c.properties.trust as string) : undefined;
         nodes.push({

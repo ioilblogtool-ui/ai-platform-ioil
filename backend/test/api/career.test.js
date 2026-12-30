@@ -11,7 +11,7 @@ beforeEach(resetDb);
 
 test('이력이 없으면 빈 목록을 준다', async () => {
   const res = await http('get', URL).set(auth(USERS.A));
-  assert.deepEqual(res.body.data, { profile: { headline: '', goal: '', stages: [], stage: '' }, employments: [], projects: [], credentials: [], goals: [], skills: [], study: [] });
+  assert.deepEqual(res.body.data, { profile: { headline: '', goal: '', stages: [], stage: '' }, employments: [], projects: [], credentials: [], goals: [], skills: [], study: [], designs: [] });
 });
 
 test('회사와 프로젝트를 만들고 고치고 지운다', async () => {

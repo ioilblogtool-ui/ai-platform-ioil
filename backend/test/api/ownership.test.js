@@ -141,6 +141,8 @@ const NOT_FOUND_CASES = [
   ['post',   `/api/my-ai/career/logs/${B.careerLog}/apply`, { section: 'outcomes', text: '끼워 넣기', project_id: IDS.A.careerProject }],
   ['post',   `/api/my-ai/career/logs/${IDS.A.careerLog}/apply`, { section: 'outcomes', text: '끼워 넣기', project_id: B.careerProject }],
   ['post',   '/api/my-ai/career/import', { employments: [{ id: B.careerEmployment, projects: [{ name: '끼워 넣기', start_month: '2020-01' }] }] }],
+  // AA: 내 설계에 남의 경력을 이을 수 없다
+  ['patch',  `/api/aa/projects/${IDS.A.aaProject}`, { careerProjectId: B.careerProject }],
   // AA 요구사항 자료: router.param의 소유권 확인을 거친다 (Claude 호출 전에 막혀야 함)
   ['get',    `/api/aa/intakes/${B.aaIntake}`],
   ['get',    `/api/aa/intakes/${B.aaIntake}/file`],

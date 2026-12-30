@@ -1,4 +1,5 @@
 // 여러 개 한꺼번에 고치기: 고른 것들이 함께 가진 속성만 보이고, 적은 칸만 바꾼다. 검사와 저장 모양은 하나씩 고칠 때와 같다(model-ops).
+import { setBasis } from './basis.ts';
 import type { ArchitectureModel, PropertyDef, Relation, TypeRegistry } from './architecture-types';
 import {
   componentTextError, CREDENTIALS, DATA_CLASSES, ON_FAILURE, parsePropertyInput, PROTOCOLS, RELATION_MODES, relationAttrError, relationFieldError, RETRY_BACKOFFS,
@@ -9,7 +10,7 @@ import { RELATION_PURPOSES } from './relation-purpose.ts';
 export type BulkTarget = { componentIds: string[]; /** 호출(calls) 관계만 */ relationIds: string[] };
 type RelationKey = 'protocol' | 'mode' | RelationAttr;
 /** 적은 칸만 들어 있다. 빈 글자는 값을 비운다는 뜻이다 */
-export type BulkChanges = { technology?: string; properties?: Record<string, string>; relation?: Partial<Record<RelationKey, string>> };
+export type BulkChanges = { technology?: string; /** 컴포넌트의 근거 */ basis?: string; /** 관계의 근거 */ relationBasis?: string; properties?: Record<string, string>; relation?: Partial<Record<RelationKey, string>> };
 
 const plain = (values: readonly string[]) => values.map((value) => ({ value, label: value }));
 // 재시도 방식은 횟수가 있어야 저장되므로 횟수 뒤에 둔다
@@ -76,15 +77,19 @@ export function applyBulk(model: ArchitectureModel, registry: TypeRegistry | nul
   let next = model;
   for (const id of target.componentIds) {
     if (changes.technology !== undefined) next = updateComponentText(next, id, 'technology', changes.technology);
+    if (changes.basis !== undefined) next = setBasis(next, 'components', id, changes.basis);
     for (const def of definitions) {
       const raw = changes.properties?.[def.key];
       if (raw !== undefined) next = updateComponentProperty(next, registry, id, def.key, raw);
     }
   }
-  for (const id of target.relationIds) for (const { key } of RELATION_FIELDS) {
-    const raw = changes.relation?.[key];
-    if (raw === undefined) continue;
-    next = key === 'protocol' || key === 'mode' ? updateRelationField(next, id, key, raw) : updateRelationAttr(next, id, key, raw);
+  for (const id of target.relationIds) {
+    if (changes.relationBasis !== undefined) next = setBasis(next, 'relations', id, changes.relationBasis);
+    for (const { key } of RELATION_FIELDS) {
+      const raw = changes.relation?.[key];
+      if (raw === undefined) continue;
+      next = key === 'protocol' || key === 'mode' ? updateRelationField(next, id, key, raw) : updateRelationAttr(next, id, key, raw);
+    }
   }
   return next;
 }

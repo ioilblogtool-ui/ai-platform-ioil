@@ -73,6 +73,7 @@ router.get('/items', requireAuth, async (req, res) => {
 - 한계: 메일함을 빼앗기면 비밀번호도 메일로 재설정할 수 있으므로 막지 못한다. `TWO_STEP_LOGIN=off`는 메일 장애 때만 잠시 쓴다
 
 ### AA Workbench 접근 경계
+- 프로젝트 파일은 저장할 때와 같은 검사(모델·입력 규칙·키와 토큰)를 거친다. 파일에 적힌 ID는 쓰지 않고 서버가 새로 만든다. IP·내부 도메인·이메일은 막지 않고 내보낼 때와 가져올 때 알린다. 커리어 연결은 API와 DB(`(career_project_id, user_id)` 참조)가 모두 소유자를 확인한다.
 - AA 테이블(`aa_*`)과 RPC는 **API 전용**이다. `anon`·`authenticated` 권한을 회수하고 RLS를 켜되 정책을 두지 않아, 브라우저의 Supabase 클라이언트로는 읽거나 쓸 수 없다. `service_role`(백엔드)만 접근한다.
 - `/api/aa/projects/:projectId/*`는 모두 `router.param('projectId', loadProject)`를 거친다. 프로젝트가 없거나 다른 사용자의 것이면 **404 `NOT_FOUND`** (존재 여부를 드러내지 않도록 403이 아님). 하위 라우터를 새로 붙일 때도 `projects.js` 안에 붙여 이 확인을 거치게 한다.
 - 요구사항 자료(`/api/aa/intakes/:id`)는 `router.param`이 소유권을 확인한다(없거나 남의 것 → 404). 원본 파일은 비공개 버킷 `aa-intake`(20MB, PDF·Word만)에 두고 `storage.objects`에 정책을 만들지 않는다. 브라우저는 백엔드가 만든 주소로만 올리고(덮어쓰기 불가) 연다(1분).
@@ -173,7 +174,7 @@ app.use(cors({
 - 스크립트 출처를 제한하는 CSP는 아직 없다 (Next.js의 inline 스크립트에 nonce가 필요하다)
 
 ### 본문 크기 한도 (`backend/app.js`)
-- 기본 100KB. AA 설계 저장(`/api/aa/projects/:id/architecture`) 2MB, AA 수동 리뷰(`.../reviews`)와 요구사항 자료(`/api/aa/intakes`) 1MB만 예외. 예외 파서는 전역 파서보다 먼저 등록해야 한다.
+- 기본 100KB. AA 설계 저장(`/api/aa/projects/:id/architecture`) 2MB, AA 수동 리뷰(`.../reviews`)와 요구사항 자료(`/api/aa/intakes`) 1MB, AA 프로젝트 파일 가져오기(`/api/aa/projects/import`) 4MB만 예외. 예외 파서는 전역 파서보다 먼저 등록해야 한다.
 - 초과는 413 `PAYLOAD_TOO_LARGE`, 잘못된 JSON은 400 `VALIDATION_FAILED` (500으로 덮지 않음). `test/api/http.test.js`가 검사한다.
 - 5xx 응답의 `error` 문구는 `hideServerErrors`가 일반 문구로 바꾸고 원문은 서버 로그에만 남긴다.
 

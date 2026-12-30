@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { getModuleRecords, type ModuleRecord } from '@/lib/api';
 import { localDateString } from '@/lib/date';
-import { BASIS_LABEL, countMonths, coverage, missingOf, showMonths, showPeriod, timeline, type Employment, type Project } from '@/lib/my-ai/career';
+import { BASIS_LABEL, countMonths, coverage, missingOf, showMonths, showPeriod, timeline, type Design, type Employment, type Project } from '@/lib/my-ai/career';
 import type { LogData } from '@/lib/my-ai/career-log';
 import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
@@ -17,7 +17,7 @@ const Line = ({ label, text }: { label: string; text: string }) => (text ? (
   <div style={{ marginTop: 6, whiteSpace: 'pre-wrap', ...body }}><strong style={{ fontWeight: 600, color: 'var(--text)' }}>{label}</strong> {text}</div>
 ) : null);
 
-function Detail({ project: p, employment, today, edit }: { project: Project; employment?: Employment; today: string; edit: (e: Editing) => void }) {
+function Detail({ project: p, employment, designs, today, edit }: { project: Project; employment?: Employment; designs: Design[]; today: string; edit: (e: Editing) => void }) {
   const [logs, setLogs] = useState<ModuleRecord[] | 'failed' | null>(null);
   useEffect(() => {
     let live = true;
@@ -58,6 +58,7 @@ function Detail({ project: p, employment, today, edit }: { project: Project; emp
         <Line label="직접 설계한 기술" text={p.own_techs.join(', ')} />
         <Bullets title="성과" items={p.outcomes} />
         <Bullets title="한 일" items={p.duties} />
+        {designs.length > 0 && <div style={{ marginTop: 12, ...body }}><strong style={{ fontWeight: 600, color: 'var(--text)' }}>구성도</strong> {designs.map((d, i) => <span key={d.id}>{i > 0 && ', '}<Link href={`/aa/projects/${d.id}`} className="ui-link">{d.name}</Link></span>)}</div>}
         {missing.length > 0 && <div style={{ marginTop: 12, ...sub }}>비어 있는 것: {missing.map((m) => m.label).join(', ')}</div>}
       </Card>
 
@@ -109,7 +110,7 @@ export default function ProjectsTab() {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="ui-page-actions"><Link href={url({})} className="ui-btn ui-btn-sm">프로젝트 목록</Link>{status}</div>
-        {project ? <Detail key={project.id} project={project} employment={career.employments.find((e) => e.id === project.employment_id)} today={today} edit={edit} />
+        {project ? <Detail key={project.id} project={project} employment={career.employments.find((e) => e.id === project.employment_id)} designs={career.designs.filter((d) => d.career_project_id === project.id)} today={today} edit={edit} />
           : <Card><EmptyState icon="briefcase" text="지웠거나 찾을 수 없는 프로젝트입니다." /></Card>}
         {dialog}
       </div>

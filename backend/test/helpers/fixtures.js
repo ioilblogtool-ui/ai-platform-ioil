@@ -88,7 +88,7 @@ function seedUser(key) {
   }]);
 
   // AA Workbench: 하위 경로는 모두 router.param(loadProject)의 소유권 확인을 거친다
-  supabase.seed('aa_projects', [{ id: id.aaProject, user_id: uid, name: `${tag} AA 프로젝트`, status: 'active' }]);
+  supabase.seed('aa_projects', [{ id: id.aaProject, user_id: uid, name: `${tag} AA 프로젝트`, status: 'active', career_project_id: id.careerProject }]);
   supabase.seed('aa_architecture_drafts', [{ project_id: id.aaProject, user_id: uid, revision: 1, model: { components: { c: { id: 'c', name: tag, type: 'service', layer: 'logical', technology: 'Tomcat 9' } }, relations: {}, views: [] } }]);
   supabase.seed('aa_tech_lifecycles', [{ id: id.aaLifecycle, user_id: uid, product_key: 'tomcat', product_name: 'Apache Tomcat', version: '9.0', status: 'check', note: tag, evidence: {} }]);
 

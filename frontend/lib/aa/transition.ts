@@ -48,12 +48,15 @@ type Options = { registry?: TypeRegistry | null; layers?: readonly RunLayer[] };
 export const transitionPlans = (model: ArchitectureModel, layers?: readonly RunLayer[]): RunPlan[] => layerCoverage(model, layers).plans;
 
 const NOW = /as-?is|현재|현행|기존/i, NEXT = /to-?be|목표|신규|전환|초안/i;
-/** 처음 보여 줄 두 안. 이름으로 알 수 있으면 그대로, 아니면 보던 것을 TO-BE로 */
+// 적어 둔 단계가 이름에서 어림한 것보다 먼저다
+const isNow = (p: RunPlan) => (p.stage ? p.stage === 'asis' : NOW.test(p.label));
+const isNext = (p: RunPlan) => (p.stage ? p.stage !== 'asis' : NEXT.test(p.label));
+/** 처음 보여 줄 두 안. 단계나 이름으로 알 수 있으면 그대로, 아니면 보던 것을 TO-BE로 */
 export function defaultTransition(plans: RunPlan[], currentViewId?: string | null): [string, string] | null {
   if (plans.length < 2) return null;
   const current = plans.find((p) => currentViewId && p.viewIds.includes(currentViewId));
-  const from = (current && NOW.test(current.label) ? current : undefined) ?? plans.find((p) => p !== current && NOW.test(p.label)) ?? plans.find((p) => p !== current)!;
-  const to = (current !== from ? current : undefined) ?? plans.find((p) => p !== from && NEXT.test(p.label)) ?? plans.find((p) => p !== from)!;
+  const from = (current && isNow(current) ? current : undefined) ?? plans.find((p) => p !== current && p.stage === 'asis') ?? plans.find((p) => p !== current && isNow(p)) ?? plans.find((p) => p !== current && !isNext(p)) ?? plans.find((p) => p !== current)!;
+  const to = (current !== from ? current : undefined) ?? plans.find((p) => p !== from && p.stage === 'tobe') ?? plans.find((p) => p !== from && isNext(p)) ?? plans.find((p) => p !== from)!;
   return [from.key, to.key];
 }
 

@@ -282,6 +282,12 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
   - 테스트는 가상 문서(`backend/test/fixtures/intake-*`, `intake-word-*`는 Word 2021에서 저장)로만 한다. 실제 고객 자료를 넣지 않는다
 - 결정 기록(ADR, `/aa/projects/[id]/decisions`): 비교표의 자동 칸은 `frontend/lib/aa/compare-plans.ts`가 설계에서 계산하고, 결정과 함께 글자로 저장한다. 나중에 설계를 고쳐도 판단 당시 값이 남고, 다르면 편집 화면이 다시 계산할지 묻는다. 길이 한도는 `backend/lib/aa/decision-rules.js`와 `compare-plans.ts` 두 곳에 있고 테스트가 견준다
 - AS-IS/TO-BE(`/aa/projects/[id]/transition`): 두 배치안을 Logical 컴포넌트 기준으로 `frontend/lib/aa/transition.ts`가 짝지어 계산하고 저장하지 않는다. 한쪽에만 적힌 값은 바뀐 것이 아니라 '적지 않음'이고, 위치(상자 이름)는 보여 주기만 한다. Excel은 `transitionSheets()`가 만든다. AI를 쓰지 않는다
+- 단계와 근거: 배치안(deployment·aws·kubernetes View)의 `stage`는 `asis` 당시 이전·`tobe` 당시 이후·`proposal` 제안, 컴포넌트·관계의 `basis`는 `fact` 사실·`guess` 추정·`check` 확인 필요다(V21). 비우면 아무 데도 표시하지 않고 해시도 그대로다. 값과 이름은 `backend/lib/aa/basis.js`와 `frontend/lib/aa/basis.ts`에 있고 `basis.test.mjs`가 견준다
+  - 배치안 이름은 `viewTitle()`이 단계를 붙여 만든다. 그림에는 추정·확인 필요만 표시한다(`BasisChip.tsx`와 `diagram-scene.ts`의 `basisTag`를 같이 고친다). 배치안을 복제하면 단계는 옮기지 않는다. AI 제안에는 보내지 않는다
+- 프로젝트 파일(`.aa-project.json`, 목록 메뉴에서 내보내고 새 프로젝트 창에서 가져온다): 개요·Draft·요구사항·결정 기록만 담는다. 발행한 버전·리뷰·노트·원본 자료·커리어 연결은 넣지 않는다. 만들기와 검사는 `backend/lib/aa/project-file.js`(순수 함수), 저장은 `sample-project.js`의 `createSeededProject()`(실패하면 만든 프로젝트를 지운다)
+  - 파일 안에서는 요구사항·결정을 코드로 잇고 가져올 때 새 ID로 바꾼다. 늘 새 프로젝트를 만들며 있던 것은 바꾸지 않는다. 요구사항이나 결정에 칸을 더하면 이 파일에도 더한다. 모양이 바뀌면 `VERSION`을 올리고 예전 파일도 읽게 한다
+  - 실명이 든 프로젝트 파일은 저장소에 넣지 않는다 (공개 저장소)
+- 커리어 연결: `aa_projects.career_project_id`만 저장하고 회사·기간·역할·성과는 개요 화면(`CareerLink.tsx`)이 볼 때마다 커리어에서 읽는다. AA에 같은 칸을 만들지 않는다. 경력을 지우면 연결만 풀린다. README·AI로 보내는 글에는 넣지 않는다
 - 찾기(Ctrl+K)는 `quick-find.ts`가 모든 View의 노드·관계·API Flow와 화면 기능을 거른다. Studio에 기능 버튼을 더하면 `ArchitectureStudio.tsx`의 `commands`에도 넣는다
 - 여러 개 한꺼번에 고치기는 `bulk-edit.ts`: 고른 유형이 모두 가진 속성만 보이고, 적은 칸만 `model-ops`로 바꾼다(되돌리기 한 번). 이름·설명은 넣지 않는다
 - 발표 모드(`PresentMode.tsx`, 순서는 `present.ts`)는 `ViewerContext` 안에서 그려 편집하지 않는다. 밝기만 브라우저에 저장한다

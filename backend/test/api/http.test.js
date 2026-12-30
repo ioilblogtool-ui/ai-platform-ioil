@@ -37,6 +37,12 @@ test('AA 설계 저장 경로는 100KB를 넘어도 파서를 통과하고, 2MB�
   assert.equal(tooBig.body.code, 'PAYLOAD_TOO_LARGE');
 });
 
+test('AA 프로젝트 파일 가져오기는 100KB를 넘어도 파서를 통과하고, 4MB를 넘으면 413', async () => {
+  const ok = await asA('post', '/api/aa/projects/import/preview').send({ file: { note: padding(1500) } });
+  assert.deepEqual([ok.status, ok.body.code], [400, 'INVALID_FILE']);
+  assert.equal((await asA('post', '/api/aa/projects/import').send({ file: { note: padding(4200) } })).status, 413);
+});
+
 test('AA 수동 리뷰 경로는 100KB를 넘어도 파서를 통과한다 (한도 1MB)', async () => {
   const res = await asA('post', `/api/aa/projects/${A.aaProject}/reviews/manual`).send({ answer: { text: padding(300) } });
   assert.notEqual(res.body.code, 'PAYLOAD_TOO_LARGE', `300KB가 막힘: ${res.status}`);

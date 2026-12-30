@@ -12,6 +12,7 @@ import PageHeader from '@/components/PageHeader';
 import { AaApiError, getAaProject, getDraft, listRequirements, updateAaProject } from '@/lib/aa/architecture-api';
 import type { AaProjectDetail, DraftResponse, Requirement } from '@/lib/aa/architecture-types';
 import { miniCanvasLayout, unmappedNfrCount } from '@/lib/aa/overview';
+import CareerLink from '@/components/aa/CareerLink';
 import MiniCanvas from '@/components/aa/MiniCanvas';
 import ReadmeExportModal from '@/components/aa/ReadmeExportModal';
 import Icon from '@/components/Icon';
@@ -102,6 +103,8 @@ function ProjectOverview({ id }: { id: string }) {
               draft={draft.status === 'ok' ? draft.data : null} requirements={requirements} />
           </Card>
         </div>
+        {project.status === 'ok' && <CareerLink projectId={id} career={project.data.career ?? null}
+          onChange={(career) => setProject((now) => (now.status === 'ok' ? { status: 'ok', data: { ...now.data, career, careerProjectId: career?.id ?? null } } : now))} />}
         {INTAKE_ENABLED && <ProjectSource projectId={id} />}
         {project.status === 'ok' && <Card><StageNotesBoard projectId={id} /></Card>}
       </main>

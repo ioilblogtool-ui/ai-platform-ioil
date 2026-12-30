@@ -20,12 +20,7 @@ class SampleSeedError extends Error {
 
 async function createSampleProject(db, { userId, name, description, readmeMd, sample }, { log = console } = {}) {
   const links = Object.fromEntries(sample.requirements.map((r) => [r.key, randomUUID()]));
-  const { data: project, error } = await db.rpc('aa_create_project', {
-    p_user: userId, p_name: name, p_description: description, p_readme_md: readmeMd, p_model: sample.model(links),
-  });
-  if (error) throw error;
-
-  try {
+  return createSeededProject(db, { userId, name, description, readmeMd, model: sample.model(links) }, async (project) => {
     const rows = [];
     for (const [i, r] of sample.requirements.entries()) {
       const { data: code, error: codeError } = await db.rpc('aa_next_code', { p_project: project.id, p_prefix: r.kind.toUpperCase() });
@@ -42,11 +37,22 @@ async function createSampleProject(db, { userId, name, description, readmeMd, sa
       if (insertError) throw insertError;
     }
     return { project, requirements: rows.length };
+  }, { log });
+}
+
+/** 프로젝트를 만들고 seed(project)를 돌린다. seed가 실패하면 만든 프로젝트를 지우고 SampleSeedError (프로젝트 파일 가져오기도 쓴다) */
+async function createSeededProject(db, { userId, name, description, readmeMd, model }, seed, { log = console, prefix = FAILED_PREFIX } = {}) {
+  const { data: project, error } = await db.rpc('aa_create_project', {
+    p_user: userId, p_name: name, p_description: description, p_readme_md: readmeMd, p_model: model,
+  });
+  if (error) throw error;
+  try {
+    return await seed(project);
   } catch (cause) {
     const compensated = await removeProject(db, project.id, userId);
     if (!compensated) {
       log.error('[aa] sample seed failed and cleanup failed', { projectId: project.id, cause: String(cause?.message ?? cause) });
-      await db.from('aa_projects').update({ name: (FAILED_PREFIX + project.name).slice(0, 120) })
+      await db.from('aa_projects').update({ name: (prefix + project.name).slice(0, 120) })
         .eq('id', project.id).eq('user_id', userId)
         .then(() => {}, () => {});   // 이름 바꾸기도 최선 — 실패해도 응답은 같은 500
     } else {
@@ -66,4 +72,4 @@ async function removeProject(db, projectId, userId) {
   }
 }
 
-module.exports = { createSampleProject, SampleSeedError, FAILED_PREFIX };
+module.exports = { createSampleProject, createSeededProject, SampleSeedError, FAILED_PREFIX };

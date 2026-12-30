@@ -42,22 +42,23 @@ const CATEGORY_LABEL = {
   operability: '운영성', cost: '비용', other: '기타',
 };
 
-/** 컴포넌트 표 */
+/** 컴포넌트 표. 근거(사실·추정·확인 필요)를 적은 것이 있을 때만 열을 더한다 */
 function componentTable(components) {
-  const out = ['| 컴포넌트 | 타입 | 기술 | 그룹 | 주요 설정 | 요구사항 | 설명 |', '|---|---|---|---|---|---|---|'];
+  const withBasis = components.some((c) => c.basis);
+  const out = [`| 컴포넌트 | 타입 | 기술 | 그룹 | 주요 설정 | 요구사항 | 설명 |${withBasis ? ' 근거 |' : ''}`, `|---|---|---|---|---|---|---|${withBasis ? '---|' : ''}`];
   for (const c of components) {
     const settings = [...c.properties, ...c.custom].map((p) => `${p.label}: ${p.value}`).join(', ');
-    out.push(`| ${cell(c.name)} | ${cell(c.typeLabel)} | ${cell(c.technology)} | ${cell(c.group)} | ${cell(settings)} | ${cell(c.requirementCodes.join(', '))} | ${cell(c.summary)} |`);
+    out.push(`| ${cell(c.name)} | ${cell(c.typeLabel)} | ${cell(c.technology)} | ${cell(c.group)} | ${cell(settings)} | ${cell(c.requirementCodes.join(', '))} | ${cell(c.summary)} |${withBasis ? ` ${cell(c.basis)} |` : ''}`);
   }
   return out;
 }
 
 /** 관계 표. Sprint 8: 운영·보안 속성이 하나라도 있을 때만 열을 더한다 (없으면 Sprint 7과 같은 표) */
 function relationTable(relations) {
-  const withOps = relations.some((r) => r.ops);
-  const out = [`| 호출하는 쪽 | 호출받는 쪽 | 프로토콜 | 방식 | 설명 |${withOps ? ' 운영·보안 |' : ''}`, `|---|---|---|---|---|${withOps ? '---|' : ''}`];
+  const withOps = relations.some((r) => r.ops), withBasis = relations.some((r) => r.basis);
+  const out = [`| 호출하는 쪽 | 호출받는 쪽 | 프로토콜 | 방식 | 설명 |${withOps ? ' 운영·보안 |' : ''}${withBasis ? ' 근거 |' : ''}`, `|---|---|---|---|---|${withOps ? '---|' : ''}${withBasis ? '---|' : ''}`];
   for (const r of relations) {
-    out.push(`| ${cell(r.fromName)} | ${cell(r.toName)} | ${cell(r.protocol)} | ${cell(r.mode === 'async' ? '비동기' : r.mode === 'sync' ? '동기' : null)} | ${cell(r.label)} |${withOps ? ` ${cell(r.ops)} |` : ''}`);
+    out.push(`| ${cell(r.fromName)} | ${cell(r.toName)} | ${cell(r.protocol)} | ${cell(r.mode === 'async' ? '비동기' : r.mode === 'sync' ? '동기' : null)} | ${cell(r.label)} |${withOps ? ` ${cell(r.ops)} |` : ''}${withBasis ? ` ${cell(r.basis)} |` : ''}`);
   }
   return out;
 }

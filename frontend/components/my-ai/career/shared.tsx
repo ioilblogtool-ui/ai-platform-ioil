@@ -24,7 +24,7 @@ export function useCareer() {
     const isLatest = begin();
     try {
       const { data } = await getCareer();
-      if (isLatest()) { setCareer({ ...data, skills: data.skills ?? [], study: data.study ?? [] }); setError(''); }   // 백엔드가 늦게 배포되면 두 칸이 없다
+      if (isLatest()) { setCareer({ ...data, skills: data.skills ?? [], study: data.study ?? [], designs: data.designs ?? [] }); setError(''); }   // 백엔드가 늦게 배포되면 이 칸들이 없다
     } catch (e) {
       if (isLatest()) setError((e as Error).message);
     }
