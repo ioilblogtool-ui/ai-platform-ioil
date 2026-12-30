@@ -155,11 +155,4 @@ function readApply(body) {
   return { section: body.section, text };
 }
 
-const PRIVATE = ['salary', 'project_id', 'applied'];
-/** AI 리포트에 보낼 기록. 연봉과 내부 연결 값은 뺀다 */
-function forReport(data) {
-  if (!data) return data;
-  return Object.fromEntries(Object.entries(data).filter(([k, v]) => !PRIVATE.includes(k) && v !== null && v !== '' && !(Array.isArray(v) && !v.length)));
-}
-
-module.exports = { LOG_TYPES, MAX_TEXT, SCHEMA, SYSTEM, isDate, readText, candidatesFor, buildPrompt, cleanSuggestion, readLog, readApply, forReport };
+module.exports = { LOG_TYPES, MAX_TEXT, SCHEMA, SYSTEM, isDate, readText, candidatesFor, buildPrompt, cleanSuggestion, readLog, readApply };

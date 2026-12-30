@@ -288,6 +288,40 @@ test('대시보드에서 빈 것을 찾아 의사결정을 적고, 목표를 관
   }
 });
 
+test('달을 골라 월간 리포트를 만들고, 계산한 숫자와 글을 나눠 본다', async ({ page }) => {
+  // 리포트는 지우는 기능이 없어 DB에 남기지 않고 가짜 응답을 쓴다
+  const report = (id: string, period: string, over = {}) => ({
+    id, module_key: 'career', report_type: 'monthly', title: period, period, generated_at: '2026-12-29T01:00:00Z',
+    basis: { key: period, from: `${period}-01`, to: `${period}-30`, provisional: false, notes: ['가상 기록으로 만들었습니다.'], version: 1, sources: [] }, ...over,
+  });
+  const full = (id: string, period: string) => report(id, period, {
+    content: `## 이달의 요약\n${period}의 **가상 요약**`,
+    metadata: { facts: { logs: 4, prev_logs: 2, outcomes: 1, questions: 1, decisions: 2, types: [{ name: '업무', count: 4 }], projects: [], areas: [{ area: 'infra', count: 2, level: 2, target: 4 }], study: { minutes: 90, prev_minutes: 0, subjects: [{ subject: 'CKA', minutes: 90 }] }, goals: [], gap: null } },
+  });
+  await page.route('**/api/my-ai/records?module_key=career*', (route) => route.fulfill({ json: { data: ['2026-11-03', '2026-10-05'].map((recorded_at, i) => ({ id: `r${i}`, record_type: '업무', recorded_at, data: { title: `가상 업무 ${i}` } })) } }));
+  await page.route('**/api/my-ai/reports?*', (route) => route.fulfill({ json: { data: [report('old', '2026-10')], total: 1 } }));
+  await page.route('**/api/my-ai/reports/*', (route) => {
+    if (route.request().method() !== 'POST') return route.fulfill({ json: { data: route.request().url().endsWith('/old') ? full('old', '2026-10') : full('new', '2026-11') } });
+    expect(route.request().postDataJSON()).toEqual({ module_key: 'career', year: 2026, month: 11 });
+    return route.fulfill({ status: 201, json: { data: full('new', '2026-11') } });
+  });
+  await page.goto('/my-ai/career?tab=records');
+  const month = page.getByLabel('리포트 달');
+  await expect(month).toHaveValue('2026-11');
+  await expect(page.getByText('2026년 11월 리포트를 아직 만들지 않았습니다.')).toBeVisible();
+  await month.selectOption('2026-10');
+  await expect(page.getByText('2026-10의 가상 요약')).toBeVisible();
+  await month.selectOption('2026-11');
+  await page.getByRole('button', { name: 'AI 리포트 만들기' }).click();
+  await expect(page.getByRole('heading', { name: '이달의 요약' })).toBeVisible();
+  await expect(page.getByText('2026-11의 가상 요약')).toBeVisible();
+  await expect(page.getByRole('region', { name: '기록에서 계산한 숫자' })).toContainText('4건 (전월 2건)');
+  await shot(page, 'report');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await shot(page, 'report-phone');
+});
+
 test('공고가 바라는 것과 견주고, 없는 것을 목표로 더한다', async ({ page }) => {
   const kafka = { name: 'Kafka', count: 3, have: null };
   const gap = (scope: string) => ({

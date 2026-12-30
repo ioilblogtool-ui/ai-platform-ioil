@@ -320,7 +320,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 
 ### 나만의 AI 리포트 (`routes/my-ai/reports.js`)
 - 리포트마다 자료의 기간·잠정 여부·주의할 점·출처를 `metadata.basis`에 남기고 화면은 `components/my-ai/ReportBasis.tsx`로 보인다. 기간 규칙은 `backend/lib/reportBasis.js`
-- 자산은 오늘이 아니라 마지막 스냅샷의 달로 만들고 가계부도 같은 달을 쓴다. 건강·학습·육아는 최근 7일, 커리어는 최근 30일. 자료가 없으면 422로 알리고 AI를 부르지 않는다
+- 자산은 오늘이 아니라 마지막 스냅샷의 달로 만들고 가계부도 같은 달을 쓴다. 건강·학습·육아는 최근 7일, 커리어는 고른 달(없으면 마지막 업무 기록의 달). 자료가 없으면 422로 알리고 AI를 부르지 않는다
 - 끝나지 않은 달은 '잠정', 같은 기준으로 다시 만들면 제목에 v2를 붙인다. 예전 리포트는 지우지 않는다
 - 뉴스·부동산만 `askClaudeWithSearch()`로 웹을 검색한다(버튼을 눌렀을 때만, 최대 5번). 출처가 하나도 없으면 저장하지 않는다. 검색 요금(1,000번에 $10)은 `ai_usage`에 남지 않는다. 다른 리포트에는 시장 상황을 짐작해 쓰지 말라고 지시한다
 - 목표 달성은 `lib/assetGoals.js`가 기록에서 계산한다(연간 목표는 그 해 기록만). 스냅샷·목표가 바뀌면 `syncAssetGoals()`가 달성 표시와 마일스톤을 맞춘다
@@ -340,7 +340,8 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 역량: 영역 8개와 수준 L1~L5의 정의는 `backend/lib/careerSkills.js`, 화면용 사본은 `frontend/lib/my-ai/career-skills.ts`(테스트가 견준다). `career_skills`에는 본인이 확정한 값만 저장하고, 추천(`POST /skills/suggest`)은 저장하지 않는다. 없는 자료를 근거로 든 추천은 버리고, 프로젝트나 업무 기록 근거가 없으면 L2를 넘지 않는다. 영역의 키는 저장된 기록이 쓰므로 바꾸지 않는다
 - 목표에 학습 과목(`subject`)을 이으면 학습 기록에서 공부 시간을 모아 보인다(`studyBySubject()`, 저장하지 않는다). %는 공부 시간 기준이고 합격 가능성이 아니다. 과목 이름은 띄어쓰기와 대소문자만 빼고 같아야 한다
 - 공고 비교(`GET /api/my-ai/career/gap`): 모아 둔 공고의 요구를 내 수준·이력과 견준다. AI를 쓰지 않고 저장하지 않는다. 공고에서 찾을 말은 `backend/lib/recruit/needs.js`의 `NEEDS` 한 곳(이력을 찾을 때도 같은 말을 쓴다), 비교는 `backend/lib/careerGap.js`, 표시는 `frontend/lib/my-ai/career-gap.ts`. 요구는 수집할 때 뽑아 `recruit_jobs.judgement.needs`에 짧은 근거 문장과 함께 두므로, `NEEDS`를 바꾸면 `collect.js`의 `RULES_VERSION`을 올린다. 자격요건과 담당업무는 L3 이상을 바란다고 본다
-- 기록에 적은 연봉은 AI에 보내지 않는다(`forReport()`). 실제 이력은 DB에만 두고 코드·테스트·문서에는 가상의 회사만 쓴다
+- 월간 리포트: 그달의 숫자는 `backend/lib/careerReport.js`의 `monthFacts()`가 기록에서 계산해 `metadata.facts`에 두고, AI는 글만 쓴다. 보낼 글은 `buildReportPrompt()` 한 곳에서 만들며 본래 이름을 바꾸고 비밀값으로 보이는 줄을 뺀다. 업무 기록 원본은 리포트에 복사하지 않는다. 글에 자료에 없는 숫자가 있으면 주의할 점에 적는다. 화면은 `components/my-ai/career/MonthlyReport.tsx`, 표시는 `lib/my-ai/career-report.ts`. 목표·역량 수준·공고 비교는 예전 값이 없어 만든 날의 것이다
+- 기록에 적은 연봉은 AI에 보내지 않는다. 실제 이력은 DB에만 두고 코드·테스트·문서에는 가상의 회사만 쓴다
 
 ### 나만의 AI 채용 (`/my-ai/recruit`)
 회사 공식 채용 페이지의 공개 공고를 서버가 매일 모으고, 관심 조건으로 점수를 매겨 보여 준다. AI를 쓰지 않고 단어로 비교한다.

@@ -1,7 +1,7 @@
 // 커리어 업무 기록: AI 응답 거르기, 밖에 보내면 안 되는 내용 막기, 저장 규칙
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { LOG_TYPES, SCHEMA, SYSTEM, readText, candidatesFor, buildPrompt, cleanSuggestion, readLog, readApply, forReport } = require('../lib/careerLog');
+const { LOG_TYPES, SCHEMA, SYSTEM, readText, candidatesFor, buildPrompt, cleanSuggestion, readLog, readApply } = require('../lib/careerLog');
 
 const log = (over) => ({ type: '업무', title: '배포 절차 정리', recorded_at: '2026-12-28', ...over });
 
@@ -64,10 +64,9 @@ test('그 무렵의 프로젝트만 공개용 이름으로 보낸다', () => {
   assert.ok(prompt.includes('P1: 공개 | AA | Java\nP2: PL\n</projects>') && !/본래|a\.b|이름뿐/.test(prompt), prompt);
 });
 
-test('이력에 넣을 문장은 한 줄이고, 리포트에는 연봉과 연결 값을 보내지 않는다', () => {
+test('이력에 넣을 문장은 한 줄이다', () => {
   assert.deepEqual(readApply({ section: 'outcomes', text: ' 1초로 단축 ' }), { section: 'outcomes', text: '1초로 단축' });
   for (const bad of [{ section: 'techs', text: 'a' }, { section: 'decisions', index: '0' }, { section: 'decisions', index: -1 }, { section: 'constructor', text: 'a' }, { section: 'duties', text: '' }, { section: 'duties', text: 'a\nb' }, { section: 'duties', text: '가'.repeat(501) }, null]) {
     assert.throws(() => readApply(bad), { constructor: require('../lib/careerRules').CareerError });
   }
-  assert.deepEqual(forReport({ title: 'a', detail: null, techs: [], salary: 5, project_id: 'p', applied: {} }), { title: 'a' });
 });

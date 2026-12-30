@@ -78,7 +78,7 @@ test('주간 리포트: 7일 안의 기록만 이 기간의 일로 보낸다', a
 });
 
 test('자료가 없으면 AI를 부르지 않고 이유를 알린다', async () => {
-  supabase.seed('user_module_records', [{ id: 'old', user_id, module_key: 'career', recorded_at: daysAgo(40), data: {} }]);
+  supabase.seed('user_module_records', [{ id: 'old', user_id, module_key: 'health', recorded_at: daysAgo(40), data: {} }]);
   for (const key of ['assets', 'budget', 'realestate', 'news', 'parenting', 'portfolio', 'health', 'career', 'learning']) {
     const { status, body } = await generate(key);
     assert.equal(status, 422, key);
@@ -145,6 +145,29 @@ test('목표: 다른 해 기록으로 이루지 않고, 목표를 올리거나 �
   await asA('delete', '/api/my-ai/snapshots/s26');
   assert.equal(goalRow().is_achieved, false);
   assert.deepEqual(keys(), []);
+});
+
+test('커리어: 고른 달로 만들고, 계산한 숫자를 함께 저장한다', async () => {
+  const career = (id, recorded_at, data, owner = user_id) => ({ id, user_id: owner, module_key: 'career', record_type: '업무', recorded_at, data });
+  supabase.seed('user_module_records', [career('a', '2025-11-30', { title: '십일월 일' }), career('b', '2025-12-01', { title: '십이월 일', salary: 76543210 }), career('c', '2025-10-05', { title: '남의 일' }, USERS.B.id)]);
+  setClaudeReply({ content: [{ type: 'text', text: '처리 시간 45% 단축' }], stop_reason: 'end_turn', usage });
+
+  const { status, body: { data } } = await generate('career', { year: 2025, month: 11 });
+  assert.equal(status, 201);
+  assert.deepEqual([data.title, data.period, data.basis.provisional], ['2025년 11월 커리어 월간 리포트', '2025-11', false]);
+  assert.ok(data.basis.notes.some((n) => n.endsWith('확인해 주세요: 45')));
+  assert.equal(data.metadata.facts.logs, 1);
+  assert.match(prompt(), /십일월 일/);
+  assert.doesNotMatch(prompt(), /십이월 일/);
+
+  const latest = (await generate('career')).body.data;   // 고르지 않으면 마지막 기록이 있는 달
+  assert.equal(latest.period, '2025-12');
+  assert.doesNotMatch(JSON.stringify(latest.metadata), /76543210/);   // 기록 원본을 리포트에 복사하지 않는다
+  assert.match((await generate('career')).body.data.title, / v2$/);
+
+  const before = claudeCalls.length;
+  for (const body of [{ year: 2025, month: 10 }, { year: 2999, month: 1 }, { year: 2025, month: 13 }]) assert.equal((await generate('career', body)).status, 422);
+  assert.equal(claudeCalls.length, before);
 });
 
 test('커리어 기록에 적은 연봉은 AI에 보내지 않는다', async () => {
