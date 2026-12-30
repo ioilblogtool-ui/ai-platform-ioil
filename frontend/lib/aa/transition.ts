@@ -1,7 +1,7 @@
 // AS-IS/TO-BE 대응표: 두 실행 구성을 Logical 컴포넌트를 기준으로 짝짓는다. 적힌 값에서만 계산하고 저장하지 않는다.
 // 한쪽 값이 비어 있으면 바뀌었다고 하지 않고 '적지 않음'으로 남긴다. TO-BE에 없는 것도 없앤다는 뜻으로 단정하지 않는다.
 import type { ArchitectureModel, Component, TypeRegistry, View } from './architecture-types';
-import { machineOf } from './aws-capacity.ts';
+import { DB_ROLE_LABEL, machineOf, REPLICATION_LABEL, STORAGE_LABEL } from './aws-capacity.ts';
 import { factRows, planFacts } from './compare-plans.ts';
 import { layerCoverage, type RunLayer, type RunPlan } from './layer-links.ts';
 import { realizesTargets } from './model-ops.ts';
@@ -26,7 +26,7 @@ export const FIELDS: { key: FieldKey; label: string }[] = [
 /** 배치안마다 상자 이름이 다르므로 위치는 보여 주기만 하고 바뀐 것으로 세지 않는다 */
 const COMPARED: FieldKey[] = ['kind', 'tech', 'runs', 'spec'];
 
-export type TransitionSide = Record<FieldKey, string> & { viewId: string; componentId: string };
+export type TransitionSide = Record<FieldKey, string> & { viewId: string; componentId: string; /** 서버 대수를 모두 적었는가. 서버가 없으면 null */ counted: boolean | null };
 export type TransitionRow = {
   id: string; name: string; type: string; status: TransitionStatus;
   from: TransitionSide | null; to: TransitionSide | null;
@@ -83,7 +83,7 @@ function spotsOf(model: ArchitectureModel, spots: { viewId: string; nodeId: stri
   });
 }
 
-const MACHINE: Record<string, string> = { 'dep.vm': 'VM', 'aws.ec2': 'EC2' };
+const MACHINE: Record<string, string> = { 'dep.host': '물리 서버', 'dep.vm': 'VM', 'aws.ec2': 'EC2' };
 function sideOf(spots: Spot[], label: (type: string) => string): TransitionSide | null {
   if (!spots.length) return null;
   // 서버는 여러 실행 요소가 함께 쓸 수 있어 상자마다 한 번만 센다
@@ -95,22 +95,27 @@ function sideOf(spots: Spot[], label: (type: string) => string): TransitionSide 
     const inside = host?.component && host.component !== s.component ? MACHINE[host.component.type] : s.component.type === 'dep.process' ? s.ancestors.findLast((a) => a.component?.type === 'dep.platform') && '플랫폼' : '';
     return inside ? `${inside}의 ${label(s.component.type)}` : label(s.component.type);
   });
-  const runs = spots.map(({ component: { type, properties: p = {} } }) => (type === 'k8s.deployment' ? p.replicas : type === 'dep.process' ? p.instances : undefined));
+  const runs = spots.map(({ component: { type, properties: p = {} } }) => (type === 'k8s.deployment' ? p.replicas : type === 'dep.process' || type === 'dep.database' ? p.instances : undefined));
   const sizes = [...machines.values()].map((c) => ({ label: MACHINE[c.type], ...machineOf(c)! }));
-  const servers = joined(sizes.map((m) => m.label)).split(', ').filter(Boolean).map((name) => `${name} ${sizes.filter((m) => m.label === name).reduce((n, m) => n + m.count, 0)}대`);
-  const sized = sizes.length > 0 && sizes.every((m) => m.cpu !== null && m.memoryGb !== null);
+  const counted = sizes.length ? sizes.every((m) => m.counted) : null;
+  const servers = !counted ? [] : joined(sizes.map((m) => m.label)).split(', ').filter(Boolean).map((name) => `${name} ${sizes.filter((m) => m.label === name).reduce((n, m) => n + m.count, 0)}대`);
+  const sized = sizes.length > 0 && counted && sizes.every((m) => m.cpu !== null && m.memoryGb !== null);
+  // 대수를 모르면 합계 대신 적힌 대당 사양만 보인다
+  const each = sizes.map((m) => [m.cpu !== null && `${round(m.cpu)} vCPU`, m.memoryGb !== null && `${round(m.memoryGb)} GiB`].filter(Boolean).join(' · ')).filter(Boolean);
   const own = spots.map(({ component: { type, properties: p = {} } }) => {
     if (type === 'k8s.deployment') { const each = [text(p.cpuRequest), text(p.memoryRequest)].filter(Boolean).join(' · '); return each && `Pod당 ${each}`; }
+    if (type === 'dep.database') return [DB_ROLE_LABEL[text(p.role)], REPLICATION_LABEL[text(p.replication)]].filter(Boolean).join(' · ');
+    if (type === 'dep.storage') return [STORAGE_LABEL[text(p.kind)], text(p.capacity)].filter(Boolean).join(' · ');
     return [text(p.instanceClass) || text(p.plan), p.multiAz === true && 'Multi-AZ'].filter(Boolean).join(' · ');
   });
   return {
-    viewId: spots[0].view.id, componentId: spots[0].component.id,
+    viewId: spots[0].view.id, componentId: spots[0].component.id, counted,
     kind: joined(kinds),
     place: joined(spots.map((s) => s.ancestors.map((a) => a.name).filter(Boolean).join(' / ')), '\n'),
-    tech: joined(spots.map(({ component: c }) => text(c.technology) || text(c.properties?.engine) || text(c.properties?.runtime) || text(c.properties?.service) || (c.type === 'aws.ec2' ? text(c.properties?.os) : ''))),
+    tech: joined(spots.map(({ component: c }) => text(c.technology) || [text(c.properties?.engine), text(c.properties?.version)].filter(Boolean).join(' ') || text(c.properties?.runtime) || text(c.properties?.service) || (c.type === 'aws.ec2' ? text(c.properties?.os) : ''))),
     // 하나라도 적지 않았으면 합계를 알 수 없다
     runs: runs.every(isNumber) ? `${(runs as number[]).reduce((a, b) => a + b, 0)}개` : '',
-    spec: [...servers, sized && `${round(sizes.reduce((n, m) => n + m.cpu! * m.count, 0))} vCPU · ${round(sizes.reduce((n, m) => n + m.memoryGb! * m.count, 0))} GiB`, joined(own)].filter(Boolean).join(' · '),
+    spec: [...servers, sized && `${round(sizes.reduce((n, m) => n + m.cpu! * m.count, 0))} vCPU · ${round(sizes.reduce((n, m) => n + m.memoryGb! * m.count, 0))} GiB`, counted === false && each.length > 0 && `대당 ${joined(each)} (대수 적지 않음)`, joined(own)].filter(Boolean).join(' · '),
   };
 }
 
@@ -136,8 +141,10 @@ export function transition(model: ArchitectureModel, fromKey: string, toKey: str
   const label = (type: string) => `${type.startsWith('k8s.') ? 'K8s ' : ''}${registry?.types[type]?.label ?? type}`;
   const rows = covered.filter((r) => !r.external || r.spots[a].length || r.spots[b].length).map((r): TransitionRow => {
     const from = sideOf(spotsOf(model, r.spots[a]), label), to = sideOf(spotsOf(model, r.spots[b]), label);
-    const changed = from && to ? COMPARED.filter((k) => from[k] && to[k] && plain(from[k]) !== plain(to[k])) : [];
-    const unknown = from && to ? COMPARED.filter((k) => Boolean(from[k]) !== Boolean(to[k])) : [];
+    // 한쪽만 대수를 적었으면 사양 글자가 달라도 바뀐 것이 아니다
+    const halfCounted = (k: FieldKey) => k === 'spec' && from?.counted !== to?.counted && (from?.counted === false || to?.counted === false);
+    const changed = from && to ? COMPARED.filter((k) => from[k] && to[k] && !halfCounted(k) && plain(from[k]) !== plain(to[k])) : [];
+    const unknown = from && to ? COMPARED.filter((k) => Boolean(from[k]) !== Boolean(to[k]) || (halfCounted(k) && plain(from[k]) !== plain(to[k]))) : [];
     const status: TransitionStatus = !from && !to ? 'none' : !from ? 'added' : !to ? 'removed' : changed.includes('kind') ? 'moved' : changed.length ? 'changed' : 'same';
     return { id: r.id, name: r.name, type: label(model.components[r.id].type), status, from, to, changed, unknown };
   });

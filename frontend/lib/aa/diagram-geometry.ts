@@ -44,10 +44,10 @@ export function componentSize(name: string, sub: string, extraLines = 0): { widt
   return { width: NODE_WIDTH, height: Math.max(NODE_MIN_HEIGHT, height) };
 }
 
-/** 관계 이름 상자 크기 */
-export function labelSize(text: string): { width: number; height: number } {
-  const lines = wrapText(text, LABEL_BOX.maxWidth - LABEL_BOX.padX * 2 - 2, 12);
-  const width = Math.max(...lines.map((l) => textWidth(l, 12))) + LABEL_BOX.padX * 2 + 2;
+/** 관계 이름 상자 크기. beside는 이름 옆 표시(방패, 데이터 등급)가 쓰는 폭 — 그만큼 이름의 줄이 늘어난다 */
+export function labelSize(text: string, beside = 0): { width: number; height: number } {
+  const lines = wrapText(text, LABEL_BOX.maxWidth - LABEL_BOX.padX * 2 - 2 - beside, 12);
+  const width = Math.max(...lines.map((l) => textWidth(l, 12))) + beside + LABEL_BOX.padX * 2 + 2;
   return { width: Math.ceil(Math.min(LABEL_BOX.maxWidth, width)), height: lines.length * LABEL_BOX.line + LABEL_BOX.padY * 2 + 2 };
 }
 
@@ -64,7 +64,7 @@ export const straightPoint = (from: Point, to: Point, t: number): Point => ({ x:
 const overlap = (a: Rect, b: Rect) =>
   Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-const SPOTS = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82].flatMap((t) => [0, -14, 14].map((dy) => ({ t, dy })));
+const SPOTS = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82].flatMap((t) => [0, -14, 14, -24, 24].map((dy) => ({ t, dy })));
 
 /** 관계 이름을 선 위에서 옮겨 상자와 다른 이름을 가리지 않게 한다. 빈자리가 없으면 가장 덜 겹치는 곳 */
 export function placeLabels(

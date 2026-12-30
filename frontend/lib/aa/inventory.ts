@@ -1,6 +1,6 @@
 // 설계에서 뽑는 목록 다섯 장: 기술, 서버 사양, 인터페이스, 요구사항 추적, 결정 기록. 적힌 값만 쓰고 저장하지 않는다.
 import type { ArchitectureModel, Component, Decision, Requirement, TypeRegistry, View } from './architecture-types';
-import { machineOf } from './aws-capacity.ts';
+import { DB_ROLE_LABEL, machineOf, REDUNDANCY_LABEL, REPLICATION_LABEL, STORAGE_LABEL } from './aws-capacity.ts';
 import { BASIS_LABEL } from './basis.ts';
 import { DECISION_STATUS, decisionsFor, EFFORT_LABEL, linkedComponents } from './decision-format.ts';
 import { componentPath, innerOwners, viewTitle } from './detail-views.ts';
@@ -31,8 +31,8 @@ const viewLabel = (model: ArchitectureModel, v: View) => {
   return v.variant ? `${kind} · ${viewTitle(model, v)}` : kind;
 };
 
-/** 서버 사양에 넣는 타입 */
-export const SERVER_TYPES = new Set(['dep.vm', 'dep.managed_db', 'aws.ec2', 'aws.nodegroup', 'aws.rds', 'k8s.deployment']);
+/** 서버 사양에 넣는 타입. 직접 운영하는 장비도 함께 적는다 */
+export const SERVER_TYPES = new Set(['dep.host', 'dep.vm', 'dep.database', 'dep.storage', 'dep.firewall', 'dep.line', 'dep.managed_db', 'aws.ec2', 'aws.nodegroup', 'aws.rds', 'k8s.deployment']);
 
 type ServerRow = { view: View; component: Component; place: string; runs: string };
 function serverRows(model: ArchitectureModel): ServerRow[] {
@@ -54,17 +54,21 @@ function serverRows(model: ArchitectureModel): ServerRow[] {
 function servers(model: ArchitectureModel, label: (type: string) => string): Sheet {
   const spec = (c: Component) => {
     const p = c.properties ?? {};
-    return text(p.instanceType) || text(p.instanceClass) || text(p.plan);
+    return text(p.instanceType) || text(p.instanceClass) || text(p.plan) || text(p.capacity) || text(p.bandwidth);
   };
   const machine = (r: ServerRow) => machineOf(r.component);
-  // 사양만 적고 대수를 비웠으면 캔버스와 같이 1대로 본다. RDS는 대수 속성이 없다.
+  // EC2·워커 노드는 규격만 적었으면 캔버스와 같이 1대로 본다. VM·물리 서버의 대수를 비웠으면 비워 둔다. RDS는 대수 속성이 없다.
   // K8s는 복제 수를 적되 사양은 워커 노드와 겹치므로 비고에만 둔다
   const count = (r: ServerRow) => {
     const p = r.component.properties ?? {}, m = machine(r);
-    const written = [p.count, p.replicas].find((v) => typeof v === 'number') as number | undefined;
-    return written ?? (m && (m.cpu !== null || m.memoryGb !== null) ? m.count : null);
+    const written = [p.count, p.replicas, p.instances].find((v) => typeof v === 'number') as number | undefined;
+    return written ?? (m?.counted && (m.cpu !== null || m.memoryGb !== null) ? m.count : null);
   };
   const note = ({ component: { type, properties: p = {} } }: ServerRow) => lines([
+    type === 'dep.host' && (p.usage === 'hypervisor' ? '가상화 호스트' : p.usage === 'baremetal' && 'VM 없이 사용'), type === 'dep.host' && text(p.product),
+    type === 'dep.database' && DB_ROLE_LABEL[text(p.role)], type === 'dep.database' && REPLICATION_LABEL[text(p.replication)],
+    type === 'dep.storage' && [STORAGE_LABEL[text(p.kind)], text(p.sharing)].filter(Boolean).join(' · '),
+    type === 'dep.firewall' && [text(p.product), REDUNDANCY_LABEL[text(p.redundancy)]].filter(Boolean).join(' · '), type === 'dep.line' && text(p.counterpart),
     type === 'aws.rds' && (p.role === 'primary' ? '주 DB' : p.role === 'standby' && '대기 DB'), type === 'aws.rds' && p.multiAz === true && 'Multi-AZ',
     type === 'k8s.deployment' && (text(p.cpuRequest) || text(p.memoryRequest)) && `요청 CPU ${text(p.cpuRequest) || '-'} / 메모리 ${text(p.memoryRequest) || '-'}`,
     type === 'k8s.deployment' && (text(p.cpuLimit) || text(p.memoryLimit)) && `한도 CPU ${text(p.cpuLimit) || '-'} / 메모리 ${text(p.memoryLimit) || '-'}`,
@@ -80,14 +84,14 @@ function servers(model: ArchitectureModel, label: (type: string) => string): She
     { title: '대당 메모리(GiB)', width: 15, value: (r) => machine(r)?.memoryGb },
     { title: '합계 vCPU', width: 11, value: (r) => total(r, '대당 vCPU', machine(r)?.cpu) },
     { title: '합계 메모리(GiB)', width: 15, value: (r) => total(r, '대당 메모리(GiB)', machine(r)?.memoryGb) },
-    { title: 'OS·엔진', width: 18, value: (r) => text(r.component.properties?.os) || text(r.component.properties?.engine) || r.component.technology },
+    { title: 'OS·엔진', width: 18, value: (r) => text(r.component.properties?.os) || [text(r.component.properties?.engine), text(r.component.properties?.version)].filter(Boolean).join(' ') || r.component.technology },
     { title: '올라가는 것', width: 28, value: (r) => r.runs },
     { title: '비고', width: 30, value: note },
   ];
   const at = (title: string, line: number) => `${columnName(columns.findIndex((c) => c.title === title))}${line}`;
   // 대수를 고치면 합계도 따라가도록 식으로 넣는다
   const total = (r: ServerRow & { line: number }, unit: string, each: number | null | undefined): Cell => {
-    const n = machine(r)?.count;
+    const m = machine(r), n = m?.counted ? m.count : null;
     return typeof each === 'number' && typeof n === 'number' ? { formula: `${at('대수', r.line)}*${at(unit, r.line)}`, value: n * each } : null;
   };
   return sheet('서버 사양', serverRows(model).map((r, i) => ({ ...r, line: i + 2 })), columns);

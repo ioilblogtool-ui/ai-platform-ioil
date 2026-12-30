@@ -10,14 +10,19 @@ export type RouteEdge = { id: string; source: string; target: string };
 const STUB = 14;          // 상자에서 떨어져 꺾기 시작하는 거리
 const CLEAR = 8;          // 장애물 옆을 지날 때의 여백
 const TRACK = 10;         // 나란한 선 사이 간격
+const PAIR_GAP = 24;      // 같은 두 상자를 잇는 선 사이 간격. 이름이 겹치지 않을 만큼 벌린다
 const HIT = 1e6;
 const BEND = 24;
 
 const inside = (outer: Rect, r: Rect) => r.x >= outer.x && r.y >= outer.y && r.x + r.w <= outer.x + outer.w && r.y + r.h <= outer.y + outer.h;
-const port = (r: Rect, side: Side): Point => ({
-  x: side === 'left' ? r.x : side === 'right' ? r.x + r.w : r.x + r.w / 2,
-  y: side === 'top' ? r.y : side === 'bottom' ? r.y + r.h : r.y + r.h / 2,
-});
+/** 면의 가운데. shift만큼 면을 따라 옮기되 모서리는 넘지 않는다 */
+const port = (r: Rect, side: Side, shift = 0): Point => {
+  const along = (length: number) => length / 2 + Math.max(-length / 2 + 6, Math.min(length / 2 - 6, shift));
+  return {
+    x: side === 'left' ? r.x : side === 'right' ? r.x + r.w : r.x + along(r.w),
+    y: side === 'top' ? r.y : side === 'bottom' ? r.y + r.h : r.y + along(r.h),
+  };
+};
 const flat = (side: Side) => side === 'left' || side === 'right';
 const sign = (side: Side) => (side === 'left' || side === 'top' ? -1 : 1);
 
@@ -49,8 +54,8 @@ function pathCost(points: Point[], walls: Rect[], used: Segment[], edge: RouteEd
     for (const wall of walls) if (crosses(a, b, wall)) { cost += HIT; if (cost >= limit) return cost; }
     const vertical = Math.abs(a.x - b.x) < 0.01;
     for (const s of used) {
-      // 같은 상자에서 나가거나 들어오는 선끼리는 한 줄로 모여도 된다
-      if (s.from === edge.source || s.to === edge.target) continue;
+      // 같은 상자에서 나가거나 들어오는 선끼리는 한 줄로 모여도 된다. 양 끝이 모두 같으면 나란히 둔다
+      if ((s.from === edge.source || s.to === edge.target) && !(s.from === edge.source && s.to === edge.target)) continue;
       if (vertical !== (Math.abs(s.a.x - s.b.x) < 0.01)) continue;
       const gap = vertical ? Math.abs(s.a.x - a.x) : Math.abs(s.a.y - a.y);
       if (gap >= TRACK - 2) continue;
@@ -196,6 +201,9 @@ export function routeEdges(edges: RouteEdge[], boxes: Map<string, Rect>, solid: 
   const routes = new Map<string, Point[]>();
   const walls = [...solid].flatMap((id) => (boxes.has(id) ? [{ id, r: boxes.get(id)! }] : []));
   const used: Segment[] = [];
+  const pairOf = (e: RouteEdge) => [e.source, e.target].sort().join('>');
+  const total = new Map<string, number>(), nth = new Map<string, number>();
+  for (const e of edges) total.set(pairOf(e), (total.get(pairOf(e)) ?? 0) + 1);
   for (const edge of edges) {
     const a = boxes.get(edge.source), b = boxes.get(edge.target);
     if (!a || !b) continue;
@@ -204,6 +212,9 @@ export function routeEdges(edges: RouteEdge[], boxes: Map<string, Rect>, solid: 
       routes.set(edge.id, [{ x, y }, { x: x + 24, y }, { x: x + 24, y: a.y - 16 }, { x: x - 24, y: a.y - 16 }, { x: x - 24, y: a.y }]);
       continue;
     }
+    const pairKey = pairOf(edge), index = nth.get(pairKey) ?? 0;
+    nth.set(pairKey, index + 1);
+    const shift = (index - (total.get(pairKey)! - 1) / 2) * PAIR_GAP;
     const nested = inside(a, b) ? 'source' : inside(b, a) ? 'target' : null;
     // 양 끝 상자도 벽이다. 다만 한쪽이 다른 쪽을 감싸면 바깥 상자는 뺀다
     const blocks = walls.filter((w) => w.id !== edge.source && w.id !== edge.target).map((w) => w.r);
@@ -216,7 +227,7 @@ export function routeEdges(edges: RouteEdge[], boxes: Map<string, Rect>, solid: 
     for (const around of [false, true]) for (const [s0, s1, penalty] of pairs) {
       // 곧은 길이 괜찮으면 돌아가는 길은 보지 않는다
       if (penalty >= bestCost || (around && bestCost < reach + 300)) continue;
-      const p0 = port(a, s0), p1 = port(b, s1);
+      const p0 = port(a, s0, shift), p1 = port(b, s1, shift);
       const d0 = sign(s0) * (nested === 'source' ? -1 : 1), d1 = sign(s1) * (nested === 'target' ? -1 : 1);
       const list = flat(s0)
         ? (around ? detours(p0, d0, p1, d1, blocks) : direct(p0, d0, p1, d1))
@@ -229,7 +240,7 @@ export function routeEdges(edges: RouteEdge[], boxes: Map<string, Rect>, solid: 
     }
     if (bestCost >= HIT && !nested) {
       for (const [s0, s1] of [pair, ...pairs.slice(0, 4).map(([x, y]) => [x, y] as [Side, Side])]) {
-        const found = search(port(a, s0), s0, port(b, s1), s1, blocks);
+        const found = search(port(a, s0, shift), s0, port(b, s1, shift), s1, blocks);
         const cost = found ? pathCost(found, blocks, used, edge, bestCost) : Infinity;
         if (cost < bestCost) { best = found; bestCost = cost; }
         if (bestCost < HIT) break;

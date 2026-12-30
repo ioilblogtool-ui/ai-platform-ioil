@@ -62,7 +62,7 @@ test('놓을 곳을 바꿔 VM 초안을 만들고, 나중에 빠진 것만 더�
   await page.getByTestId('aa-draft-open').click();
   const rows = page.getByTestId('aa-draft-row');
   const row = rows.filter({ hasText: '조회 DB' });
-  await expect(row.locator('select')).toHaveValue('process');
+  await expect(row.locator('select')).toHaveValue('database');
   await row.locator('select').selectOption('skip');
   await page.getByTestId('aa-draft-insert').click();
   await expect(page.getByTestId('aa-draft')).toBeHidden({ timeout: 30_000 });

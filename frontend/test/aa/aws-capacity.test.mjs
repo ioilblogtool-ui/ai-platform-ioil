@@ -91,11 +91,13 @@ test('VM 상자에는 자기 사양, 환경·구역 상자에는 VM 합계가 �
   m.components.cmp_zone = { id: 'cmp_zone', type: 'dep.zone', layer: 'deployment', name: '내부망', properties: { trust: 'internal' }, requirementIds: [], decisionIds: [] };
   view.nodes.push({ id: 'nd_zone', kind: 'component', componentId: 'cmp_zone', position: { x: 200, y: -60 }, width: 800, height: 500 });
   for (const key of ['nd_vm_1', 'nd_vm_2']) view.nodes.find((n) => n.id === key).parentId = 'nd_zone';
-  assert.equal(boxTotals(m, view).get('nd_zone'), 'VM 2');   // 사양을 하나도 적지 않았으면 대수만
+  assert.equal(boxTotals(m, view).get('nd_zone'), 'VM 대수 미입력');   // 적지 않은 대수를 1대로 세지 않는다
   assert.equal(boxTotals(m, view).has('nd_vm_1'), false);
   m.components.cmp_vm_1.properties = { cpu: 4, memoryGb: 16, count: 3 };
   assert.equal(boxTotals(m, view).get('nd_vm_1'), '4 vCPU · 16 GiB × 3대');
+  assert.equal(boxTotals(m, view).get('nd_zone'), 'VM 3 · 일부 대수 미입력');
+  m.components.cmp_vm_2.properties = { count: 1 };
   assert.equal(boxTotals(m, view).get('nd_zone'), 'VM 4 · 일부 사양 미입력');
-  m.components.cmp_vm_2.properties = { cpu: 2, memoryGb: 8 };
+  m.components.cmp_vm_2.properties = { cpu: 2, memoryGb: 8, count: 1 };
   assert.equal(boxTotals(m, view).get('nd_zone'), 'VM 4 · 14 vCPU · 56 GiB');
 });

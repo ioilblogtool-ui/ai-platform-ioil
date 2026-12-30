@@ -3,14 +3,14 @@
 // 런타임 import 없음 (type만) — Node 테스트에서 바로 불러온다.
 import type { Edge, MarkerType, Node } from '@xyflow/react';
 import type { ArchitectureModel, Basis, Component, Relation, TypeRegistry, View, ViewNode } from './architecture-types';
-import type { EdgeMark } from './boundary';
+import { DATA_CLASS_COLOR, type EdgeMark } from './boundary.ts';
 import type { ImpactLevel } from './failure-impact';
 import { innerOwners, isDetailView } from './detail-views.ts';
 import { isAiSuggested } from './ai-suggestion.ts';
 import { boxTotals } from './aws-capacity.ts';
 import { BASIS_LABEL, unsure } from './basis.ts';
 import { detailLines, nodeSize, type DetailLevel } from './detail-level.ts';
-import { labelSize, placeLabels, type LabelSpot, type Rect } from './diagram-geometry.ts';
+import { labelSize, placeLabels, textWidth, type LabelSpot, type Rect } from './diagram-geometry.ts';
 import { cachedRoutes, pointOnPath, type Point } from './edge-routes.ts';
 import { isOpsRelationType, OPS_RELATION_LABEL, relationLayer, type RelationLayer } from './ops-relations.ts';
 import { isPurpose, purposeReader, type LineKey } from './relation-purpose.ts';
@@ -71,6 +71,9 @@ export type RelationEdgeData = {
   path?: Point[];
 };
 export type AaFlowEdge = Edge<RelationEdgeData, 'relation'>;
+
+/** 관계 이름 옆에 붙는 방패·데이터 등급의 폭 (RelationEdge의 간격 4) */
+const besideWidth = (mark?: EdgeMark) => (mark?.boundary ? (mark.boundary === 'possible' ? 20 : 12) + 4 : 0) + (mark?.dataClass && DATA_CLASS_COLOR[mark.dataClass] ? textWidth(mark.dataClass, 12) + 4 : 0);
 
 /** 겹쳐 그리는 순서: 그룹 상자(중첩 깊이 0, 1, 2…) → 선 → 선 위의 이름 → 컴포넌트·메모. ReactFlow에 zIndexMode="manual"이 있어야 선이 이 값을 지킨다 */
 export const LAYER_Z = { edge: 1000, label: 1001, node: 1002 };
@@ -226,7 +229,7 @@ export function toFlow(
   const spots = placeLabels(edges.filter((e) => e.data?.text && !e.hidden).map((e) => {
     const a = boxes.get(e.source)!, b = boxes.get(e.target)!;
     const path = paths.get(e.id);
-    return { id: e.id, from: { x: a.x + a.w, y: a.y + a.h / 2 }, to: { x: b.x, y: b.y + b.h / 2 }, ...labelSize(e.data!.text!), ...(path ? { at: (t: number) => pointOnPath(path, t) } : {}) };
+    return { id: e.id, from: { x: a.x + a.w, y: a.y + a.h / 2 }, to: { x: b.x, y: b.y + b.h / 2 }, ...labelSize(e.data!.text!, besideWidth(e.data!.mark)), ...(path ? { at: (t: number) => pointOnPath(path, t) } : {}) };
   }), [...solid].map((id) => boxes.get(id)!));
   for (const e of edges) if (spots.has(e.id)) e.data!.spot = spots.get(e.id);
 

@@ -31,8 +31,10 @@ describe('배치안 비교', () => {
     assert.equal(facts(m, VM)['CPU·메모리 합계'], '사양을 적지 않음');
     Object.assign(m.components.cmp_vm_1.properties ??= {}, { cpu: 4, memoryGb: 16, count: 3 });
     const f = facts(m, VM);
-    assert.match(f['CPU·메모리 합계'], /^12 vCPU · 48 GiB · 사양을 적지 않은 \d+대 제외$/);
-    assert.match(f['서버'], /^VM \d+대$/);
+    assert.match(f['CPU·메모리 합계'], /^12 vCPU · 48 GiB · 대수를 적지 않은 \d+개 제외$/);
+    assert.match(f['서버'], /^VM 3대 \(대수를 적지 않은 \d+개 제외\)$/);
+    m.components.cmp_vm_2.properties = { count: 2 };
+    assert.match(facts(m, VM)['CPU·메모리 합계'], /사양을 적지 않은 2대 제외/);
     const aws = facts(m, AWS);
     assert.match(aws['관리형 서비스'], /공유 조회 RDS/);
     assert.equal(aws['서버'], 'Pod 3개 · 그린 서버 없음');

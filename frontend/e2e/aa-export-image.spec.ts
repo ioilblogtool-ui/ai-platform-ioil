@@ -135,9 +135,9 @@ test('관계에 용도를 적으면 자동으로 정한 값 대신 쓴다', asyn
   await openStudio(page);
   const count = async (key: string) => Number((await page.getByTestId('aa-purpose-filter').locator('label').filter({ has: page.getByTestId(`aa-purpose-${key}`) }).innerText()).match(/\d+/)![0]);
   const data = await count('data'), business = await count('business');
-  // 이름표가 가리지 않는 선의 앞쪽을 누른다
+  // 같은 곳에서 나가는 선은 앞부분을 함께 쓰므로 갈라진 뒤쪽을 누른다
   const at = await page.locator('.react-flow__edge-interaction').first().evaluate((el: SVGPathElement) => {
-    const p = el.getPointAtLength(el.getTotalLength() * 0.12).matrixTransform(el.getScreenCTM()!);
+    const p = el.getPointAtLength(el.getTotalLength() * 0.75).matrixTransform(el.getScreenCTM()!);
     return { x: p.x, y: p.y };
   });
   await page.mouse.click(at.x, at.y);

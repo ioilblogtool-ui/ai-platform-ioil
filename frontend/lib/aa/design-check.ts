@@ -56,7 +56,7 @@ const notProd = (c: Component) => (c.type === 'dep.environment' && NOT_PROD.has(
 
 /** 실행 요소의 대수. undefined = 적지 않음, null = 대수로 따지지 않는 것(관리형 서비스 등) */
 function countOf(model: ArchitectureModel, c: Component): number | null | undefined {
-  if (c.type === 'dep.process') return num(c.properties?.instances);
+  if (c.type === 'dep.process' || c.type === 'dep.database') return num(c.properties?.instances);
   if (c.type === 'aws.ec2') return num(c.properties?.count);
   if (c.type !== 'k8s.deployment') return null;
   // HPA가 붙어 있으면 최소 개수가 실제로 유지되는 수다
@@ -84,10 +84,12 @@ function singlePoints(model: ArchitectureModel, layers: readonly RunLayer[]): Ch
         const home = cluster && views.get(cluster.viewId);
         const outer = home ? chain(model, home, home.nodes.find((n) => n.id === cluster!.nodeId)!) : [];
         if ([...up, ...outer].some((x) => notProd(x.component))) return [];
-        const vm = up.find((x) => x.component.type === 'dep.vm');
+        // 실행 요소를 바로 담은 서버. VM이면 그 VM을 올린 물리 서버도 본다
+        const vm = up.find((x) => x.component.type === 'dep.vm' || x.component.type === 'dep.host');
+        const rack = up.find((x) => x.component.type === 'dep.host');
         const count = countOf(model, up[0].component);
         const hosts = num(vm?.component.properties?.count);
-        return [{ spot: s, count: typeof count === 'number' ? count * (hosts ?? 1) : count, vm, hosts }];
+        return [{ spot: s, count: typeof count === 'number' ? count * (hosts ?? 1) : count, vm, hosts, rack, component: up[0].component }];
       });
       if (!found.length || found.some((f) => f.count === null)) return;
       const base = { rule: 'spof' as const, title: c.name, target: { kind: 'node' as const, viewId: found[0].spot.viewId, nodeId: found[0].spot.nodeId } };
@@ -97,14 +99,33 @@ function singlePoints(model: ArchitectureModel, layers: readonly RunLayer[]): Ch
       if (known) counted.add(c.id);
       const host = found[0].vm;
       if (total === 0 && known) return;   // 0대로 꺼 둔 배치는 장애 지점이 아니다
+      // 읽기·보관 DB는 주 DB를 대신하지 않는다
+      const primary = found.filter((f) => f.component.type === 'dep.database' && f.component.properties?.role === 'primary');
+      if (primary.length && primary.reduce((sum, f) => sum + (f.count ?? 1), 0) === 1 && !found.some((f) => f.component.type === 'dep.database' && f.component.properties?.role === 'standby' && f.count !== 0)) {
+        out.push({ ...base, id: `${id}:db`, level: 'risk', message: `${plans[i].label}: 주 DB만 있고 대기 DB가 없습니다.` });
+        return;
+      }
+      const rack = found[0].rack;
       if (total > 1 && host && host.component && found.every((f) => f.vm?.node.id === host.node.id) && found[0].hosts === 1) {
-        out.push({ ...base, id: `${id}:host`, level: 'risk', message: `${plans[i].label}: ${total}개가 모두 VM 한 대(${host.component.name})에 있습니다.` });
+        out.push({ ...base, id: `${id}:host`, level: 'risk', message: `${plans[i].label}: ${total}개가 모두 ${host.component.type === 'dep.host' ? '물리 서버' : 'VM'} 한 대(${host.component.name})에 있습니다.` });
+      } else if (total > 1 && rack && num(rack.component.properties?.count) === 1 && found.every((f) => f.rack?.node.id === rack.node.id)) {
+        out.push({ ...base, id: `${id}:rack`, level: 'risk', message: `${plans[i].label}: ${total}개가 모두 물리 서버 한 대(${rack.component.name})에 있습니다.` });
       } else if (total === 1) {
         out.push(known
           ? { ...base, id, level: 'risk', message: `${plans[i].label}: 1대로 적혀 있습니다.` }
           : { ...base, id: `${id}:blank`, level: 'blank', message: `${plans[i].label}: 대수를 적지 않아 한 대로 보입니다.` });
       }
     });
+  }
+
+  // 요청이 지나가는 장비. 이중화하지 않는다고 적었을 때만 알린다
+  if (layers.includes('deployment')) for (const view of model.views) if (view.kind === 'deployment') for (const node of view.nodes) {
+    const c = node.componentId ? model.components[node.componentId] : undefined;
+    if (!c) continue;
+    const single = (c.type === 'dep.lb' || c.type === 'dep.firewall') && c.properties?.redundancy === 'single' ? '이중화하지 않는다고 적혀 있습니다.'
+      : c.type === 'dep.line' && c.properties?.count === 1 ? '회선이 하나입니다.' : null;
+    if (!single || chain(model, view, node).some((x) => notProd(x.component))) continue;
+    out.push({ id: `spof:${c.id}:${view.id}`, rule: 'spof', level: 'risk', title: c.name, message: `${view.variant ?? view.name}: ${single}`, target: { kind: 'node', viewId: view.id, nodeId: node.id } });
   }
 
   for (const c of Object.values(model.components)) {

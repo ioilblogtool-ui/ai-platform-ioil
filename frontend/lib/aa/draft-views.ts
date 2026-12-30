@@ -19,9 +19,9 @@ export const DRAFT_FORMS: { key: DraftForm; kind: DraftKind; label: string; vari
 export const draftForm = (key: DraftForm) => DRAFT_FORMS.find((f) => f.key === key)!;
 
 /** 실행 요소의 종류. skip이면 넣지 않는다 */
-export type DraftPlace = 'process' | 'managed_db' | 'managed_auth' | 'workload' | 'alb' | 'ec2' | 'rds' | 's3' | 'efs' | 'service' | 'system' | 'skip';
+export type DraftPlace = 'process' | 'database' | 'storage' | 'managed_db' | 'managed_auth' | 'workload' | 'alb' | 'ec2' | 'rds' | 's3' | 'efs' | 'service' | 'system' | 'skip';
 const PLACES: Record<Exclude<DraftPlace, 'skip'>, { type: string; label: string }> = {
-  process: { type: 'dep.process', label: 'Process' }, managed_db: { type: 'dep.managed_db', label: 'Managed DB' }, managed_auth: { type: 'dep.managed_auth', label: 'Managed Auth' },
+  process: { type: 'dep.process', label: 'Process' }, database: { type: 'dep.database', label: '직접 운영 DB' }, storage: { type: 'dep.storage', label: '스토리지 (NAS·SAN)' }, managed_db: { type: 'dep.managed_db', label: 'Managed DB' }, managed_auth: { type: 'dep.managed_auth', label: 'Managed Auth' },
   workload: { type: 'k8s.deployment', label: 'K8s Deployment' }, alb: { type: 'aws.alb', label: 'ALB' }, ec2: { type: 'aws.ec2', label: 'EC2' }, rds: { type: 'aws.rds', label: 'RDS' },
   s3: { type: 'aws.s3', label: 'S3' }, efs: { type: 'aws.efs', label: 'EFS' }, service: { type: 'aws.service', label: '기타 AWS 서비스' }, system: { type: 'aws.system', label: '사내·외부 시스템' },
 };
@@ -70,7 +70,7 @@ function suggest(c: Component, form: DraftForm): Suggestion {
 
   if (STORES.has(c.type)) {
     if (form === 'k8s') return ['skip', '클러스터 밖에 있다고 봅니다'];
-    if (form === 'vm') return ['process', 'VM에 직접 설치하는 것으로 봅니다'];
+    if (form === 'vm') return c.type === 'storage' && p.kind === 'file' ? ['storage', '함께 쓰는 파일 저장소로 봅니다'] : [c.type === 'database' ? 'database' : 'process', 'VM에 직접 설치하는 것으로 봅니다'];
     if (form === 'paas') return ['managed_db', c.type === 'database' ? '' : '관리형 서비스로 봅니다'];
     if (c.type === 'storage') return p.kind === 'file' || /\bn?fs\b|\befs\b/i.test(tech) ? ['efs', ''] : p.kind === 'block' ? ['service', '블록 저장소입니다. 서비스 이름을 적으세요'] : ['s3', p.kind || /s3|minio|blob/i.test(tech) ? '' : '종류가 없어 객체 저장소로 봅니다'];
     if (/postgres|pgvector|mysql|mariadb|oracle|sql ?server|aurora/i.test(tech)) return ['rds', ''];
@@ -93,7 +93,7 @@ function suggest(c: Component, form: DraftForm): Suggestion {
 function choicesFor(c: Component, form: DraftForm): DraftPlace[] {
   const kind = draftForm(form).kind;
   if (kind === 'kubernetes') return c.type === 'external' ? ['skip'] : ['workload', 'skip'];
-  if (kind === 'deployment') return c.type === 'external' ? ['managed_auth', 'skip'] : STORES.has(c.type) ? ['process', 'managed_db', 'skip'] : ['process', 'skip'];
+  if (kind === 'deployment') return c.type === 'external' ? ['managed_auth', 'skip'] : STORES.has(c.type) ? [...(form === 'vm' && c.type === 'database' ? ['database' as const] : []), 'process', ...(form === 'vm' && c.type === 'storage' ? ['storage' as const] : []), 'managed_db', 'skip'] : ['process', 'skip'];
   if (c.type === 'external') return ['system', 'skip'];
   return [
     ...(form === 'eks' ? ['workload' as const] : []), 'ec2',
@@ -137,6 +137,7 @@ function propertiesFor(c: Component, place: DraftPlace): Record<string, unknown>
   if (place === 'workload') { put('replicas', p.replicas); put('containerPort', p.port); }
   if (place === 'ec2') put('count', p.replicas);
   if (place === 'managed_db') put('engine', engine);
+  if (place === 'database') { put('engine', product); if (!product.includes(version)) put('version', version); put('port', p.port); }
   if (place === 'rds') { put('engine', engine); if (p.ha === 'multi-az') out.multiAz = true; if (p.ha === 'none') out.multiAz = false; }
   if (place === 'service') put('service', awsService(c)?.name);
   if (place === 'system') put('role', c.type === 'client' ? '사용자 화면' : '');
@@ -218,7 +219,7 @@ export function buildDraft(model: ArchitectureModel, form: DraftForm, rows: Pick
     const zoneOf = (c: Component) => (STORES.has(c.type) ? 'data' : c.type === 'client' || c.type === 'gateway' ? 'dmz' : 'internal');
     const order = Object.keys(ZONES);
     for (const { c, place: to } of [...chosen].sort((a, b) => order.indexOf(zoneOf(a.c)) - order.indexOf(zoneOf(b.c)))) {
-      if (to !== 'process') place(main, c, to, form === 'vm' && to === 'managed_db' ? zone('data') : env());
+      if (to !== 'process' && to !== 'database') place(main, c, to, form === 'vm' && (to === 'managed_db' || to === 'storage') ? zone('data') : env());
       else if (form === 'vm') place(main, c, to, put(main, 'dep.vm', `${c.name.slice(0, 116)} VM`, {}, zone(zoneOf(c))).nodeId);
       else place(main, c, to, box('platform', () => put(main, 'dep.platform', '플랫폼', {}, env())));
     }
