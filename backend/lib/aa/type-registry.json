@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "categories": [
     { "key": "application", "label": "Application" },
     { "key": "ai", "label": "AI" },
@@ -219,6 +219,18 @@
         { "key": "region", "label": "리전", "type": "string", "placeholder": "ap-northeast-1" }
       ]
     },
+    "dep.host": {
+      "label": "물리 서버 (Host)", "category": "deployment", "layer": "deployment", "icon": "▤", "iconName": "building", "nodeKind": "component", "views": ["deployment"],
+      "container": true, "aliases": ["host", "bare metal", "hypervisor", "vmware", "esxi", "물리 서버", "가상화 호스트"],
+      "properties": [
+        { "key": "usage", "label": "용도", "type": "enum", "options": ["baremetal", "hypervisor"] },
+        { "key": "product", "label": "가상화 제품", "type": "string", "placeholder": "VMware vSphere 8" },
+        { "key": "os", "label": "OS", "type": "string", "placeholder": "RHEL 9" },
+        { "key": "cpu", "label": "CPU 코어", "type": "number", "min": 0 },
+        { "key": "memoryGb", "label": "메모리(GB)", "type": "number", "min": 0 },
+        { "key": "count", "label": "대수", "type": "number", "integer": true, "min": 1 }
+      ]
+    },
     "dep.vm": {
       "label": "VM / Host", "category": "deployment", "layer": "deployment", "icon": "▭", "nodeKind": "component", "views": ["deployment"],
       "container": true, "aliases": ["vm", "host", "server", "ec2"],
@@ -229,11 +241,50 @@
         { "key": "count", "label": "대수", "type": "number", "integer": true, "min": 1, "default": 1 }
       ]
     },
+    "dep.firewall": {
+      "label": "방화벽 (Firewall)", "category": "deployment", "layer": "deployment", "icon": "▥", "iconName": "shield", "nodeKind": "component", "views": ["deployment"],
+      "aliases": ["firewall", "fw", "waf", "방화벽"],
+      "properties": [
+        { "key": "redundancy", "label": "이중화", "type": "enum", "options": ["single", "active-standby", "active-active"] },
+        { "key": "product", "label": "제품", "type": "string" }
+      ]
+    },
+    "dep.line": {
+      "label": "전용선 (Leased Line)", "category": "deployment", "layer": "deployment", "icon": "≡", "iconName": "zap", "nodeKind": "component", "views": ["deployment"],
+      "aliases": ["leased line", "line", "vpn", "전용선", "전용회선"],
+      "properties": [
+        { "key": "bandwidth", "label": "대역폭", "type": "string", "placeholder": "100 Mbps" },
+        { "key": "count", "label": "회선 수", "type": "number", "integer": true, "min": 1 },
+        { "key": "counterpart", "label": "상대 기관", "type": "string", "placeholder": "제휴 기관 3곳" }
+      ]
+    },
+    "dep.database": {
+      "label": "Database (직접 운영)", "category": "deployment", "layer": "deployment", "icon": "⛁", "iconName": "database", "nodeKind": "component", "views": ["deployment"],
+      "realizes": true, "aliases": ["database", "db", "rac", "oracle", "직접 운영 DB"],
+      "properties": [
+        { "key": "engine", "label": "엔진", "type": "string", "placeholder": "Oracle Database" },
+        { "key": "version", "label": "버전", "type": "string", "placeholder": "19c" },
+        { "key": "role", "label": "역할", "type": "enum", "options": ["primary", "standby", "read", "archive"] },
+        { "key": "replication", "label": "복제 방식", "type": "enum", "options": ["none", "sync", "async", "shared-storage"] },
+        { "key": "port", "label": "포트", "type": "number", "integer": true, "min": 1, "max": 65535 },
+        { "key": "instances", "label": "인스턴스 수", "type": "number", "integer": true, "min": 1 }
+      ]
+    },
+    "dep.storage": {
+      "label": "스토리지 (NAS·SAN)", "category": "deployment", "layer": "deployment", "icon": "▰", "iconName": "storage", "nodeKind": "component", "views": ["deployment"],
+      "realizes": true, "aliases": ["nas", "san", "storage", "nfs", "스토리지"],
+      "properties": [
+        { "key": "kind", "label": "종류", "type": "enum", "options": ["nas", "san", "local"] },
+        { "key": "capacity", "label": "용량", "type": "string", "placeholder": "2 TiB" },
+        { "key": "sharing", "label": "공유 방식", "type": "string", "placeholder": "NFS" }
+      ]
+    },
     "dep.lb": {
       "label": "Load Balancer", "category": "deployment", "layer": "deployment", "icon": "⇋", "nodeKind": "component", "views": ["deployment"],
       "aliases": ["lb", "load balancer", "nginx", "haproxy", "alb"],
       "properties": [
         { "key": "layer", "label": "계층", "type": "enum", "options": ["L4", "L7"] },
+        { "key": "redundancy", "label": "이중화", "type": "enum", "options": ["single", "active-standby", "active-active"] },
         { "key": "provider", "label": "제공자", "type": "string" }
       ]
     },
@@ -257,6 +308,7 @@
       "label": "Process", "category": "deployment", "layer": "deployment", "icon": "⚙", "nodeKind": "component", "views": ["deployment"],
       "realizes": true, "aliases": ["process", "app", "container", "service instance"],
       "properties": [
+        { "key": "role", "label": "역할", "type": "enum", "options": ["web", "was", "app", "batch", "cache", "broker", "monitoring"] },
         { "key": "runtime", "label": "런타임", "type": "string", "placeholder": "Node.js 24" },
         { "key": "startCommand", "label": "시작 명령", "type": "string", "placeholder": "npm start" },
         { "key": "port", "label": "포트", "type": "number", "integer": true, "min": 1, "max": 65535 },

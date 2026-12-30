@@ -56,7 +56,7 @@ describe('짝짓기', () => {
     assert.deepEqual([row(t, 'api').status, row(t, 'api').changed, row(t, 'api').unknown], ['same', [], ['tech', 'runs']]);
   });
   it('여러 곳에서 실행되면 더하고, 하나라도 모르면 합계를 비운다', () => {
-    const vm = { cpu: 2, memoryGb: 4 };
+    const vm = { cpu: 2, memoryGb: 4, count: 1 };
     const t = compare({ api: 'service', job: 'worker' }, [['api', 'dep.process', { instances: 1 }, undefined, vm], ['api', 'dep.process', { instances: 2 }, undefined, vm], ['job', 'dep.process', { instances: 1 }], ['job', 'dep.process', {}]], []);
     assert.deepEqual([row(t, 'api').from.runs, row(t, 'api').from.spec], ['3개', 'VM 2대 · 4 vCPU · 8 GiB']);
     assert.equal(row(t, 'job').from.runs, '');

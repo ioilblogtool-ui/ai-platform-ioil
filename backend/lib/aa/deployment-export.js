@@ -39,7 +39,7 @@ function deploymentMermaid(model, view) {
       lines.push(`${pad}end`);
     } else {
       const c = comps[n.componentId];
-      lines.push(c.type === 'dep.managed_db' ? `${pad}${ref.get(n.id)}[("${label(text(n))}")]` : `${pad}${ref.get(n.id)}["${label(text(n))}"]`);
+      lines.push(c.type === 'dep.managed_db' || c.type === 'dep.database' ? `${pad}${ref.get(n.id)}[("${label(text(n))}")]` : `${pad}${ref.get(n.id)}["${label(text(n))}"]`);
     }
   };
   for (const n of children.get(null) ?? []) write(n, 1);

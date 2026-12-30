@@ -1,7 +1,7 @@
 // 배치안 비교: 대안마다 같은 항목을 설계에서 계산한다. 여기 값은 결정 기록에 글자로 저장되어, 설계를 고쳐도 판단 당시 그대로 남는다.
 // 전환 난이도·운영비·장단점은 설계로 알 수 없어 사람이 적는다.
 import type { ArchitectureModel, DecisionFact, DecisionOption, TypeRegistry, View } from './architecture-types';
-import { machineOf } from './aws-capacity.ts';
+import { isVirtualHost, machineOf } from './aws-capacity.ts';
 import { designChecks, type CheckItem } from './design-check.ts';
 import { layerCoverage, type RunLayer } from './layer-links.ts';
 import { eksPlacements, isOpsDesignView } from './model-ops.ts';
@@ -62,19 +62,24 @@ export function planFacts(model: ArchitectureModel, viewId: string, { registry =
   const index = coverage.plans.findIndex((p) => p.key === viewId);
   const missing = coverage.rows.filter((r) => !r.external && !r.spots[index]?.length).map((r) => r.name);
 
-  const count: Record<string, number> = {};
-  let cpu = 0, memoryGb = 0, unknown = 0, known = 0;
+  const count = new Map<string, { n: number; blank: number }>();
+  const shared = new Set(views.flatMap((v) => v.nodes.filter((n) => isVirtualHost(model, v, n)).map((n) => n.componentId)));
+  let cpu = 0, memoryGb = 0, unknown = 0, known = 0, blank = 0, blankSpec = false;
   for (const c of components) {
     const m = machineOf(c);
     if (!m) continue;
-    const label = c.type === 'dep.vm' ? 'VM' : c.type === 'aws.ec2' ? 'EC2' : '워커 노드';
-    count[label] = (count[label] ?? 0) + m.count;
-    if (m.cpu === null || m.memoryGb === null) unknown += m.count;
+    const label = c.type === 'dep.vm' ? 'VM' : c.type === 'aws.ec2' ? 'EC2' : c.type === 'dep.host' ? '물리 서버' : '워커 노드';
+    const sum = count.get(label) ?? { n: 0, blank: 0 };
+    if (m.counted) sum.n += m.count; else sum.blank++;
+    count.set(label, sum);
+    if (shared.has(c.id)) continue;   // VM을 올린 호스트의 자원은 VM에서 센다
+    if (!m.counted) { blank++; blankSpec ||= m.cpu !== null || m.memoryGb !== null; }
+    else if (m.cpu === null || m.memoryGb === null) unknown += m.count;
     else { known += m.count; cpu += m.cpu * m.count; memoryGb += m.memoryGb * m.count; }
   }
   // 배치안에 그리지 않았을 뿐 서버가 필요 없다는 뜻은 아니다
   const pods = components.reduce((sum, c) => sum + (c.type === 'k8s.deployment' && typeof c.properties?.replicas === 'number' ? c.properties.replicas : 0), 0);
-  const servers = [...Object.entries(count).map(([label, n]) => `${label} ${n}대`), pods && `Pod ${pods}개`, !Object.keys(count).length && '그린 서버 없음'].filter(Boolean).join(' · ');
+  const servers = [...[...count].map(([label, { n, blank: empty }]) => (n ? `${label} ${n}대${empty ? ` (대수를 적지 않은 ${empty}개 제외)` : ''}` : empty ? `${label} 대수 적지 않음` : `${label} 0대`)), pods && `Pod ${pods}개`, !count.size && '그린 서버 없음'].filter(Boolean).join(' · ');
   const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
   const managed = components.filter((c) => MANAGED.has(c.type));
@@ -84,9 +89,9 @@ export function planFacts(model: ArchitectureModel, viewId: string, { registry =
   return [
     { label: '실행 위치', value: `${coverage.total - missing.length}/${coverage.total}개 컴포넌트${missing.length ? ` · 없음: ${listed(missing)}` : ''}` },
     { label: '서버', value: servers },
-    { label: 'CPU·메모리 합계', value: known ? `${round(cpu)} vCPU · ${round(memoryGb)} GiB${unknown ? ` · 사양을 적지 않은 ${unknown}대 제외` : ''}` : unknown ? '사양을 적지 않음' : '그린 서버 없음' },
+    { label: 'CPU·메모리 합계', value: known ? [`${round(cpu)} vCPU · ${round(memoryGb)} GiB`, unknown && `사양을 적지 않은 ${unknown}대 제외`, blank && `대수를 적지 않은 ${blank}개 제외`].filter(Boolean).join(' · ') : unknown ? '사양을 적지 않음' : blankSpec ? '대수를 적지 않아 알 수 없음' : count.size ? '사양을 적지 않음' : '그린 서버 없음' },
     { label: '관리형 서비스', value: managed.length ? `${managed.length}개 · ${listed(managed.map((c) => (c.name.toLowerCase().includes(kind(c.type).toLowerCase()) ? c.name : `${c.name} (${kind(c.type)})`)))}` : '없음' },
-    { label: '사용 기술', value: listed(components.map((c) => text(c.technology) || text(c.properties?.engine) || text(c.properties?.runtime) || text(c.properties?.os))) || '적지 않음' },
+    { label: '사용 기술', value: listed(components.map((c) => text(c.technology) || [text(c.properties?.engine), text(c.properties?.version)].filter(Boolean).join(' ') || text(c.properties?.runtime) || text(c.properties?.product) || text(c.properties?.os))) || '적지 않음' },
     { label: '한 대뿐인 구성', value: checkText(checks.filter((c) => c.rule === 'spof' && c.target?.kind === 'node' && inPlan.has(c.target.viewId))) },
     { label: '배포 전략', value: st ? `${RELEASE_LABEL[st.release.type] ?? st.release.type} · 롤백 목표 ${st.rollback.targetMin}분` : main.strategyMd?.trim() ? '글로만 적음' : '적지 않음' },
   ];

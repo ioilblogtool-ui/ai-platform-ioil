@@ -33,6 +33,9 @@ export type FailureImpact = {
 
 /** 요청을 뒤로 나눠 보내는 것. 멈추면 뒤쪽에 요청이 닿지 않고, 뒤쪽 하나가 멈추면 나머지로 보낸다 */
 const ROUTERS = new Set(['dep.lb', 'aws.alb', 'k8s.service', 'k8s.ingress']);
+/** 지나가는 길. 멈추면 뒤쪽에 닿지 않는 것은 같지만, 뒤쪽이 멈춰도 다른 곳으로 돌려보내지 않는다 */
+const PATHS = new Set(['dep.firewall', 'dep.line']);
+const isRoute = (type: string) => ROUTERS.has(type) || PATHS.has(type);
 /** 받은 메시지를 넘겨주는 것. 멈추면 받는 쪽에 새 메시지가 오지 않는다 */
 const FEEDS = new Set(['queue', 'data.broker', 'data.cdc']);
 const isAsync = (r: Relation) => r.mode === 'async' || r.protocol === 'Kafka' || r.protocol === 'AMQP';
@@ -120,15 +123,21 @@ export function failureImpact(model: ArchitectureModel, { viewId, nodeId }: Impa
     const downIds = new Set(views.flatMap((v) => v.nodes.filter((n) => nodeIds.has(n.id)).flatMap((n) => n.componentId ?? [])));
     for (const id of downIds) if (id !== origin.id && model.components[id]?.layer !== 'ops') hit(id, { level: 'down', reason: `${origin.name} 안에 있어 함께 멈춥니다.` });
     for (const id of new Set([...downIds].flatMap((d) => targets.get(d) ?? []))) {
-      const left = runLocations(model, id).filter((l) => planViews.has(l.viewId) && !nodeIds.has(l.nodeId)).length;
-      hit(id, left
+      const roleOf = (componentId: string | undefined) => { const c = componentId ? model.components[componentId] : undefined; return c?.type === 'dep.database' ? c.properties?.role : undefined; };
+      const lostPrimary = [...downIds].some((d) => targets.get(d)?.includes(id) && roleOf(d) === 'primary');
+      // 주 DB가 멈추면 읽기·보관 DB는 대신하지 못한다
+      const roles = runLocations(model, id).filter((l) => planViews.has(l.viewId) && !nodeIds.has(l.nodeId))
+        .map((l) => roleOf(model.views.find((v) => v.id === l.viewId)?.nodes.find((n) => n.id === l.nodeId)?.componentId)).filter((role) => !lostPrimary || (role !== 'read' && role !== 'archive'));
+      const left = roles.length;
+      if (left && lostPrimary && roles.every((role) => role === 'standby')) hit(id, { level: 'partial', reason: '대기 DB로 전환되는 동안 잠시 끊깁니다. 자동으로 넘어가는지는 확인이 필요합니다.' });
+      else hit(id, left
         ? { level: 'partial', reason: `같은 구성에 ${left}곳이 남아 계속 답합니다. 남은 곳이 감당할 수 있는지는 확인이 필요합니다.` }
         : { level: 'down', reason: '실행되는 곳이 모두 멈춥니다.' });
     }
     const types = new Set([...downIds].map((id) => model.components[id]?.type));
     if (types.has('aws.nodegroup') && !types.has('aws.eks')) notes.push('K8s 워크로드가 어느 워커 노드에서 도는지는 그림에 없어 계산에 넣지 않았습니다.');
     const count = origin.properties?.count ?? origin.properties?.instances ?? origin.properties?.replicas;
-    if (typeof count === 'number' && count > 1) notes.push(`${count}대가 모두 멈춘 경우입니다.`);
+    if (typeof count === 'number' && count > 1) notes.push(`${count}${origin.type === 'dep.line' ? '회선이' : '대가'} 모두 멈춘 경우입니다.`);
     if (origin.type === 'aws.rds' && origin.properties?.multiAz === true) notes.push('Multi-AZ 전환까지 실패해 DB를 쓸 수 없는 경우입니다.');
   }
 
@@ -155,14 +164,21 @@ export function failureImpact(model: ArchitectureModel, { viewId, nodeId }: Impa
           : carry({ level: 'blocked', reason: `${name} 말고는 보낼 곳이 없습니다.` }));
         continue;
       }
+      if (PATHS.has(from.type)) {
+        const others = (outgoing.get(r.from) ?? []).filter((o) => o.to !== id && !['down', 'blocked', 'maybe'].includes(hits.get(o.to)?.level ?? ''));
+        hit(r.from, others.length
+          ? { level: 'partial', reason: `${name}(으)로 가는 요청만 막힙니다.` }
+          : carry({ level: 'blocked', reason: `${name} 말고는 이어진 곳이 없습니다.` }));
+        continue;
+      }
       hit(r.from, r.type === 'depends_on' ? { level: 'maybe', reason: `${name}에 의존합니다.` } : carry(callerHit(r, name)));
     }
     for (const r of outgoing.get(id) ?? []) {
       if (FEEDS.has(c.type) && isAsync(r)) {
         relationIds.add(r.id);
         hit(r.to, { level: 'partial', reason: `${name}에서 새 메시지를 받지 못합니다.` });
-      } else if (ROUTERS.has(c.type) && level === 'down') {
-        const otherWay = (incoming.get(r.to) ?? []).some((o) => o.from !== id && ROUTERS.has(model.components[o.from].type) && hits.get(o.from)?.level !== 'down');
+      } else if (isRoute(c.type) && level === 'down') {
+        const otherWay = (incoming.get(r.to) ?? []).some((o) => o.from !== id && isRoute(model.components[o.from].type) && hits.get(o.from)?.level !== 'down');
         relationIds.add(r.id);
         if (!otherWay) hit(r.to, { level: 'maybe', reason: `요청이 ${name}에서 막혀 닿지 않습니다.` });
       }

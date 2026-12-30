@@ -29,7 +29,7 @@ test('배치안을 비교해 결정으로 남기고, 대체하고, 컴포넌트�
   const editor = page.getByTestId('aa-decision-editor');
   await expect(editor.getByTestId('aa-compare-option')).toHaveCount(2);
   await expect(editor.getByLabel('대안 1 이름')).toHaveValue('목표 · EKS');
-  await expect(editor.getByTestId('aa-compare-fact').filter({ hasText: 'VM 3대' })).toHaveCount(1);
+  await expect(editor.getByTestId('aa-compare-fact').filter({ hasText: 'VM 대수 적지 않음' })).toHaveCount(1);
   await editor.getByTestId('aa-decision-title').fill('조회 서비스를 EKS로 옮긴다');
   await editor.getByTestId('aa-decision-context').fill('트래픽이 늘었다');
   await editor.getByLabel('이 안을 고름').first().check();

@@ -568,7 +568,7 @@ function validateModel(model) {
       }
     }
 
-    // V11 (경고): 배치안의 Process는 조상 체인에 VM 또는 Platform이 있어야 한다
+    // V11 (경고): 배치안의 Process는 조상 체인에 VM, 물리 서버, Platform 중 하나가 있어야 한다
     if (isDeployment) {
       for (const n of nodesById.values()) {
         if (n.kind !== 'component' || components[n.componentId]?.type !== 'dep.process') continue;
@@ -578,10 +578,10 @@ function validateModel(model) {
         while (cur && !seenUp.has(cur.id)) {
           seenUp.add(cur.id);
           const t = components[cur.componentId]?.type;
-          if (t === 'dep.vm' || t === 'dep.platform') { ok = true; break; }
+          if (t === 'dep.vm' || t === 'dep.host' || t === 'dep.platform') { ok = true; break; }
           cur = cur.parentId ? nodesById.get(cur.parentId) : null;
         }
-        if (!ok) warnings.push({ rule: 'V11', code: 'V11', path: `${vp}.nodes(${n.id})`, viewId: v.id, nodeId: n.id, message: 'Process는 VM 또는 Platform 안에 두세요.' });
+        if (!ok) warnings.push({ rule: 'V11', code: 'V11', path: `${vp}.nodes(${n.id})`, viewId: v.id, nodeId: n.id, message: 'Process는 VM, 물리 서버, Platform 중 하나 안에 두세요.' });
       }
     }
 
