@@ -80,3 +80,10 @@ for (const name of ['types', 'patterns']) test(`AA ${name}: no-cache + ETag, 같
   const again = await asA('get', `/api/aa/meta/${name}`).set('If-None-Match', first.headers.etag);
   assert.equal(again.status, 304);
 });
+
+test('모든 응답에 nosniff가 있고 서버 종류를 알리지 않는다', async () => {
+  for (const res of [await http('get', '/health'), await http('get', '/api/contents'), await asA('get', '/api/contents')]) {
+    assert.equal(res.headers['x-content-type-options'], 'nosniff');
+    assert.equal(res.headers['x-powered-by'], undefined);
+  }
+});
