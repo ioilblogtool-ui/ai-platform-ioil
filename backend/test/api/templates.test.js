@@ -3,6 +3,7 @@ const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
 const { supabase, USERS, resetDb, auth, http } = require('../helpers/testApp');
 const { IDS, seedUser } = require('../helpers/fixtures');
+const { failWrites } = require('../helpers/failWrites');
 
 const ID = IDS.A.template;
 const patch = (body) => http('patch', `/api/templates/${ID}`).set(auth(USERS.A)).send(body);
@@ -60,4 +61,35 @@ test('is_default를 보내지 않아도 기본 템플릿이 옮겨 가면 그 �
   await patch({ doc_type: 'design' });
   assert.equal(row().is_default, true);
   assert.equal(row('tpl-design').is_default, false);
+});
+
+// ── 새 템플릿 ──
+const DEFAULT = { id: 'tpl-default', user_id: USERS.A.id, name: '기본', doc_type: 'plan', content: 'x', is_default: true };
+const create = (body) => http('post', '/api/templates').set(auth(USERS.A)).send({ name: '새 기본', doc_type: 'plan', content: 'y', is_default: true, ...body });
+const mine = () => supabase.rows('doc_templates').filter((r) => r.user_id === USERS.A.id);
+
+test('새 기본 템플릿을 만들면 이전 기본만 해제한다', async () => {
+  supabase.seed('doc_templates', [DEFAULT]);
+  const res = await create();
+  assert.equal(res.status, 201);
+  assert.deepEqual(mine().filter((r) => r.is_default).map((r) => r.id), [res.body.id]);
+});
+
+test('새 템플릿의 유형이 잘못되면 400이고 이전 기본은 그대로다', async () => {
+  supabase.seed('doc_templates', [DEFAULT]);
+  for (const bad of [{ doc_type: 'memo' }, { content_type: 'video' }]) {
+    assert.equal((await create(bad)).status, 400, JSON.stringify(bad));
+  }
+  assert.equal(row('tpl-default').is_default, true);
+});
+
+test('저장하지 못하면 이전 기본이 그대로 남고, 기본이 둘이 되지 않는다', async () => {
+  supabase.seed('doc_templates', [DEFAULT]);
+  const count = mine().length;
+  for (const [method, send] of [['insert', create], ['update', () => patch({ is_default: true })], ['update', create]]) {
+    const restore = failWrites(supabase, { table: 'doc_templates', method });
+    try { assert.equal((await send()).status, 500, method); } finally { restore(); }
+    assert.deepEqual(mine().filter((r) => r.is_default).map((r) => r.id), ['tpl-default']);
+    assert.equal(mine().length, count);
+  }
 });

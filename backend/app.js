@@ -69,8 +69,10 @@ const ROUTES = [
 
 function createApp() {
   const app = express();
+  app.disable('x-powered-by');
 
   // 미들웨어
+  app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
   app.use(requestLog);
   app.use(alertServerErrors);
   app.use(cors({

@@ -32,10 +32,11 @@ ai-platform-ioil/
 │   │   ├── layout.tsx               ← 루트 레이아웃 (폰트·전역 CSS)
 │   │   ├── page.tsx                 ← / 루트 (→ /portal 리디렉트)
 │   │   ├── portal/                  ← /portal 통합 홈 (오늘 확인할 것 + 서비스 선택)
-│   │   ├── (my-ai)/                 ← 나만의 AI: /my-ai 홈, assets, budget, realestate, parenting, news, portfolio, health, career, learning, recruit(+settings), reports, setup
+│   │   ├── (my-ai)/                 ← 나만의 AI: /my-ai 홈, assets, budget, realestate(+[id] 관심 단지), parenting, news, portfolio, health, career, learning, recruit(+settings), reports, setup
 │   │   ├── (aa)/                    ← AA Workbench
 │   │   │   ├── aa/projects/         ← /aa/projects (목록), [id]/ 개요·architecture(Studio, 전체 화면)·requirements·reviews·decisions·versions·compare·transition(AS-IS/TO-BE)
-│   │   │   └── aa/intakes/          ← 요구사항 자료: new(올리기), [id](분석·등록)
+│   │   │   ├── aa/intakes/          ← 요구사항 자료: new(올리기), [id](분석·등록)
+│   │   │   └── aa/tech/             ← /aa/tech 기술 현황 (제품·버전과 지원 종료일)
 │   │   ├── (casebook)/              ← Casebook: /casebook → cases, cases/[id], summary, improvements, versions, settings
 │   │   ├── auth/                    ← /auth (비밀번호 + 메일 인증번호 로그인. 공개 가입은 막혀 있다)
 │   │   ├── chat/                    ← /chat (기존 채팅 UI — Content Ops와 독립)
@@ -76,7 +77,7 @@ ai-platform-ioil/
 │   │   ├── Skeleton.tsx             ← 로딩 스켈레톤
 │   │   ├── aa/                      ← AA 모달(Publish·AskAi·README 등), studio/ (React Flow 캔버스·노드·Inspector·팔레트), intake/ (자료 확인·등록)
 │   │   ├── casebook/ui.tsx          ← Casebook 공통 UI
-│   │   └── my-ai/                   ← 연간 요약·대출 상환 카드
+│   │   └── my-ai/                   ← 홈(확인할 일·차트·통합 입력), 리포트 기준 표시, 연간 요약·대출 상환 카드, budget/·apartments/·career/
 │   │
 │   ├── lib/
 │   │   ├── api.ts                   ← 모든 API 호출 함수 + buildQuery() 헬퍼
@@ -92,11 +93,14 @@ ai-platform-ioil/
 │   │
 │   └── hooks/
 │       ├── useJobPoller.ts          ← 생성 작업 3초 폴링
+│       ├── useDrawer.ts             ← 휴대폰 메뉴 서랍
+│       ├── usePhoneDetail.ts        ← 휴대폰에서 목록과 상세를 하나씩 보이기
+│       ├── useWidth.ts              ← 요소의 실제 폭 (차트 그리기)
 │       └── useLatest.ts             ← 필터·달을 바꿔 다시 부를 때 늦게 온 응답을 버린다
 │
 ├── backend/                         ← Express.js (port 4000)
 │   ├── app.js                       ← createApp(): 미들웨어·본문 한도·에러 처리 + ROUTES 목록 (테스트가 불러옴)
-│   ├── index.js                     ← 서버 실행(listen) + 아이디어·채용 수집·자료 정리·DB 깨워 두기 시작
+│   ├── index.js                     ← 서버 실행(listen) + 아이디어 생성·채용 수집·실거래 수집·자료 정리·DB 깨워 두기 시작
 │   ├── middleware/
 │   │   ├── auth.js                  ← requireAuth (Supabase로 토큰 검증 + 2단계 로그인 확인 → req.user)
 │   │   ├── aa-project.js            ← loadProject: AA 프로젝트 소유권 확인 (없거나 남의 것 → 404)
@@ -115,12 +119,17 @@ ai-platform-ioil/
 │   │   ├── asyncRoutes.js           ← 라우트 예외를 에러 핸들러로 보내기
 │   │   ├── home.js                  ← 통합 홈에 보여 줄 것을 고르는 규칙
 │   │   ├── assetStats.js            ← 자산 증감률 (자산 화면과 AI 리포트 공용)
+│   │   ├── assetGoals.js, syncAssetGoals.js ← 자산 목표 달성 계산과 마일스톤 맞추기
+│   │   ├── myHome.js, quickEntry.js ← 나만의 AI 홈의 알림·위젯 규칙, 통합 입력의 칸과 응답 거르기
+│   │   ├── budgetPlan.js            ← 가계부 목표·예산·핵심 분석 계산
+│   │   ├── career*.js               ← 커리어 입력 규칙·업무 기록 정리·역량·공고 비교·월간 리포트·문서
+│   │   ├── reportBasis.js           ← 리포트 자료의 기간·잠정 여부
 │   │   ├── twoStep.js, emailCode.js ← 2단계 로그인 판정, 메일 인증번호
 │   │   ├── dbKeepWarm.js            ← 주기적으로 DB 조회 (DB_KEEP_WARM_MINUTES)
 │   │   ├── parseJsonSafe.js, ideaFields.js, contentStatus.js ← 순수 로직 (단위 테스트 대상)
 │   │   ├── errorAlert.js            ← 오류 알림 전송·묶기, 처리되지 않은 예외 알림 (ERROR_ALERT_WEBHOOK_URL이 있을 때만)
 │   │   ├── scheduler.js             ← 활성화 시 매일 자정 KST에 아이디어 생성
-│   │   ├── aa/                      ← AA 검증(V1~V20)·정규화·의미 해시·Diff·내보내기·민감정보 검사, type-registry.json, patterns/(참조 패턴), detail-assist*.js(AI 내부 구성 제안), intake*.js(요구사항 자료 읽기·분석·등록)
+│   │   ├── aa/                      ← AA 검증(V1~V21)·정규화·의미 해시·Diff·내보내기·민감정보 검사, 프로젝트 파일, 기술 현황(tech-*), type-registry.json, patterns/(참조 패턴), detail-assist*.js(AI 내부 구성 제안), intake*.js(요구사항 자료 읽기·분석·등록)
 │   │   ├── realestate/              ← 아파트 실거래 API·단지 구분·수집·요약·매일 08:30 KST 실행
 │   │   ├── recruit/                 ← 채용 공고 출처·수집·점수·관심 조건·매일 08:10 KST 실행
 │   │   └── casebook/                ← rules.js(메모·코드·개선 상태 규칙), summary.js(전체 요약 계산)
@@ -141,9 +150,11 @@ ai-platform-ioil/
 │       ├── prompts.js               ← /api/prompts (프롬프트 라이브러리 CRUD)
 │       ├── templates.js             ← /api/templates (문서 템플릿 CRUD)
 │       ├── ai-usage.js              ← /api/ai-usage (기능별·월별 토큰과 예상 비용. 기록은 lib/claude.js → lib/aiUsageLog.js)
-│       ├── my-ai/                   ← /api/my-ai/* (자산·스냅샷·목표·가계부·부동산·육아·기록·뉴스 키워드·채용·리포트)
-│       ├── aa/                      ← /api/aa/projects (+ 하위: requirements·decisions·notes·reviews·export·assist·architecture/versions·compare), /api/aa/meta, /api/aa/intakes (요구사항 자료 분석), /api/aa/tech (기술 현황)
+│       ├── my-ai/                   ← /api/my-ai/* (홈·통합 입력·모듈 설정·자산·스냅샷·목표·가계부·부동산·관심 단지·육아·기록·뉴스 키워드·채용·커리어·리포트)
+│       ├── aa/                      ← /api/aa/projects (+ 하위: requirements·decisions·notes·reviews·findings·export·assist·architecture/versions·compare), /api/aa/meta, /api/aa/intakes (요구사항 자료 분석), /api/aa/tech (기술 현황)
 │       └── casebook/                ← /api/casebook/{settings,cases(+events·retro),summary,improvements,versions}
+│
+├── scripts/                         ← 로컬 DB 설정(db-local-env)·로컬 개발 서버(dev-local), 기능 지도 생성(feature-map/), 시·군·구 코드 생성
 │
 └── supabase/
     ├── config.jsonc                 ← Supabase CLI 설정 (로컬 스택)
@@ -219,6 +230,7 @@ users                       로그인 사용자 프로필
 나만의 AI (모두 user_id로 구분)
   user_assets, user_asset_snapshots, user_asset_goals, user_asset_milestones   자산
   budget_records, budget_fixed_items                                           가계부
+  budget_savings_goals, budget_category_budgets                                저축 목표·카테고리 예산 (API 전용)
   realestate_watchlist, parenting_records, user_module_records, user_keywords  부동산·육아·공용 기록·뉴스 키워드
   user_modules, ai_reports                                                     모듈 설정, AI 리포트
   apt_complexes, apt_watches, apt_trades                                       관심 단지와 실거래 (API 전용)

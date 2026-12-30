@@ -109,7 +109,7 @@ router.patch('/:id', requireAuth, async (req, res) => {
   res.json(data);
 });
 
-// POST /api/deployments/:id/mark-success — 성공 처리 + content 상태 deployed
+// POST /api/deployments/:id/mark-success — 성공 처리 + content 상태 deployed (보관한 콘텐츠는 보관한 채로 둔다)
 router.post('/:id/mark-success', requireAuth, async (req, res) => {
   const { deploy_url } = req.body;
 
@@ -122,22 +122,27 @@ router.post('/:id/mark-success', requireAuth, async (req, res) => {
   if (!dep) return res.status(404).json({ error: '배포 정보를 찾을 수 없습니다.' });
 
   // 배포 성공 처리
-  await supabase
+  const { error: deployError } = await supabase
     .from('deployments')
     .update({ status: 'success', deployed_at: new Date().toISOString(), deploy_url: deploy_url || dep.deploy_url })
     .eq('id', req.params.id);
+  if (deployError) return res.status(500).json({ error: deployError.message });
 
-  // content_item → deployed
-  await supabase
-    .from('content_items')
-    .update({ status: 'deployed' })
-    .eq('id', dep.content_item_id);
+  // content_item → deployed. 여기서 실패해도 다시 누르면 이어서 처리된다
+  const archived = dep.content_items?.status === 'archived';
+  if (!archived) {
+    const { error: itemError } = await supabase
+      .from('content_items')
+      .update({ status: 'deployed' })
+      .eq('id', dep.content_item_id);
+    if (itemError) return res.status(500).json({ error: itemError.message });
+  }
 
   await logActivity({
     content_item_id: dep.content_item_id,
     user_id: req.user.id,
     event_type: 'deployment_success',
-    description: '배포 성공 → 상태 deployed',
+    description: archived ? '배포 성공 (보관 상태 유지)' : '배포 성공 → 상태 deployed',
     metadata: { deployment_id: dep.id, deploy_url: deploy_url || dep.deploy_url },
   });
 

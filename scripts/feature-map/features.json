@@ -12,9 +12,9 @@
             { "route": "/contents", "name": "콘텐츠 목록", "desc": "상태·유형으로 걸러 콘텐츠를 찾는다.", "status": "done" },
             { "route": "/contents/new", "name": "새 콘텐츠 등록", "desc": "단계별 입력. 등록 전에 AI가 기존 콘텐츠와 비슷한지 확인한다.", "status": "done" },
             { "route": "/documents", "name": "문서", "desc": "기획·설계·개발 요청 문서를 모아 본다.", "status": "done" },
-            { "route": "/jobs", "name": "작업", "desc": "AI 생성 작업의 진행 상태를 보고 재시도하거나 건너뛴다. 3분 넘게 멈춘 작업은 실패로 바꿔 재시도할 수 있게 한다.", "status": "done" },
-            { "route": "/deployments", "name": "배포", "desc": "배포 기록을 모아 보고 성공으로 표시한다.", "status": "done" },
-            { "route": "/prompt-library", "name": "프롬프트", "desc": "다시 쓸 프롬프트를 저장한다.", "status": "done" },
+            { "route": "/jobs", "name": "작업", "desc": "AI 생성 작업의 진행 상태를 보고 재시도하거나 건너뛴다. 3분 넘게 멈춘 작업은 실패로 바꿔 재시도할 수 있게 한다. 상태별 전체 개수를 보이고 이전 작업을 더 불러온다.", "status": "done" },
+            { "route": "/deployments", "name": "배포", "desc": "배포 기록을 모아 보고 성공으로 표시한다. 상태·플랫폼별 전체 개수를 보이고 이전 배포를 더 불러온다.", "status": "done" },
+            { "route": "/prompt-library", "name": "프롬프트", "desc": "다시 쓸 프롬프트를 저장하고 복사한다. 최근에 복사한 순서로 보인다.", "status": "done" },
             { "route": "/templates", "name": "템플릿", "desc": "문서 생성에 쓰는 템플릿을 관리한다.", "status": "done" },
             { "route": "/ai-usage", "name": "AI 사용량", "desc": "모든 서비스의 Claude 호출을 월별·기능별·모델별 토큰과 예상 비용으로 보여준다.", "status": "done" },
             { "route": "/settings", "name": "설정", "desc": "프로필과 연결된 프로젝트 정보를 보여준다.", "status": "done" }
@@ -72,7 +72,7 @@
             { "route": "/my-ai/portfolio", "name": "투자", "desc": "투자 기록과 AI 리포트.", "status": "done" },
             { "route": "/my-ai/health", "name": "건강", "desc": "건강 기록과 AI 리포트.", "status": "done" },
             { "route": "/my-ai/career", "name": "커리어", "desc": "대시보드에서 경력 요약·목표·비어 있는 기록을 보고, 회사·프로젝트·학력 이력을 관리한다. 프로젝트마다 의사결정·문제 해결·근거·면접 준비를 적고, 이력서 Markdown을 가져오거나 경력기술서로 내보낸다. 업무를 1~3줄로 적으면 AI가 성과 문장과 확인할 질문으로 정리하고, 연결할 프로젝트와 의사결정을 찾아 주고, 확인한 것만 이력에 넣는다. 아키텍트 역량 8개 영역의 지금 수준과 목표를 관리하며 AI 추천을 받고, 목표에 학습 과목을 이어 공부 시간을 본다. 모아 둔 채용 공고가 바라는 역량과 내 이력을 견줘 부족한 것을 목표로 더한다. 달마다 업무 기록·학습·목표·역량·공고 비교를 모아 AI 월간 리포트를 만든다. 이력과 업무 기록으로 이력서·경력기술서·성과평가 자료의 초안을 만들어 고치고, 버전으로 저장하고 Word로 받는다.", "status": "done" },
-            { "route": "/my-ai/learning", "name": "학습", "desc": "학습 기록과 AI 리포트.", "status": "done" },
+            { "route": "/my-ai/learning", "name": "학습", "desc": "학습 기록과 AI 리포트. 과목별 공부 시간을 보고 기록을 거른다.", "status": "done" },
             { "route": "/my-ai/recruit", "name": "채용", "desc": "회사 채용 페이지의 공고를 매일 모아 점수·마감으로 보고 검색한다. 공고마다 회사 규모·실적·위치·복지를 함께 보인다.", "status": "done" },
             { "route": "/my-ai/recruit/settings", "name": "채용 관심 조건", "desc": "공고 점수를 매기는 직무·기술·지역 조건을 바꾼다.", "status": "done" }
           ]
