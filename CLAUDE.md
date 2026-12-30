@@ -283,6 +283,8 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
   - 원본은 비공개 버킷 `aa-intake`에 두고 백엔드가 만든 짧은 유효 시간의 주소로만 올리고 연다. 지울 때는 파일을 먼저 지운다. 자료 원문과 AI 응답은 로그에 남기지 않는다
   - 테스트는 가상 문서(`backend/test/fixtures/intake-*`, `intake-word-*`는 Word 2021에서 저장)로만 한다. 실제 고객 자료를 넣지 않는다
 - 결정 기록(ADR, `/aa/projects/[id]/decisions`): 비교표의 자동 칸은 `frontend/lib/aa/compare-plans.ts`가 설계에서 계산하고, 결정과 함께 글자로 저장한다. 나중에 설계를 고쳐도 판단 당시 값이 남고, 다르면 편집 화면이 다시 계산할지 묻는다. 길이 한도는 `backend/lib/aa/decision-rules.js`와 `compare-plans.ts` 두 곳에 있고 테스트가 견준다
+  - 상태는 `proposed → accepted → superseded`. 내용은 제안일 때만 고치고 지운다. 채택·취소는 RPC `aa_set_decision_status`만 쓴다(대체되는 이전 결정의 상태를 함께 바꾼다)
+  - 컴포넌트 연결의 원본은 모델의 `components[].decisionIds`다. 없는 결정은 저장할 때 `requirement-refs.js`가 뺀다. 결정은 버전에 묶이지 않는다
 - AS-IS/TO-BE(`/aa/projects/[id]/transition`): 두 배치안을 Logical 컴포넌트 기준으로 `frontend/lib/aa/transition.ts`가 짝지어 계산하고 저장하지 않는다. 한쪽에만 적힌 값은 바뀐 것이 아니라 '적지 않음'이고, 위치(상자 이름)는 보여 주기만 한다. Excel은 `transitionSheets()`가 만든다. AI를 쓰지 않는다
 - 단계와 근거: 배치안(deployment·aws·kubernetes View)의 `stage`는 `asis` 당시 이전·`tobe` 당시 이후·`proposal` 제안, 컴포넌트·관계의 `basis`는 `fact` 사실·`guess` 추정·`check` 확인 필요다(V21). 비우면 아무 데도 표시하지 않고 해시도 그대로다. 값과 이름은 `backend/lib/aa/basis.js`와 `frontend/lib/aa/basis.ts`에 있고 `basis.test.mjs`가 견준다
   - 배치안 이름은 `viewTitle()`이 단계를 붙여 만든다. 그림에는 추정·확인 필요만 표시한다(`BasisChip.tsx`와 `diagram-scene.ts`의 `basisTag`를 같이 고친다). 배치안을 복제하면 단계는 옮기지 않는다. AI 제안에는 보내지 않는다
@@ -297,8 +299,6 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
   - 제품 이름·버전을 끊는 단위·확인 항목은 `tech-catalog.json`에 둔다. 지원 종료일은 넣지 않는다. `aliases`는 글 안에서 찾고, 다른 제품 이름의 앞부분이기도 한 짧은 이름(Oracle, Spring)은 칸 전체가 그 이름일 때만 맞는 `whole`에 넣는다. 제품 `key`는 저장된 기록이 쓰므로 바꾸지 않는다
   - 출처와 확인한 날이 없으면 판단은 '확인 필요'로만 남는다(API와 DB 모두 검사). 기본 지원과 연장 지원(유료)을 섞지 않는다. 호환 여부는 판정하지 않고 확인할 항목만 보인다
   - 날짜 후보는 서버가 endoflife.date에 카탈로그에 있는 제품 이름만 보내 가져온다. 설계 내용·버전·프로젝트 이름은 보내지 않는다. 자동으로 저장하지 않는다
-  - 상태는 `proposed → accepted → superseded`. 내용은 제안일 때만 고치고 지운다. 채택·취소는 RPC `aa_set_decision_status`만 쓴다(대체되는 이전 결정의 상태를 함께 바꾼다)
-  - 컴포넌트 연결의 원본은 모델의 `components[].decisionIds`다. 없는 결정은 저장할 때 `requirement-refs.js`가 뺀다. 결정은 버전에 묶이지 않는다
 - 배포 플래그: `NEXT_PUBLIC_AA_OPS_STRATEGY=false`면 운영 설계 팔레트·구조화 전략 폼을 숨긴다
 
 ### 나만의 AI 홈 (`/my-ai`, `GET /api/my-ai/home`)
