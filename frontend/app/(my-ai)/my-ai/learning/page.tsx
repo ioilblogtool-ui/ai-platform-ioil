@@ -7,14 +7,18 @@ import Icon from '@/components/Icon';
 import ReportBasis from '@/components/my-ai/ReportBasis';
 import { clickable } from '@/lib/clickable';
 import { countDays, withinDays } from '@/lib/my-ai/recent-days';
+import { ofSubject, sameSubject, studySubjects, studyTime } from '@/lib/my-ai/study-subjects';
 
 const emptyForm = () => ({ subject: '', goal: '', study_min: '', progress: '', memo: '', recorded_at: localDateString() });
 
 const PAGE = 14; // 처음에 보이는 기록 수, '더 보기'로 늘어나는 수
+const SUBJECTS = 8; // 처음에 보이는 과목 수
 
 export default function LearningPage() {
   const [records, setRecords]     = useState<ModuleRecord[]>([]);
   const [shown, setShown]         = useState(PAGE);
+  const [picked, setPicked]       = useState<string | null>(null); // 모아 볼 과목. null이면 전체
+  const [allSubjects, setAllSubjects] = useState(false);
   const [report, setReport]       = useState<AiReport | null>(null);
   const [reportContent, setReportContent] = useState('');
   const [loading, setLoading]     = useState(true);
@@ -44,8 +48,15 @@ export default function LearningPage() {
   // 최근 7일 통계
   const recent7 = withinDays(records, localDateString());
   const totalMins = recent7.reduce((s, r) => s + (Number(r.data.study_min) || 0), 0);
-  const subjects = Array.from(new Set(records.map(r => r.data.subject).filter(Boolean)));
+  const subjectTimes = studySubjects(records, localDateString());
+  const subjects = subjectTimes.map(t => t.subject);
   const studyDays = countDays(recent7.filter(r => Number(r.data.study_min) > 0));
+
+  // 고른 과목의 기록을 모두 지웠으면 전체로 돌아간다
+  const active = subjectTimes.find(t => picked && sameSubject(t.subject, picked))?.subject ?? null;
+  const listed = active ? ofSubject(records, active) : records;
+
+  function pick(subject: string | null) { setPicked(subject); setShown(PAGE); }
 
   async function handleSave() {
     if (!form.subject.trim()) { setFormError('과목/목표를 입력해주세요.'); return; }
@@ -104,22 +115,36 @@ export default function LearningPage() {
         ))}
       </div>
 
+      {/* 과목별 시간. 누르면 아래 기록을 그 과목만 보인다 */}
+      {subjectTimes.length > 0 && (
+        <div style={{ ...s.card, marginBottom: 16 }}>
+          <div style={s.cardTitle}>과목별 학습 시간</div>
+          <div role="group" aria-label="과목별로 보기" style={s.subjects}>
+            <button type="button" className={`ui-btn ui-btn-sm ${active ? '' : 'ui-btn-primary'}`} aria-pressed={!active} onClick={() => pick(null)}>전체</button>
+            {(allSubjects ? subjectTimes : subjectTimes.slice(0, SUBJECTS)).map(t => (
+              <button key={t.subject} type="button" className={`ui-btn ui-btn-sm ${active === t.subject ? 'ui-btn-primary' : ''}`} aria-pressed={active === t.subject} onClick={() => pick(t.subject)} style={s.subject}>
+                <span style={s.subjectName}>{t.subject}</span>
+                <span style={{ flexShrink: 0, fontWeight: 400 }}>30일 {studyTime(t.recent)} · 전체 {studyTime(t.minutes)}</span>
+              </button>
+            ))}
+            {subjectTimes.length > SUBJECTS && <button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" onClick={() => setAllSubjects(!allSubjects)}>{allSubjects ? '접기' : `과목 ${subjectTimes.length - SUBJECTS}개 더`}</button>}
+          </div>
+        </div>
+      )}
+
       <div className="ui-cols-2" style={s.twoCol}>
         {/* 학습 기록 */}
         <div style={s.card}>
-          <div style={s.cardTitle}>학습 기록<span style={s.cardAction} {...clickable(() => { setForm(emptyForm()); setFormError(''); setModalOpen(true); })}>+ 추가</span></div>
-          {records.length === 0 ? <div style={s.empty}>오늘의 학습을 기록해보세요.</div> : records.slice(0, shown).map(rec => {
+          <div style={s.cardTitle}><span style={s.subjectName}>학습 기록{active && ` · ${active} ${listed.length}개`}</span><span style={s.cardAction} {...clickable(() => { setForm(emptyForm()); setFormError(''); setModalOpen(true); })}>+ 추가</span></div>
+          {records.length === 0 ? <div style={s.empty}>오늘의 학습을 기록해보세요.</div> : listed.slice(0, shown).map(rec => {
             const d = rec.data;
-            const hrs = Math.floor(Number(d.study_min) / 60);
-            const mins = Number(d.study_min) % 60;
-            const timeStr = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}분`;
             return (
               <div key={rec.id} style={s.row}>
                 <div style={s.rowDate}>{rec.recorded_at}</div>
                 <div style={s.rowInfo}>
                   <div style={s.rowTitle}>{d.subject}</div>
                   <div style={s.rowMeta}>
-                    <span style={s.timeChip}><Icon name="timer" /> {timeStr}</span>
+                    <span style={s.timeChip}><Icon name="timer" /> {studyTime(Number(d.study_min) || 0)}</span>
                     {d.goal     && <span>목표: {d.goal}</span>}
                     {d.progress && <span>진도: {d.progress}</span>}
                   </div>
@@ -129,7 +154,7 @@ export default function LearningPage() {
               </div>
             );
           })}
-          {records.length > shown && <div style={s.more}><button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" onClick={() => setShown(shown + PAGE)}>이전 기록 더 보기 ({records.length - shown}개 남음)</button></div>}
+          {listed.length > shown && <div style={s.more}><button type="button" className="ui-btn ui-btn-ghost ui-btn-sm" onClick={() => setShown(shown + PAGE)}>이전 기록 더 보기 ({listed.length - shown}개 남음)</button></div>}
         </div>
 
         {/* AI 리포트 */}
@@ -176,6 +201,9 @@ const s: Record<string, React.CSSProperties> = {
   statValue: { fontSize: 20, fontWeight: 600, color: 'var(--text)' },
   statSub: { fontSize: 12, color: 'var(--text-muted)', marginTop: 3 },
   twoCol: { gap: 14 },
+  subjects: { display: 'flex', flexWrap: 'wrap', gap: 8 },
+  subject: { maxWidth: '100%', gap: 8 },
+  subjectName: { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   card: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, padding: '16px' },
   cardTitle: { fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   cardAction: { fontSize: 12, color: 'var(--text)', cursor: 'pointer', fontWeight: 400 },
