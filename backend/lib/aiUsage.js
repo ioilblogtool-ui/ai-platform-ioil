@@ -15,6 +15,7 @@ const AI_FEATURES = {
   quick_entry: '나만의 AI 통합 입력',
   career_log: '커리어 업무 기록 정리',
   career_skills: '커리어 역량 추천',
+  career_document: '커리어 문서 소개 글',
   aa_intake: 'AA 요구사항 자료 분석',
   aa_assist: 'AA 내부 구성 제안',
 };

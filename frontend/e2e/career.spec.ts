@@ -34,6 +34,10 @@ async function clean(page: Page) {
   for (const e of data.employments.filter((x: { company: string }) => x.company.startsWith('[aa-test]'))) {
     await page.request.delete(`${API_URL}/api/my-ai/career/employments/${e.id}`, { headers });
   }
+  const docs = await (await page.request.get(`${API_URL}/api/my-ai/career/documents`, { headers })).json();
+  for (const d of docs.data.filter((x: { title: string }) => x.title.startsWith('[aa-test]'))) {
+    await page.request.delete(`${API_URL}/api/my-ai/career/documents/${d.id}`, { headers });
+  }
   await page.request.put(`${API_URL}/api/my-ai/career/skills/application`, { headers, data: { level: null, target: null, note: '' } });
   await page.request.put(`${API_URL}/api/my-ai/career/profile`, { headers, data: { stages: [], stage: '' } });
   for (const g of data.goals.filter((x: { title: string }) => x.title.startsWith('[aa-test]'))) {
@@ -102,6 +106,71 @@ test('이력서를 가져와 고치고, 공개용 이름으로 내보낸다', as
   expect((await download).suggestedFilename()).toMatch(/^경력기술서_공개용_.*\.md$/);
   await dialog.getByLabel(/본래 이름으로/).check();
   await expect(text).toHaveValue(/#### 가상유통 주문 개편/);
+});
+
+test('이력에서 이력서 초안을 만들고, AI 소개 글을 확인해 넣고, 저장해 Word로 받는다', async ({ page }) => {
+  await page.getByRole('button', { name: '이력서에서 가져오기' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('또는 붙여넣기').fill(RESUME);
+  await dialog.getByRole('button', { name: '5개 등록' }).click();
+  await expect(page.getByText('등록했습니다: 회사 2곳, 프로젝트 3개')).toBeVisible();
+
+  await page.getByRole('button', { name: '문서', exact: true }).click();
+  await page.getByRole('button', { name: '새 문서' }).click();
+  await page.getByRole('checkbox', { name: /화면 개편/ }).uncheck();
+  await page.getByRole('button', { name: '초안 만들기' }).click();
+  const text = page.getByLabel('문서 내용');
+  await expect(text).toHaveValue(/\*\*가상유통 주문 개편\*\* \(2023\.08 ~ 2024\.08\)\n\n- 응답 3초 → 1초/);
+  expect(await text.inputValue()).not.toContain('화면 개편');
+  await expect(page.getByRole('region', { name: '확인할 것' })).toContainText('통계 화면 — 공개용 이름이 없어 본래 이름이 들어감 / 비어 있음: 역할, 성과');
+  await page.getByLabel('문서 이름').fill('[aa-test] 이력서');
+
+  await page.getByRole('button', { name: 'AI로 소개 글 쓰기' }).click();
+  await dialog.getByRole('button', { name: 'AI로 쓰기' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('자료에 없는 숫자가 들어 있습니다: 77.');
+  await expect(dialog.getByRole('checkbox')).toHaveCount(1);
+  await dialog.getByLabel('소개', { exact: true }).fill('주문 서비스를 설계했습니다.');
+  await shot(page, 'doc-intro');
+  await dialog.getByRole('button', { name: '글에 넣기' }).click();
+  await expect(text).toHaveValue(/## 소개\n\n주문 서비스를 설계했습니다\.\n\n## 핵심 역량\n\n- 주문 API를 설계했습니다\./);
+
+  // 저장하기 전에 다시 열어도 고치던 글이 남아 있다
+  await page.reload();
+  await expect(page.getByText('저장하지 않은 내용을 다시 불러왔습니다.')).toBeVisible();
+  const draft = await text.inputValue();
+  await text.fill(`${draft}\n연락처 010-1234-5678`);
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByText(/저장하지 못했습니다: 전화번호/)).toBeVisible();
+  await text.fill(draft);
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page).toHaveURL(/doc=[0-9a-f-]{36}/);
+  await expect(text).toHaveValue(draft);
+  await expect(page.getByRole('button', { name: '저장', exact: true })).toBeDisabled();
+  await shot(page, 'doc-editor');
+  await page.getByRole('button', { name: '미리보기' }).click();
+  await expect(page.getByRole('heading', { name: '핵심 역량' })).toBeVisible();
+
+  await page.getByRole('button', { name: '파일로 받기' }).click();
+  await dialog.getByLabel('이름').fill('홍길동');
+  await dialog.getByLabel('연락처 (한 줄에 하나)').fill('hong@example.com');
+  const download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Word 받기' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe('[aa-test] 이력서.docx');
+  await file.saveAs(test.info().outputPath('resume.docx'));
+  await dialog.getByRole('button', { name: '닫기' }).click();
+
+  await page.getByRole('button', { name: '새 버전으로 저장' }).click();
+  await expect(page.getByLabel('문서 이름')).toHaveValue('[aa-test] 이력서 v2');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await shot(page, 'doc-phone');
+  await page.getByRole('link', { name: '문서 목록' }).click();
+  const list = page.getByRole('list', { name: '저장한 문서' });
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: '[aa-test] 이력서 v2 지우기' }).click();
+  await expect(list.getByRole('listitem')).toHaveCount(1);
 });
 
 test('회사를 직접 추가하고 지우고, 기록 탭으로 바로 들어간다', async ({ page }) => {

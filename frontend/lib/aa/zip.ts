@@ -1,4 +1,4 @@
-// PPTX 파일(ZIP)을 만든다. 압축하지 않고 담기만 한다 — 구성도 몇 장은 작아서 라이브러리를 더하지 않는다.
+// PPTX·XLSX·DOCX 파일(ZIP)을 만든다. 압축하지 않고 담기만 한다 — 구성도 몇 장은 작아서 라이브러리를 더하지 않는다.
 const TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
   let c = n;
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;

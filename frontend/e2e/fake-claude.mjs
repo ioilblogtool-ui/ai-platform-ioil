@@ -1,4 +1,4 @@
-// E2E용 가짜 Claude 서버. 요구사항 자료 분석(Intake)의 두 호출, 내부 구성 제안, 커리어 업무 기록 정리와 역량 추천에 정해진 답을 스트리밍으로 돌려준다.
+// E2E용 가짜 Claude 서버. 요구사항 자료 분석(Intake)의 두 호출, 내부 구성 제안, 커리어 업무 기록 정리·역량 추천·문서 소개 글에 정해진 답을 스트리밍으로 돌려준다.
 // 백엔드는 ANTHROPIC_BASE_URL로 이 서버만 부른다 (e2e/env.ts). 문장은 가상 문서 backend/test/fixtures/intake-main.*에 있는 것이다.
 import http from 'node:http';
 
@@ -47,6 +47,9 @@ const CAREER_LOG = {
 };
 const CAREER_SKILLS = { skills: [{ area: 'application', level: 3, reason: '배치를 나눠 처리 구조를 바꿨습니다.', evidence: ['P1', 'P99'], next: '여러 프로젝트가 쓰는 기준을 세워 보세요.' }] };
 
+// 커리어 문서 소개 글. 77은 자료에 없는 숫자, P99는 없는 근거다 (서버가 알리거나 버린다)
+const CAREER_INTRO = { summary: '주문 서비스를 설계했고 처리량을 77% 늘렸습니다.', points: [{ text: '주문 API를 설계했습니다.', evidence: ['P1'] }, { text: '근거 없는 문장입니다.', evidence: ['P99'] }] };
+
 http.createServer((request, response) => {
   if (request.method !== 'POST') { response.end('ok'); return; }
   let body = '';
@@ -54,7 +57,7 @@ http.createServer((request, response) => {
   request.on('end', () => {
     const { model, output_config: config } = JSON.parse(body);
     const fields = config?.format?.schema?.properties ?? {};
-    const answer = fields.sentence ? CAREER_LOG : fields.skills ? CAREER_SKILLS : fields.assumptions ? DETAIL : fields.components ? COMPOSE : EXTRACT;
+    const answer = fields.points ? CAREER_INTRO : fields.sentence ? CAREER_LOG : fields.skills ? CAREER_SKILLS : fields.assumptions ? DETAIL : fields.components ? COMPOSE : EXTRACT;
     const usage = { input_tokens: 10, output_tokens: 10 };
     const events = [
       { type: 'message_start', message: { id: 'msg_e2e', type: 'message', role: 'assistant', model, content: [], stop_reason: null, stop_sequence: null, usage } },

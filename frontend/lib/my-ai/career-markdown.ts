@@ -232,8 +232,8 @@ const oneLine = (text: string) => text.replace(/\s*\n\s*/g, ' ').trim();
 const partLines = (slot: ListSlot, list: object[]) => list.flatMap((item) => PARTS[slot]
   .filter(([key], i) => !i || (item as Record<string, string>)[key]).map(([key, label], i) => `${i ? '  ' : ''}- ${label}: ${oneLine((item as Record<string, string>)[key])}`));
 
-/** 이력 전체를 Markdown으로. 다시 읽어 들일 수 있는 형식이다. 공개용이면 공개용 이름을 쓰고, 본래 이름과 근거·회고·면접 준비는 싣지 않는다 */
-export function careerMarkdown(career: Career, { open = true }: { open?: boolean } = {}) {
+/** 이력 전체를 Markdown으로. 다시 읽어 들일 수 있는 형식이다. 공개용이면 공개용 이름을 쓰고, notes가 아니면 근거·회고·면접 준비는 싣지 않는다 */
+export function careerMarkdown(career: Career, { open = true, notes = !open }: { open?: boolean; notes?: boolean } = {}) {
   const out = ['# 경력기술서', ''];
   if (career.profile.headline) out.push(oneLine(career.profile.headline), '');
   if (career.employments.length) out.push('## 상세 경력', '');
@@ -244,7 +244,7 @@ export function careerMarkdown(career: Career, { open = true }: { open?: boolean
     if (e.summary) out.push(oneLine(e.summary), '');
     for (const p of projects) {
       out.push(`#### ${open && p.public_name ? p.public_name : p.name} (${showPeriod(p.start_month, p.end_month, '진행 중')})`, '');
-      if (!open && p.public_name) out.push(`**공개용 이름**: ${p.public_name}`, '');
+      if (notes && p.public_name) out.push(`**공개용 이름**: ${p.public_name}`, '');
       if (p.category) out.push(`**사업 유형**: ${p.category}`, '');
       if (p.role) out.push(`**역할**: ${p.role}`, '');
       if (p.scope) out.push(`**담당 범위**: ${oneLine(p.scope)}`, '');
@@ -255,7 +255,7 @@ export function careerMarkdown(career: Career, { open = true }: { open?: boolean
       if (p.problems.length) out.push('**문제 해결**', ...partLines('problems', p.problems), '');
       if (p.techs.length) out.push(`**기술**: ${p.techs.join(', ')}`, '');
       if (p.own_techs.length) out.push(`**직접 설계한 기술**: ${p.own_techs.join(', ')}`, '');
-      if (open) continue;
+      if (!notes) continue;
       if (p.evidence.length) out.push('**근거**', ...p.evidence.map((d) => `- ${oneLine(d)}`), '');
       if (p.retro) out.push(`**회고**: ${oneLine(p.retro)}`, '');
       if (p.interview.length) out.push('**면접 준비**', ...partLines('interview', p.interview), '');

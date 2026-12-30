@@ -13,7 +13,7 @@ const { suggestDetail } = require('../../lib/aa/detail-assist-ai');
 const A = IDS.A;
 const SECRET = '비밀 응답';
 const idea = (title) => ({ title, category: '부동산', raw_idea: SECRET });
-const JSON_REPLY = JSON.stringify({ calculator: idea('새 계산기 주제'), report: idea('전혀 다른 리포트'), score: 10 });
+const JSON_REPLY = JSON.stringify({ calculator: idea('새 계산기 주제'), report: idea('전혀 다른 리포트'), score: 10, summary: '소개' });
 const reply = (text, over) => ({ content: [{ type: 'text', text }], stop_reason: 'end_turn', usage: { input_tokens: 70, output_tokens: 30 }, ...over });
 const post = (path, body) => http('post', path).set(auth(USERS.A)).send(body);
 const ofItem = { content_item_id: A.item };
@@ -55,6 +55,7 @@ const CASES = [
   }, 1, ENTRY_MODEL],
   ['career_log', () => post('/api/my-ai/career/logs/draft', { text: '배포 절차를 정리했다' }), 1],
   ['career_skills', () => post('/api/my-ai/career/skills/suggest'), 1],
+  ['career_document', () => post('/api/my-ai/career/documents/intro', { kind: 'experience', settings: { project_ids: [A.careerProject] } }), 1],
   ['aa_intake', async () => {
     await extractItems('자료', { userId: USERS.A.id });
     await composeDraft({}, { userId: USERS.A.id });

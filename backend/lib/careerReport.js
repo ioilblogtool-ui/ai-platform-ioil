@@ -121,4 +121,4 @@ function unsupportedNumbers(content, prompt) {
   return [...new Set(numbersIn(content.replace(/^\s*\d+[.)]\s/gm, '')))].filter((n) => Number(n) >= 10 && !known.has(Number(n)));
 }
 
-module.exports = { MAX_LOGS, SYSTEM, reportMonth, monthFacts, buildReportPrompt, unsupportedNumbers };
+module.exports = { MAX_LOGS, SYSTEM, hider, reportMonth, monthFacts, buildReportPrompt, unsupportedNumbers };
