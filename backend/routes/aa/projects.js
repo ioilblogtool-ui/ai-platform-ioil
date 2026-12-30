@@ -6,15 +6,17 @@ const supabase = require('../../lib/supabase');
 const { readAll } = require('../../lib/readAll');
 const { requireAuth } = require('../../middleware/auth');
 const { loadProject } = require('../../middleware/aa-project');
-const { sendError, wrap } = require('../../lib/aa/errors');
+const { sendError, wrap, UUID_RE } = require('../../lib/aa/errors');
 const { cleanup: cleanupIntakes } = require('../../lib/aa/intake');
 const { validateModel, placementWarnings } = require('../../lib/aa/architecture-validator');
-const { scanForSecrets } = require('../../lib/aa/sensitive-scan');
+const { scanForSecrets, scanForExport } = require('../../lib/aa/sensitive-scan');
 const { emptyModel, README_TEMPLATE } = require('../../lib/aa/empty-model');
 
 const { reconcile } = require('../../lib/aa/requirement-refs');
 const sampleReports = require('../../lib/aa/templates/sample-reports');
-const { createSampleProject, SampleSeedError } = require('../../lib/aa/sample-project');
+const { createSampleProject, createSeededProject, SampleSeedError } = require('../../lib/aa/sample-project');
+const { buildProjectFile, readProjectFile, summarize } = require('../../lib/aa/project-file');
+const { slugify } = require('../../lib/aa/readme-export');
 
 // 새 프로젝트 템플릿 (empty는 기본). 샘플 모델은 SQL 변경 없이 aa_create_project의 p_model로 넘긴다
 const sampleMigration = require('../../lib/aa/templates/sample-migration');
@@ -45,6 +47,7 @@ function toProject(row, extra = {}) {
     description: row.description,
     status: row.status,
     readmeMd: row.readme_md,
+    careerProjectId: row.career_project_id ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     ...extra,
@@ -167,6 +170,80 @@ router.post('/', wrap(async (req, res) => {
   res.status(201).json({ data: toProject(data, { draftRevision: 1 }) });
 }));
 
+// ── 프로젝트 파일 ────────────────────────────────────────────
+/** 파일을 읽는다. 문제가 있으면 응답을 보내고 null */
+function readFile(req, res) {
+  const read = readProjectFile(req.body?.file);
+  if (!read.errors) return read;
+  sendError(res, 400, 'INVALID_FILE', '프로젝트 파일에 고칠 곳이 있어 가져오지 않았습니다.', read.errors);
+  return null;
+}
+
+// POST /api/aa/projects/import/preview  { file } → 무엇이 들어오는지. 저장하지 않는다
+router.post('/import/preview', wrap(async (req, res) => {
+  const read = readFile(req, res);
+  if (read) res.json({ data: summarize(read) });
+}));
+
+// POST /api/aa/projects/import  { file, name? } → 늘 새 프로젝트를 만든다. 있던 프로젝트는 바꾸지 않는다
+router.post('/import', wrap(async (req, res) => {
+  const read = readFile(req, res);
+  if (!read) return;
+  const name = req.body.name ?? read.project.name;
+  const problem = checkName(name);
+  if (problem) return sendError(res, 400, 'VALIDATION_FAILED', problem.message, [problem]);
+  const own = (project) => ({ project_id: project.id, user_id: req.user.id });
+  try {
+    const project = await createSeededProject(supabase, {
+      userId: req.user.id, name: name.trim(), description: read.project.description, readmeMd: read.project.readmeMd, model: read.model,
+    }, async (created) => {
+      for (const [table, rows] of [['aa_requirements', read.requirements], ['aa_decisions', read.decisions]]) {
+        if (!rows.length) continue;
+        const { error } = await supabase.from(table).insert(rows.map((r) => ({ ...r, ...own(created) })));
+        if (error) throw error;
+      }
+      // 코드는 파일의 것을 그대로 쓴다. 다음 번호가 겹치지 않게 순번을 맞춘다
+      const { error } = await supabase.from('aa_projects').update({ seq_counters: read.counters }).eq('id', created.id).eq('user_id', req.user.id);
+      if (error) throw error;
+      return created;
+    }, { prefix: '[가져오기 실패] ' });
+    res.status(201).json({ data: toProject(project, { draftRevision: 1 }) });
+  } catch (err) {
+    if (!(err instanceof SampleSeedError)) throw err;
+    sendError(res, 500, 'IMPORT_FAILED', err.compensated
+      ? '요구사항이나 결정 기록을 넣지 못했습니다. 프로젝트는 만들지 않았습니다. 잠시 후 다시 시도하세요.'
+      : '요구사항이나 결정 기록을 넣지 못했습니다. 목록에 "[가져오기 실패]" 프로젝트가 남았다면 삭제해 주세요.');
+  }
+}));
+
+// GET /api/aa/projects/:projectId/file → 지금 Draft 기준. sensitive는 밖으로 보내기 전에 볼 곳(IP·내부 도메인·이메일)
+router.get('/:projectId/file', wrap(async (req, res) => {
+  const mine = (table, columns) => supabase.from(table).select(columns).eq('project_id', req.project.id).eq('user_id', req.user.id);
+  const [draft, requirements, decisions] = await Promise.all([
+    mine('aa_architecture_drafts', 'model').maybeSingle(), readAll(() => mine('aa_requirements', '*')), readAll(() => mine('aa_decisions', '*')),
+  ]);
+  if (draft.error) throw draft.error;
+  if (!draft.data) return sendError(res, 404, 'NOT_FOUND', 'Draft를 찾을 수 없습니다.');
+  const file = buildProjectFile({ project: req.project, model: draft.data.model, requirements, decisions });
+  res.json({ data: { filename: `${slugify(req.project.name)}.aa-project.json`, file, sensitive: scanForExport(file).warnings.slice(0, 50) } });
+}));
+
+// ── 커리어 프로젝트 연결 ──────────────────────────────────────
+const CAREER_FIELDS = 'id, employment_id, name, role, start_month, end_month, overview, outcomes, basis';
+/** 이어 둔 커리어 프로젝트. 경력 정보는 커리어에만 두고 여기서는 읽기만 한다 */
+async function careerOf(id, userId) {
+  if (!id) return null;
+  const { data, error } = await supabase.from('career_projects').select(CAREER_FIELDS).eq('id', id).eq('user_id', userId).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const { data: employment, error: eErr } = await supabase.from('career_employments').select('company').eq('id', data.employment_id).eq('user_id', userId).maybeSingle();
+  if (eErr) throw eErr;
+  return {
+    id: data.id, name: data.name, company: employment?.company ?? '', role: data.role ?? '', startMonth: data.start_month, endMonth: data.end_month,
+    overview: data.overview ?? '', outcomes: data.outcomes ?? [], basis: data.basis,
+  };
+}
+
 // ── 프로젝트 조회 ───────────────────────────────────────────
 router.get('/:projectId', wrap(async (req, res) => {
   const countReq = (kind) => supabase
@@ -180,7 +257,7 @@ router.get('/:projectId', wrap(async (req, res) => {
   const decisionCount = supabase.from('aa_decisions')
     .select('id', { count: 'exact', head: true })
     .eq('project_id', req.project.id).eq('user_id', req.user.id);
-  const [fr, nfr, versions, decisions] = await Promise.all([countReq('fr'), countReq('nfr'), versionCount, decisionCount]);
+  const [fr, nfr, versions, decisions, career] = await Promise.all([countReq('fr'), countReq('nfr'), versionCount, decisionCount, careerOf(req.project.career_project_id, req.user.id)]);
   if (fr.error) throw fr.error;
   if (nfr.error) throw nfr.error;
   if (versions.error) throw versions.error;
@@ -188,6 +265,7 @@ router.get('/:projectId', wrap(async (req, res) => {
 
   res.json({
     data: toProject(req.project, {
+      career,
       counts: {
         fr: fr.count ?? 0, nfr: nfr.count ?? 0,
         versions: versions.count ?? 0, openFindings: 0, validations: { total: 0, passed: 0 }, decisions: decisions.count ?? 0,
@@ -197,7 +275,7 @@ router.get('/:projectId', wrap(async (req, res) => {
 }));
 
 // ── 프로젝트 수정 ───────────────────────────────────────────
-// PATCH /api/aa/projects/:projectId  { name?, description?, status?, readmeMd? }
+// PATCH /api/aa/projects/:projectId  { name?, description?, status?, readmeMd?, careerProjectId? }
 router.patch('/:projectId', wrap(async (req, res) => {
   const body = req.body || {};
   const patch = {};
@@ -217,6 +295,14 @@ router.patch('/:projectId', wrap(async (req, res) => {
     const p = checkReadme(body.readmeMd); if (p) return sendError(res, 400, 'VALIDATION_FAILED', p.message, [p]);
     patch.readme_md = body.readmeMd;
   }
+  let career;
+  if (body.careerProjectId !== undefined) {
+    // 내 커리어 프로젝트만 이을 수 있다. null이면 연결 해제
+    const id = body.careerProjectId;
+    career = typeof id === 'string' && UUID_RE.test(id) ? await careerOf(id, req.user.id) : null;
+    if (id !== null && !career) return sendError(res, 404, 'NOT_FOUND', '커리어 프로젝트를 찾을 수 없습니다.');
+    patch.career_project_id = career?.id ?? null;
+  }
   if (!Object.keys(patch).length) return sendError(res, 400, 'VALIDATION_FAILED', '수정할 항목이 없습니다.');
 
   const { data, error } = await supabase
@@ -227,7 +313,7 @@ router.patch('/:projectId', wrap(async (req, res) => {
     .select('*')
     .single();
   if (error) throw error;
-  res.json({ data: toProject(data) });
+  res.json({ data: toProject(data, career === undefined ? {} : { career }) });
 }));
 
 // ── 프로젝트 삭제 (하위 Draft·요구사항 cascade) ─────────────────

@@ -1,7 +1,7 @@
 // 레이어 연결: Logical 컴포넌트 하나가 Deployment·AWS·K8s·API Flow의 어디에 있는지 계산한다.
 // 저장하는 값은 없다. realizes, clusterRef(EKS → K8s View), 흐름의 참여 컴포넌트에서 읽기만 한다.
-import type { ArchitectureModel, View } from './architecture-types';
-import { innerOwners } from './detail-views.ts';
+import type { ArchitectureModel, View, ViewStage } from './architecture-types';
+import { innerOwners, viewTitle } from './detail-views.ts';
 import { eksPlacements, isOpsDesignView, realizesTargets, runLocations, type RunLocation } from './model-ops.ts';
 
 export type RunLayer = 'deployment' | 'aws' | 'kubernetes';
@@ -49,7 +49,7 @@ export function layerSpots(model: ArchitectureModel, logicalId: string): LayerSp
   for (const r of runLocations(model, logicalId)) {
     const view = findView(model, r.viewId);
     if (!view || !isRunLayer(view.kind)) continue;
-    out.push({ layer: view.kind, viewId: view.id, nodeId: r.nodeId, label: `${view.variant ?? view.name} · ${describe(r)}` });
+    out.push({ layer: view.kind, viewId: view.id, nodeId: r.nodeId, label: `${viewTitle(model, view)} · ${describe(r)}` });
     const eks = view.clusterRef ? clusters.get(view.clusterRef) : undefined;
     if (eks && !seenClusters.has(eks.componentId)) {
       seenClusters.add(eks.componentId);
@@ -66,7 +66,7 @@ export function flowsWith(model: ArchitectureModel, logicalId: string) {
 }
 
 /** 실행 구성 한 벌: Deployment 배치안 하나, AWS 배치안 하나(+ 연결된 K8s View들), 또는 연결되지 않은 K8s View 하나 */
-export type RunPlan = { key: string; label: string; viewIds: string[]; done: number };
+export type RunPlan = { key: string; label: string; viewIds: string[]; done: number; stage?: ViewStage };
 export type CoverageRow = {
   id: string; name: string; external: boolean;
   /** plans와 같은 순서 */
@@ -92,7 +92,7 @@ export function layerCoverage(model: ArchitectureModel, layers: readonly RunLaye
     .map((v) => {
       const inside = v.kind === 'aws' ? views.filter((k) => homeOf(k) === v.id) : [];
       const kind = v.kind === 'deployment' ? 'Deployment' : v.kind === 'aws' ? (inside.length ? 'AWS + K8s' : 'AWS') : 'K8s';
-      return { key: v.id, label: `${kind} · ${v.variant ?? v.name}`, viewIds: [v.id, ...inside.map((k) => k.id)], done: 0 };
+      return { key: v.id, label: `${kind} · ${viewTitle(model, v)}`, viewIds: [v.id, ...inside.map((k) => k.id)], done: 0, ...(v.stage ? { stage: v.stage } : {}) };
     });
 
   const rows: CoverageRow[] = logical.map((c) => ({

@@ -20,7 +20,9 @@ export interface Goal extends GoalFields { id: string }
 export interface Skill { area: string; level: number | null; target: number | null; note: string; updated_at: string }
 /** 학습 기록에서 모은 과목별 공부 시간 */
 export interface Study { subject: string; minutes: number; last: string }
-export interface Career { profile: CareerProfile; employments: Employment[]; projects: Project[]; credentials: Credential[]; goals: Goal[]; skills: Skill[]; study: Study[] }
+/** 프로젝트에 이어 둔 AA Workbench 설계 */
+export interface Design { id: string; name: string; career_project_id: string }
+export interface Career { profile: CareerProfile; employments: Employment[]; projects: Project[]; credentials: Credential[]; goals: Goal[]; skills: Skill[]; study: Study[]; designs: Design[] }
 
 export const BASIS_LABEL: Record<Basis, string> = { proof: '증빙 확인', self: '직접 적음', guess: '추정', check: '확인 필요' };
 export const KIND_LABEL: Record<CredentialKind, string> = { education: '학력', certificate: '자격증', training: '교육', award: '수상' };

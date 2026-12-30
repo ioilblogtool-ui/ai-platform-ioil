@@ -55,15 +55,16 @@ const recordsOf = (module, columns, userId) => readAll(() => supabase.from('user
   .eq('user_id', userId).eq('module_key', module).order('recorded_at', { ascending: false }));
 const studyOf = async (userId) => careerSkills.studyBySubject(await recordsOf('learning', 'id, data, recorded_at', userId));
 
-// GET /api/my-ai/career → 이력 전체. study는 학습 기록에서 계산한 과목별 공부 시간이다
+// GET /api/my-ai/career → 이력 전체. designs는 프로젝트에 이어 둔 AA 설계의 이름, study는 학습 기록에서 계산한 과목별 공부 시간이다
 router.get('/', requireAuth, async (req, res) => {
-  const [profile, skills, study, employments, projects, credentials, goals] = await Promise.all([
+  const [profile, skills, study, designs, employments, projects, credentials, goals] = await Promise.all([
     supabase.from('career_profiles').select(PROFILE).eq('user_id', req.user.id).maybeSingle().then(check),
     skillsOf(req.user.id),
     studyOf(req.user.id),
+    readAll(() => supabase.from('aa_projects').select('id, name, career_project_id').eq('user_id', req.user.id).not('career_project_id', 'is', null)),
     ...Object.values(TYPES).map(({ type, table }) => mine(type, table, req.user.id)),
   ]);
-  res.json({ data: { profile: profile ?? { headline: '', goal: '', stages: [], stage: '' }, employments, projects, credentials, goals, skills, study } });
+  res.json({ data: { profile: profile ?? { headline: '', goal: '', stages: [], stage: '' }, employments, projects, credentials, goals, skills, study, designs: designs.map(({ id, name, career_project_id }) => ({ id, name, career_project_id })) } });
 });
 
 // GET /api/my-ai/career/gap?scope=marked|good → 모아 둔 채용 공고의 요구와 내 역량·이력 비교. 저장하지 않고 AI도 쓰지 않는다

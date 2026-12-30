@@ -10,6 +10,7 @@ import Icon from '@/components/Icon';
 import MarkdownPreview from '@/components/MarkdownPreview';
 import { getAaProject, getDraft, getTypeRegistry, listRequirements } from '@/lib/aa/architecture-api';
 import type { ApiFlow, ArchitectureModel, Component, Relation, Requirement, TypeRegistry, View } from '@/lib/aa/architecture-types';
+import { BASIS_LABEL } from '@/lib/aa/basis';
 import { DETAIL_LEVELS, detailLines, type DetailLevel } from '@/lib/aa/detail-level';
 import { componentPath, detailViewOf, isDetailView, ROOT_VIEW, viewTitle } from '@/lib/aa/detail-views';
 import { AUTH_LABEL, renderSource, type AuthRole } from '@/lib/aa/flow-mermaid';
@@ -265,7 +266,7 @@ function ComponentInfo({ model, view, component, registry, requirements, go, ope
     return [{ id: e.id, out, name: model.components[other]?.name ?? '?', node: nodeOf(other), text: [relationName(r), r.protocol].filter(Boolean).join(' · ') }];
   });
   return <>
-    <div style={muted}>{[label, component.technology].filter(Boolean).join(' · ')}</div>
+    <div style={muted}>{[label, component.technology, component.basis && `근거: ${BASIS_LABEL[component.basis]}`].filter(Boolean).join(' · ')}</div>
     {detail && detail.id !== view.id && <button type="button" className="ui-btn" style={{ ...touch, marginTop: 8 }} onClick={() => go(detail.id)}><Icon name="layers" /> 내부 구성 보기</button>}
     {component.description && <Section title="설명"><MarkdownPreview content={component.description} /></Section>}
     {lines.length > 0 && <Section title="속성">{lines.map((line) => <div key={line}>{line}</div>)}</Section>}

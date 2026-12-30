@@ -3,6 +3,7 @@
 // README(Sprint 4)와 Ask AI Export(Sprint 5)가 같이 쓴다. 범위 선택·별칭은 각 빌더가 정한다.
 const REGISTRY = require('./type-registry.json');
 
+const { basisLabel } = require('./basis');
 const { ROOT_VIEW: LOGICAL, detailViews, innerOwners, viewTitle } = require('./detail-views');
 
 // RDM-04: 이름이 이런 단어로 시작하거나 끝나는 custom 속성은 내보내지 않는다
@@ -102,6 +103,7 @@ function normalizeModel(model, context = {}) {
       group: node ? groupLabel(node, detail && new Map(detail.nodes.map((n) => [n.id, n]))) : null,
       inLogical: Boolean(node) && !detail,
       requirementCodes: codes(c.requirementIds),
+      ...(basisLabel(c) ? { basis: basisLabel(c) } : {}),   // 근거는 적은 것만
       ...(detail ? { ownerRef: nameOf.get(detail.ownerComponentId)?.ref ?? null } : {}),   // 내부 구성에만 있는 컴포넌트
     };
     nameOf.set(id, entry);
@@ -122,6 +124,7 @@ function normalizeModel(model, context = {}) {
       requirementCodes: codes(r.requirementIds),
       // Sprint 8 (REL-05·06): 있을 때만 — 없는 모델의 출력이 Sprint 7과 같게
       ...(r.type === 'calls' && relationOps(r) ? { ops: relationOps(r) } : {}),
+      ...(basisLabel(r) ? { basis: basisLabel(r) } : {}),
     }));
 
   // 그룹 ref도 내부 노드 ID 대신 순번(g1, g2…)을 쓴다. parent는 바로 위 그룹

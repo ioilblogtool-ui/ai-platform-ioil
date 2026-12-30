@@ -8,6 +8,7 @@ import type { AaContainerFlowNode } from '@/lib/aa/graph-mapper';
 import { textWidth } from '@/lib/aa/diagram-geometry';
 import { GROUP_MIN_SIZE } from '@/lib/aa/model-ops';
 import Icon from '@/components/Icon';
+import BasisChip from './BasisChip';
 import ImpactChip from './ImpactChip';
 import { useStudio } from '@/lib/aa/studio-store';
 import { useViewer } from './viewer-context';
@@ -50,6 +51,7 @@ export default function ContainerNode({ data, selected, width }: NodeProps<AaCon
         {totalOnTop && total}
       </div>
       {!totalOnTop && total}
+      {data.basis && <BasisChip basis={data.basis} />}
       {data.impact && <ImpactChip level={data.impact} />}
       {!isZone && <Handle type="source" position={Position.Right} style={handle} />}
       {data.sharedViews && <span data-testid="aa-node-shared" title={`다른 View에도 있는 컴포넌트 (${data.sharedViews}곳)`} aria-label={`참조 노드 · ${data.sharedViews}개 View`}

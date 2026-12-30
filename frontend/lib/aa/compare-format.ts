@@ -1,6 +1,7 @@
 // Version Compare (Sprint 7 Step 4) 화면 계산. React·네트워크 import 없음 — node --test로 바로 검증한다.
-// 다른 lib 모듈을 런타임 import하지 않는다 (node --test가 확장자 없는 .ts import를 풀지 못함).
-import type { ArchitectureModel, CompareChange, CompareViewMeta, FieldChange } from './architecture-types';
+// 다른 lib 모듈은 확장자(.ts)를 붙여 import한다 (node --test가 확장자 없는 import를 풀지 못함).
+import type { ArchitectureModel, Basis, CompareChange, CompareViewMeta, FieldChange, ViewStage } from './architecture-types';
+import { BASIS_LABEL, STAGE_LABEL } from './basis.ts';
 
 export type Tone = 'added' | 'removed' | 'modified';
 export type GroupKey = 'component' | 'relation' | 'flow' | 'links' | 'view' | 'requirement' | 'layout';
@@ -28,7 +29,7 @@ const GROUPS: { key: GroupKey; title: string }[] = [
 const FIELD_LABEL: Record<string, string> = {
   name: '이름', type: '타입', technology: '기술', description: '설명', tags: '태그',
   protocol: '프로토콜', mode: '방식', label: '설명', from: '출발', to: '도착',
-  timeoutMs: 'timeout(ms)', retry: 'retry', onFailure: '실패 시 동작', credential: '자격증명 유형', dataClass: '데이터 등급', purpose: '용도',
+  timeoutMs: 'timeout(ms)', retry: 'retry', onFailure: '실패 시 동작', credential: '자격증명 유형', dataClass: '데이터 등급', purpose: '용도', basis: '근거',
   endpoint: '엔드포인트', participants: '참여', outcomes: '결과', auth: '인증 역할',
   title: '제목', target: '목표', metric: '측정', priority: '우선순위', kind: '종류', category: '분류', code: '코드',
 };
@@ -56,6 +57,7 @@ function show(v: unknown): string {
 /** 설명(description)처럼 긴 값은 바뀌었다고만 쓴다 */
 export function fieldText(f: FieldChange): string {
   if (f.path === 'description') return '설명 변경';
+  if (f.path === 'basis') return `근거: ${[f.before, f.after].map((v) => BASIS_LABEL[v as Basis] ?? '적지 않음').join(' → ')}`;
   return `${fieldName(f.path)}: ${show(f.before)} → ${show(f.after)}`;
 }
 
@@ -106,6 +108,10 @@ function describe(c: CompareChange, viewName: (id: string) => string): { group: 
       return { group: 'view', item: { change: c, tone: 'removed', text: `${c.viewKind === 'deployment' ? '배치안' : 'View'} 삭제 · ${c.variant}`, viewId: c.viewId } };
     case 'view.renamed':
       return { group: 'view', item: { change: c, tone: 'modified', text: `${c.viewKind === 'deployment' ? '배치안' : 'View'} 이름 · ${c.before} → ${c.after}`, viewId: c.viewId } };
+    case 'view.stage': {
+      const name = (v: ViewStage | null) => (v && STAGE_LABEL[v]) ?? '적지 않음';
+      return { group: 'view', item: { change: c, tone: 'modified', text: `단계 · ${viewName(c.viewId)}`, detail: `${name(c.before)} → ${name(c.after)}`, viewId: c.viewId } };
+    }
     case 'view.cluster':
       return { group: 'view', item: { change: c, tone: 'modified', text: `K8s 클러스터 연결 · ${viewName(c.viewId)}`,
         detail: `${c.before ?? '미지정'} → ${c.after ?? '미지정'}`, viewId: c.viewId } };

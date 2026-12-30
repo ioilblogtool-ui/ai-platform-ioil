@@ -2,6 +2,7 @@
 // (frontend/test/aa/detail-views.test.mjs가 두 결과를 견준다).
 // 최상위 Logical은 view_logical 하나. 그 밖의 kind 'logical' View는 ownerComponentId가 가리키는 컴포넌트의 안쪽이고 한 단계만 있다.
 import type { ArchitectureModel, View } from './architecture-types';
+import { withStage } from './basis.ts';
 
 export const ROOT_VIEW = 'view_logical';
 
@@ -13,7 +14,7 @@ export const detailViewOf = (model: ArchitectureModel, componentId: string): Vie
 
 /** 화면에 쓰는 View 이름. 내부 구성은 주인 이름에서 만들어, 주인 이름을 바꿔도 어긋나지 않는다 */
 export function viewTitle(model: ArchitectureModel, view: View): string {
-  if (!isDetailView(view)) return view.variant ?? view.name;
+  if (!isDetailView(view)) return withStage(view.variant ?? view.name, view);
   const owner = view.ownerComponentId ? model.components[view.ownerComponentId]?.name : undefined;
   return owner ? `${owner} 내부 구성` : view.name;
 }
