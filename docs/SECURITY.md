@@ -171,7 +171,10 @@ app.use(cors({
 
 ### 화면 보안 헤더 (`frontend/next.config.ts`)
 - 모든 화면에 `X-Frame-Options: DENY`와 CSP `frame-ancestors 'none'`을 붙인다. 다른 사이트가 화면을 끼워 넣어 버튼을 누르게 하는 공격을 막는다
-- 스크립트 출처를 제한하는 CSP는 아직 없다 (Next.js의 inline 스크립트에 nonce가 필요하다)
+- 스크립트와 연결을 제한하는 CSP는 `frontend/proxy.ts`가 화면을 열 때마다 새 nonce로 만들어 붙인다. 허용 목록은 `frontend/lib/csp.ts` 한 곳에 있다: 스크립트는 nonce가 붙은 것과 그것이 불러온 것만, 연결은 이 사이트·백엔드·Supabase만
+- `CSP_ENFORCE=true`일 때만 막고, 없으면 브라우저 콘솔에 기록만 한다(Report-Only). 서버에서 읽는 값이라 바꾼 뒤 다시 배포해야 한다. 문제가 생기면 값을 지우고 다시 배포하면 된다
+- 스타일은 inline CSS를 쓰므로 `'unsafe-inline'`을 허용한다. 이미 허용된 스크립트가 스스로 만든 스크립트는 막지 못한다(`strict-dynamic`)
+- 바깥 주소에서 스크립트·이미지·글꼴을 불러오거나 새 서버로 요청을 보내면 `lib/csp.ts`에 더한다. E2E는 늘 막는 상태로 돌고 `e2e/csp.spec.ts`가 검사한다
 
 ### API 응답 헤더 (`backend/app.js`)
 - 모든 응답에 `X-Content-Type-Options: nosniff`를 붙이고 서버 종류를 알리는 `X-Powered-By`는 뺀다. `test/api/http.test.js`가 검사한다

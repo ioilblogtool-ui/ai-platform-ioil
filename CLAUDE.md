@@ -163,6 +163,11 @@ ALTER TABLE generation_jobs ADD CONSTRAINT generation_jobs_status_check
 - `req.user.id` = Supabase user UUID
 - 라우트에서 난 예외는 `app.js`가 `ROUTES` 전체에 건 `lib/asyncRoutes.js`가 에러 핸들러로 보낸다. 라우트 파일에서 따로 감싸지 않아도 서버가 종료되지 않는다
 
+### 화면의 CSP (`frontend/proxy.ts`, `frontend/lib/csp.ts`)
+- 화면이 불러오거나 연결할 수 있는 곳은 `lib/csp.ts`의 목록뿐이다. 새 외부 주소를 쓰면 여기에 더하고 `e2e/csp.spec.ts`의 화면 목록도 맞춘다
+- nonce가 필요해서 모든 화면을 요청마다 그린다(`app/layout.tsx`의 `connection()`). Vercel 함수는 서울(`vercel.json`의 `icn1`)에서 돈다
+- `CSP_ENFORCE=true`면 막고, 없으면 콘솔에 기록만 한다. E2E는 늘 막는다
+
 ### UI 디자인 원칙
 기준 문서는 `docs/plan/브랜드-디자인-기획서-v1.md`. 모든 화면이 아래를 따른다.
 - 색은 `frontend/app/globals.css`의 토큰만 쓴다 (`var(--surface)`, `var(--text)` 등). 화면 파일에 HEX를 적지 않는다
@@ -439,6 +444,7 @@ node scripts/dev-local.js   # 백엔드 4200 · 프론트 3200, 로그인 e2e-a@
   - backend: 전체 `node --check`, `npm run lint`(ESLint, 경고도 실패), `npm test`, `npm audit --audit-level=high`
   - frontend: `npm test`, `npm run lint -- --quiet`(ESLint 오류만 실패, 기존 경고는 로컬 `npm run lint`), `tsc --noEmit`, `next build` (공개 환경변수는 CI용 가짜 값), `npm audit --omit=dev --audit-level=high`
   - db(`DB (migrations, AA DB tests, E2E)`): 러너 안에 로컬 Supabase를 띄워 마이그레이션 전체·시드 적용 → `node scripts/db-local-env.js` → 백엔드 `npm test`(AA DB 테스트 포함) → Playwright E2E. 운영 Supabase·비밀값을 쓰지 않는다. 실패하면 Playwright 보고서를 artifact로 올린다
+  - CodeQL(`.github/workflows/codeql.yml`, 필수 체크 아님): PR·main push·매주 월요일에 코드의 보안 취약점을 찾는다. 결과는 GitHub의 Security > Code scanning
   - Migration notice(PR만): `supabase/migrations`에 새 파일이 있으면 PR에 "운영 DB 반영 필요" 댓글을 하나 달고(이후 푸시 때 같은 댓글을 고침, 마이그레이션이 빠지면 ✅로 바꿈), 이미 main에 있는 마이그레이션을 고치거나 지우면 실패한다. `GITHUB_TOKEN`만 쓴다 (포크·Dependabot PR은 댓글 없이 검사만)
 
 ### 환경변수
