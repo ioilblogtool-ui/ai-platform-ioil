@@ -16,10 +16,11 @@ const inScope = {
 };
 
 const textOf = (values) => values.flat(3).flatMap((v) => (v && typeof v === 'object' ? Object.values(v) : [v])).filter((v) => typeof v === 'string').join('\n');
+const projectText = (p) => textOf([p.name, p.role, p.scope, p.overview, p.duties ?? [], p.outcomes ?? [], p.techs ?? [], p.own_techs ?? [], p.decisions ?? [], p.problems ?? []]);
 /** 단어마다 내 이력 어디에 있는지. 프로젝트 → 업무 기록 → 학습·자격증 순서로 센 근거를 고른다 */
 function evidenceOf({ projects, logs, credentials, study }) {
   const groups = [
-    ['project', projects.map((p) => [p.name, textOf([p.name, p.role, p.scope, p.overview, p.duties ?? [], p.outcomes ?? [], p.techs ?? [], p.own_techs ?? [], p.decisions ?? [], p.problems ?? []])])],
+    ['project', projects.map((p) => [p.name, projectText(p)])],
     ['log', logs.map(({ data }) => [data?.title ?? '', textOf([data?.title, data?.detail, data?.sentence, data?.outcomes ?? [], data?.skills ?? [], data?.techs ?? []])])],
     ['study', [...credentials.filter((c) => c.kind !== 'education').map((c) => [c.name, c.name]), ...study.map((s) => [s.subject, s.subject])]],
   ];
@@ -75,4 +76,4 @@ function careerGap({ jobs, skills, today, scope, ...career }) {
   return { scope: chosen, counts, total: all.length, unread: all.length - read.length, areas, jobs: rows.slice(0, MAX_JOBS), more: Math.max(0, rows.length - MAX_JOBS) };
 }
 
-module.exports = { careerGap, evidenceOf };
+module.exports = { careerGap, evidenceOf, inScope, projectText };

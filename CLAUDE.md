@@ -326,7 +326,7 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 목표 달성은 `lib/assetGoals.js`가 기록에서 계산한다(연간 목표는 그 해 기록만). 스냅샷·목표가 바뀌면 `syncAssetGoals()`가 달성 표시와 마일스톤을 맞춘다
 
 ### 나만의 AI 커리어 (`/my-ai/career`)
-탭은 대시보드(기본), 이력(`?tab=history`, 회사·학력·자격증), 프로젝트(`projects`, 목록과 상세), 업무 기록(`records`, 월간 AI 리포트 포함), 역량(`skills`), 공고 비교(`gap`)이다. AI는 업무 기록 정리·역량 추천·월간 리포트에만 쓰고, 정리와 추천은 사람이 확인해 저장한 것만 남는다. 고른 프로젝트와 거른 조건은 주소(`project`·`company`·`missing`)에 둔다.
+탭은 대시보드(기본), 이력(`?tab=history`, 회사·학력·자격증), 프로젝트(`projects`, 목록과 상세), 업무 기록(`records`, 월간 AI 리포트 포함), 역량(`skills`), 공고 비교(`gap`), 문서(`docs`)이다. AI는 업무 기록 정리·역량 추천·월간 리포트·문서의 소개 글에만 쓰고, 리포트를 뺀 나머지는 사람이 확인해 저장한 것만 남는다. 고른 프로젝트와 거른 조건은 주소(`project`·`company`·`missing`·`doc`)에 둔다.
 - 이력은 DB `career_*`(API 전용)에, 날짜별 기록은 전처럼 `user_module_records`에 있다. 기간은 'YYYY-MM' 글자이고 `end_month`가 비면 재직·진행 중이다
 - 입력 규칙은 `backend/lib/careerRules.js`(DB 제약과 같은 한도), API는 `routes/my-ai/career.js`, 화면은 `components/my-ai/career/`, 기간·빈 항목·목표 순서 계산은 `frontend/lib/my-ai/career.ts`
 - 이력서 가져오기와 내보내기는 `career-markdown.ts`가 브라우저에서만 한다. 읽지 못한 줄은 이유와 함께 보이고, 인용문·연락처·연봉은 넣지 않는다. 본래 이름으로 내보낸 글은 다시 읽을 수 있어야 한다 (테스트가 왕복을 견준다)
@@ -341,6 +341,11 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 목표에 학습 과목(`subject`)을 이으면 학습 기록에서 공부 시간을 모아 보인다(`studyBySubject()`, 저장하지 않는다). %는 공부 시간 기준이고 합격 가능성이 아니다. 과목 이름은 띄어쓰기와 대소문자만 빼고 같아야 한다
 - 공고 비교(`GET /api/my-ai/career/gap`): 모아 둔 공고의 요구를 내 수준·이력과 견준다. AI를 쓰지 않고 저장하지 않는다. 공고에서 찾을 말은 `backend/lib/recruit/needs.js`의 `NEEDS` 한 곳(이력을 찾을 때도 같은 말을 쓴다), 비교는 `backend/lib/careerGap.js`, 표시는 `frontend/lib/my-ai/career-gap.ts`. 요구는 수집할 때 뽑아 `recruit_jobs.judgement.needs`에 짧은 근거 문장과 함께 두므로, `NEEDS`를 바꾸면 `collect.js`의 `RULES_VERSION`을 올린다. 자격요건과 담당업무는 L3 이상을 바란다고 본다
 - 월간 리포트: 그달의 숫자는 `backend/lib/careerReport.js`의 `monthFacts()`가 기록에서 계산해 `metadata.facts`에 두고, AI는 글만 쓴다. 보낼 글은 `buildReportPrompt()` 한 곳에서 만들며 본래 이름을 바꾸고 비밀값으로 보이는 줄을 뺀다. 업무 기록 원본은 리포트에 복사하지 않는다. 글에 자료에 없는 숫자가 있으면 주의할 점에 적는다. 화면은 `components/my-ai/career/MonthlyReport.tsx`, 표시는 `lib/my-ai/career-report.ts`. 목표·역량 수준·공고 비교는 예전 값이 없어 만든 날의 것이다
+- 문서(이력서·경력기술서·성과평가 자료): 초안은 `frontend/lib/my-ai/career-docs.ts`의 `makeDraft()`가 이력과 업무 기록에서 규칙대로 만들고 AI를 쓰지 않는다. 빠진 것은 `checkDoc()`이 알린다. 본인이 고쳐 저장한 Markdown만 `career_documents`에 남는다. 규칙은 `backend/lib/careerDocs.js`, API는 `routes/my-ai/career-docs.js`, 화면은 `DocsTab.tsx`·`DocEditor.tsx`. 종류와 글자 수 한도는 두 곳에 있고 테스트가 견준다
+  - 공고에 맞추기는 `NEEDS`의 단어가 나오는 프로젝트를 고를 뿐이고 글을 바꾸지 않는다
+  - AI 소개 글(`POST /documents/intro`)은 후보만 돌려준다. 근거가 없는 문장은 버리고 자료에 없는 숫자는 알린다. 확인한 것만 `putIntro()`로 글에 넣는다
+  - 연락처·주소는 저장하지 않는다. Word로 받을 때 적은 이름과 연락처는 브라우저에서 파일에만 넣는다. Word는 `career-docx.ts`(+`lib/aa/zip.ts`)가 만들고, 고치면 실제 Word에서 복구 경고 없이 열리는지 확인한다
+  - 근거·회고·면접 준비·연봉은 문서에 넣지 않는다. 성과평가에는 피드백·네트워킹·목표 유형의 기록도 넣지 않는다
 - 기록에 적은 연봉은 AI에 보내지 않는다. 실제 이력은 DB에만 두고 코드·테스트·문서에는 가상의 회사만 쓴다
 
 ### 나만의 AI 채용 (`/my-ai/recruit`)

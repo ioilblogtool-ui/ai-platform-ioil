@@ -40,6 +40,7 @@ test('대조군: A는 자기 데이터를 조회할 수 있다', async () => {
     ['get', `/api/my-ai/reports/${A.report}`],
     ['get', `/api/my-ai/apartments/${A.aptWatch}`],
     ['get', '/api/my-ai/career'],
+    ['get', `/api/my-ai/career/documents/${A.careerDoc}`],
     ['get', `/api/casebook/cases/${A.cbCase}`],
     ['get', '/api/home'],
   ];
@@ -132,6 +133,9 @@ const NOT_FOUND_CASES = [
   ['delete', `/api/my-ai/career/credentials/${B.careerCredential}`],
   ['patch',  `/api/my-ai/career/goals/${B.careerGoal}`, { title: '탈취' }],
   ['delete', `/api/my-ai/career/goals/${B.careerGoal}`],
+  ['get',    `/api/my-ai/career/documents/${B.careerDoc}`],
+  ['patch',  `/api/my-ai/career/documents/${B.careerDoc}`, { title: '탈취' }],
+  ['delete', `/api/my-ai/career/documents/${B.careerDoc}`],
   ['post',   `/api/my-ai/career/logs/${B.careerLog}/apply`, { section: 'decisions', index: 0, project_id: IDS.A.careerProject }],
   ['post',   '/api/my-ai/career/projects', { employment_id: B.careerEmployment, name: '끼워 넣기', start_month: '2020-01' }],
   ['patch',  `/api/my-ai/career/projects/${IDS.A.careerProject}`, { employment_id: B.careerEmployment }],
@@ -250,6 +254,8 @@ test('AI 사용량 합계에 B의 호출이 들어가지 않는다', async () =>
 // ── 목록 조회에 B의 데이터가 섞이지 않는다 ──
 const LIST_PATHS = [
   '/api/my-ai/career',
+  '/api/my-ai/career/documents',
+  '/api/my-ai/career/documents/jobs',
   '/api/my-ai/apartments',
   '/api/my-ai/recruit',
   '/api/my-ai/recruit/status',

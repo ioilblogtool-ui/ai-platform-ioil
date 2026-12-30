@@ -5,6 +5,7 @@ import type { HomeServices } from './portal';
 import type { MyHome } from './my-ai/home';
 import type { Career, CareerProfile, Skill } from './my-ai/career';
 import type { Section, Suggestion } from './my-ai/career-log';
+import type { CareerDoc, DocIntro, DocJob, DocKind, DocListItem, DocSettings } from './my-ai/career-docs';
 import type { CareerGap } from './my-ai/career-gap';
 import type { ReportFacts } from './my-ai/career-report';
 import type { SkillSuggestion } from './my-ai/career-skills';
@@ -1022,6 +1023,28 @@ export async function saveCareerLog(id: string | null, params: object): Promise<
 /** 확인한 문장이나 기록에 적은 의사결정(index)을 프로젝트에 더한다 */
 export async function applyCareerLog(id: string, params: { project_id: string; section: Section; text?: string; index?: number }): Promise<{ data: ModuleRecord }> {
   return apiFetch(`/api/my-ai/career/logs/${encodeURIComponent(id)}/apply`, { method: 'POST', body: JSON.stringify(params) });
+}
+// 커리어 문서
+const DOCS = '/api/my-ai/career/documents';
+export async function getCareerDocs(): Promise<{ data: DocListItem[] }> {
+  return apiFetch(DOCS);
+}
+export async function getCareerDoc(id: string): Promise<{ data: CareerDoc }> {
+  return apiFetch(`${DOCS}/${encodeURIComponent(id)}`);
+}
+/** 모아 둔 공고와, 공고가 바라는 단어가 나오는 내 프로젝트 */
+export async function getCareerDocJobs(): Promise<{ data: DocJob[] }> {
+  return apiFetch(`${DOCS}/jobs`);
+}
+export async function saveCareerDoc(id: string | null, params: { kind: DocKind; title: string; content: string; settings: DocSettings }): Promise<{ data: CareerDoc }> {
+  return apiFetch(id ? `${DOCS}/${encodeURIComponent(id)}` : DOCS, { method: id ? 'PATCH' : 'POST', body: JSON.stringify(params) });
+}
+export async function deleteCareerDoc(id: string) {
+  return apiFetch(`${DOCS}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+/** AI가 쓴 소개 글 후보. 저장하지 않는다 */
+export async function writeCareerIntro(kind: DocKind, settings: DocSettings): Promise<{ data: DocIntro }> {
+  return apiFetch(`${DOCS}/intro`, { method: 'POST', body: JSON.stringify({ kind, settings }) });
 }
 export async function importCareer(params: object): Promise<{ data: { employments: number; projects: number; credentials: number } }> {
   return apiFetch('/api/my-ai/career/import', { method: 'POST', body: JSON.stringify(params) });
