@@ -2,12 +2,26 @@ const express = require('express');
 const supabase = require('../lib/supabase');
 const { requireAuth } = require('../middleware/auth');
 const { logActivity } = require('../lib/activity');
+const { readAll } = require('../lib/readAll');
 
 const router = express.Router();
 
-// GET /api/deployments?content_item_id=&status=&limit=
+/** 상태별·플랫폼별 전체 개수. 목록의 필터·limit과 관계없이 센다 */
+async function countDeployments(userId) {
+  const rows = await readAll(() => supabase
+    .from('deployments')
+    .select('id, status, platform')
+    .eq('user_id', userId));
+  const countBy = (key) => rows.reduce((acc, row) => {
+    acc[row[key]] = (acc[row[key]] || 0) + 1;
+    return acc;
+  }, {});
+  return { total: rows.length, status: countBy('status'), platform: countBy('platform') };
+}
+
+// GET /api/deployments?content_item_id=&status=&limit=&stats=1 — stats=1이면 전체 개수(stats)도 함께 준다
 router.get('/', requireAuth, async (req, res) => {
-  const { content_item_id, status, limit = 50, offset = 0 } = req.query;
+  const { content_item_id, status, limit = 50, offset = 0, stats } = req.query;
 
   let query = supabase
     .from('deployments')
@@ -21,7 +35,8 @@ router.get('/', requireAuth, async (req, res) => {
 
   const { data, error, count } = await query;
   if (error) return res.status(500).json({ error: error.message });
-  res.json({ data, total: count });
+  if (stats !== '1') return res.json({ data, total: count });
+  res.json({ data, total: count, stats: await countDeployments(req.user.id) });
 });
 
 // POST /api/deployments

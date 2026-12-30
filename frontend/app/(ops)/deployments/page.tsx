@@ -35,9 +35,18 @@ const STATUS_LABEL: Record<string, string> = { pending: '대기', success: '성�
 const COLUMNS = 'minmax(0, 1fr) 96px 72px 80px 84px';
 const ellipsis: React.CSSProperties = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
+const PAGE = 100; // 처음에 받는 배포 수, '더 보기'로 늘어나는 수
+
+type Stats = { total: number; status: Record<string, number>; platform: Record<string, number> };
+
 export default function DeploymentsPage() {
   const router = useRouter();
   const [deployments, setDeployments] = useState<any[]>([]);
+  // 필터와 관계없는 전체 개수. 아직 모르면 null (카드에 –)
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [total, setTotal] = useState(0); // 지금 필터에 맞는 전체 개수
+  const [limit, setLimit] = useState(PAGE);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [statusFilter, setStatusFilter] = useState<DeployStatus | 'all'>('all');
@@ -45,19 +54,30 @@ export default function DeploymentsPage() {
 
   const begin = useLatest();
 
-  useEffect(() => { loadDeployments(); }, [statusFilter]);
+  useEffect(() => { loadDeployments(); }, [statusFilter, limit]);
 
   async function loadDeployments() {
     const isLatest = begin();
-    setLoading(true);
+    if (!loadingMore) setLoading(true); // 더 보기는 보던 목록을 그대로 두고 뒤에 붙인다
     setLoadError('');
     try {
-      const params: any = { limit: 100 };
+      const params: any = { limit, stats: 1 };
       if (statusFilter !== 'all') params.status = statusFilter;
       const res = await getDeployments(params);
-      if (isLatest()) setDeployments(Array.isArray(res) ? res : (res?.data ?? []));
+      if (isLatest()) {
+        const rows = res?.data ?? [];
+        setDeployments(rows);
+        setTotal(res?.total ?? rows.length);
+        setStats(res?.stats ?? null);
+      }
     } catch (e: any) { if (isLatest()) setLoadError(e.message || '잠시 후 다시 시도하세요'); }
-    if (isLatest()) setLoading(false);
+    if (isLatest()) { setLoading(false); setLoadingMore(false); }
+  }
+
+  function changeFilter(next: DeployStatus | 'all') {
+    setStatusFilter(next);
+    setLimit(PAGE);
+    setLoadingMore(false);
   }
 
   async function handleMarkSuccess(depId: string) {
@@ -71,43 +91,31 @@ export default function DeploymentsPage() {
     setMarkingSuccess(null);
   }
 
-  const stats = {
-    total:   deployments.length,
-    success: deployments.filter(d => d.status === 'success').length,
-    pending: deployments.filter(d => d.status === 'pending').length,
-    failed:  deployments.filter(d => d.status === 'failed').length,
-  };
-
-  const byPlatform: Record<string, number> = deployments.reduce((acc: Record<string, number>, d) => {
-    acc[d.platform] = (acc[d.platform] || 0) + 1;
-    return acc;
-  }, {});
-
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-      <PageHeader title="배포" badge={`${stats.total}개`} />
+      <PageHeader title="배포" badge={stats ? `${stats.total.toLocaleString()}개` : undefined} />
 
       <div style={{ flex: 1, overflow: 'auto', padding: '24px 32px 40px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
         {/* Stats row */}
         <div className="ui-grid ui-grid-2" style={{ '--cols': 'repeat(4, 1fr)', gap: 10 }}>
           {[
-            { label: '전체', value: stats.total, color: 'var(--text)' },
-            { label: '성공', value: stats.success, color: 'var(--success)' },
-            { label: '대기', value: stats.pending, color: 'var(--warning)' },
-            { label: '실패', value: stats.failed, color: 'var(--danger)' },
+            { label: '전체', value: stats?.total, color: 'var(--text)' },
+            { label: '성공', value: stats ? stats.status.success ?? 0 : undefined, color: 'var(--success)' },
+            { label: '대기', value: stats ? stats.status.pending ?? 0 : undefined, color: 'var(--warning)' },
+            { label: '실패', value: stats ? stats.status.failed ?? 0 : undefined, color: 'var(--danger)' },
           ].map(s => (
             <div key={s.label} style={{ padding: '14px 18px', borderRadius: 12, background: 'var(--surface)', border: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 24, fontWeight: 600, color: s.value > 0 ? s.color : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{s.value}</div>
+              <div style={{ fontSize: 24, fontWeight: 600, color: s.value ? s.color : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{s.value?.toLocaleString() ?? '–'}</div>
               <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{s.label}</div>
             </div>
           ))}
         </div>
 
         {/* Platform breakdown */}
-        {Object.keys(byPlatform).length > 0 && (
+        {stats && stats.total > 0 && (
           <div className="ui-wrap" style={{ display: 'flex', gap: 8 }}>
-            {Object.entries(byPlatform).map(([platform, count]) => {
+            {Object.entries(stats.platform).map(([platform, count]) => {
               const m = PLATFORM_META[platform] || PLATFORM_META.other;
               return (
                 <div key={platform} style={{ padding: '6px 14px', borderRadius: 8, background: `color-mix(in srgb, ${m.color} 10%, transparent)`, border: `1px solid color-mix(in srgb, ${m.color} 15%, transparent)`, fontSize: 12 }}>
@@ -122,7 +130,7 @@ export default function DeploymentsPage() {
         {/* Filters + Refresh */}
         <div className="ui-wrap" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           {(['all', 'success', 'pending', 'failed'] as const).map(f => (
-            <button key={f} onClick={() => setStatusFilter(f)} style={{
+            <button key={f} onClick={() => changeFilter(f)} style={{
               padding: '5px 12px', borderRadius: 8, cursor: 'pointer', fontSize: 12,
               background: statusFilter === f ? 'var(--surface-raised)' : 'var(--surface)',
               border: statusFilter === f ? '1px solid var(--border-strong)' : '1px solid var(--border)',
@@ -192,6 +200,13 @@ export default function DeploymentsPage() {
               );
             })}
           </div></Card>
+        )}
+
+        {!loading && !loadError && total > deployments.length && (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 10, fontSize: 12, color: 'var(--text-muted)' }}>
+            <span>{total.toLocaleString()}개 중 최근 {deployments.length.toLocaleString()}개</span>
+            <Button variant="ghost" size="sm" disabled={loadingMore} onClick={() => { setLoadingMore(true); setLimit(limit + PAGE); }}>{loadingMore ? '불러오는 중' : '이전 배포 더 보기'}</Button>
+          </div>
         )}
       </div>
     </div>

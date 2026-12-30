@@ -200,7 +200,8 @@ export default function Dashboard() {
     }
   }
 
-  async function handleDeleteConv(id: string) {
+  async function handleDeleteConv({ id, title }: Conversation) {
+    if (!confirm(`대화 “${title}”을(를) 삭제할까요? 메시지도 함께 지워지고 되돌릴 수 없습니다.`)) return;
     try {
       await deleteConversation(id);
     } catch (err: any) {
@@ -262,7 +263,8 @@ export default function Dashboard() {
     }
   }
 
-  async function handleDeleteTask(id: string) {
+  async function handleDeleteTask({ id, title }: Task) {
+    if (!confirm(`할 일 “${title}”을(를) 삭제할까요? 되돌릴 수 없습니다.`)) return;
     try {
       await deleteTask(id);
     } catch (err: any) {
@@ -393,7 +395,7 @@ export default function Dashboard() {
                   </span>
                   {convTokens[c.id] > 0 && <span style={{ fontSize: 12, fontWeight: 400, color: 'var(--text-muted)' }}>{fmtTokens(convTokens[c.id])}</span>}
                 </button>
-                <button onClick={() => handleDeleteConv(c.id)} className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon" aria-label={`${c.title} 삭제`} title="대화 삭제"><Icon name="x" size={14} /></button>
+                <button onClick={() => handleDeleteConv(c)} className="ui-btn ui-btn-ghost ui-btn-sm ui-btn-icon" aria-label={`${c.title} 삭제`} title="대화 삭제"><Icon name="x" size={14} /></button>
               </div>
             ))}
           </div>
@@ -558,7 +560,7 @@ export default function Dashboard() {
                           <div key={task.id} style={{ background: 'var(--surface-raised)', borderRadius: 8, padding: '10px 12px', border: '1px solid var(--border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
                             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 }}>
                               <span style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.4, flex: 1 }}>{task.title}</span>
-                              <button onClick={() => handleDeleteTask(task.id)} aria-label="할 일 삭제" title="할 일 삭제" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 12, flexShrink: 0, padding: 0, lineHeight: 1 }}><Icon name="x" /></button>
+                              <button onClick={() => handleDeleteTask(task)} aria-label="할 일 삭제" title="할 일 삭제" style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 12, flexShrink: 0, padding: 0, lineHeight: 1 }}><Icon name="x" /></button>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                               <button onClick={() => handlePriorityTask(task)} style={{
