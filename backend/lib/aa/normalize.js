@@ -35,7 +35,7 @@ const ON_FAILURE_LABEL = { propagate: '오류 전파', fallback: '대체 응답'
 function relationOps(r) {
   const timeout = r.timeoutMs === undefined ? null : r.timeoutMs % 1000 === 0 ? `timeout ${r.timeoutMs / 1000}s` : `timeout ${r.timeoutMs}ms`;
   const parts = [timeout, r.retry ? `retry ${r.retry.max}회 ${r.retry.backoff}` : null, r.onFailure ? `실패 시 ${ON_FAILURE_LABEL[r.onFailure] ?? r.onFailure}` : null,
-    r.credential ? `자격증명 ${r.credential}` : null, r.dataClass ? `데이터 ${r.dataClass}` : null, r.purpose ? `용도 ${PURPOSE_LABEL[r.purpose] ?? r.purpose}` : null].filter(Boolean);
+    r.credential ? `자격증명 ${r.credential}` : null, r.dataClass ? `데이터 ${r.dataClass}` : null, r.purpose ? `용도 ${PURPOSE_LABEL[r.purpose] ?? r.purpose}` : null, r.cycle ? `주기 ${r.cycle}` : null].filter(Boolean);
   return parts.length ? parts.join(' · ') : null;
 }
 

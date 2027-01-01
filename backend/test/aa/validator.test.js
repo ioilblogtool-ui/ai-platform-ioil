@@ -94,9 +94,9 @@ describe('V6: 타입 레지스트리 검증', () => {
   const { REGISTRY } = require('../../lib/aa/architecture-validator');
   const v6 = (m) => validateModel(m).errors.filter((e) => e.rule === 'V6');
 
-  it('레지스트리는 Logical 20 + Deployment 13 + K8s 16 + AWS 21 + Ops 8 = 78개 타입이고 group·note만 컴포넌트가 아니다 (v10)', () => {
-    assert.equal(Object.keys(REGISTRY.types).length, 78);
-    assert.equal(REGISTRY.version, 10);
+  it('레지스트리는 Logical 20 + Deployment 13 + K8s 16 + AWS 25 + Ops 8 = 82개 타입이고 group·note만 컴포넌트가 아니다 (v11)', () => {
+    assert.equal(Object.keys(REGISTRY.types).length, 82);
+    assert.equal(REGISTRY.version, 11);
     const dep = Object.entries(REGISTRY.types).filter(([k]) => k.startsWith('dep.'));
     assert.deepEqual(dep.filter(([, d]) => d.container).map(([k]) => k).sort(), ['dep.environment', 'dep.host', 'dep.platform', 'dep.vm', 'dep.zone']);
     assert.deepEqual(dep.filter(([, d]) => d.realizes).map(([k]) => k).sort(), ['dep.database', 'dep.managed_auth', 'dep.managed_db', 'dep.process', 'dep.storage']);

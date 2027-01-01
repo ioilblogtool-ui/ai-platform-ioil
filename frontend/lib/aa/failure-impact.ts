@@ -1,6 +1,7 @@
 // 장애 영향: 노드 하나가 멈췄다고 보고, 그려 둔 관계를 거슬러 올라가며 어디까지 영향이 가는지 계산한다.
 // 저장하지 않는다. 그린 관계만 따르는 계산이고 실제 장애 시험이 아니다.
 import type { ArchitectureModel, Component, Relation, View } from './architecture-types';
+import { managedCount, rdsEngine, survivesZone } from './aws-capacity.ts';
 import { componentPath, innerOwners } from './detail-views.ts';
 import { flowsWith, layerCoverage } from './layer-links.ts';
 import { runLocations } from './model-ops.ts';
@@ -32,15 +33,17 @@ export type FailureImpact = {
 };
 
 /** 요청을 뒤로 나눠 보내는 것. 멈추면 뒤쪽에 요청이 닿지 않고, 뒤쪽 하나가 멈추면 나머지로 보낸다 */
-const ROUTERS = new Set(['dep.lb', 'aws.alb', 'k8s.service', 'k8s.ingress', 'k8s.gateway']);
+const ROUTERS = new Set(['dep.lb', 'aws.alb', 'aws.nlb', 'k8s.service', 'k8s.ingress', 'k8s.gateway']);
 /** 지나가는 길. 멈추면 뒤쪽에 닿지 않는 것은 같지만, 뒤쪽이 멈춰도 다른 곳으로 돌려보내지 않는다 */
-const PATHS = new Set(['dep.firewall', 'dep.line', 'k8s.egress']);
+const PATHS = new Set(['dep.firewall', 'dep.line', 'aws.nat', 'k8s.egress']);
 /** 설정·정책·저장 공간·노드. 선이 이어져 있어도 요청을 보내는 쪽이 아니라 앞으로 번지지 않는다 */
 const NOT_CALLERS = new Set(['k8s.hpa', 'k8s.pdb', 'k8s.networkpolicy', 'k8s.config', 'k8s.pvc', 'k8s.node']);
 const isRoute = (type: string) => ROUTERS.has(type) || PATHS.has(type);
 /** 받은 메시지를 넘겨주는 것. 멈추면 받는 쪽에 새 메시지가 오지 않는다 */
 const FEEDS = new Set(['queue', 'data.broker', 'data.cdc']);
 const isAsync = (r: Relation) => r.mode === 'async' || r.protocol === 'Kafka' || r.protocol === 'AMQP';
+/** 파일로 주고받는 연계. 답을 기다리지 않아 상대가 멈춰도 바로 멈추지 않는다 */
+const isFile = (r: Relation) => r.protocol === 'SFTP' || r.protocol === '파일';
 
 /** 부르던 곳이 멈췄을 때 부르는 쪽이 받는 영향 */
 function callerHit(r: Relation, target: string): Hit {
@@ -48,6 +51,7 @@ function callerHit(r: Relation, target: string): Hit {
   if (r.onFailure === 'queue_retry') return { level: 'partial', reason: `${target}에 보낼 요청을 쌓아 두고 다시 시도합니다.` };
   if (r.onFailure === 'ignore') return { level: 'partial', reason: `${target} 호출 실패를 무시하고 계속합니다.` };
   if (r.onFailure === 'propagate') return { level: 'blocked', reason: `${target} 호출 실패를 그대로 전합니다.` };
+  if (isFile(r)) return { level: 'partial', reason: `${target}에서 다음 파일을 주고받지 못합니다. 바로 멈추지는 않습니다.` };
   if (isAsync(r)) return { level: 'partial', reason: `${target}에 비동기로 보내 바로 멈추지는 않습니다. 실패 시 동작은 적혀 있지 않습니다.` };
   return { level: 'maybe', reason: `${target} 호출에 실패 시 동작이 적혀 있지 않습니다.` };
 }
@@ -114,24 +118,24 @@ export function failureImpact(model: ArchitectureModel, { viewId, nodeId }: Impa
   } else {
     const { views, nodeIds } = stopped(model, view, nodeId);
     planViews = new Set(layerCoverage(model).plans.find((p) => p.viewIds.includes(viewId))?.viewIds ?? [viewId]);
-    // Multi-AZ RDS는 AZ·서브넷 하나가 멈춰도 다른 AZ로 넘어간다
+    // Multi-AZ RDS·ElastiCache와 여러 영역에 둔 MSK는 AZ·서브넷 하나가 멈춰도 이어서 답한다
     if (origin.type === 'aws.az' || origin.type === 'aws.subnet') for (const n of view.nodes) {
       const c = nodeIds.has(n.id) && n.componentId ? model.components[n.componentId] : undefined;
-      if (c?.type !== 'aws.rds' || c.properties?.multiAz !== true) continue;
+      if (!c || !survivesZone(c)) continue;
       nodeIds.delete(n.id);
-      const reason = `다른 AZ로 전환되는 동안 잠시 끊깁니다 (${c.name}, Multi-AZ).`;
+      const reason = c.type === 'aws.msk' ? `다른 AZ의 브로커가 이어받습니다. 토픽의 복제 설정은 확인이 필요합니다 (${c.name}).` : `다른 AZ로 전환되는 동안 잠시 끊깁니다 (${c.name}, Multi-AZ).`;
       for (const id of [c.id, ...(targets.get(c.id) ?? [])]) hit(id, { level: 'partial', reason });
     }
     const downIds = new Set(views.flatMap((v) => v.nodes.filter((n) => nodeIds.has(n.id)).flatMap((n) => n.componentId ?? [])));
     for (const id of downIds) if (id !== origin.id && model.components[id]?.layer !== 'ops') hit(id, { level: 'down', reason: `${origin.name} 안에 있어 함께 멈춥니다.` });
     for (const id of new Set([...downIds].flatMap((d) => targets.get(d) ?? []))) {
-      const roleOf = (componentId: string | undefined) => { const c = componentId ? model.components[componentId] : undefined; return c?.type === 'dep.database' ? c.properties?.role : undefined; };
+      const roleOf = (componentId: string | undefined) => { const c = componentId ? model.components[componentId] : undefined; return c?.type === 'dep.database' ? c.properties?.role : c?.type === 'aws.rds' ? (c.properties?.role === 'read' && /aurora/i.test(`${rdsEngine(c.properties)} ${c.technology ?? ''}`) ? 'aurora-read' : c.properties?.role) : undefined; };
       const lostPrimary = [...downIds].some((d) => targets.get(d)?.includes(id) && roleOf(d) === 'primary');
-      // 주 DB가 멈추면 읽기·보관 DB는 대신하지 못한다
+      // 주 DB가 멈추면 읽기·보관 DB는 대신하지 못한다. Aurora의 읽기 DB는 주 DB로 전환된다
       const roles = runLocations(model, id).filter((l) => planViews.has(l.viewId) && !nodeIds.has(l.nodeId))
         .map((l) => roleOf(model.views.find((v) => v.id === l.viewId)?.nodes.find((n) => n.id === l.nodeId)?.componentId)).filter((role) => !lostPrimary || (role !== 'read' && role !== 'archive'));
       const left = roles.length;
-      if (left && lostPrimary && roles.every((role) => role === 'standby')) hit(id, { level: 'partial', reason: '대기 DB로 전환되는 동안 잠시 끊깁니다. 자동으로 넘어가는지는 확인이 필요합니다.' });
+      if (left && lostPrimary && roles.every((role) => role === 'standby' || role === 'aurora-read')) hit(id, { level: 'partial', reason: roles.every((role) => role === 'aurora-read') ? 'Aurora의 읽기 DB가 주 DB로 전환되는 동안 잠시 끊깁니다.' : '대기 DB로 전환되는 동안 잠시 끊깁니다. 자동으로 넘어가는지는 확인이 필요합니다.' });
       else hit(id, left
         ? { level: 'partial', reason: `같은 구성에 ${left}곳이 남아 계속 답합니다. 남은 곳이 감당할 수 있는지는 확인이 필요합니다.` }
         : { level: 'down', reason: '실행되는 곳이 모두 멈춥니다.' });
@@ -141,9 +145,9 @@ export function failureImpact(model: ArchitectureModel, { viewId, nodeId }: Impa
     if (origin.type === 'k8s.node') notes.push(origin.properties?.role === 'control-plane'
       ? '컨트롤 플레인이 멈춰도 이미 도는 Pod는 계속 답합니다. 새로 띄우거나 옮기지 못합니다.'
       : '어느 Pod가 이 노드에서 도는지는 그림에 없어 계산에 넣지 않았습니다.');
-    const count = origin.properties?.count ?? origin.properties?.instances ?? origin.properties?.replicas;
-    if (typeof count === 'number' && count > 1) notes.push(`${count}${origin.type === 'dep.line' ? '회선이' : '대가'} 모두 멈춘 경우입니다.`);
-    if (origin.type === 'aws.rds' && origin.properties?.multiAz === true) notes.push('Multi-AZ 전환까지 실패해 DB를 쓸 수 없는 경우입니다.');
+    const count = origin.properties?.count ?? managedCount(origin) ?? origin.properties?.instances ?? origin.properties?.replicas;
+    if (typeof count === 'number' && count > 1) notes.push(`${count}${origin.type === 'dep.line' ? '회선이' : origin.type.startsWith('aws.') && managedCount(origin) ? '개가' : '대가'} 모두 멈춘 경우입니다.`);
+    if ((origin.type === 'aws.rds' || origin.type === 'aws.elasticache') && origin.properties?.multiAz === true) notes.push(`Multi-AZ 전환까지 실패해 ${origin.type === 'aws.rds' ? 'DB' : '캐시'}를 쓸 수 없는 경우입니다.`);
   }
 
   const inPlan = new Set(model.views.filter((v) => planViews.has(v.id)).flatMap((v) => v.nodes.flatMap((n) => n.componentId ?? [])));

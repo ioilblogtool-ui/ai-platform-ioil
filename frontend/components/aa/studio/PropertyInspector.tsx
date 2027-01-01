@@ -392,6 +392,7 @@ function RelationAttrs({ relation, edits }: { relation: Relation; edits: Inspect
     <>
       <section data-testid="aa-relation-ops" style={{ display: 'grid', gap: 10 }}>
         <b style={{ fontSize: 13, color: 'var(--text)' }}>운영</b>
+        {field('cycle', '주기', relation.cycle ?? '', undefined, '예: 매일 02:00 (수시로 부르면 비움)')}
         {field('timeoutMs', 'Timeout (ms)', relation.timeoutMs === undefined ? '' : String(relation.timeoutMs), undefined, '예: 3000 (비우면 없음)')}
         {field('retryMax', '재시도 횟수', relation.retry ? String(relation.retry.max) : '', undefined, '0~10 (비우면 없음)')}
         {relation.retry && field('retryBackoff', '재시도 방식', relation.retry.backoff, RETRY_BACKOFFS)}

@@ -12,7 +12,7 @@ export const PURPOSE_LABEL = Object.fromEntries(RELATION_PURPOSES.map((p) => [p.
 export type LineKey = RelationLayer | RelationPurpose;
 export const isPurpose = (key: LineKey): key is RelationPurpose => key in PURPOSE_LABEL;
 
-const DATA_TYPES = new Set(['database', 'cache', 'storage', 'ai.vector_db', 'data.cdc', 'data.etl', 'dep.managed_db', 'dep.database', 'dep.storage', 'k8s.pvc', 'aws.rds', 'aws.s3', 'aws.efs', 'aws.backup']);
+const DATA_TYPES = new Set(['database', 'cache', 'storage', 'ai.vector_db', 'data.cdc', 'data.etl', 'dep.managed_db', 'dep.database', 'dep.storage', 'k8s.pvc', 'aws.rds', 'aws.elasticache', 'aws.s3', 'aws.efs', 'aws.backup']);
 const AUTH_TYPES = new Set(['dep.managed_auth']);
 const AUTH_NAME = /인증(?!서)|로그인|(^|[^a-z])(auth|sso|oauth2?|oidc|iam|idp)([^a-z]|$)|keycloak|cognito/i;
 

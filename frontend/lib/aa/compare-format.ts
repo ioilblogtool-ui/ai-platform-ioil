@@ -29,7 +29,7 @@ const GROUPS: { key: GroupKey; title: string }[] = [
 const FIELD_LABEL: Record<string, string> = {
   name: '이름', type: '타입', technology: '기술', description: '설명', tags: '태그',
   protocol: '프로토콜', mode: '방식', label: '설명', from: '출발', to: '도착',
-  timeoutMs: 'timeout(ms)', retry: 'retry', onFailure: '실패 시 동작', credential: '자격증명 유형', dataClass: '데이터 등급', purpose: '용도', basis: '근거',
+  timeoutMs: 'timeout(ms)', retry: 'retry', onFailure: '실패 시 동작', credential: '자격증명 유형', dataClass: '데이터 등급', purpose: '용도', cycle: '주기', basis: '근거',
   endpoint: '엔드포인트', participants: '참여', outcomes: '결과', auth: '인증 역할',
   title: '제목', target: '목표', metric: '측정', priority: '우선순위', kind: '종류', category: '분류', code: '코드',
 };
