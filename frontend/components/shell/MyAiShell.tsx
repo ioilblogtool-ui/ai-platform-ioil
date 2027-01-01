@@ -26,6 +26,7 @@ const MODULE_NAV: { key: string; label: string; path: string }[] = [
   { key: 'career',     label: '커리어', path: '/my-ai/career' },
   { key: 'recruit',    label: '채용', path: '/my-ai/recruit' },
   { key: 'learning',   label: '학습', path: '/my-ai/learning' },
+  { key: 'content',    label: '콘텐츠', path: '/my-ai/content' },
 ];
 
 export default function MyAiShell({ children }: { children: React.ReactNode }) {

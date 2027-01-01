@@ -24,6 +24,7 @@ const MODULE_META: Record<string, { icon: string; name: string }> = {
   career:     { icon: 'briefcase', name: '커리어' },
   recruit:    { icon: 'search',    name: '채용' },
   learning:   { icon: 'book',      name: '학습' },
+  content:    { icon: 'sparkles',  name: '콘텐츠' },
 };
 const CYCLE: Record<string, string> = { daily: '매일', weekly: '주간', monthly: '월간' };
 
@@ -94,9 +95,9 @@ export default function MyAiHomePage() {
     });
   }, [router, loadModules, loadHome, loadReports]);
 
-  // 채용은 리포트를 만들지 않는다
+  // 채용과 콘텐츠는 리포트를 만들지 않는다
   const modules = (activeModules ?? []).filter((k) => MODULE_META[k]);
-  const reportModule = modules.find((k) => k !== 'recruit');
+  const reportModule = modules.find((k) => k !== 'recruit' && k !== 'content');
 
   async function handleGenerate() {
     if (!reportModule) return;

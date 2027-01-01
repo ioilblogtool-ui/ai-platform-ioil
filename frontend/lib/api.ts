@@ -9,6 +9,7 @@ import type { CareerDoc, DocIntro, DocJob, DocKind, DocListItem, DocSettings } f
 import type { CareerGap } from './my-ai/career-gap';
 import type { ReportFacts } from './my-ai/career-report';
 import type { SkillSuggestion } from './my-ai/career-skills';
+import type { Brand, BrandInput, StudioData, Topic, TopicInput, TopicPatch } from './my-ai/studio';
 import type { Mark, RecruitCriteria, RecruitData, RecruitStatus } from './my-ai/recruit';
 import type { AptCandidate, AptDetail, AptDistrict, AptWatchFields, AptWatchItem } from './my-ai/apartments';
 import type { CbCase, CbEvent, CbImprovement, CbRetro, CbSummary, CbVersion, CodeLists } from './casebook/format';
@@ -560,7 +561,7 @@ export type AssetType =
   | 'loan_minus'    // 마이너스통장
   | 'debt'          // 기타부채 (레거시)
   | 'other';        // 기타
-export type ModuleKey = 'assets' | 'budget' | 'realestate' | 'portfolio' | 'parenting' | 'health' | 'career' | 'learning' | 'news' | 'recruit';
+export type ModuleKey = 'assets' | 'budget' | 'realestate' | 'portfolio' | 'parenting' | 'health' | 'career' | 'learning' | 'news' | 'recruit' | 'content';
 
 export interface UserAsset {
   id: string;
@@ -1081,6 +1082,42 @@ export async function getRecruitCriteria(): Promise<{ data: { criteria: RecruitC
 
 export async function saveRecruitCriteria(criteria: unknown): Promise<{ data: { criteria: RecruitCriteria; saved: boolean } }> {
   return apiFetch('/api/my-ai/recruit/settings', { method: 'PUT', body: JSON.stringify({ criteria }) });
+}
+
+// =============================================
+// 나만의 AI — 콘텐츠 스튜디오 (/api/my-ai/content)
+// =============================================
+
+export async function getStudio(): Promise<{ data: StudioData }> {
+  return apiFetch('/api/my-ai/content');
+}
+
+export async function createStudioBrand(input: BrandInput): Promise<{ data: Brand }> {
+  return apiFetch('/api/my-ai/content/brands', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function updateStudioBrand(id: string, input: Partial<BrandInput>): Promise<{ data: Brand }> {
+  return apiFetch(`/api/my-ai/content/brands/${id}`, { method: 'PATCH', body: JSON.stringify(input) });
+}
+
+export async function deleteStudioBrand(id: string) {
+  return apiFetch(`/api/my-ai/content/brands/${id}`, { method: 'DELETE' });
+}
+
+export async function startStudioCollect(brandId: string) {
+  return apiFetch(`/api/my-ai/content/brands/${brandId}/collect`, { method: 'POST' });
+}
+
+export async function createStudioTopic(input: TopicInput): Promise<{ data: Topic }> {
+  return apiFetch('/api/my-ai/content/topics', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export async function updateStudioTopic(id: string, patch: TopicPatch): Promise<{ data: Topic }> {
+  return apiFetch(`/api/my-ai/content/topics/${id}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+
+export async function deleteStudioTopic(id: string) {
+  return apiFetch(`/api/my-ai/content/topics/${id}`, { method: 'DELETE' });
 }
 
 // =============================================

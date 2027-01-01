@@ -5,6 +5,7 @@ const { startScheduler } = require('./lib/scheduler');
 const { startCleanup } = require('./lib/aa/intake');
 const { startRecruitSchedule } = require('./lib/recruit/schedule');
 const { startApartmentSchedule } = require('./lib/realestate/schedule');
+const { startStudioSchedule } = require('./lib/studio/schedule');
 const { startDbKeepWarm } = require('./lib/dbKeepWarm');
 const { alerter, installCrashAlert } = require('./lib/errorAlert');
 const supabase = require('./lib/supabase');
@@ -20,5 +21,6 @@ app.listen(PORT, '0.0.0.0', () => {
   startCleanup();
   startRecruitSchedule();
   startApartmentSchedule();
+  startStudioSchedule();
   startDbKeepWarm(supabase);
 });

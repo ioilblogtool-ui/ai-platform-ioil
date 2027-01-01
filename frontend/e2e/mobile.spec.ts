@@ -59,7 +59,7 @@ test('데스크톱에서 접은 메뉴도 서랍에서는 이름이 보이고, �
 const SCREENS = {
   'Content Ops': ['/dashboard', '/contents', '/jobs', '/ai-usage', '/documents', '/deployments', '/templates'],
   'AA·Casebook': ['/aa/projects', '/casebook/cases', '/casebook/settings', '/casebook/versions'],
-  '나만의 AI': ['/my-ai', '/my-ai/assets', '/my-ai/budget', '/my-ai/realestate', '/my-ai/recruit', '/my-ai/setup'],
+  '나만의 AI': ['/my-ai', '/my-ai/assets', '/my-ai/budget', '/my-ai/realestate', '/my-ai/recruit', '/my-ai/content', '/my-ai/content/brands', '/my-ai/setup'],
 };
 for (const [service, paths] of Object.entries(SCREENS)) test(`${service}: 본문이 화면 폭을 다 쓰고 머리말 버튼이 화면 안에 있다`, async ({ page }) => {
   for (const path of paths) {

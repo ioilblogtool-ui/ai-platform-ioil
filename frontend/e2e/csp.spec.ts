@@ -7,7 +7,7 @@ test.skip(!!skipReason, skipReason || '');
 
 const PAGES = [
   '/portal', '/chat', '/dashboard', '/contents', '/jobs', '/documents', '/deployments', '/prompt-library', '/templates', '/ai-usage', '/settings',
-  '/my-ai', '/my-ai/assets', '/my-ai/budget', '/my-ai/realestate', '/my-ai/recruit', '/my-ai/career', '/my-ai/reports',
+  '/my-ai', '/my-ai/assets', '/my-ai/budget', '/my-ai/realestate', '/my-ai/recruit', '/my-ai/career', '/my-ai/content', '/my-ai/reports',
   '/aa/projects', '/aa/tech', '/casebook/cases', '/casebook/summary',
 ];
 

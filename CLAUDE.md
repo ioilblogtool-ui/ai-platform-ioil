@@ -383,6 +383,14 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - 시·군·구 코드 `districts.json`은 `node scripts/realestate-districts.mjs`로 만든다. 행정구역이 바뀌면 다시 실행한다
 - 매물 사이트(네이버 부동산 등)는 수집하지 않는다. 등록한 단지와 목표가는 DB에만 두고 코드·테스트에는 가상의 단지만 쓴다
 
+### 나만의 AI 콘텐츠 스튜디오 (`/my-ai/content`)
+영상 채널의 소재를 해외 공개 API와 RSS에서 모아 점수를 매기고 소재함에서 고른다. AI를 쓰지 않는다. Content Ops(`/contents`, `content_*`)와 다른 기능이라 테이블은 `studio_*`다. 대본·영상 제작·발행·성과 분석은 아직 없고, 영상은 이 저장소 밖의 로컬 폴더(Remotion)에서 만든다.
+- `backend/lib/studio/`: `sources.js`(출처와 새 브랜드의 기본값), `topics.js`(거르기·점수·고르기), `collect.js`(수집·저장), `rules.js`(입력 규칙, DB 제약과 같은 한도), `schedule.js`(매일 07:50 KST, `auto_collect`를 켠 브랜드만). API는 `routes/my-ai/content.js`, 화면은 `components/my-ai/content/`, 표시 규칙은 `frontend/lib/my-ai/studio.ts`(값 목록은 테스트가 견준다)
+- 점수는 수집처 안의 인기 순위 50 + 최신성 20 + 화면으로 보여 주기 좋은 말 30이다. 한 번에 새로 넣는 것은 60개, 수집처마다 12개까지
+- 제목·링크·인기 숫자만 저장하고 원문과 영상은 받지 않는다. 사용자가 적은 주소를 서버가 열지 않는다. 출처는 `sources.js`에만 더하고, 공개 API나 RSS로 로그인 없이 응답하는 곳만 넣는다
+- 브랜드마다 같은 주소(`url_key`, 추적 값을 뗀 주소)는 한 번만 들어간다. 다시 모을 때 `status`·`note`·`plan`은 쓰지 않고, 직접 넣은 소재는 건드리지 않는다. 고르지 않고 메모도 없는 새 소재는 목록에서 사라지고 14일 뒤 지운다
+- 저장소가 공개라 실제 채널 이름과 제작 규칙은 DB에만 두고 코드·테스트에는 가상의 브랜드만 쓴다
+
 ### Casebook (`/casebook`)
 반복 업무 1건을 케이스로 기록하고(단계 이벤트·소요 분·회고 3줄), 회고에서 나온 개선 항목과 대상별 버전 이력을 관리한다. 전체 요약(스텝별 평균 시간·월별 건수)은 `/casebook/summary`. 대시보드(P3)·점수 업로드(P2)는 아직 없다.
 - 화면 `frontend/app/(casebook)/casebook/` (`/casebook` → `/casebook/cases`), 공통 UI `components/casebook/ui.tsx`, 표시 규칙 `lib/casebook/format.ts`

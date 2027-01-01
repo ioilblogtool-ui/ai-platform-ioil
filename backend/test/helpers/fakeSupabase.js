@@ -15,6 +15,7 @@ const TABLE_DEFAULTS = {
   documents:       { status: 'draft', version: 'v1' },
   content_ideas:   { is_selected: false },
   generation_jobs: { status: 'queued' },
+  studio_topics:   { status: 'new', note: '', plan: '' },
 };
 
 const MAX_ROWS = 1000; // 실제 Supabase처럼 한 번에 이만큼만 돌려준다 (넘으면 오류 없이 잘린다)
