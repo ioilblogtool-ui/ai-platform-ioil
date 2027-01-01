@@ -13,6 +13,7 @@ import Link from 'next/link';
 import Brand from '@/components/Brand';
 import Icon from '@/components/Icon';
 import { SwitchService } from '@/components/ServiceNav';
+import { LoadError } from '@/components/Card';
 import { useDrawer } from '@/hooks/useDrawer';
 import { clickable } from '@/lib/clickable';
 import { bodySearchQuery, conversationToMarkdown, markdownFileName, withBodyMatches } from '@/lib/chat-export';
@@ -65,6 +66,8 @@ export default function Dashboard() {
   const [model, setModel] = useState<ChatModelKey>(DEFAULT_CHAT_MODEL);
   const [showNewProject, setShowNewProject] = useState(false);
   const [newProjectName, setNewProjectName] = useState('');
+  // 불러오지 못한 목록의 오류 문구. 비어 있는 것과 구분한다
+  const [loadErrors, setLoadErrors] = useState<{ projects?: string; conversations?: string; tasks?: string }>({});
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // 보드
@@ -96,22 +99,43 @@ export default function Dashboard() {
     } catch {}
   }
 
-  async function loadProjects() {
-    try { setProjects(await getProjects()); } catch {}
+  /** err를 주지 않으면 오류를 지운다 */
+  function setLoadError(list: keyof typeof loadErrors, err?: any) {
+    setLoadErrors(prev => ({ ...prev, [list]: err && (err.message || '잠시 후 다시 시도하세요') }));
   }
 
-  async function loadConversations(projectId?: string) {
+  async function loadProjects() {
+    try {
+      setProjects(await getProjects());
+      setLoadError('projects');
+    } catch (err) { setLoadError('projects', err); }
+  }
+
+  /** keep: 같은 목록을 새로 고칠 때. 실패해도 보던 목록을 남긴다 */
+  async function loadConversations(projectId?: string, keep = false) {
     try {
       const list = await getConversations(projectId);
-      if (projectRef.current === projectId) setConversations(list);
-    } catch {}
+      if (projectRef.current !== projectId) return;
+      setConversations(list);
+      setLoadError('conversations');
+    } catch (err) {
+      if (projectRef.current !== projectId) return;
+      if (!keep) setConversations([]); // 다른 프로젝트의 대화를 남기지 않는다
+      setLoadError('conversations', err);
+    }
   }
 
   async function loadTasks(projectId: string) {
     try {
       const list = await getTasks(projectId);
-      if (projectRef.current === projectId) setTasks(list);
-    } catch {}
+      if (projectRef.current !== projectId) return;
+      setTasks(list);
+      setLoadError('tasks');
+    } catch (err) {
+      if (projectRef.current !== projectId) return;
+      setTasks([]);
+      setLoadError('tasks', err);
+    }
   }
 
   async function selectProject(id: string) {
@@ -172,7 +196,7 @@ export default function Dashboard() {
           convRef.current = res.conversation_id;
           setActiveConvId(res.conversation_id);
         }
-        loadConversations(projectRef.current);
+        loadConversations(projectRef.current, true);
       }
       if (sameView()) setMessages(prev => [...prev, { role: 'assistant', content: res.message, tokens_used: res.tokens_used }]);
       else if (reopened()) openConversation(res.conversation_id);
@@ -344,6 +368,7 @@ export default function Dashboard() {
         {/* 프로젝트 섹션 */}
         <div style={{ padding: tab === 'chat' ? '0 12px 8px' : '10px 12px 8px' }}>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '4px 4px 6px' }}>프로젝트</div>
+          {loadErrors.projects && <LoadError what="프로젝트를" message={loadErrors.projects} onRetry={loadProjects} />}
           {projects.map(p => (
             <button key={p.id} onClick={() => { selectProject(p.id); if (tab === 'board') dismissMenu(); }} className="ui-nav" aria-current={activeProjectId === p.id ? 'page' : undefined} title={p.name}>
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</span>
@@ -370,6 +395,7 @@ export default function Dashboard() {
         {tab === 'chat' && (
           <div className="ui-chat-list">
             <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '4px 4px 6px' }}>대화</div>
+            {loadErrors.conversations && <LoadError what="대화 목록을" message={loadErrors.conversations} onRetry={() => loadConversations(projectRef.current, true)} />}
             {conversations.length > 0 && (
               <input
                 type="search"
@@ -528,7 +554,7 @@ export default function Dashboard() {
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
           <div className="ui-chat-head" data-empty={!activeProjectId || undefined} style={{ gap: 10 }}>
             <span className="ui-desktop-only" style={{ fontSize: 16, fontWeight: 500 }}>{viewTitle}</span>
-            {activeProjectId && (
+            {activeProjectId && !loadErrors.tasks && (
               <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                 {tasks.length}개 할 일
               </span>
@@ -540,6 +566,8 @@ export default function Dashboard() {
               <div style={{ marginBottom: 12 }}><Icon name="grid" size={20} /></div>
               <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>메뉴에서 프로젝트를 선택하세요</div>
             </div>
+          ) : loadErrors.tasks ? (
+            <LoadError what="할 일을" message={loadErrors.tasks} onRetry={() => loadTasks(activeProjectId)} />
           ) : (
             <div className="ui-board">
               {COLUMNS.map(col => {
