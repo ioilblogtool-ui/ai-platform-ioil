@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { getPrompts, createPrompt, updatePrompt, deletePrompt } from '@/lib/api';
+import { copyText } from '@/lib/copy-text';
 import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import PageHeader from '@/components/PageHeader';
@@ -84,8 +85,7 @@ export default function PromptLibraryPage() {
   }
 
   async function handleCopy(prompt: any) {
-    try { await navigator.clipboard.writeText(prompt.content); }
-    catch { alert('복사하지 못했습니다. 내용을 직접 선택해 복사하세요.'); return; }
+    if (!await copyText(prompt.content)) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
     // 쓴 시각을 남긴다. 순서는 다음에 불러올 때 바뀐다 (보고 있던 목록이 갑자기 움직이지 않게)
