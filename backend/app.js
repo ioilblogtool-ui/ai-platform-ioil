@@ -50,6 +50,7 @@ const ROUTES = [
   ['/api/my-ai/snapshots',  require('./routes/my-ai/snapshots')],
   ['/api/my-ai/goals',      require('./routes/my-ai/goals')],
   ['/api/my-ai/recruit',    require('./routes/my-ai/recruit')],
+  ['/api/my-ai/content',    require('./routes/my-ai/content')],
   ['/api/my-ai/career/documents', require('./routes/my-ai/career-docs')],
   ['/api/my-ai/career',     require('./routes/my-ai/career')],
 

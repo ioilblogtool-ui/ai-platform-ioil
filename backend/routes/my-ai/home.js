@@ -95,6 +95,12 @@ const LOADERS = {
     const { count, groups } = await loadRecruitToday(userId, Date.now());
     return { groups, widget: { interested: count, fresh: groups.find((g) => g.kind === 'recruit_new')?.items[0]?.count ?? 0 } };
   },
+  async content(userId) {
+    const mine = (table, columns) => readAll(() => supabase.from(table).select(columns).eq('user_id', userId));
+    const [brands, topics] = await Promise.all([mine('studio_brands', 'id'), mine('studio_topics', 'id, status')]);
+    const count = (status) => topics.filter((t) => t.status === status).length;
+    return { widget: brands.length ? { waiting: count('waiting'), testing: count('testing'), fresh: count('new') } : null };
+  },
   async realestate(userId, today) {
     const watches = (await loadWatches(userId, today)).map((w) => ({ name: w.complex?.name ?? '', summary: w.summary }));
     return { groups: [newTrades(watches)], widget: realestateWidget(watches) };

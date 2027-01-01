@@ -19,6 +19,7 @@ function idsFor(prefix) {
     recruitJob: make(71),
     aptComplex: make(72), aptWatch: make(73),
     careerEmployment: make(74), careerProject: make(75), careerCredential: make(76), careerLog: make(77), careerGoal: make(78), careerDoc: make(79),
+    studioBrand: make(80), studioTopic: make(81),
   };
 }
 
@@ -81,6 +82,8 @@ function seedUser(key) {
   }]);
   supabase.seed('recruit_settings', [{ user_id: uid, criteria: { fields: [`${key}직군`] }, updated_at: '2026-12-01T00:00:00.000Z' }]);
   supabase.seed('recruit_sources', [{ user_id: uid, source_key: 'src', name: `${tag} 출처`, page_url: 'https://example.test', error: '', warning: '' }]);
+  supabase.seed('studio_brands', [{ id: id.studioBrand, user_id: uid, name: `${tag} 브랜드`, channels: [], keywords: [], youtube: [], source_results: [], last_try_at: null, created_at: '2026-12-01T00:00:00.000Z' }]);
+  supabase.seed('studio_topics', [{ id: id.studioTopic, user_id: uid, brand_id: id.studioBrand, origin: 'manual', title: `${tag} 소재`, url: null, url_key: null, status: 'waiting', note: '', plan: '' }]);
   // 단지와 거래는 함께 쓰는 공개 자료지만, 등록하지 않은 단지는 보이지 않아야 한다
   supabase.seed('apt_complexes', [{ id: id.aptComplex, lawd_cd: '11110', umd: '가상동', jibun: key, apt_key: key, apt_seq: null, name: `${tag} 단지`, names: [], areas: [84], backfilled_at: '2026-12-01T00:00:00.000Z', error: '' }]);
   supabase.seed('apt_watches', [{ id: id.aptWatch, user_id: uid, complex_id: id.aptComplex, area_group: 84, role: 'interest', target_kind: 'sale', target_price: null, note: tag }]);

@@ -74,7 +74,11 @@
             { "route": "/my-ai/career", "name": "커리어", "desc": "대시보드에서 경력 요약·목표·비어 있는 기록을 보고, 회사·프로젝트·학력 이력을 관리한다. 프로젝트마다 의사결정·문제 해결·근거·면접 준비를 적고, 이력서 Markdown을 가져오거나 경력기술서로 내보낸다. 업무를 1~3줄로 적으면 AI가 성과 문장과 확인할 질문으로 정리하고, 연결할 프로젝트와 의사결정을 찾아 주고, 확인한 것만 이력에 넣는다. 아키텍트 역량 8개 영역의 지금 수준과 목표를 관리하며 AI 추천을 받고, 목표에 학습 과목을 이어 공부 시간을 본다. 모아 둔 채용 공고가 바라는 역량과 내 이력을 견줘 부족한 것을 목표로 더한다. 달마다 업무 기록·학습·목표·역량·공고 비교를 모아 AI 월간 리포트를 만든다. 이력과 업무 기록으로 이력서·경력기술서·성과평가 자료의 초안을 만들어 고치고, 버전으로 저장하고 Word로 받는다.", "status": "done" },
             { "route": "/my-ai/learning", "name": "학습", "desc": "학습 기록과 AI 리포트. 과목별 공부 시간을 보고 기록을 거른다.", "status": "done" },
             { "route": "/my-ai/recruit", "name": "채용", "desc": "회사 채용 페이지의 공고를 매일 모아 점수·마감으로 보고 검색한다. 공고마다 회사 규모·실적·위치·복지를 함께 보인다.", "status": "done" },
-            { "route": "/my-ai/recruit/settings", "name": "채용 관심 조건", "desc": "공고 점수를 매기는 직무·기술·지역 조건을 바꾼다.", "status": "done" }
+            { "route": "/my-ai/recruit/settings", "name": "채용 관심 조건", "desc": "공고 점수를 매기는 직무·기술·지역 조건을 바꾼다.", "status": "done" },
+            { "route": "/my-ai/content", "name": "콘텐츠 스튜디오", "desc": "브랜드의 채널과 소재 개수, 점수 높은 새 소재, 실험 중인 소재를 모아 본다.", "status": "done" },
+            { "route": "/my-ai/content/discovery", "name": "트렌드 발굴", "desc": "해외 공개 API와 RSS에서 모은 새 소재를 점수 순으로 보고 담거나 버린다.", "status": "done" },
+            { "route": "/my-ai/content/ideas", "name": "소재함", "desc": "담은 소재와 직접 넣은 소재를 대기·실험 중·완료·버림으로 관리하고 메모를 적는다.", "status": "done" },
+            { "route": "/my-ai/content/brands", "name": "브랜드", "desc": "브랜드의 소개·색·제작 규칙·올리는 채널과 수집할 말·유튜브 채널을 정한다.", "status": "done" }
           ]
         },
         {
@@ -227,6 +231,8 @@
     "recruit_jobs": "채용 공고",
     "recruit_settings": "채용 관심 조건",
     "recruit_sources": "채용 수집 상태",
+    "studio_brands": "콘텐츠 브랜드",
+    "studio_topics": "콘텐츠 소재",
     "tasks": "할 일",
     "user_asset_goals": "자산 목표",
     "user_asset_milestones": "자산 마일스톤",

@@ -20,6 +20,7 @@ const MODULES = [
   { key: 'career',     icon: 'briefcase', name: '커리어',       desc: '연봉·스킬·목표 성장 분석',           freq: '월간',   freqColor: 'var(--warning)', freqBg: 'color-mix(in srgb, var(--warning) 12%, transparent)', path: null },
   { key: 'recruit',    icon: 'search', name: '채용',         desc: '관심 조건에 맞는 채용 공고 모아 보기', freq: '일간',   freqColor: 'var(--info)', freqBg: 'color-mix(in srgb, var(--info) 12%, transparent)', path: '/my-ai/recruit' },
   { key: 'learning',   icon: 'book', name: '학습',         desc: '공부 목표·진도 추적 분석',           freq: '주간',   freqColor: 'var(--success)', freqBg: 'color-mix(in srgb, var(--success) 12%, transparent)', path: null },
+  { key: 'content',    icon: 'sparkles', name: '콘텐츠',     desc: '영상 채널의 소재 수집과 소재함',     freq: '일간',   freqColor: 'var(--info)', freqBg: 'color-mix(in srgb, var(--info) 12%, transparent)', path: '/my-ai/content' },
 ] as const;
 
 const STEPS = ['기본 정보', '모듈 선택', '확인'];

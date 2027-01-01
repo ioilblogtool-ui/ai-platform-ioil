@@ -44,6 +44,7 @@ test('위젯: 숫자와 변화량을 적고, 못 불러온 것과 기록이 없�
   assert.deepEqual(view('realestate', { count: 2, sale: { name: '가상단지', price: 980_000_000, date: '2026-12-03' } }).slice(1, 3), ['9.8억 원', '가상단지 · 12월 3일 · 관심 단지 2곳']);
   assert.equal(view('realestate', { count: 2, sale: null })[1], '2곳');
   assert.equal(view('career', { year: 4, last: { date: '2026-12-01', title: '발표' } })[2], '마지막 12월 1일 · 발표');
+  assert.deepEqual(view('content', { waiting: 3, testing: 1, fresh: 48 }).slice(0, 3), ['대기 소재', '3건', '실험 중 1건 · 새 소재 48건']);
   assert.equal(view('career', null)[2], '첫 기록을 남겨 보세요');
   assert.equal(view('career', undefined)[2], '불러오지 못했습니다');
   assert.equal(widgetView('career', null).note, '불러오는 중');

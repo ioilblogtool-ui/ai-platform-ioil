@@ -16,6 +16,7 @@ export interface MyWidgets {
   parenting: { recent: number; last: LastRecord } | null;
   portfolio: { count: number; value: number; profit: number; rate: number | null } | null;
   recruit: { interested: number; fresh: number } | null;
+  content: { waiting: number; testing: number; fresh: number } | null;
   realestate: { count: number; sale: { name: string; price: number; date: string } | null } | null;
   news: { title: string; at: string } | null;
 }
@@ -100,6 +101,7 @@ const WIDGETS: { [K in keyof MyWidgets]: { empty: string; view: (w: NonNullable<
   health: { empty: '첫 기록을 남겨 보세요', view: (w) => ({ label: '최근 7일 운동', value: `${w.exerciseDays}일`,
     note: [w.sleep !== null && `평균 수면 ${w.sleep.toFixed(1)}시간`, w.weight !== null && `체중 ${w.weight}kg`].filter(Boolean).join(' · ') || '수면·체중 기록 없음' }) },
   news: { empty: '아직 만든 브리핑이 없습니다', view: (w) => ({ label: '최근 브리핑', value: localDate(w.at), note: w.title }) },
+  content: { empty: '브랜드를 만들면 소재를 모읍니다', view: (w) => ({ label: '대기 소재', value: `${w.waiting}건`, note: `실험 중 ${w.testing}건 · 새 소재 ${w.fresh}건` }) },
   recruit: { empty: '', view: (w) => ({ label: '관심 공고', value: `${w.interested}건`, note: w.fresh ? `새 추천 공고 ${w.fresh}건` : '새 추천 공고 없음' }) },
 };
 

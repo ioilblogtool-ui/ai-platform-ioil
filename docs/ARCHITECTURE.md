@@ -32,7 +32,7 @@ ai-platform-ioil/
 │   │   ├── layout.tsx               ← 루트 레이아웃 (폰트·전역 CSS)
 │   │   ├── page.tsx                 ← / 루트 (→ /portal 리디렉트)
 │   │   ├── portal/                  ← /portal 통합 홈 (오늘 확인할 것 + 서비스 선택)
-│   │   ├── (my-ai)/                 ← 나만의 AI: /my-ai 홈, assets, budget, realestate(+[id] 관심 단지), parenting, news, portfolio, health, career, learning, recruit(+settings), reports, setup
+│   │   ├── (my-ai)/                 ← 나만의 AI: /my-ai 홈, assets, budget, realestate(+[id] 관심 단지), parenting, news, portfolio, health, career, learning, recruit(+settings), content(+discovery, ideas, brands), reports, setup
 │   │   ├── (aa)/                    ← AA Workbench
 │   │   │   ├── aa/projects/         ← /aa/projects (목록), [id]/ 개요·architecture(Studio, 전체 화면)·requirements·reviews·decisions·versions·compare·transition(AS-IS/TO-BE)
 │   │   │   ├── aa/intakes/          ← 요구사항 자료: new(올리기), [id](분석·등록)
@@ -132,6 +132,7 @@ ai-platform-ioil/
 │   │   ├── aa/                      ← AA 검증(V1~V21)·정규화·의미 해시·Diff·내보내기·민감정보 검사, 프로젝트 파일, 기술 현황(tech-*), type-registry.json, patterns/(참조 패턴), detail-assist*.js(AI 내부 구성 제안), intake*.js(요구사항 자료 읽기·분석·등록)
 │   │   ├── realestate/              ← 아파트 실거래 API·단지 구분·수집·요약·매일 08:30 KST 실행
 │   │   ├── recruit/                 ← 채용 공고 출처·수집·점수·관심 조건·매일 08:10 KST 실행
+│   │   ├── studio/                  ← 콘텐츠 소재 출처·점수·수집·입력 규칙·매일 07:50 KST 실행
 │   │   └── casebook/                ← rules.js(메모·코드·개선 상태 규칙), summary.js(전체 요약 계산)
 │   └── routes/
 │       ├── home.js                  ← GET /api/home (통합 홈 요약)
@@ -235,6 +236,7 @@ users                       로그인 사용자 프로필
   user_modules, ai_reports                                                     모듈 설정, AI 리포트
   apt_complexes, apt_watches, apt_trades                                       관심 단지와 실거래 (API 전용)
   recruit_settings, recruit_sources, recruit_jobs                              채용 (API 전용)
+  studio_brands, studio_topics                                                 콘텐츠 스튜디오 (API 전용)
   career_profiles, career_employments, career_projects, career_credentials, career_goals, career_skills, career_documents     커리어 이력 (API 전용)
   my_ai_scheduler_logs                                                         아직 쓰지 않음 (리포트 자동 생성용 자리)
 
