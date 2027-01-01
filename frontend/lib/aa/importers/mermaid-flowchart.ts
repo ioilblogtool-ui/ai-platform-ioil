@@ -7,7 +7,7 @@
 import type { TypeRegistry } from '../architecture-types';
 
 /** model-ops.ts PROTOCOLS와 같아야 한다 (테스트로 확인) */
-export const IMPORT_PROTOCOLS = ['HTTP', 'HTTPS', 'gRPC', 'TCP', 'AMQP', 'Kafka', 'JDBC', 'RESP', 'Other'] as const;
+export const IMPORT_PROTOCOLS = ['HTTP', 'HTTPS', 'gRPC', 'TCP', 'AMQP', 'Kafka', 'JDBC', 'RESP', 'SFTP', '파일', '전문', 'Other'] as const;
 /** draft-backup.ts secretPatterns(=V12 차단 규칙)와 같아야 한다 (테스트로 확인) */
 export const IMPORT_SECRET_PATTERNS = [
   /AKIA[0-9A-Z]{16}/,

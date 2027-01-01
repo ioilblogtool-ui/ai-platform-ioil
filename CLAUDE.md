@@ -258,6 +258,9 @@ Claude를 호출하는 라우트에는 `requireAuth` 뒤에 `aiRateLimit` 미들
 - K8s 타입: Pod를 띄우는 것은 `aws-capacity.ts`의 `K8S_WORKLOADS`, 복제 수를 세는 것은 `K8S_REPLICATED`(Deployment·StatefulSet)다. CronJob·Job·DaemonSet은 '한 대뿐인 구성'으로 세지 않는다. `k8s.config`(ConfigMap·Secret)에는 종류만 적고 값을 적을 칸을 만들지 않는다
   - 직접 운영하는 클러스터는 `clusterRef`가 없는 K8s View이고 노드를 `k8s.node`로 그린다. AWS 구성도에 `aws.nodegroup`이 있으면 이어진 K8s View의 노드는 합계에 넣지 않는다
   - 장애 영향에서 Gateway는 돌려보내는 곳, Egress는 지나가는 길이다. HPA·PDB·NetworkPolicy·설정·볼륨·노드에서는 앞으로 번지지 않는다(`NOT_CALLERS`)
+- AWS에서 이중화·개수를 점검하는 것만 전용 타입으로 둔다(NLB·NAT·ElastiCache·MSK). 나머지는 `aws.service`다. 인스턴스·노드·브로커 수는 `managedCount()`, 영역 하나가 멈춰도 이어지는지는 `survivesZone()`(`aws-capacity.ts`)이 정한다. 점검은 하나라고 적었거나 NAT를 영역 하나에만 그렸을 때만 알린다
+  - RDS의 `aurora`를 켠 읽기 DB만 주 DB를 대신한다고 본다. RDS의 Multi-AZ 점검은 서버 경고(V16)가 맡는다
+- 관계의 프로토콜 목록은 `model-ops.ts`·`importers/mermaid-flowchart.ts`·`intake-model.ts`·`backend/lib/aa/detail-assist.js`에 있고, 더하면 모두 고친다. `SFTP`·`파일`은 답을 기다리지 않는 연계라 timeout을 묻지 않고 장애 영향은 일부 영향이다. `전문`은 기다린다. 주기(`cycle`)는 `calls` 관계의 60자 이하 글이고, 상대 기관의 주소나 전문 번호를 적을 칸은 만들지 않는다
 - 관계 이름의 자리는 `graph-mapper.ts`가 `placeLabels()`로 정하고, 노드와 상자 제목줄(`titles`)을 피한다. `ContainerNode.tsx`의 제목줄이나 합계 자리를 바꾸면 같이 고친다
 - 자동 정렬은 `lib/aa/auto-layout.ts`(ELK 입력·AZ 줄 맞춤·검사)와 `layout-engine.ts`(Web Worker, 처음 누를 때 불러옴). store의 `alignView`가 되돌리기 한 번으로 넣고, 실패하거나 그사이 모델이 바뀌면 결과를 버린다. 선 경로는 `edge-routes.ts`가 상자 위치에서 계산하고 저장하지 않는다. 같은 두 상자를 잇는 선은 나란히 벌린다
 - 표현 수준(개요·상세·기술)은 `detail-level.ts`. 브라우저에만 저장하고 모델에 넣지 않는다. 정렬은 가장 큰 기술 수준 크기로 계산한다

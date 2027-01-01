@@ -1,7 +1,7 @@
 // AS-IS/TO-BE 대응표: 두 실행 구성을 Logical 컴포넌트를 기준으로 짝짓는다. 적힌 값에서만 계산하고 저장하지 않는다.
 // 한쪽 값이 비어 있으면 바뀌었다고 하지 않고 '적지 않음'으로 남긴다. TO-BE에 없는 것도 없앤다는 뜻으로 단정하지 않는다.
 import type { ArchitectureModel, Component, TypeRegistry, View } from './architecture-types';
-import { DB_ROLE_LABEL, K8S_REPLICATED, K8S_WORKLOADS, machineOf, REPLICATION_LABEL, scheduleLine, STORAGE_LABEL } from './aws-capacity.ts';
+import { DB_ROLE_LABEL, K8S_REPLICATED, K8S_WORKLOADS, machineOf, managedCount, rdsEngine, RDS_ROLE_LABEL, REPLICATION_LABEL, scheduleLine, STORAGE_LABEL } from './aws-capacity.ts';
 import { factRows, planFacts } from './compare-plans.ts';
 import { layerCoverage, type RunLayer, type RunPlan } from './layer-links.ts';
 import { realizesTargets } from './model-ops.ts';
@@ -95,7 +95,7 @@ function sideOf(spots: Spot[], label: (type: string) => string): TransitionSide 
     const inside = host?.component && host.component !== s.component ? MACHINE[host.component.type] : s.component.type === 'dep.process' ? s.ancestors.findLast((a) => a.component?.type === 'dep.platform') && '플랫폼' : '';
     return inside ? `${inside}의 ${label(s.component.type)}` : label(s.component.type);
   });
-  const runs = spots.map(({ component: { type, properties: p = {} } }) => (K8S_REPLICATED.has(type) ? p.replicas : type === 'dep.process' || type === 'dep.database' ? p.instances : undefined));
+  const runs = spots.map(({ component: { type, properties: p = {} } }) => managedCount({ type, properties: p }) ?? (K8S_REPLICATED.has(type) ? p.replicas : type === 'dep.process' || type === 'dep.database' ? p.instances : undefined));
   const sizes = [...machines.values()].map((c) => ({ label: MACHINE[c.type], ...machineOf(c)! }));
   const counted = sizes.length ? sizes.every((m) => m.counted) : null;
   const servers = !counted ? [] : joined(sizes.map((m) => m.label)).split(', ').filter(Boolean).map((name) => `${name} ${sizes.filter((m) => m.label === name).reduce((n, m) => n + m.count, 0)}대`);
@@ -107,13 +107,13 @@ function sideOf(spots: Spot[], label: (type: string) => string): TransitionSide 
     if (type === 'dep.database') return [DB_ROLE_LABEL[text(p.role)], REPLICATION_LABEL[text(p.replication)]].filter(Boolean).join(' · ');
     if (type === 'k8s.pvc') return text(p.capacity);
     if (type === 'dep.storage') return [STORAGE_LABEL[text(p.kind)], text(p.capacity)].filter(Boolean).join(' · ');
-    return [text(p.instanceClass) || text(p.plan), p.multiAz === true && 'Multi-AZ'].filter(Boolean).join(' · ');
+    return [type === 'aws.rds' && RDS_ROLE_LABEL[text(p.role)], text(p.instanceClass) || text(p.nodeType) || (type === 'aws.msk' && text(p.instanceType)) || text(p.plan), type === 'aws.msk' && isNumber(p.zones) && `가용 영역 ${p.zones}곳`, p.multiAz === true && 'Multi-AZ'].filter(Boolean).join(' · ');
   });
   return {
     viewId: spots[0].view.id, componentId: spots[0].component.id, counted,
     kind: joined(kinds),
     place: joined(spots.map((s) => s.ancestors.map((a) => a.name).filter(Boolean).join(' / ')), '\n'),
-    tech: joined(spots.map(({ component: c }) => text(c.technology) || [text(c.properties?.engine), text(c.properties?.version)].filter(Boolean).join(' ') || text(c.properties?.runtime) || text(c.properties?.service) || (c.type === 'aws.ec2' ? text(c.properties?.os) : ''))),
+    tech: joined(spots.map(({ component: c }) => text(c.technology) || (c.type === 'aws.rds' && rdsEngine(c.properties ?? {})) || [c.type === 'aws.msk' ? 'Kafka' : text(c.properties?.engine), text(c.properties?.version)].filter(Boolean).join(' ') || text(c.properties?.runtime) || text(c.properties?.service) || (c.type === 'aws.ec2' ? text(c.properties?.os) : ''))),
     // 하나라도 적지 않았으면 합계를 알 수 없다
     runs: runs.every(isNumber) ? `${(runs as number[]).reduce((a, b) => a + b, 0)}개` : '',
     spec: [...servers, sized && `${round(sizes.reduce((n, m) => n + m.cpu! * m.count, 0))} vCPU · ${round(sizes.reduce((n, m) => n + m.memoryGb! * m.count, 0))} GiB`, counted === false && each.length > 0 && `대당 ${joined(each)} (대수 적지 않음)`, joined(own)].filter(Boolean).join(' · '),

@@ -43,7 +43,8 @@ const STRATEGY_MAX_BYTES = 64 * 1024;
 // Sprint 8 (REL-05·06): calls 운영·보안 속성. 수치는 Sprint 8에서 정한 제한 (03 §2.2)
 const TIMEOUT_MAX_MS = 600000;
 const RETRY_MAX = 10;
-const RELATION_ATTRS = ['timeoutMs', 'retry', 'onFailure', 'credential', 'dataClass', 'purpose'];
+const RELATION_ATTRS = ['timeoutMs', 'retry', 'onFailure', 'credential', 'dataClass', 'purpose', 'cycle'];
+const CYCLE_MAX = 60;
 const BACKOFFS = new Set(['none', 'fixed', 'exponential']);
 const ON_FAILURE = new Set(['propagate', 'fallback', 'queue_retry', 'ignore']);
 const CREDENTIALS = new Set(['none', 'session-cookie', 'jwt-bearer', 'api-key', 'service-role', 'mtls']);
@@ -73,6 +74,7 @@ function checkRelationAttrs(r, p, err) {
   if (r.credential !== undefined && !CREDENTIALS.has(r.credential)) err('V2', `${p}.credential`, `자격증명 유형은 ${[...CREDENTIALS].join('/')} 중 하나여야 합니다.`);
   if (r.dataClass !== undefined && !DATA_CLASSES.has(r.dataClass)) err('V2', `${p}.dataClass`, `데이터 등급은 ${[...DATA_CLASSES].join('/')} 중 하나여야 합니다.`);
   if (r.purpose !== undefined && !PURPOSES.has(r.purpose)) err('V2', `${p}.purpose`, `용도는 ${[...PURPOSES].join('/')} 중 하나여야 합니다.`);
+  if (r.cycle !== undefined && !(typeof r.cycle === 'string' && r.cycle.trim() && r.cycle.length <= CYCLE_MAX && !/[\r\n]/.test(r.cycle))) err('V2', `${p}.cycle`, `주기는 1~${CYCLE_MAX}자 한 줄이어야 합니다.`);
 }
 
 // Sprint 8 (V14): API Flow 구조·한도 — Sprint 8에서 정한 제한 (03 §2.2)

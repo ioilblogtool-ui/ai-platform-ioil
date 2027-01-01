@@ -1,7 +1,7 @@
 // 배치안 비교: 대안마다 같은 항목을 설계에서 계산한다. 여기 값은 결정 기록에 글자로 저장되어, 설계를 고쳐도 판단 당시 그대로 남는다.
 // 전환 난이도·운영비·장단점은 설계로 알 수 없어 사람이 적는다.
 import type { ArchitectureModel, DecisionFact, DecisionOption, TypeRegistry, View } from './architecture-types';
-import { isVirtualHost, K8S_REPLICATED, machineLabel, machineOf } from './aws-capacity.ts';
+import { isVirtualHost, K8S_REPLICATED, machineLabel, machineOf, rdsEngine } from './aws-capacity.ts';
 import { designChecks, type CheckItem } from './design-check.ts';
 import { layerCoverage, type RunLayer } from './layer-links.ts';
 import { eksPlacements, isOpsDesignView } from './model-ops.ts';
@@ -12,7 +12,7 @@ export const DECISION_LIMITS = { title: 120, text: 3000, options: 3, name: 80, c
 const ALL_LAYERS: readonly RunLayer[] = ['deployment', 'aws', 'kubernetes'];
 
 // 서버를 직접 관리하지 않는 것
-const MANAGED = new Set(['dep.platform', 'dep.managed_db', 'dep.managed_auth', 'aws.rds', 'aws.s3', 'aws.efs', 'aws.eks', 'aws.alb', 'aws.ecr', 'aws.kms', 'aws.backup', 'aws.service']);
+const MANAGED = new Set(['dep.platform', 'dep.managed_db', 'dep.managed_auth', 'aws.rds', 'aws.s3', 'aws.efs', 'aws.elasticache', 'aws.msk', 'aws.eks', 'aws.alb', 'aws.nlb', 'aws.nat', 'aws.ecr', 'aws.kms', 'aws.backup', 'aws.service']);
 
 /** 비교할 수 있는 배치안. EKS에 이어진 K8s View는 그 AWS 안에 들어간다. 운영 설계만 그린 것은 뺀다 */
 export function comparablePlans(model: ArchitectureModel, layers: readonly RunLayer[] = ALL_LAYERS): { viewId: string; kind: string; name: string }[] {
@@ -93,7 +93,7 @@ export function planFacts(model: ArchitectureModel, viewId: string, { registry =
     { label: '서버', value: servers },
     { label: 'CPU·메모리 합계', value: known ? [`${round(cpu)} vCPU · ${round(memoryGb)} GiB`, unknown && `사양을 적지 않은 ${unknown}대 제외`, blank && `대수를 적지 않은 ${blank}개 제외`].filter(Boolean).join(' · ') : unknown ? '사양을 적지 않음' : blankSpec ? '대수를 적지 않아 알 수 없음' : count.size ? '사양을 적지 않음' : '그린 서버 없음' },
     { label: '관리형 서비스', value: managed.length ? `${managed.length}개 · ${listed(managed.map((c) => (c.name.toLowerCase().includes(kind(c.type).toLowerCase()) ? c.name : `${c.name} (${kind(c.type)})`)))}` : '없음' },
-    { label: '사용 기술', value: listed(components.map((c) => text(c.technology) || [text(c.properties?.engine), text(c.properties?.version)].filter(Boolean).join(' ') || text(c.properties?.runtime) || text(c.properties?.product) || text(c.properties?.os))) || '적지 않음' },
+    { label: '사용 기술', value: listed(components.map((c) => text(c.technology) || (c.type === 'aws.rds' && rdsEngine(c.properties ?? {})) || [c.type === 'aws.msk' ? 'Kafka' : text(c.properties?.engine), text(c.properties?.version)].filter(Boolean).join(' ') || text(c.properties?.runtime) || text(c.properties?.product) || text(c.properties?.os))) || '적지 않음' },
     { label: '한 대뿐인 구성', value: checkText(checks.filter((c) => c.rule === 'spof' && c.target?.kind === 'node' && inPlan.has(c.target.viewId))) },
     { label: '배포 전략', value: st ? `${RELEASE_LABEL[st.release.type] ?? st.release.type} · 롤백 목표 ${st.rollback.targetMin}분` : main.strategyMd?.trim() ? '글로만 적음' : '적지 않음' },
   ];

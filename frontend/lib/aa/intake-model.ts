@@ -77,7 +77,7 @@ export function excerpt(text: string, evidence: Evidence, span = 300) {
   return { before: cleanSource(headCut), hit: cleanSource(text.slice(start, end)), after: cleanSource(tailCut) };
 }
 
-const PROTOCOLS: Protocol[] = ['HTTP', 'HTTPS', 'gRPC', 'TCP', 'AMQP', 'Kafka', 'JDBC', 'RESP', 'Other'];
+const PROTOCOLS: Protocol[] = ['HTTP', 'HTTPS', 'gRPC', 'TCP', 'AMQP', 'Kafka', 'JDBC', 'RESP', 'SFTP', '파일', '전문', 'Other'];
 /** Studio에서 고를 수 있는 이름으로 맞춘다. 목록에 없으면 Other로 두고 원래 이름은 설명에 남긴다 */
 function relationFields(label: string, protocol: string): { label?: string; protocol?: Protocol } {
   const known = PROTOCOLS.find((p) => p.toLowerCase() === protocol.trim().toLowerCase());
