@@ -91,7 +91,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<Supabase publishable 또는 anon 키>
 NEXT_PUBLIC_API_URL=http://localhost:4000
 ```
 
-선택 값: `NEXT_PUBLIC_AA_INTAKE=true`면 AA 요구사항 자료 화면이 보인다 (백엔드 `AA_INTAKE_ENABLED=true`와 함께 켠다). `NEXT_PUBLIC_AA_ASSIST=true`면 AA Studio에 [AI 제안 받기]가 보인다 (백엔드 `AA_ASSIST_ENABLED=true`와 함께 켠다). `NEXT_PUBLIC_AA_OPS_STRATEGY`, `NEXT_PUBLIC_AA_INFRA_VIEWS`, `NEXT_PUBLIC_AA_FINDINGS`는 `false`로 두면 AA의 해당 기능을 숨긴다 (기본 켜짐). 프론트 값은 빌드에 들어가므로 바꾸면 다시 배포한다.
+선택 값: `NEXT_PUBLIC_AA_INTAKE=true`면 AA 요구사항 자료 화면이 보인다 (백엔드 `AA_INTAKE_ENABLED=true`와 함께 켠다). `NEXT_PUBLIC_AA_ASSIST=true`면 AA Studio에 [AI 제안 받기]가 보인다 (백엔드 `AA_ASSIST_ENABLED=true`와 함께 켠다). `NEXT_PUBLIC_AA_OPS_STRATEGY`, `NEXT_PUBLIC_AA_INFRA_VIEWS`, `NEXT_PUBLIC_AA_FINDINGS`는 `false`로 두면 AA의 해당 기능을 숨긴다 (기본 켜짐). `CSP_ENFORCE=true`면 허용하지 않은 스크립트와 연결을 막고, 없으면 브라우저 콘솔에 기록만 한다 ([docs/SECURITY.md](docs/SECURITY.md)). 프론트 값은 빌드에 들어가므로 바꾸면 다시 배포한다.
 
 ## Content 파이프라인
 
