@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { getContent, generateIdeas, getContentIdeas, selectContentIdea, type ContentIdea } from '@/lib/api';
+import { copyText } from '@/lib/copy-text';
 import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 
@@ -62,7 +63,7 @@ export default function ContentIdeasPage() {
     const keywords = idea.seo_keywords?.length ? `\n\nKeywords: ${idea.seo_keywords.join(', ')}` : '';
     const text = `# ${title}\n\n${idea.result_summary || ''}${outline}${keywords}`;
 
-    await navigator.clipboard.writeText(text);
+    if (!await copyText(text)) return;
     setCopiedId(idea.id);
     setTimeout(() => setCopiedId(current => (current === idea.id ? null : current)), 1500);
   }

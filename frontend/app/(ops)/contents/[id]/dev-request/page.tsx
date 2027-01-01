@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import { getDocuments, generateDevRequest, updateDocument, getJobs, createDocument } from '@/lib/api';
+import { copyText } from '@/lib/copy-text';
 import Card, { LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import { DocStatusBadge } from '@/components/StatusBadge';
@@ -128,7 +129,7 @@ export default function ContentDevRequestPage() {
   }
 
   async function handleCopy() {
-    await navigator.clipboard.writeText(editorContent);
+    if (!await copyText(editorContent)) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }

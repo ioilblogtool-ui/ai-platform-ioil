@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { getTemplates, createTemplate, updateTemplate, deleteTemplate } from '@/lib/api';
+import { copyText } from '@/lib/copy-text';
 import Card, { CardHeader, CardTitle, EmptyState, LoadError } from '@/components/Card';
 import Button from '@/components/Button';
 import PageHeader from '@/components/PageHeader';
@@ -89,7 +90,7 @@ export default function TemplatesPage() {
   }
 
   async function handleCopy(content: string) {
-    await navigator.clipboard.writeText(content);
+    if (!await copyText(content)) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
