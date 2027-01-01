@@ -2,12 +2,12 @@
 // 모양이 틀린 모델은 backend/lib/aa/architecture-validator.js가 막는다. 여기서는 모양은 맞지만 확인할 것만 찾는다.
 // 위험(risk)은 적힌 값이 문제인 것, 미기재(blank)는 값이 없어 판단하지 못한 것. 둘을 섞지 않는다.
 import type { ArchitectureModel, Component, Relation, Requirement, ValidationIssue, View, ViewNode } from './architecture-types';
-import { K8S_REPLICATED } from './aws-capacity.ts';
+import { K8S_REPLICATED, managedCount } from './aws-capacity.ts';
 import { STAGE_VIEW_KINDS } from './basis.ts';
 import { edgeMarks } from './boundary.ts';
 import { componentPath, ROOT_VIEW } from './detail-views.ts';
 import { layerCoverage, type RunLayer } from './layer-links.ts';
-import { eksPlacements } from './model-ops.ts';
+import { eksPlacements, realizesTargets } from './model-ops.ts';
 
 export const CHECK_RULES = [
   { key: 'spof', label: '한 대뿐인 구성', hint: '멈추면 대신할 것이 없는 곳입니다. 개발·스테이징 환경은 보지 않습니다.' },
@@ -130,6 +130,29 @@ function singlePoints(model: ArchitectureModel, layers: readonly RunLayer[]): Ch
     out.push({ id: `spof:${c.id}:${view.id}`, rule: 'spof', level: 'risk', title: c.name, message: `${view.variant ?? view.name}: ${single}`, target: { kind: 'node', viewId: view.id, nodeId: node.id } });
   }
 
+  // 관리형 서비스의 인스턴스 수와 NAT Gateway의 자리. 적히거나 그려진 것이 문제일 때만 알린다. RDS의 Multi-AZ는 서버 경고(V16)가 본다
+  if (layers.includes('aws')) for (const view of model.views) if (view.kind === 'aws') {
+    const nodes = view.nodes.flatMap((node) => { const up = chain(model, view, node); return up[0]?.node.id === node.id && !up.some((x) => notProd(x.component)) ? [{ node, c: up[0].component, up }] : []; });
+    const add = (n: (typeof nodes)[number], message: string) => out.push({ id: `spof:${n.c.id}:${view.id}`, rule: 'spof', level: 'risk', title: n.c.name, message: `${view.variant ?? view.name}: ${message}`, target: { kind: 'node', viewId: view.id, nodeId: n.node.id } });
+    for (const n of nodes) {
+      // 같은 것을 영역마다 나눠 그렸으면 하나뿐이 아니다
+      const p = n.c.properties ?? {}, runs = realizesTargets(model, n.c.id);
+      const one = managedCount(n.c) === 1 && !nodes.some((x) => x.c.id !== n.c.id && x.c.type === n.c.type && realizesTargets(model, x.c.id).some((id) => runs.includes(id)));
+      if (n.c.type === 'aws.elasticache') { if (one) add(n, '노드가 하나입니다. 멈추면 캐시가 비고 뒤쪽 DB로 요청이 몰립니다.'); else if (p.multiAz === false) add(n, 'Multi-AZ가 꺼져 있습니다.'); }
+      else if (n.c.type === 'aws.msk') { if (one) add(n, '브로커가 하나입니다.'); else if (p.zones === 1) add(n, '브로커가 가용 영역 하나에만 있습니다.'); }
+      else if (n.c.type === 'aws.rds' && p.aurora === true && one) add(n, 'Aurora 인스턴스가 하나입니다. 멈추면 새로 뜰 때까지 DB를 쓸 수 없습니다.');
+    }
+    const boxOf = (n: (typeof nodes)[number], type: string) => n.up.slice(1).find((x) => x.component.type === type)?.node.id;
+    for (const vpc of nodes) if (vpc.c.type === 'aws.vpc') {
+      const inside = nodes.filter((n) => boxOf(n, 'aws.vpc') === vpc.node.id);
+      const nats = inside.filter((n) => n.c.type === 'aws.nat'), zones = new Set(nats.map((n) => boxOf(n, 'aws.az')));
+      // Regional이거나 자리를 모르는 NAT가 있으면 하나뿐이라고 단정하지 않는다
+      if (inside.filter((n) => n.c.type === 'aws.az').length > 1 && zones.size === 1 && !zones.has(undefined) && nats.every((n) => n.c.properties?.availability !== 'regional')) {
+        add(nats[0], 'NAT Gateway가 가용 영역 하나에만 있습니다. 그 영역이 멈추면 다른 영역도 밖으로 나가지 못합니다.');
+      }
+    }
+  }
+
   // 직접 운영하는 클러스터의 노드. EKS에 이어진 View의 노드는 AWS 구성도에서 본다
   if (layers.includes('kubernetes')) for (const view of model.views) if (view.kind === 'kubernetes' && !view.clusterRef) {
     const nodes = view.nodes.flatMap((node) => { const c = node.componentId ? model.components[node.componentId] : undefined; return c?.type === 'k8s.node' ? [{ node, c }] : []; });
@@ -165,7 +188,9 @@ function nodeTarget(model: ArchitectureModel, componentId: string): CheckTarget 
 }
 
 const MESSAGING = new Set(['Kafka', 'AMQP']);
-const waits = (r: Relation) => r.mode !== 'async' && !MESSAGING.has(r.protocol ?? '');
+/** 파일로 주고받는 연계도 답을 기다리지 않는다 */
+const NO_WAIT = new Set([...MESSAGING, 'SFTP', '파일']);
+const waits = (r: Relation) => r.mode !== 'async' && !NO_WAIT.has(r.protocol ?? '');
 /** 재시도까지 합친 가장 긴 대기 시간 (재시도 사이 쉬는 시간은 넣지 않는다) */
 const longest = (r: Relation) => r.timeoutMs! * (1 + (r.retry?.max ?? 0));
 const seconds = (ms: number) => (ms >= 1000 ? `${Number((ms / 1000).toFixed(1))}초` : `${ms}ms`);

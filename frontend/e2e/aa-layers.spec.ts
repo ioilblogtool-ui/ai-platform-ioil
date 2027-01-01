@@ -79,3 +79,43 @@ test('기타 AWS 서비스를 실행 위치로 연결하면 연결 현황에 나
   await page.getByTestId('aa-coverage-open').click();
   await expect(page.getByTestId('aa-coverage-dialog').getByRole('row', { name: /조회 DB/ })).toContainText('기타 AWS 서비스');
 });
+
+test('MSK의 브로커 수와 파일 연계의 주기를 적으면 그림에 나오고 저장된다', async ({ page }) => {
+  test.setTimeout(120_000);
+  const name = `${TEST_PREFIX} aws types ${new Date().toISOString().slice(0, 19)}`;
+  await page.goto('/aa/projects');
+  await page.getByRole('button', { name: '새 프로젝트' }).first().click();
+  const dialog = page.getByRole('dialog', { name: '새 프로젝트' });
+  await dialog.getByTestId('aa-template-sample-migration').click();
+  await dialog.getByPlaceholder('예: AI Platform Reports').fill(name);
+  await dialog.getByRole('button', { name: '만들기' }).click();
+  await expect(page).toHaveURL(/\/aa\/projects\/[0-9a-f-]{36}\/architecture/, { timeout: 60_000 });
+  created = { id: page.url().match(/projects\/([0-9a-f-]{36})/)![1], name };
+
+  // 관계: 프로토콜 '파일'과 주기
+  await expect(page.locator('.react-flow__edge').first()).toBeAttached();
+  await page.evaluate(() => {
+    const store = (window as unknown as { __aaStudio: { getState: () => { model: { views: { id: string; edges: { id: string }[] }[] }; viewId: string }; setState: (s: object) => void } }).__aaStudio;
+    const { model, viewId } = store.getState();
+    store.setState({ selectedNodeIds: [], selectedEdgeIds: [model.views.find((v) => v.id === viewId)!.edges[0].id] });
+  });
+  await page.getByLabel('프로토콜', { exact: true }).selectOption('파일');
+  await page.getByLabel('주기', { exact: true }).fill('매일 02:00');
+  await page.getByLabel('주기', { exact: true }).press('Tab');
+  await expect(page.getByTestId('aa-edge-label').filter({ hasText: '매일 02:00' })).toContainText('파일');
+
+  await page.getByTestId('aa-view-tab-aws').click();
+  await page.getByTestId('aa-palette-aws.msk').click();
+  await page.getByLabel('브로커 수 (모두 합쳐)').fill('3');
+  await page.getByLabel('브로커 수 (모두 합쳐)').press('Tab');
+  const msk = page.locator('.react-flow__node').filter({ hasText: '브로커 3개' });
+  await expect(msk).toHaveCount(1);
+  await page.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(page.getByTestId('aa-save-state')).toHaveText('저장됨');
+
+  await page.reload();
+  await expect(page.getByTestId('aa-edge-label').filter({ hasText: '매일 02:00' })).toHaveCount(1);
+  await page.getByTestId('aa-view-tab-aws').click();
+  await expect(msk).toHaveCount(1);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+});

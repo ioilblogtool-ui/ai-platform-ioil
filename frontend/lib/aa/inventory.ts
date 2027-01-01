@@ -1,6 +1,6 @@
 // 설계에서 뽑는 목록 다섯 장: 기술, 서버 사양, 인터페이스, 요구사항 추적, 결정 기록. 적힌 값만 쓰고 저장하지 않는다.
 import type { ArchitectureModel, Component, Decision, Requirement, TypeRegistry, View } from './architecture-types';
-import { ACCESS_LABEL, DB_ROLE_LABEL, jobLine, K8S_WORKLOADS, machineOf, NODE_ROLE_LABEL, REDUNDANCY_LABEL, REPLICATION_LABEL, scheduleLine, STORAGE_LABEL } from './aws-capacity.ts';
+import { ACCESS_LABEL, DB_ROLE_LABEL, jobLine, K8S_WORKLOADS, machineOf, managedCount, NODE_ROLE_LABEL, rdsEngine, RDS_ROLE_LABEL, REDUNDANCY_LABEL, REPLICATION_LABEL, scheduleLine, STORAGE_LABEL } from './aws-capacity.ts';
 import { BASIS_LABEL } from './basis.ts';
 import { DECISION_STATUS, decisionsFor, EFFORT_LABEL, linkedComponents } from './decision-format.ts';
 import { componentPath, innerOwners, viewTitle } from './detail-views.ts';
@@ -32,7 +32,7 @@ const viewLabel = (model: ArchitectureModel, v: View) => {
 };
 
 /** 서버 사양에 넣는 타입. 직접 운영하는 장비도 함께 적는다 */
-export const SERVER_TYPES = new Set(['dep.host', 'dep.vm', 'dep.database', 'dep.storage', 'dep.firewall', 'dep.line', 'dep.managed_db', 'aws.ec2', 'aws.nodegroup', 'aws.rds', 'k8s.node', ...K8S_WORKLOADS, 'k8s.pvc']);
+export const SERVER_TYPES = new Set(['dep.host', 'dep.vm', 'dep.database', 'dep.storage', 'dep.firewall', 'dep.line', 'dep.managed_db', 'aws.ec2', 'aws.nodegroup', 'aws.rds', 'aws.elasticache', 'aws.msk', 'k8s.node', ...K8S_WORKLOADS, 'k8s.pvc']);
 
 type ServerRow = { view: View; component: Component; place: string; runs: string };
 function serverRows(model: ArchitectureModel): ServerRow[] {
@@ -54,22 +54,22 @@ function serverRows(model: ArchitectureModel): ServerRow[] {
 function servers(model: ArchitectureModel, label: (type: string) => string): Sheet {
   const spec = (c: Component) => {
     const p = c.properties ?? {};
-    return text(p.instanceType) || text(p.instanceClass) || text(p.plan) || text(p.capacity) || text(p.bandwidth);
+    return text(p.instanceType) || text(p.instanceClass) || text(p.nodeType) || text(p.plan) || text(p.capacity) || text(p.bandwidth);
   };
   const machine = (r: ServerRow) => machineOf(r.component);
-  // EC2·워커 노드는 규격만 적었으면 캔버스와 같이 1대로 본다. VM·물리 서버의 대수를 비웠으면 비워 둔다. RDS는 대수 속성이 없다.
+  // EC2·워커 노드는 규격만 적었으면 캔버스와 같이 1대로 본다. VM·물리 서버의 대수를 비웠으면 비워 둔다. 관리형 서비스는 적은 인스턴스·노드·브로커 수를 쓴다.
   // K8s는 복제 수를 적되 사양은 워커 노드와 겹치므로 비고에만 둔다
   const count = (r: ServerRow) => {
     const p = r.component.properties ?? {}, m = machine(r);
     const written = [p.count, p.replicas, p.instances].find((v) => typeof v === 'number') as number | undefined;
-    return written ?? (m?.counted && (m.cpu !== null || m.memoryGb !== null) ? m.count : null);
+    return written ?? managedCount(r.component) ?? (m?.counted && (m.cpu !== null || m.memoryGb !== null) ? m.count : null);
   };
   const note = ({ component: { type, properties: p = {} } }: ServerRow) => lines([
     type === 'dep.host' && (p.usage === 'hypervisor' ? '가상화 호스트' : p.usage === 'baremetal' && 'VM 없이 사용'), type === 'dep.host' && text(p.product),
     type === 'dep.database' && DB_ROLE_LABEL[text(p.role)], type === 'dep.database' && REPLICATION_LABEL[text(p.replication)],
     type === 'dep.storage' && [STORAGE_LABEL[text(p.kind)], text(p.sharing)].filter(Boolean).join(' · '),
     type === 'dep.firewall' && [text(p.product), REDUNDANCY_LABEL[text(p.redundancy)]].filter(Boolean).join(' · '), type === 'dep.line' && text(p.counterpart),
-    type === 'aws.rds' && (p.role === 'primary' ? '주 DB' : p.role === 'standby' && '대기 DB'), type === 'aws.rds' && p.multiAz === true && 'Multi-AZ',
+    type === 'aws.rds' && RDS_ROLE_LABEL[text(p.role)], (type === 'aws.rds' || type === 'aws.elasticache') && p.multiAz === true && 'Multi-AZ', type === 'aws.msk' && typeof p.zones === 'number' && `가용 영역 ${p.zones}곳`,
     type === 'k8s.node' && NODE_ROLE_LABEL[text(p.role)], (type === 'k8s.cronjob' || type === 'k8s.job') && [scheduleLine(p), jobLine(p)].filter(Boolean).join(' · '),
     type === 'k8s.statefulset' && text(p.volumeSize) && `Pod마다 볼륨 ${text(p.volumeSize)}`, type === 'k8s.pvc' && [ACCESS_LABEL[text(p.accessMode)], text(p.storageClass)].filter(Boolean).join(' · '),
     K8S_WORKLOADS.has(type) && (text(p.cpuRequest) || text(p.memoryRequest)) && `요청 CPU ${text(p.cpuRequest) || '-'} / 메모리 ${text(p.memoryRequest) || '-'}`,
@@ -86,7 +86,7 @@ function servers(model: ArchitectureModel, label: (type: string) => string): She
     { title: '대당 메모리(GiB)', width: 15, value: (r) => machine(r)?.memoryGb },
     { title: '합계 vCPU', width: 11, value: (r) => total(r, '대당 vCPU', machine(r)?.cpu) },
     { title: '합계 메모리(GiB)', width: 15, value: (r) => total(r, '대당 메모리(GiB)', machine(r)?.memoryGb) },
-    { title: 'OS·엔진', width: 18, value: (r) => text(r.component.properties?.os) || [text(r.component.properties?.engine), text(r.component.properties?.version)].filter(Boolean).join(' ') || r.component.technology },
+    { title: 'OS·엔진', width: 18, value: (r) => text(r.component.properties?.os) || (r.component.type === 'aws.rds' && rdsEngine(r.component.properties ?? {})) || (r.component.type === 'aws.msk' && ['Kafka', text(r.component.properties?.version)].filter(Boolean).join(' ')) || [text(r.component.properties?.engine), text(r.component.properties?.version)].filter(Boolean).join(' ') || r.component.technology },
     { title: '올라가는 것', width: 28, value: (r) => r.runs },
     { title: '비고', width: 30, value: note },
   ];
@@ -157,6 +157,7 @@ export function inventorySheets(model: ArchitectureModel, requirements: Requirem
       { title: '용도', width: 9, value: (r) => { const p = purposeOf(r); return p && PURPOSE_LABEL[p]; } },
       { title: '프로토콜', width: 12, value: (r) => r.protocol },
       { title: '방식', width: 9, value: (r) => r.mode && MODE[r.mode] },
+      { title: '주기', width: 16, value: (r) => r.cycle },
       { title: 'Timeout(ms)', width: 13, value: (r) => r.timeoutMs },
       { title: '재시도', width: 18, value: (r) => r.retry && `${r.retry.max}회${BACKOFF[r.retry.backoff] ?? ''}` },
       { title: '실패 시 동작', width: 18, value: (r) => r.onFailure && ON_FAILURE[r.onFailure] },

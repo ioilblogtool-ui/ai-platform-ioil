@@ -23,7 +23,7 @@ export function cloneModel(model: ArchitectureModel): ArchitectureModel {
 }
 
 export const DESCRIPTION_MAX_BYTES = 16 * 1024;
-export const PROTOCOLS = ['HTTP', 'HTTPS', 'gRPC', 'TCP', 'AMQP', 'Kafka', 'JDBC', 'RESP', 'Other'] as const;
+export const PROTOCOLS = ['HTTP', 'HTTPS', 'gRPC', 'TCP', 'AMQP', 'Kafka', 'JDBC', 'RESP', 'SFTP', '파일', '전문', 'Other'] as const;
 export const RELATION_MODES = ['sync', 'async'] as const;
 
 export function parsePropertyInput(def: PropertyDef, raw: string): { value?: unknown; error?: string } {
@@ -144,7 +144,9 @@ export const RETRY_BACKOFFS = ['none', 'fixed', 'exponential'] as const;
 export const ON_FAILURE = ['propagate', 'fallback', 'queue_retry', 'ignore'] as const;
 export const CREDENTIALS = ['none', 'session-cookie', 'jwt-bearer', 'api-key', 'service-role', 'mtls'] as const;
 export const DATA_CLASSES = ['public', 'internal', 'personal', 'sensitive'] as const;
-export type RelationAttr = 'timeoutMs' | 'retryMax' | 'retryBackoff' | 'onFailure' | 'credential' | 'dataClass' | 'purpose';
+export type RelationAttr = 'timeoutMs' | 'retryMax' | 'retryBackoff' | 'onFailure' | 'credential' | 'dataClass' | 'purpose' | 'cycle';
+/** 서버 V2와 같은 제한 */
+export const CYCLE_MAX = 60;
 
 const intIn = (raw: string, min: number, max: number) => /^\d+$/.test(raw.trim()) && Number(raw) >= min && Number(raw) <= max;
 
@@ -158,6 +160,7 @@ export function relationAttrError(attr: RelationAttr, raw: string): string | und
     case 'credential': return (CREDENTIALS as readonly string[]).includes(raw) ? undefined : '지원하지 않는 자격증명 유형입니다.';
     case 'dataClass': return (DATA_CLASSES as readonly string[]).includes(raw) ? undefined : '지원하지 않는 데이터 등급입니다.';
     case 'purpose': return Object.hasOwn(PURPOSE_LABEL, raw) ? undefined : '지원하지 않는 용도입니다.';
+    case 'cycle': return raw.trim() && raw.length <= CYCLE_MAX && !/[\r\n]/.test(raw) ? undefined : `${CYCLE_MAX}자 이하 한 줄로 입력하세요.`;
   }
 }
 
@@ -183,7 +186,7 @@ export function updateRelationAttr(model: ArchitectureModel, id: string, attr: R
 /** 엣지 툴팁·요약: `HTTPS · sync · 3s · retry 1 fixed · jwt-bearer · personal` */
 export function relationSummary(r: Relation): string {
   const timeout = r.timeoutMs === undefined ? null : r.timeoutMs % 1000 === 0 ? `${r.timeoutMs / 1000}s` : `${r.timeoutMs}ms`;
-  return [r.protocol, r.mode, timeout, r.retry ? `retry ${r.retry.max} ${r.retry.backoff}` : null, r.onFailure ? `실패 시 ${r.onFailure}` : null, r.credential, r.dataClass, r.purpose && `용도 ${PURPOSE_LABEL[r.purpose]}`, r.basis && BASIS_LABEL[r.basis]]
+  return [r.protocol, r.mode, timeout, r.retry ? `retry ${r.retry.max} ${r.retry.backoff}` : null, r.onFailure ? `실패 시 ${r.onFailure}` : null, r.credential, r.dataClass, r.purpose && `용도 ${PURPOSE_LABEL[r.purpose]}`, r.cycle, r.basis && BASIS_LABEL[r.basis]]
     .filter(Boolean).join(' · ');
 }
 

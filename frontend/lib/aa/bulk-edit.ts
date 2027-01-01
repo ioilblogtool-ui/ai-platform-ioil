@@ -18,6 +18,7 @@ export const RELATION_FIELDS: { key: RelationKey; label: string; options?: { val
   { key: 'protocol', label: '프로토콜', options: plain(PROTOCOLS) },
   { key: 'mode', label: '호출 방식', options: plain(RELATION_MODES) },
   { key: 'purpose', label: '용도', options: RELATION_PURPOSES.map((p) => ({ value: p.key, label: p.label })) },
+  { key: 'cycle', label: '주기' },
   { key: 'timeoutMs', label: 'Timeout (ms)' },
   { key: 'retryMax', label: '재시도 횟수' },
   { key: 'retryBackoff', label: '재시도 방식', options: plain(RETRY_BACKOFFS), hint: '재시도 횟수가 있는 연결만 바뀝니다' },

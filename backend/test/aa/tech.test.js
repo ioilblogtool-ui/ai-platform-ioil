@@ -42,6 +42,10 @@ describe('적힌 글자에서 제품·버전 뽑기', () => {
     assert.deepEqual(of({ type: 'database', properties: { engine: 'postgres', version: '16.2' } }), ['postgresql@16']);
     assert.deepEqual(of({ type: 'database', technology: 'Amazon Aurora', properties: { engine: 'postgres', version: '15.4' } }), ['amazon-aurora-postgresql@15']);
     assert.deepEqual(of({ type: 'aws.rds', properties: { engine: 'PostgreSQL 16.4' } }), ['amazon-rds-postgresql@16']);
+    assert.deepEqual(of({ type: 'aws.rds', properties: { engine: 'MySQL', version: '8.0', aurora: true } }), ['amazon-aurora-mysql@8.0']);
+    assert.deepEqual(of({ type: 'aws.elasticache', properties: { engine: 'Redis', version: '7.1' } }), ['amazon-elasticache-redis@7']);
+    assert.deepEqual(of({ type: 'aws.elasticache', properties: { engine: 'Valkey', version: '8.0' } }), ['valkey@8.0']);
+    assert.deepEqual(of({ type: 'aws.msk', properties: { version: '3.8.x' } }), ['amazon-msk@3.8']);
     assert.deepEqual(of({ type: 'aws.eks', properties: { version: '1.31' } }), ['amazon-eks@1.31']);
     assert.deepEqual(of({ type: 'k8s.deployment', properties: { image: 'registry.example.com/team/nginx:1.25-alpine' } }), ['nginx@1.25']);
     assert.deepEqual(of({ type: 'k8s.deployment', properties: { image: 'registry.example.com/team/orders-api:2.1' } }), []);

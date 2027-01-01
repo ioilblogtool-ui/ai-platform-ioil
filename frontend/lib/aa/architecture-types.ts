@@ -9,7 +9,7 @@ export type RelationType = 'calls' | 'realizes' | 'depends_on'
   // Sprint 11 (OPS-02, V17): 운영 설계 관계 — 표시 엣지는 deployment View에만
   | 'scrapes' | 'alerts_to' | 'ships_logs' | 'exports_traces' | 'builds' | 'pushes' | 'syncs';
 export type NodeKind = 'component' | 'group' | 'note';
-export type Protocol = 'HTTP' | 'HTTPS' | 'gRPC' | 'TCP' | 'AMQP' | 'Kafka' | 'JDBC' | 'RESP' | 'Other';
+export type Protocol = 'HTTP' | 'HTTPS' | 'gRPC' | 'TCP' | 'AMQP' | 'Kafka' | 'JDBC' | 'RESP' | 'SFTP' | '파일' | '전문' | 'Other';
 
 export interface ArchitectureModel {
   schemaVersion: number;
@@ -53,6 +53,8 @@ export interface Relation {
   dataClass?: DataClass;
   /** 용도. 비어 있으면 양 끝에서 어림한다 (relation-purpose.ts) */
   purpose?: RelationPurpose;
+  /** 정해진 때에만 오가면 그 주기 (예: 매일 02:00) */
+  cycle?: string;
   basis?: Basis;
   requirementIds: string[];
 }

@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "categories": [
     { "key": "application", "label": "Application" },
     { "key": "ai", "label": "AI" },
@@ -685,7 +685,7 @@
       "properties": []
     },
     "aws.service": {
-      "label": "기타 AWS 서비스", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "realizes": true, "aliases": ["elasticache", "amazon mq", "msk", "sqs", "opensearch", "dynamodb", "control tower", "guardduty", "secrets manager", "cloudwatch", "nat gateway"],
+      "label": "기타 AWS 서비스", "category": "aws", "layer": "aws", "icon": "◇", "nodeKind": "component", "views": ["aws"], "realizes": true, "aliases": ["amazon mq", "sqs", "opensearch", "dynamodb", "control tower", "guardduty", "secrets manager", "cloudwatch"],
       "properties": [
         { "key": "service", "label": "서비스 이름", "type": "string", "placeholder": "AWS Control Tower" }
       ]
@@ -853,7 +853,46 @@
           "label": "Multi-AZ",
           "type": "boolean"
         },
-        { "key": "role", "label": "역할", "type": "enum", "options": ["primary", "standby"] }
+        { "key": "role", "label": "역할", "type": "enum", "options": ["primary", "standby", "read"] },
+        { "key": "aurora", "label": "Aurora", "type": "boolean" },
+        { "key": "version", "label": "버전", "type": "string", "placeholder": "8.0" },
+        { "key": "instances", "label": "인스턴스 수", "type": "number", "integer": true, "min": 1 }
+      ]
+    },
+    "aws.nlb": {
+      "label": "NLB", "category": "aws", "layer": "aws", "icon": "◇", "iconName": "swap", "nodeKind": "component", "views": ["aws"], "realizes": true,
+      "aliases": ["network load balancer", "l4", "로드밸런서"],
+      "properties": [
+        { "key": "scheme", "label": "들어오는 곳", "type": "enum", "options": ["internet-facing", "internal"] },
+        { "key": "crossZone", "label": "영역을 넘어 분산", "type": "boolean" }
+      ]
+    },
+    "aws.nat": {
+      "label": "NAT Gateway", "category": "aws", "layer": "aws", "icon": "◇", "iconName": "external", "nodeKind": "component", "views": ["aws"],
+      "aliases": ["nat", "nat gateway", "나가는 길"],
+      "properties": [
+        { "key": "availability", "label": "배치 방식 (비우면 그린 자리로 판단)", "type": "enum", "options": ["zonal", "regional"] }
+      ]
+    },
+    "aws.elasticache": {
+      "label": "ElastiCache", "category": "aws", "layer": "aws", "icon": "◇", "iconName": "zap", "nodeKind": "component", "views": ["aws"], "realizes": true,
+      "aliases": ["elasticache", "redis", "valkey", "memcached", "캐시"],
+      "properties": [
+        { "key": "engine", "label": "엔진", "type": "string", "placeholder": "Valkey" },
+        { "key": "version", "label": "버전", "type": "string", "placeholder": "8.0" },
+        { "key": "nodeType", "label": "노드 규격", "type": "string", "placeholder": "cache.r7g.large" },
+        { "key": "nodes", "label": "노드 수 (모두 합쳐)", "type": "number", "integer": true, "min": 1 },
+        { "key": "multiAz", "label": "Multi-AZ", "type": "boolean" }
+      ]
+    },
+    "aws.msk": {
+      "label": "MSK (Kafka)", "category": "aws", "layer": "aws", "icon": "◇", "iconName": "list", "nodeKind": "component", "views": ["aws"], "realizes": true,
+      "aliases": ["msk", "kafka", "managed streaming", "브로커"],
+      "properties": [
+        { "key": "version", "label": "Kafka 버전", "type": "string", "placeholder": "3.8" },
+        { "key": "instanceType", "label": "브로커 규격", "type": "string", "placeholder": "kafka.m7g.large" },
+        { "key": "brokers", "label": "브로커 수 (모두 합쳐)", "type": "number", "integer": true, "min": 1 },
+        { "key": "zones", "label": "가용 영역 수", "type": "number", "integer": true, "min": 1, "max": 3 }
       ]
     },
     "ops.metrics": {
