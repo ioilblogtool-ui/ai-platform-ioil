@@ -54,6 +54,7 @@ export const frontendEnv: Record<string, string> = {
   NEXT_PUBLIC_SUPABASE_URL: supabaseConfig.url,
   NEXT_PUBLIC_SUPABASE_ANON_KEY: supabaseConfig.anonKey,
   NEXT_PUBLIC_API_URL: API_URL,
+  CSP_ENFORCE: 'true',   // 운영은 기록만 하더라도 여기서는 막아서, 깨지는 화면을 찾는다
   NEXT_PUBLIC_AA_INTAKE: 'true',
   NEXT_PUBLIC_AA_ASSIST: 'true',
 };
