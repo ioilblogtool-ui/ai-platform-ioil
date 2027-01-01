@@ -36,9 +36,12 @@ test('처음에는 3년 치를 받고, 다음부터는 최근 달만 받는다',
   assert.ok(complex().backfilled_at);
   calls = [];
   months.sale.push(trade({ floor: 9 }));
-  await run('2026-12-28T00:00:00.000Z'); // 월요일
+  // 가짜 거래와 같은 이번 달이면서, 12개월을 다시 받는 일요일이 아닌 날
+  const day = new Date(`${YM}-15T00:00:00Z`).getUTCDay() === 0 ? 16 : 15;
+  const later = `${YM}-${day}T00:00:00.000Z`;
+  await run(later);
   assert.equal(calls.length, 8);
-  assert.deepEqual(trades().map((t) => [t.floor, t.first_seen_at]), [[5, null], [9, '2026-12-28T00:00:00.000Z']]);
+  assert.deepEqual(trades().map((t) => [t.floor, t.first_seen_at]), [[5, null], [9, later]]);
 });
 
 test('같은 자료를 다시 받아도 늘지 않고, 내용이 같은 두 거래는 둘 다 남는다', async () => {
