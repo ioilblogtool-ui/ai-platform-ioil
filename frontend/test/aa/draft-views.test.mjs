@@ -105,7 +105,8 @@ describe('만든 초안', () => {
 describe('기본값', () => {
   const pick = (type, form, properties, technology) => { const [r] = draftRows(logical([['x', type, properties, technology]]), form); return [r.place, r.note]; };
   it('적힌 기술로 AWS 서비스를 고르고, 모르면 비워 둔다', () => {
-    assert.deepEqual([pick('cache', 'eks', {}, 'Redis')[1], pick('queue', 'eks', { engine: 'sqs' })[1], pick('data.broker', 'eks', {}, 'RabbitMQ')[1]], ['Amazon ElastiCache', 'Amazon SQS', 'Amazon MQ']);
+    assert.deepEqual([pick('queue', 'eks', { engine: 'sqs' })[1], pick('data.broker', 'eks', {}, 'RabbitMQ')[1]], ['Amazon SQS', 'Amazon MQ']);
+    assert.deepEqual([pick('cache', 'eks', {}, 'Redis')[0], pick('data.broker', 'ec2', {}, 'Apache Kafka')[0], pick('queue', 'eks', { engine: 'kafka' })[0]], ['elasticache', 'msk', 'msk']);
     assert.deepEqual(pick('queue', 'eks'), ['service', '서비스 이름을 직접 적으세요']);
     assert.deepEqual([pick('ai.vector_db', 'eks', {}, 'pgvector')[0], pick('ai.vector_db', 'eks', {}, 'Qdrant')[0], pick('storage', 'eks', { kind: 'file' })[0], pick('worker', 'eks', {}, 'AWS Lambda')[0]], ['rds', 'statefulset', 'efs', 'service']);
     assert.deepEqual([pick('gateway', 'eks')[0], pick('gateway', 'eks', {}, 'Kong')[0]], ['alb', 'workload']);

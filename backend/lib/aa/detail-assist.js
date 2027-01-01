@@ -6,7 +6,7 @@ const REGISTRY = require('./type-registry.json');
 const LIMITS = { ask: 500, neighbors: 30, inside: 60, requirements: 30, text: 2000, components: 15, relations: 40, notes: 8 };
 // 화면과 외부 시스템은 컴포넌트의 안쪽이 될 수 없다. 이웃으로만 나온다
 const TYPES = Object.entries(REGISTRY.types).filter(([type, d]) => d.layer === 'logical' && d.nodeKind === 'component' && type !== 'client' && type !== 'external').map(([type]) => type);
-const PROTOCOLS = ['HTTP', 'HTTPS', 'gRPC', 'TCP', 'AMQP', 'Kafka', 'JDBC', 'RESP', 'Other'];
+const PROTOCOLS = ['HTTP', 'HTTPS', 'gRPC', 'TCP', 'AMQP', 'Kafka', 'JDBC', 'RESP', 'SFTP', '파일', '전문', 'Other'];
 
 const clip = (value, max = LIMITS.text) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 const nameKey = (name) => name.trim().replace(/\s+/g, ' ').toLowerCase();

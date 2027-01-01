@@ -28,6 +28,10 @@ describe('V2: calls 운영·보안 속성', () => {
     ['unknown credential', (m) => { m.relations.rel_web_api.credential = 'password'; }, 'relations.rel_web_api.credential'],
     ['unknown dataClass', (m) => { m.relations.rel_web_api.dataClass = 'secret'; }, 'relations.rel_web_api.dataClass'],
     ['unknown purpose', (m) => { m.relations.rel_web_api.purpose = '업무'; }, 'relations.rel_web_api.purpose'],
+    ['blank cycle', (m) => { m.relations.rel_web_api.cycle = ' '; }, 'relations.rel_web_api.cycle'],
+    ['long cycle', (m) => { m.relations.rel_web_api.cycle = 'a'.repeat(61); }, 'relations.rel_web_api.cycle'],
+    ['two-line cycle', (m) => { m.relations.rel_web_api.cycle = '매일\n02:00'; }, 'relations.rel_web_api.cycle'],
+    ['realizes with cycle', (m) => { m.relations.rel_rz_paas_be.cycle = '매일'; }, 'relations.rel_rz_paas_be.cycle'],
     ['realizes with purpose', (m) => { m.relations.rel_rz_paas_be.purpose = 'data'; }, 'relations.rel_rz_paas_be.purpose'],
     ['realizes with credential', (m) => { m.relations.rel_rz_paas_be.credential = 'jwt-bearer'; }, 'relations.rel_rz_paas_be.credential'],
     ['realizes with timeout', (m) => { m.relations.rel_rz_paas_be.timeoutMs = 1000; }, 'relations.rel_rz_paas_be.timeoutMs'],
@@ -47,6 +51,17 @@ describe('V2: calls 운영·보안 속성', () => {
 });
 
 describe('의미 해시·Diff', () => {
+  it('shows the cycle in Diff and README text', () => {
+    const a = base(), b = base();
+    Object.assign(b.relations.rel_web_api, { protocol: 'SFTP', cycle: '매일 02:00' });
+    assert.deepEqual(validateModel(b).errors, []);
+    assert.notEqual(modelHash(a), modelHash(b));
+    const [change] = diffModels({ model: a, snapshot: {} }, { model: b, snapshot: {} }).changes.filter((c) => c.kind === 'relation.modified');
+    assert.deepEqual(change.fields.map((f) => f.path), ['protocol', 'cycle']);
+    const { normalizeModel } = require('../../lib/aa/normalize');
+    assert.ok(normalizeModel(b).relations.some((r) => r.protocol === 'SFTP' && r.ops.endsWith('주기 매일 02:00')));
+  });
+
   it('keeps the hash of models without the new fields (Sprint 7 fixture)', () => {
     const fixture = require('../fixtures/sprint6-model.json');
     assert.equal(modelHash(fixture), 'f3f0e7a7e8ba9ae95de93a3ba80aa81e541dda0b7957a75a116fc2a7333589d5');

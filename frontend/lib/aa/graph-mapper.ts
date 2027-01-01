@@ -80,14 +80,14 @@ const besideWidth = (mark?: EdgeMark) => (mark?.boundary ? (mark.boundary === 'p
 /** 겹쳐 그리는 순서: 그룹 상자(중첩 깊이 0, 1, 2…) → 선 → 선 위의 이름 → 컴포넌트·메모. ReactFlow에 zIndexMode="manual"이 있어야 선이 이 값을 지킨다 */
 export const LAYER_Z = { edge: 1000, label: 1001, node: 1002 };
 
-/** 선 위에 쓰는 글자. 상세는 프로토콜·이름, 기술은 timeout·재시도·인증까지. 이름이 있으면 뜻이 없는 'Other'는 뺀다 */
-export function relationText(r: Pick<Relation, 'protocol' | 'label' | 'mode' | 'timeoutMs' | 'retry' | 'credential' | 'basis'> & { type?: string }, level: DetailLevel = 'detail'): string {
+/** 선 위에 쓰는 글자. 상세는 프로토콜·이름·주기, 기술은 timeout·재시도·인증까지. 이름이 있으면 뜻이 없는 'Other'는 뺀다 */
+export function relationText(r: Pick<Relation, 'protocol' | 'label' | 'mode' | 'timeoutMs' | 'retry' | 'credential' | 'cycle' | 'basis'> & { type?: string }, level: DetailLevel = 'detail'): string {
   if (level === 'overview') return '';
   const technical = level === 'technical';
   const timeout = !technical || r.timeoutMs === undefined ? null : r.timeoutMs % 1000 === 0 ? `${r.timeoutMs / 1000}s` : `${r.timeoutMs}ms`;
   const parts = isOpsRelationType(r.type)
     ? [OPS_RELATION_LABEL[r.type as keyof typeof OPS_RELATION_LABEL], r.label]
-    : [r.protocol === 'Other' && r.label ? null : r.protocol, r.label, timeout, technical && r.retry ? `재시도 ${r.retry.max}회` : null, technical && r.credential && r.credential !== 'none' ? r.credential : null];
+    : [r.protocol === 'Other' && r.label ? null : r.protocol, r.label, r.cycle, timeout, technical && r.retry ? `재시도 ${r.retry.max}회` : null, technical && r.credential && r.credential !== 'none' ? r.credential : null];
   const text = parts.filter(Boolean).join(' · '), basis = unsure(r.basis);
   return [text && r.mode === 'async' ? `${text} · async` : text, basis && BASIS_LABEL[basis]].filter(Boolean).join(' · ');
 }

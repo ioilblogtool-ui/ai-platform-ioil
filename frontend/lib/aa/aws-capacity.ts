@@ -34,6 +34,21 @@ export const PROCESS_ROLE_LABEL: Record<string, string> = { web: 'WEB', was: 'WA
 export const STORAGE_LABEL: Record<string, string> = { nas: 'NAS', san: 'SAN', local: '로컬 디스크' };
 const named = (labels: Record<string, string>, v: unknown) => (typeof v === 'string' ? labels[v] : undefined);
 
+export const RDS_ROLE_LABEL: Record<string, string> = { primary: '주 DB', standby: '대기 DB', read: '읽기 DB' };
+/** RDS의 엔진. Aurora라고 표시했으면 이름에 붙인다 */
+export const rdsEngine = (p: Record<string, unknown>): string => {
+  const engine = [text(p.engine), text(p.version)].filter(Boolean).join(' ');
+  return p.aurora === true && !/aurora/i.test(engine) ? `Aurora ${engine}`.trim() : engine;
+};
+/** 관리형 서비스에 적은 인스턴스·노드·브로커 수. 적지 않았으면 undefined */
+export function managedCount(c: Pick<Component, 'type' | 'properties'>): number | undefined {
+  const key = { 'aws.rds': 'instances', 'aws.elasticache': 'nodes', 'aws.msk': 'brokers' }[c.type], value = key && c.properties?.[key];
+  return isNumber(value) ? value : undefined;
+}
+/** 가용 영역 하나가 멈춰도 다른 영역이 이어받는다고 적은 것 */
+export const survivesZone = (c: Pick<Component, 'type' | 'properties'>): boolean =>
+  ((c.type === 'aws.rds' || c.type === 'aws.elasticache') && c.properties?.multiAz === true) || (c.type === 'aws.msk' && isNumber(c.properties?.zones) && c.properties.zones > 1);
+
 /** 서버를 부르는 이름. K8s 노드는 역할에 따라 나눈다 */
 export const machineLabel = (c: Pick<Component, 'type' | 'properties'>): string => ({ 'dep.vm': 'VM', 'dep.host': '물리 서버', 'aws.ec2': 'EC2', 'aws.nodegroup': '워커 노드' })[c.type] ?? named(NODE_ROLE_LABEL, c.properties?.role) ?? 'K8s 노드';
 
@@ -114,10 +129,19 @@ export function specLines(c: Pick<Component, 'type' | 'properties'>): string[] {
     case 'k8s.hpa': return [join(isNumber(p.min) && isNumber(p.max) && `복제 ${p.min}~${p.max}`, isNumber(p.targetCPU) && `CPU ${p.targetCPU}%`)].filter(Boolean);
     case 'aws.eks': return [join(text(p.version) && `Kubernetes ${text(p.version)}`, p.privateApi === true && '비공개 API')].filter(Boolean);
     case 'aws.rds': return [
-      join(text(p.engine), text(p.instanceClass)),
-      join(p.role === 'primary' ? '주 DB' : p.role === 'standby' && '대기 DB', p.multiAz === true && 'Multi-AZ'),
+      join(rdsEngine(p), text(p.instanceClass)),
+      join(named(RDS_ROLE_LABEL, p.role), isNumber(p.instances) && `인스턴스 ${p.instances}개`, p.multiAz === true && 'Multi-AZ'),
     ].filter(Boolean);
-    case 'aws.alb': return p.scheme === 'internal' ? ['내부'] : p.scheme === 'internet-facing' ? ['인터넷 연결'] : [];
+    case 'aws.alb': case 'aws.nlb': return [join(p.scheme === 'internal' ? '내부' : p.scheme === 'internet-facing' && '인터넷 연결', p.crossZone === true && '영역을 넘어 분산')].filter(Boolean);
+    case 'aws.nat': return p.availability === 'regional' ? ['여러 영역 (Regional)'] : p.availability === 'zonal' ? ['영역 하나 (Zonal)'] : [];
+    case 'aws.elasticache': return [
+      join([text(p.engine), text(p.version)].filter(Boolean).join(' '), text(p.nodeType)),
+      join(isNumber(p.nodes) && `노드 ${p.nodes}개`, p.multiAz === true && 'Multi-AZ'),
+    ].filter(Boolean);
+    case 'aws.msk': return [
+      join(text(p.version) && `Kafka ${text(p.version)}`, text(p.instanceType)),
+      join(isNumber(p.brokers) && `브로커 ${p.brokers}개`, isNumber(p.zones) && `영역 ${p.zones}곳`),
+    ].filter(Boolean);
     case 'aws.dx': return [text(p.bandwidth) ?? ''].filter(Boolean);
     case 'aws.system': return [text(p.role) ?? ''].filter(Boolean);
     case 'aws.service': return [text(p.service) ?? ''].filter(Boolean);

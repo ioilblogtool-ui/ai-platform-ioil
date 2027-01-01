@@ -66,13 +66,16 @@ function techTexts({ type, technology, properties: p = {}, custom = {} }) {
     return /^(other|기타|none|없음|unknown|미정|tbd|n\/a|-+)$/i.test(s) ? '' : s;
   };
   let name = text(technology), engine = text(p.engine);
+  // Aurora와 ElastiCache의 Redis는 원래 제품과 지원 기간이 다르다
+  const managed = type === 'aws.rds' && p.aurora === true ? ['Aurora', /^(postgres|mysql)/i] : type === 'aws.elasticache' ? ['ElastiCache for', /^redis/i] : null;
+  if (managed) [name, engine] = [name, engine].map((v) => (managed[1].test(v) ? `${managed[0]} ${v}` : v));
   // 엔진은 몇 가지 중에서 고르는 칸이라 제품은 기술 칸이 더 정확하다. Aurora는 둘을 합쳐야 제품이 정해진다
   if (/aurora/i.test(name) && !/postgres|mysql/i.test(name) && /postgres|mysql/i.test(engine)) {
     name = name.replace(/aurora/i, `Aurora ${/mysql/i.test(engine) ? 'MySQL' : 'PostgreSQL'}`); engine = '';
   }
   const out = [[text(p.runtime)], [text(p.os)], [text(p.product)]];
   // 버전 칸은 기술 칸의 제품에, 기술이 비었으면 엔진에 붙인다. 이미 버전까지 적혀 있으면 그대로 둔다
-  const version = text(p.version), main = type === 'aws.eks' ? 'Amazon EKS' : name || engine;
+  const version = text(p.version), main = type === 'aws.eks' ? 'Amazon EKS' : type === 'aws.msk' ? 'Amazon MSK' : name || engine;
   out.unshift([version && main && parseTech(main).every((t) => !t.version) ? `${main} ${version}` : main], [name], [engine]);
   if (type?.startsWith('ops.')) out.push([text(p.provider), true]);
   const image = text(p.image).split('@')[0].split('/').pop();

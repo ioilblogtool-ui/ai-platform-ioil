@@ -7,6 +7,8 @@ const { kstDate } = require('../../lib/kst');
 
 const LAWD = '11110';
 const YM = kstDate().slice(0, 7);
+// 이번 달 첫 월요일. 일요일에는 더 긴 기간을 받으므로 요일을 정해 두고, 달이 바뀌어도 가짜 거래가 수집 기간 안에 있게 한다
+const MONDAY = [1, 2, 3, 4, 5, 6, 7].map((d) => `${YM}-0${d}T00:00:00.000Z`).find((at) => new Date(at).getUTCDay() === 1);
 const trade = (over = {}) => ({
   umd: '가상동', jibun: '1', name: '가상단지', seq: `${LAWD}-1`, buildYear: 2000, kind: 'sale', date: `${YM}-01`, area: 84.9, floor: 5, price: 700_000_000, monthlyRent: 0,
   canceled: false, contract: '', renewalRight: false, dealing: '중개거래', ...over,
@@ -36,9 +38,9 @@ test('처음에는 3년 치를 받고, 다음부터는 최근 달만 받는다',
   assert.ok(complex().backfilled_at);
   calls = [];
   months.sale.push(trade({ floor: 9 }));
-  await run('2026-12-28T00:00:00.000Z'); // 월요일
+  await run(MONDAY);
   assert.equal(calls.length, 8);
-  assert.deepEqual(trades().map((t) => [t.floor, t.first_seen_at]), [[5, null], [9, '2026-12-28T00:00:00.000Z']]);
+  assert.deepEqual(trades().map((t) => [t.floor, t.first_seen_at]), [[5, null], [9, MONDAY]]);
 });
 
 test('같은 자료를 다시 받아도 늘지 않고, 내용이 같은 두 거래는 둘 다 남는다', async () => {
